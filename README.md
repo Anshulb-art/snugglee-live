@@ -1,3 +1,5 @@
+Completion audit (10 October 2026): read `COMPLETION-VERIFICATION.json` and `ENVIRONMENT.md` for checks actually run, current backend identities and remaining access limits. Original archives and history are preserved.
+
 Shared tooling handover (10 October 2026): read `AGENTS.md` and `TOOLING-HANDOVER.md` for Claude Code, Cursor and n8n use. `PROJECT-STATE.json` records dated evidence. Lovable cannot import this existing repository through its current Git sync. No external account connection is implied.
 
 Recovery update (10 October 2026): read `RECOVERY-STATUS.md` and `SERVICE-VERIFICATION.json` first. Expo identity is verified; its latest listed Android build is 3.9.4 (26), while the recovered source is 3.9.6. Restore the existing source with `python3 RESTORE_SOURCE.py` before development.
@@ -25,3 +27,7 @@ Upload `Snugglee-Claude-Handover.txt` into the corresponding Claude project, the
 ## Backend access
 
 See `CLAUDE-BACKEND-CONNECTION.md`. GitHub source access and backend authorization are separate. Credentials, production customer records, private signing keys, database rows, and storage objects were not exported. Source integrity is verified; a fresh build and real-device acceptance are not claimed.
+
+Token-free Claude Code and Cursor Supabase configuration is supplied in `.mcp.json` and `.cursor/mcp.json`. Review it and complete separate OAuth authorization; see CLAUDE-BACKEND-CONNECTION.md. No account connection is implied.
+
+The restored Snugglee code includes one reviewed test-harness correction from `SOURCE-OVERRIDES.zip`, verified against its original and updated hashes. Review `SOURCE-OVERRIDES.patch`. Runtime application source and original archives remain unchanged. `RESTORE_SOURCE.py --original-only --verify-only` verifies the unmodified archival baseline.

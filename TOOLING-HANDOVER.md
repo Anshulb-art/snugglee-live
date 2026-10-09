@@ -1,3 +1,5 @@
+Completion audit (10 October 2026): read `COMPLETION-VERIFICATION.json` and `ENVIRONMENT.md` for checks actually run, current backend identities and remaining access limits. Original archives and history are preserved.
+
 # Snugglee Live — Claude, Cursor, n8n and Lovable handover
 
 Prepared 10 October 2026. This configures repository instructions and provides an unconnected read-only n8n workflow; it does not claim account integrations are active.
@@ -61,3 +63,7 @@ Record the branch and commit, changed files, exact checks/results, migration imp
 - n8n HTTP Request: https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.httprequest
 - n8n GitHub credentials: https://docs.n8n.io/integrations/builtin/credentials/github
 - GitHub read-only file API: https://docs.github.com/en/rest/repos/contents
+
+Token-free Claude Code and Cursor Supabase configuration is supplied in `.mcp.json` and `.cursor/mcp.json`. Review it and complete separate OAuth authorization; see CLAUDE-BACKEND-CONNECTION.md. No account connection is implied.
+
+The restored Snugglee code includes one reviewed test-harness correction from `SOURCE-OVERRIDES.zip`, verified against its original and updated hashes. Review `SOURCE-OVERRIDES.patch`. Runtime application source and original archives remain unchanged. `RESTORE_SOURCE.py --original-only --verify-only` verifies the unmodified archival baseline.

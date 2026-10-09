@@ -1,3 +1,5 @@
+Completion audit (10 October 2026): read `COMPLETION-VERIFICATION.json` and `ENVIRONMENT.md` for checks actually run, current backend identities and remaining access limits. Original archives and history are preserved.
+
 # Snugglee Live — verified recovery status
 
 Updated after authenticated checks on 9–10 October 2026. Read this alongside CLAUDE.md and the dated original handover documents.
