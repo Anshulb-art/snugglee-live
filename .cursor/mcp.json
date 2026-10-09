@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "snugglee-live-supabase-readonly": {
+      "url": "https://mcp.supabase.com/mcp?project_ref=fzpokiuqrnqqlrgryfat&read_only=true&features=database,functions,docs"
+    }
+  }
+}
