@@ -1,3 +1,5 @@
+Recovery update (9 October 2026): read `RECOVERY-STATUS.md` first for current GitHub verification, preserved history, integration identities and access limits. Restore the existing source with `python3 RESTORE_SOURCE.py` before development.
+
 Repository delivery: first run `python3 RESTORE_SOURCE.py` from the repository root to restore all verified source and assets. Do not start a replacement app because `source/` has not yet been extracted. The archive contains the original complete handover; HANDOVER-FILES.json describes that original snapshot.
 
 # Snugglee Live — development handover

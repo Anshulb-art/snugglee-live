@@ -1,3 +1,5 @@
+Recovery update (9 October 2026): read `RECOVERY-STATUS.md` first for current GitHub verification, preserved history, integration identities and access limits. Restore the existing source with `python3 RESTORE_SOURCE.py` before development.
+
 # Snugglee Live — complete Claude handover
 
 The complete recovered source and assets are preserved in the snapshot archive in this private repository. The readable source is also in [Snugglee-Claude-Handover.txt](Snugglee-Claude-Handover.txt) for Claude chat or project knowledge.
