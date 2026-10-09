@@ -1,0 +1,21 @@
+{
+  "date": "2026-10-09",
+  "inputs": [
+    {
+      "name": "Snugglee-Flutter-migration-source-v66.zip",
+      "bytes": 126848556,
+      "sha256": "e33e569a4d3f82a85a6923b45a1c51c393b1d7df0967c5c348a33c3e511725ed"
+    },
+    {
+      "name": "Snugglee-3.9.6-Login-Recording-Patch.zip",
+      "bytes": 143518,
+      "sha256": "ea6af760d02134623d54b7739b39b99c687945452c92ad54568efb1b1e927f2f"
+    },
+    {
+      "name": "Snugglee-3.9.6-iOS-Android-Source.zip",
+      "bytes": 89785351,
+      "sha256": "69f77a4266565294c3da1d357fc13db61dc4d5ff58b15ff2460cf2d958909791"
+    }
+  ],
+  "assembly": "Full Expo source + overlay latest patch + Flutter folder from migration archive. Original release-content manifest is retained as historical evidence."
+}

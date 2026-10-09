@@ -1,0 +1,28 @@
+Repository delivery: first run `python3 RESTORE_SOURCE.py` from the repository root to restore all verified source and assets. Do not start a replacement app because `source/` has not yet been extracted. The archive contains the original complete handover; HANDOVER-FILES.json describes that original snapshot.
+
+# Snugglee Live — development handover
+
+Read HANDOVER.md, ENVIRONMENT.md and VERIFICATION.md before changing code. The primary app is in source/. The optional Flutter port is in source/flutter/ and remains incomplete.
+
+## Required working approach
+- Continue the existing app. Preserve its identifiers, Expo/EAS project, signing lineage, backend accounts, roles, balances, stable item identifiers, and artwork unless the owner explicitly requests a change.
+- Treat source existence, historical test results, current backend deployment, signed builds and real-device acceptance as separate evidence.
+- The latest login/sign-out recording patch is already merged into source/. Its six migrations are recorded as applied in the captured production history. Do not replay them against that database.
+- Read backend/live-schema-snapshot.json and backend/live-backend-metadata.json as a dated read-only observation, not a complete restore script or user-data backup.
+- Preserve each backend/deployed-edge-functions/<slug>/source/ bundle independently. Some deployments contain different helper revisions; never combine those bundles by overwriting a shared path.
+- The Flutter checkpoint does not establish parity with the latest Expo login/sign-out patch. Do not publish it as a replacement until its release/parity gates and actual device acceptance pass.
+- Keep credentials server-side or in local environment settings. Never commit private keys, signing credentials, access tokens or service-role keys. Frontend public settings are listed separately in ENVIRONMENT.md.
+- Explain changes to the owner in simple language. Make one defined change per branch and record the checks actually completed.
+
+## Commands for the primary app
+From source/ after installing the pinned dependency tree:
+- npm ci
+- npm run typecheck
+- npm run check:server
+- node --test --test-concurrency=1 tests/*.test.cjs
+- npm run test:games
+
+Check the package scripts and READ-ME-FIRST.md for the installed tooling before running a command. Native Agora and native login/billing need a development/native build; do not assume Expo Go is sufficient. Android and iOS build scripts are retained in source/. Preserve existing signing credentials.
+
+## First task
+Inspect the source and handover, establish a build/test baseline, compare backend contracts with the dated production snapshot, and list unresolved gaps. Start with the integrated 3.9.6 authentication activity flows, friendship-consent migration status, and two-device room/audio acceptance. Do not change production merely to make a local test pass.
