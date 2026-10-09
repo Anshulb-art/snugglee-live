@@ -26,7 +26,7 @@ Upload `Snugglee-Claude-Handover.txt` into the corresponding Claude project, the
 
 ## Backend access
 
-See `CLAUDE-BACKEND-CONNECTION.md`. GitHub source access and backend authorization are separate. Credentials, production customer records, private signing keys, database rows, and storage objects were not exported. Source integrity is verified; a fresh build and real-device acceptance are not claimed.
+See `CLAUDE-BACKEND-CONNECTION.md`. GitHub source access and backend authorization are separate. Credentials, production customer records, private signing keys, database rows, and storage objects were not exported. Archive integrity and the dated compilation checks are verified in COMPLETION-VERIFICATION.json. Runtime acceptance and native device checks remain separate and unverified.
 
 Token-free Claude Code and Cursor Supabase configuration is supplied in `.mcp.json` and `.cursor/mcp.json`. Review it and complete separate OAuth authorization; see CLAUDE-BACKEND-CONNECTION.md. No account connection is implied.
 

@@ -7,16 +7,16 @@
       "sha256": "5a18dd1a58ed46098dc81f5d238f84ec01d07ff5957a4fc49876eb8a42309657"
     },
     "README.md": {
-      "bytes": 3075,
-      "sha256": "5f2ddfc23c108e1f447dd8907f080e94decb9953faf3af5c8c5d0b646f379992"
+      "bytes": 3160,
+      "sha256": "e9be51458d6a1e1b7cb13c6b5c79395d66a7bee90c5939f7075bf0c20d6ca9a3"
     },
     "RECOVERED-SOURCE-PATHS.txt": {
       "bytes": 41012,
       "sha256": "1fb0af3189bd3a170c125bd63eb26d25b06c8bff86dbebb38ca2760c1f8c031f"
     },
     "RECOVERY-STATUS.md": {
-      "bytes": 7357,
-      "sha256": "eae2c0d783177a46248a60d0c19d9fd2273c98d4505c618cd912a1d8b4907d41"
+      "bytes": 7344,
+      "sha256": "801c34c3f40a177f1635910947bf72ec357e278efc568ade20ce60c34b85ec33"
     },
     "snugglee-website.bundle": {
       "bytes": 1266918,
@@ -100,5 +100,6 @@
     "application_source_modified": false
   },
   "observed_pre_completion_main": "fa7f1382fdb06fded79d55e491b968df4c6fe740",
-  "completion_date": "2026-10-10"
+  "completion_date": "2026-10-10",
+  "completion_status_clarification": "Remove superseded inactive/build-not-run statements from current instructions; preserve historical source archives."
 }

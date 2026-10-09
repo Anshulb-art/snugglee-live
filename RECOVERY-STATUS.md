@@ -15,7 +15,7 @@ python3 RESTORE_SOURCE.py --verify-only
 python3 RESTORE_SOURCE.py
 ```
 
-The restore script verifies archive parts and source hashes, and refuses to replace an existing modified file. Work from source/ after restoration. Existing local copies of all three original handover manifests passed 1,131 SHA-256 checks. Historical GitHub ZIP downloads for Snugglee and Career OS also matched their delivery packages, and their current pre-addition main commits match those downloads. FunnLov's current repository files/commit were observed in the browser, but both fresh ZIP download attempts failed; its remote archive bytes were not independently rehashed in this browser session. Run the verification command after an authenticated clone.
+The restore script verifies archive parts and source hashes, and refuses to replace an existing modified file. Work from source/ after restoration. Existing local copies of all three original handover manifests passed 1,131 SHA-256 checks. Retained GitHub ZIP downloads for all three original delivery snapshots passed archive CRC and every source/backend hash check in the completion audit. This verifies the historical delivery archive bytes; it does not independently rehash every later repository addition. Current uploaded changes are separately recorded in the GitHub review history. Run the verification command after an authenticated clone.
 
 ## Recovered implementation and service identities
 
