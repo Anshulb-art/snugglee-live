@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "project": "snugglee-live",
+  "display_name": "Snugglee Live",
+  "repository": "Anshulb-art/snugglee-live",
+  "observed_at": "2026-10-10",
+  "record_type": "dated_recovery_and_handover_evidence_not_live_monitoring",
+  "observed_base_commit_before_tooling_addition": "2298cd546b14cec4f0b0b0b627e993c3edf15e4b",
+  "source_layout": "archived_on_main_restore_locally_before_development",
+  "source_location": "source/ \u2014 Expo 3.9.6; source/flutter/ is an incomplete alternative.",
+  "restore": {
+    "verify": "python3 RESTORE_SOURCE.py --verify-only",
+    "extract": "python3 RESTORE_SOURCE.py",
+    "python_minimum": "3.9"
+  },
+  "stack": [
+    "Expo",
+    "React Native",
+    "Supabase",
+    "Agora",
+    "RevenueCat"
+  ],
+  "services": {
+    "supabase_project_ref": "fzpokiuqrnqqlrgryfat",
+    "expo_project_id": "2ae6dba3-70fc-46b1-af67-de0ad6d71d82",
+    "app_identifier": "com.snugglee.app"
+  },
+  "runtime_acceptance_verified_by_this_handover": false,
+  "gaps": [
+    "Recovered 3.9.6 has no verified Expo build.",
+    "No production builds or store submissions were shown in the inspected Expo overview.",
+    "Device, native audio, billing and login acceptance remain unverified."
+  ],
+  "tool_access": {
+    "claude_code": "source_compatible_account_authorization_not_completed",
+    "cursor": "source_compatible_local_account_setup_not_verified",
+    "n8n": "inactive_read_only_workflow_prepared_no_instance_connected",
+    "lovable": "existing_github_repository_import_unsupported_per_official_docs"
+  },
+  "environment_secret_values_included": false,
+  "n8n_workflow": "N8N-READ-PROJECT-STATE.json"
+}

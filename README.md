@@ -1,3 +1,5 @@
+Shared tooling handover (10 October 2026): read `AGENTS.md` and `TOOLING-HANDOVER.md` for Claude Code, Cursor and n8n use. `PROJECT-STATE.json` records dated evidence. Lovable cannot import this existing repository through its current Git sync. No external account connection is implied.
+
 Recovery update (10 October 2026): read `RECOVERY-STATUS.md` and `SERVICE-VERIFICATION.json` first. Expo identity is verified; its latest listed Android build is 3.9.4 (26), while the recovered source is 3.9.6. Restore the existing source with `python3 RESTORE_SOURCE.py` before development.
 
 # Snugglee Live — complete Claude handover

@@ -3,12 +3,12 @@
   "observed_pre_addition_main": "e10e33d23e2586a29342bc759cb173176494eda1",
   "files": {
     "CLAUDE.md": {
-      "bytes": 3186,
-      "sha256": "de6cc42cb285496d930cbcdfe0b350cb8b91e067d827798a9efdbd70f7a99e59"
+      "bytes": 3475,
+      "sha256": "375f879abb0c76ed6fc6e83c13d9d4eb62a24325a0d580932552db469e9bff54"
     },
     "README.md": {
-      "bytes": 1990,
-      "sha256": "2670aa0b263e98e2c4673bbc5fa0bd56b7989d0075996ae39916dd9525dd64c6"
+      "bytes": 2279,
+      "sha256": "69bf27a5fc2b17784fb1fe99eba9254829688fa8d8c9fa7e3b6ed22dfdc5493d"
     },
     "RECOVERED-SOURCE-PATHS.txt": {
       "bytes": 41012,
@@ -25,6 +25,22 @@
     "SERVICE-VERIFICATION.json": {
       "bytes": 1900,
       "sha256": "2a3419936761f6e15e464b89183e4e8e58a3c73a08152223367a84f634936ae1"
+    },
+    "AGENTS.md": {
+      "bytes": 2718,
+      "sha256": "3ddc5e5b56ae2334bcff067add438d28cae26bc1817b76ed9f7d47ac77c54f52"
+    },
+    "N8N-READ-PROJECT-STATE.json": {
+      "bytes": 1741,
+      "sha256": "f202d401592d020c2371567a7f6555506b122e408d08a940ec218bfb3c4e3757"
+    },
+    "PROJECT-STATE.json": {
+      "bytes": 1642,
+      "sha256": "724495d5fad47a2dfae8445192410f580eb854624524aa8c540d13160862e803"
+    },
+    "TOOLING-HANDOVER.md": {
+      "bytes": 6427,
+      "sha256": "80db330314292405c061779055060aa208d3e250afb0f951a7e345af4b466f60"
     }
   },
   "original_archive_unchanged_sha256": "3f5ff441096fec7408b7364a86e4205fb1154873f065d68b49916efd8c0346f7",
@@ -34,5 +50,13 @@
     "README.md": "fb0a8990f330761f2cc83f50acd387e049b56177aaeab820b8a3e31b57849200"
   },
   "observed_pre_service_update_main": "08fc581096f281bbe8603071d1f999d40f47c86d",
-  "service_update_date": "2026-10-10"
+  "service_update_date": "2026-10-10",
+  "observed_pre_tooling_update_main": "2298cd546b14cec4f0b0b0b627e993c3edf15e4b",
+  "tooling_update_date": "2026-10-10",
+  "tooling_validation": {
+    "n8n_json_structure_checked": true,
+    "n8n_import_or_execution_verified": false,
+    "external_credentials_included": false,
+    "application_source_modified": false
+  }
 }
