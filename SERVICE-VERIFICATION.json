@@ -1,0 +1,56 @@
+{
+  "observed_date": "2026-10-10",
+  "expo": {
+    "project_url": "https://expo.dev/accounts/snugglee/projects/snugglee",
+    "owner": "snugglee",
+    "slug": "snugglee",
+    "project_id": "2ae6dba3-70fc-46b1-af67-de0ad6d71d82",
+    "latest_listed_build": {
+      "url": "https://expo.dev/accounts/snugglee/projects/snugglee/builds/e817aec2-0165-4e22-b9e9-0d35871a97ea",
+      "platform": "Android",
+      "version": "3.9.4",
+      "version_code": 26,
+      "distribution": "internal",
+      "profile": "friends",
+      "channel": "friends",
+      "environment": "development",
+      "status": "succeeded",
+      "started_display": "Sep 21, 2026 1:15 AM",
+      "time_zone_not_established": true,
+      "git_ref": null
+    },
+    "recovered_source_version": "3.9.6",
+    "source_3_9_6_build_verified": false,
+    "production_builds_shown": 0,
+    "submissions_shown": 0,
+    "updates_shown": 0,
+    "workflows_shown": 0,
+    "hosting_deployments_shown": 0,
+    "github_page": "Connect your GitHub account to continue; no linked repository visible",
+    "environment_variables": {
+      "environment": "development",
+      "visibility": "Plain text",
+      "names": [
+        "EXPO_PUBLIC_AGORA_APP_ID",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID",
+        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+        "EXPO_PUBLIC_SUPABASE_URL"
+      ],
+      "values_exported": false
+    },
+    "credentials_overview": {
+      "android_application_identifier": "com.snugglee.app",
+      "ios_credential_entry_visible": false,
+      "signing_material_exported": false
+    }
+  },
+  "supabase": {
+    "project_ref": "fzpokiuqrnqqlrgryfat",
+    "name": "snugglee-production",
+    "region": "eu-west-1",
+    "status": "ACTIVE_HEALTHY",
+    "applied_migration_records": 60,
+    "deployed_edge_functions": 18
+  },
+  "other_service_access": "Agora, RevenueCat, Apple/Google and app-store account grants not transferred"
+}

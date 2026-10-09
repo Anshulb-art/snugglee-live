@@ -3,24 +3,28 @@
   "observed_pre_addition_main": "e10e33d23e2586a29342bc759cb173176494eda1",
   "files": {
     "CLAUDE.md": {
-      "bytes": 3135,
-      "sha256": "3bb554680ad3f4297774018b74aada87b3c80e94b7a3e16a1079fc6b64042fd1"
+      "bytes": 3186,
+      "sha256": "de6cc42cb285496d930cbcdfe0b350cb8b91e067d827798a9efdbd70f7a99e59"
     },
     "README.md": {
-      "bytes": 1939,
-      "sha256": "aba7a653af1cd0ad25ec34cae802ca6e2c3eb2f8c93186e63bfbeffa54e0947b"
+      "bytes": 1990,
+      "sha256": "2670aa0b263e98e2c4673bbc5fa0bd56b7989d0075996ae39916dd9525dd64c6"
     },
     "RECOVERED-SOURCE-PATHS.txt": {
       "bytes": 41012,
       "sha256": "1fb0af3189bd3a170c125bd63eb26d25b06c8bff86dbebb38ca2760c1f8c031f"
     },
     "RECOVERY-STATUS.md": {
-      "bytes": 6201,
-      "sha256": "2317aa124154976ed1d693258141e1e62be6be552ec2559d32a7a93d270d14f3"
+      "bytes": 7137,
+      "sha256": "4395f670fc96e3b84562a310a49bb8ad08314d4ad7c9eed5fd376000c8ddcd4f"
     },
     "snugglee-website.bundle": {
       "bytes": 1266918,
       "sha256": "1ecd2298131643204cc740df250827807046be20bc42a60e95032b021d917649"
+    },
+    "SERVICE-VERIFICATION.json": {
+      "bytes": 1900,
+      "sha256": "2a3419936761f6e15e464b89183e4e8e58a3c73a08152223367a84f634936ae1"
     }
   },
   "original_archive_unchanged_sha256": "3f5ff441096fec7408b7364a86e4205fb1154873f065d68b49916efd8c0346f7",
@@ -28,5 +32,7 @@
   "original_delivery_documents": {
     "CLAUDE.md": "e4709f2b6296c1d53f0b469d1efb1a9c479c3d99530ff50d792c52d15f80c63e",
     "README.md": "fb0a8990f330761f2cc83f50acd387e049b56177aaeab820b8a3e31b57849200"
-  }
+  },
+  "observed_pre_service_update_main": "08fc581096f281bbe8603071d1f999d40f47c86d",
+  "service_update_date": "2026-10-10"
 }

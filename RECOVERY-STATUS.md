@@ -1,6 +1,6 @@
 # Snugglee Live — verified recovery status
 
-Observed 9 October 2026. Read this alongside CLAUDE.md and the dated original handover documents.
+Updated after authenticated checks on 9–10 October 2026. Read this alongside CLAUDE.md and the dated original handover documents.
 
 ## GitHub evidence
 
@@ -21,7 +21,11 @@ The main Expo/React Native release is 3.9.6 with the login/sign-out patch alread
 
 Verified Supabase project: snugglee-production, ref fzpokiuqrnqqlrgryfat, eu-west-1, ACTIVE_HEALTHY. All 18 deployed function versions/hashes and 60 applied migration records match the earlier backend export. The 59 local SQL files use different historical numbering: reconcile them before applying anything. The schema JSON is metadata evidence, not a tested database restore or customer-data backup.
 
-Expo source identity: owner snugglee, slug snugglee, EAS project 2ae6dba3-70fc-46b1-af67-de0ad6d71d82, iOS/Android identifier com.snugglee.app. Expo's browser page requires sign-in; build history, environment values, signing lineage and store submissions were not inspected. Preserve the existing identity. Agora, RevenueCat and Apple/Google provider access were not transferred.
+Authenticated Expo inspection confirms owner snugglee, slug snugglee, EAS project 2ae6dba3-70fc-46b1-af67-de0ad6d71d82, matching source identity. Android credentials overview lists com.snugglee.app; iOS shows an upload/get-started prompt with no credential entry. No signing material was viewed or exported.
+
+The latest listed build is a successful Android internal-distribution build, version 3.9.4 (26), profile/channel friends, development environment, started Sep 21, 2026 at 1:15 AM as displayed. Git ref is None. Build ID: e817aec2-0165-4e22-b9e9-0d35871a97ea. Recovered source 3.9.6 is newer; no 3.9.6 build was verified. Overview shows no production builds, submissions, updates, workflows or hosting deployments. This does not prove the recovered source has passed device acceptance.
+
+Expo lists four Plain text development variables: EXPO_PUBLIC_AGORA_APP_ID, EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID, EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY and EXPO_PUBLIC_SUPABASE_URL. Values were not exported. GitHub settings require connecting a GitHub account; no linked repository is visible, and no access grant was made. SERVICE-VERIFICATION.json records these observations. Preserve the existing identity. Agora, RevenueCat and Apple/Google/app-store provider access were not transferred.
 
 ## Newly preserved website history
 

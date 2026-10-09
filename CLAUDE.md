@@ -1,4 +1,4 @@
-Recovery update (9 October 2026): read `RECOVERY-STATUS.md` first for current GitHub verification, preserved history, integration identities and access limits. Restore the existing source with `python3 RESTORE_SOURCE.py` before development.
+Recovery update (10 October 2026): read `RECOVERY-STATUS.md` and `SERVICE-VERIFICATION.json` first. Expo identity is verified; its latest listed Android build is 3.9.4 (26), while the recovered source is 3.9.6. Restore the existing source with `python3 RESTORE_SOURCE.py` before development.
 
 Repository delivery: first run `python3 RESTORE_SOURCE.py` from the repository root to restore all verified source and assets. Do not start a replacement app because `source/` has not yet been extracted. The archive contains the original complete handover; HANDOVER-FILES.json describes that original snapshot.
 
