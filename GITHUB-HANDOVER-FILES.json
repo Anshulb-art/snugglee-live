@@ -1,0 +1,77 @@
+{
+  "repository": "Anshulb-art/snugglee-live",
+  "files": {
+    ".gitignore": {
+      "bytes": 290,
+      "sha256": "e3804a4df22800d2dbec37536888455c6788589d90203bf23da163a3aa92b580"
+    },
+    "CLAUDE-BACKEND-CONNECTION.md": {
+      "bytes": 1970,
+      "sha256": "c00107f7b22bbab4b56961e5baa6f1849bc3f16cb33698ce1ea6b5e03db0c0a0"
+    },
+    "CLAUDE.md": {
+      "bytes": 2893,
+      "sha256": "e4709f2b6296c1d53f0b469d1efb1a9c479c3d99530ff50d792c52d15f80c63e"
+    },
+    "ENVIRONMENT.md": {
+      "bytes": 1871,
+      "sha256": "2b5cbd47b2d26ed6787b8f100c9ce8a3c7153c2d98b9c282cbce6c9cf1478294"
+    },
+    "HANDOVER-FILES.json": {
+      "bytes": 165672,
+      "sha256": "41337dd8c6d817d805d993b3e5c747f2ddd27839e3c031d6b1bdc4d4c5dc4351"
+    },
+    "HANDOVER.md": {
+      "bytes": 6989,
+      "sha256": "4a0ad7e21139dda5fe7d3a0ca800ce29951e8ccf84b0618f0522e9e63ae59414"
+    },
+    "README.md": {
+      "bytes": 1697,
+      "sha256": "fb0a8990f330761f2cc83f50acd387e049b56177aaeab820b8a3e31b57849200"
+    },
+    "RESTORE_SOURCE.py": {
+      "bytes": 3190,
+      "sha256": "2225bbf8a69987b20bda608c6535bb86707a93cf14ce6ed1e9634706e1eead4b"
+    },
+    "SOURCE-ARCHIVE.json": {
+      "bytes": 153121,
+      "sha256": "fadad22cf61f40451fdec7dd28267c9931d323be3206ecbb982bed80c57868e9"
+    },
+    "SOURCE-PROVENANCE.json": {
+      "bytes": 747,
+      "sha256": "dc453200b42cbb3f19caa26a56e0ee28c2d512a81539bf0d7942862e173b9917"
+    },
+    "SOURCE.zip.part-001": {
+      "bytes": 24000000,
+      "sha256": "1217b07b098c2ae99c3ed88c239ac1d5e9f84de388b3e28650c55074d9595528"
+    },
+    "SOURCE.zip.part-002": {
+      "bytes": 24000000,
+      "sha256": "75256775ad41573ad9877b435fa1f5cdf78cdeb891a7d639e081a0a2233d3661"
+    },
+    "SOURCE.zip.part-003": {
+      "bytes": 24000000,
+      "sha256": "030bf1bb6261cf47d1a38ce7f6360cbb547619c784d0be805f7394039cec3dce"
+    },
+    "SOURCE.zip.part-004": {
+      "bytes": 24000000,
+      "sha256": "a436db64c254b91b6559bebaab22b65adf7ebbf7cdeb665b2bea4575a9f50466"
+    },
+    "SOURCE.zip.part-005": {
+      "bytes": 24000000,
+      "sha256": "da3b4d3826fa3e472b6117941f6e0acd7165cb6bc3658eb2785e75f2023e0b90"
+    },
+    "SOURCE.zip.part-006": {
+      "bytes": 7397347,
+      "sha256": "c42633933d9facfdda36311a52eb5c4dbd3b14ca6c3922b8a27677d0dcdc63a3"
+    },
+    "Snugglee-Claude-Handover.txt": {
+      "bytes": 7299529,
+      "sha256": "2fb13bf8605660b53f7231e6bfcfce2701d533abd4b2de0159ae2c62b9a12280"
+    },
+    "VERIFICATION.md": {
+      "bytes": 1716,
+      "sha256": "b03efa1d67730bc3130e0e0bb22607fd5b9fcefd46c1971c1ecbcf320e08ec3d"
+    }
+  }
+}
