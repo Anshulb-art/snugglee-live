@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "project": "snugglee-live",
+  "date": "2026-10-10",
+  "original_archive_sha256": "3f5ff441096fec7408b7364a86e4205fb1154873f065d68b49916efd8c0346f7",
+  "archive": "SOURCE-OVERRIDES.zip",
+  "archive_bytes": 2613,
+  "archive_sha256": "f2457b7559ecbebb543f5bb26c25ed77f8ea21f5d4a999c2340ffbda64dddbfe",
+  "files": {
+    "source/tests/native-layout.test.cjs": {
+      "original_sha256": "9ae1647b704285d928186e0811ed6f1c784adabd285e64a2f6e106627712edc6",
+      "sha256": "45854a308cc467b7503fd2d7654c1070c3c2804cb30f272993a454c101081ccc",
+      "bytes": 6146,
+      "reason": "The existing native-layout test harness omitted the logoutRecording import added by the recovered sign-out patch. Stub that dependency in this isolated layout test. Runtime application source is unchanged.",
+      "verified_tests": "native-layout.test.cjs and logout-recording.test.cjs: 10 passed, 0 failed."
+    }
+  }
+}

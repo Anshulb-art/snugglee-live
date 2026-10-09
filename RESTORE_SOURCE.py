@@ -1,26 +1,32 @@
 #!/usr/bin/env python3
-"""Restore the verified application source from the repository's snapshot archive."""
+"""Verify original source archives and restore reviewed files without replacing user edits."""
 from pathlib import Path, PurePosixPath
 import argparse
 import hashlib
 import json
+import stat
 import tempfile
 import zipfile
 
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--verify-only', action='store_true')
+parser.add_argument('--original-only', action='store_true', help='Verify/restore the archival source without reviewed overrides.')
 args = parser.parse_args()
 root = Path(__file__).resolve().parent
 manifest = json.loads((root / 'SOURCE-ARCHIVE.json').read_text())
+files = {}
+modes = {}
 digest = hashlib.sha256()
 with tempfile.TemporaryFile() as assembled:
     for part in manifest['parts']:
-        part_path = root / part['name']
-        if part_path.name != part['name']:
+        if Path(part['name']).name != part['name']:
             raise SystemExit('Invalid archive part path')
         part_digest = hashlib.sha256()
         count = 0
-        with part_path.open('rb') as handle:
+        with (root / part['name']).open('rb') as handle:
             while chunk := handle.read(1024 * 1024):
                 assembled.write(chunk)
                 digest.update(chunk)
@@ -31,36 +37,77 @@ with tempfile.TemporaryFile() as assembled:
     if digest.hexdigest() != manifest['archive_sha256']:
         raise SystemExit('Complete archive failed verification')
     assembled.seek(0)
-    restored = 0
     with zipfile.ZipFile(assembled) as archive:
+        names = archive.namelist()
+        if len(names) != len(set(names)):
+            raise SystemExit('Duplicate source archive path')
         for info in archive.infolist():
             rel = PurePosixPath(info.filename)
-            if rel.is_absolute() or '..' in rel.parts or not rel.parts:
-                raise SystemExit('Unsafe path in source archive')
+            if rel.is_absolute() or '..' in rel.parts or '\\' in info.filename or not rel.parts:
+                raise SystemExit('Unsafe source archive path')
             if rel.parts[0] != manifest['archive_prefix']:
                 raise SystemExit('Unexpected source archive prefix')
-            inner = PurePosixPath(*rel.parts[1:])
             if info.is_dir():
                 continue
-            content = archive.read(info)
+            inner = PurePosixPath(*rel.parts[1:])
             if not inner.parts or inner.parts[0] not in ('source', 'backend', 'references'):
                 continue
+            if stat.S_ISLNK(info.external_attr >> 16):
+                raise SystemExit('Unexpected source symlink')
+            content = archive.read(info)
             expected = manifest['source_files'].get(str(inner))
-            if expected is None or hashlib.sha256(content).hexdigest() != expected['sha256']:
+            if expected is None or len(content) != expected['bytes'] or sha(content) != expected['sha256']:
                 raise SystemExit('Source file failed verification: ' + str(inner))
-            if not args.verify_only:
-                target = root.joinpath(*inner.parts)
-                if not target.resolve().is_relative_to(root):
-                    raise SystemExit('Unsafe extraction target')
-                if target.exists() and target.read_bytes() != content:
-                    raise SystemExit('Existing modified file was preserved: ' + str(inner))
-                target.parent.mkdir(parents=True, exist_ok=True)
-                if not target.exists():
-                    target.write_bytes(content)
-                    mode = (info.external_attr >> 16) & 0o777
-                    if mode:
-                        target.chmod(mode)
-            restored += 1
-    if restored != len(manifest['source_files']):
-        raise SystemExit('Source file count did not match the manifest')
-print(('Verified' if args.verify_only else 'Restored') + f' {restored} source/backend files; all SHA-256 checks passed.')
+            files[str(inner)] = content
+            modes[str(inner)] = (info.external_attr >> 16) & 0o777
+if set(files) != set(manifest['source_files']):
+    raise SystemExit('Source inventory did not match the manifest')
+
+overrides = {}
+override_manifest = root / 'SOURCE-OVERRIDES.json'
+if not args.original_only and override_manifest.exists():
+    metadata = json.loads(override_manifest.read_text())
+    if metadata['original_archive_sha256'] != manifest['archive_sha256']:
+        raise SystemExit('Overrides are for a different source snapshot')
+    name = metadata['archive']
+    if Path(name).name != name:
+        raise SystemExit('Invalid override archive path')
+    data = (root / name).read_bytes()
+    if len(data) != metadata['archive_bytes'] or sha(data) != metadata['archive_sha256']:
+        raise SystemExit('Override archive failed verification')
+    with zipfile.ZipFile(root / name) as archive:
+        names = archive.namelist()
+        if len(names) != len(set(names)) or set(names) != set(metadata['files']):
+            raise SystemExit('Override inventory mismatch')
+        for info in archive.infolist():
+            name = info.filename
+            expected = metadata['files'][name]
+            if name not in files or info.is_dir() or stat.S_ISLNK(info.external_attr >> 16):
+                raise SystemExit('Unexpected override path')
+            if sha(files[name]) != expected['original_sha256']:
+                raise SystemExit('Override baseline mismatch: ' + name)
+            content = archive.read(info)
+            if len(content) != expected['bytes'] or sha(content) != expected['sha256']:
+                raise SystemExit('Override file failed verification: ' + name)
+            overrides[name] = content
+
+if not args.verify_only:
+    # Preflight the entire destination before writing any file.
+    for name, original in files.items():
+        target = root / name
+        if not target.resolve().is_relative_to(root):
+            raise SystemExit('Unsafe extraction target: ' + name)
+        if any(p.is_symlink() for p in [target, *target.parents] if p != root and root in p.parents):
+            raise SystemExit('Existing symlink preserved: ' + name)
+        if target.exists():
+            if not target.is_file() or target.read_bytes() not in (original, overrides.get(name, original)):
+                raise SystemExit('Existing modified file preserved; nothing restored: ' + name)
+    for name, original in files.items():
+        target = root / name
+        content = overrides.get(name, original)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if not target.exists() or target.read_bytes() != content:
+            target.write_bytes(content)
+            if modes[name]:
+                target.chmod(modes[name])
+print(('Verified' if args.verify_only else 'Restored') + f' {len(files)} original source/backend files and {len(overrides)} reviewed overrides; all SHA-256 checks passed.')

@@ -7,7 +7,7 @@
   "record_type": "dated_recovery_and_handover_evidence_not_live_monitoring",
   "observed_base_commit_before_tooling_addition": "2298cd546b14cec4f0b0b0b627e993c3edf15e4b",
   "source_layout": "archived_on_main_restore_locally_before_development",
-  "source_location": "source/ \u2014 Expo 3.9.6; source/flutter/ is an incomplete alternative.",
+  "source_location": "source/ — Expo 3.9.6; source/flutter/ is an incomplete alternative.",
   "restore": {
     "verify": "python3 RESTORE_SOURCE.py --verify-only",
     "extract": "python3 RESTORE_SOURCE.py",
@@ -27,7 +27,7 @@
   },
   "runtime_acceptance_verified_by_this_handover": false,
   "gaps": [
-    "Recovered 3.9.6 has no verified Expo build.",
+    "Recovered 3.9.6 Android JavaScript export passed; no verified native 3.9.6 EAS binary/device acceptance.",
     "No production builds or store submissions were shown in the inspected Expo overview.",
     "Device, native audio, billing and login acceptance remain unverified."
   ],
@@ -38,5 +38,57 @@
     "lovable": "existing_github_repository_import_unsupported_per_official_docs"
   },
   "environment_secret_values_included": false,
-  "n8n_workflow": "N8N-READ-PROJECT-STATE.json"
+  "n8n_workflow": "N8N-READ-PROJECT-STATE.json",
+  "observed_base_commit_before_completion_update": "fa7f1382fdb06fded79d55e491b968df4c6fe740",
+  "completion_verification_file": "COMPLETION-VERIFICATION.json",
+  "baseline_checks": {
+    "selected_source": "original Expo 3.9.6 snapshot plus reviewed test-harness override",
+    "install": {
+      "command": "npm ci --ignore-scripts --no-audit --no-fund; node scripts/prepare-dependencies.cjs",
+      "passed": true
+    },
+    "typecheck": {
+      "command": "npm run typecheck",
+      "passed": true
+    },
+    "backend_typecheck": {
+      "command": "npm ci --prefix supabase/functions --ignore-scripts; npm run check:server",
+      "passed": true,
+      "deno_version": "2.9.6",
+      "local_entrypoints": 19
+    },
+    "android_javascript_export": {
+      "command": "CI=1 EXPO_NO_TELEMETRY=1 node node_modules/expo/bin/cli export --platform android --output-dir audit-dist",
+      "passed": true,
+      "native_build": false
+    },
+    "original_test_suite": {
+      "command": "node --test --test-concurrency=1 tests/*.test.cjs",
+      "total": 406,
+      "passed": 404,
+      "failed": 1,
+      "skipped": 1,
+      "failure": "native-layout test runtime lacked a mock for the recovered logoutRecording import",
+      "skip": "native PostgreSQL concurrency case requires a separate loopback test database"
+    },
+    "repair_verification": {
+      "command": "node --test --test-concurrency=1 tests/native-layout.test.cjs tests/logout-recording.test.cjs",
+      "passed": 10,
+      "failed": 0,
+      "full_suite_rerun": false,
+      "runtime_source_changed": false
+    }
+  },
+  "service_verification_latest": {
+    "project_ref": "fzpokiuqrnqqlrgryfat",
+    "name": "snugglee-production",
+    "status": "ACTIVE_HEALTHY",
+    "region": "eu-west-1",
+    "observed_at": "2026-10-09T23:18:23.467Z",
+    "sql_connection_ok": 1,
+    "public_tables": 88,
+    "public_tables_with_rls": 88,
+    "migration_records": 60,
+    "deployed_edge_functions": 18
+  }
 }

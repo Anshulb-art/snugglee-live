@@ -1,0 +1,4632 @@
+{
+  "project": "snugglee-live",
+  "archive_sha256": "3f5ff441096fec7408b7364a86e4205fb1154873f065d68b49916efd8c0346f7",
+  "notes": [
+    "Classifications describe recovered files; they do not certify feature completion or deployment.",
+    "Alternative/example paths are retained as reference, not the chosen working app.",
+    "Actual source currently remains in verified archives on GitHub main."
+  ],
+  "category_counts": {
+    "frontend": 224,
+    "backend": 99,
+    "migrations": 59,
+    "configuration_and_deployment": 43,
+    "assets": 92,
+    "tests": 80,
+    "alternative_or_example": 72,
+    "other_recovered_source": 250
+  },
+  "files_by_category": {
+    "frontend": [
+      {
+        "path": "source/App.tsx",
+        "bytes": 3010,
+        "sha256": "0a9f9d041976f632fc5b95d6e78077d9d2713c6487f6e9c45e3f2c7e035650ea"
+      },
+      {
+        "path": "source/AppContent.tsx",
+        "bytes": 1069,
+        "sha256": "3038018ab980f63cc661254303ad913efd9ec91c0460974485029f4f93a5cc91"
+      },
+      {
+        "path": "source/src/bootstrap/nativeCompatibility.d.ts",
+        "bytes": 466,
+        "sha256": "fc017379dd40571560b7f74c3c8a0aa8e01018cf2c865ba52796b451bdae0508"
+      },
+      {
+        "path": "source/src/bootstrap/nativeCompatibility.js",
+        "bytes": 1836,
+        "sha256": "b79704e48e084f987c7c2029fe4f22fdb570b5fb868255a5d088d357a39b4b03"
+      },
+      {
+        "path": "source/src/components/AnimatedEntranceSequence.tsx",
+        "bytes": 14000,
+        "sha256": "14d263f1939aaa1eb4c4669eb5437ce6dff9d9b75efb211e59ece7b7d4cd38df"
+      },
+      {
+        "path": "source/src/components/AnnouncementTicker.tsx",
+        "bytes": 2415,
+        "sha256": "6f6c041a51f42f4ae9af6ca27cb1742015acf43114125aa3504410c15aedeaa3"
+      },
+      {
+        "path": "source/src/components/AppErrorBoundary.tsx",
+        "bytes": 1101,
+        "sha256": "4536cd91ef973f39d9d2410f9863259437bbbae0d0cb4f0d99a058ab1a136a81"
+      },
+      {
+        "path": "source/src/components/AutomaticUpdates.tsx",
+        "bytes": 883,
+        "sha256": "d848642cf742df45a8cef4c483a9bd8aece854d0cc621444524f575a13543a4f"
+      },
+      {
+        "path": "source/src/components/Avatar.tsx",
+        "bytes": 4243,
+        "sha256": "e7055752639279af4f20896dc960e76b90ab8d8433ad6351bae701ff183e715a"
+      },
+      {
+        "path": "source/src/components/AvatarDecorationContext.ts",
+        "bytes": 204,
+        "sha256": "d086c2bba651780744f41b0aae7a9fa51126ed39ce9056ab7cc93fa6041ee7dd"
+      },
+      {
+        "path": "source/src/components/AvatarFrame.tsx",
+        "bytes": 5458,
+        "sha256": "e064651f682babc93bd3a0a1c03e572c4d1123b4b73df6e461349837c47c23df"
+      },
+      {
+        "path": "source/src/components/BrandLogo.tsx",
+        "bytes": 634,
+        "sha256": "64a46d319cc31a0233e9c62f6a7aa04f2c774109cefff1e74c7eb6e2721e3b32"
+      },
+      {
+        "path": "source/src/components/CosmeticPreview.tsx",
+        "bytes": 4610,
+        "sha256": "368d260a3d52e5fa2fb711d1d8a72b437e4d16e756c24ae29fecd9e802629a36"
+      },
+      {
+        "path": "source/src/components/DeviceAccountGate.tsx",
+        "bytes": 2569,
+        "sha256": "dbe5bebe61b897ee671cbaedf826ae8d943244245a6ae41612a97557bc88c8f3"
+      },
+      {
+        "path": "source/src/components/EntranceVehicles.tsx",
+        "bytes": 20854,
+        "sha256": "f57e0e9f4beb452e75c2ae228d1be26fd9b2a3a3b4863334fb5abd4466c1af09"
+      },
+      {
+        "path": "source/src/components/GiftArtwork.tsx",
+        "bytes": 12498,
+        "sha256": "cb1cfac305f1a416ae05a4dd86f0c8b6b91033ce120381d5bb1e14fb6117be61"
+      },
+      {
+        "path": "source/src/components/GiftTray.tsx",
+        "bytes": 25998,
+        "sha256": "2c55bee6b9cd56fe76d464e4c4840149f9d1f483a93b21a5280335cc7148f9d2"
+      },
+      {
+        "path": "source/src/components/GlassCard.tsx",
+        "bytes": 575,
+        "sha256": "98e106ed4678e1d6cf17e0dd0ec1c4590e0e4198d0f180ce52cfb14aec19a15d"
+      },
+      {
+        "path": "source/src/components/HomeGamesSection.tsx",
+        "bytes": 3179,
+        "sha256": "039d0737e7cd1eec8f5b6076db126c7d640807ac54aac61292df4e14e205a0dc"
+      },
+      {
+        "path": "source/src/components/HomeHeroCarousel.tsx",
+        "bytes": 8172,
+        "sha256": "71379e8f1c8f13cbdc067d63ac78cc6a4a016476eb8d6ff994b81b01b94d52c0"
+      },
+      {
+        "path": "source/src/components/HomeQuickActions.tsx",
+        "bytes": 2530,
+        "sha256": "c6a6d57b5a1f5dda70122e6563e4a41b81e78dc7e7f58c3607e19e8f78c56b12"
+      },
+      {
+        "path": "source/src/components/HomeRankingStrip.tsx",
+        "bytes": 2493,
+        "sha256": "70eb27fabdd8cd7f7c27a5b4e01615d5cb25de71512c3329f2bbf9a3bada3844"
+      },
+      {
+        "path": "source/src/components/JewelCrest.tsx",
+        "bytes": 4142,
+        "sha256": "5362a4b41dde491c498bea9349af92f0a3fc8278f79bd4cd876aaf76180e33c0"
+      },
+      {
+        "path": "source/src/components/LevelBadge.tsx",
+        "bytes": 2160,
+        "sha256": "9ea65878500e3a2698d2b11f46f6460f3146ee1bc2d081988bc8ed9a4687e57f"
+      },
+      {
+        "path": "source/src/components/LiveRoomBackdrop.tsx",
+        "bytes": 7581,
+        "sha256": "f8261cc8db904e4354252999a93b0451e23a918b5f34ddbaeaf6e08d1fc9bb12"
+      },
+      {
+        "path": "source/src/components/MediaPlayer.tsx",
+        "bytes": 4425,
+        "sha256": "edcd409139b06d3b6668bccc1b14ed07c331438d7f106f309ea87ebe693975f2"
+      },
+      {
+        "path": "source/src/components/MemberDecorationArt.tsx",
+        "bytes": 8378,
+        "sha256": "8ef174b167c793f2ee54810550339ae5a97754bfd4af088c3185cd9440ad0d34"
+      },
+      {
+        "path": "source/src/components/MembershipBenefits.tsx",
+        "bytes": 10621,
+        "sha256": "4c8c9d53827ba4b3bad214ce66f7f61611a7ffa9e6f5d66ed94cf14239c9157b"
+      },
+      {
+        "path": "source/src/components/MembershipDecorations.tsx",
+        "bytes": 18711,
+        "sha256": "37ba0355762dae6467928295a2577ddb6394740e46636248a56a783e9a21208e"
+      },
+      {
+        "path": "source/src/components/MomentsFeed.tsx",
+        "bytes": 13191,
+        "sha256": "30edc4d6b328dab345f6097b007d6414279f5eaf371b80f8c2294c97f87666cf"
+      },
+      {
+        "path": "source/src/components/MotorcycleEntrance.tsx",
+        "bytes": 6165,
+        "sha256": "fe01e7241ceaeb37ad89b60ea11d380ac12862f56c0ffa37e3e9b2ca380fb838"
+      },
+      {
+        "path": "source/src/components/OfficialTag.tsx",
+        "bytes": 1230,
+        "sha256": "49b16c6823e42a76952da7a3bf9f6f9c70b638e5466f04696c70508e4527aa9f"
+      },
+      {
+        "path": "source/src/components/OnlineDot.tsx",
+        "bytes": 415,
+        "sha256": "14d34e7f21e5606c9fa481fdc57256afcdac97c0dee0cd8ead9a30f34477abab"
+      },
+      {
+        "path": "source/src/components/PhotoLightbox.tsx",
+        "bytes": 3928,
+        "sha256": "c6ce3bf9616218aeb9cc7b83b335f5b3fc649702892abb4bf7a844da9dcf4206"
+      },
+      {
+        "path": "source/src/components/Pill.tsx",
+        "bytes": 834,
+        "sha256": "79fb108617f5db3853187f9137284c6b30cc4af862ccff1d3b47245a17b33094"
+      },
+      {
+        "path": "source/src/components/PolicyGate.tsx",
+        "bytes": 3488,
+        "sha256": "e287ca4dd6803d447b6c32816054876cd4ac5939142a971a722d647c187f0e60"
+      },
+      {
+        "path": "source/src/components/PremiumArt.tsx",
+        "bytes": 10092,
+        "sha256": "58a5b061bdc5c09f6fdce5a49714aaa29643eab8d1eda866e5922daf8e56641f"
+      },
+      {
+        "path": "source/src/components/PremiumFrameArt.tsx",
+        "bytes": 4039,
+        "sha256": "8b269e2704cad5ae96ac41d8c109f1e8227a72183c4e5e8dfca65be93166f7d6"
+      },
+      {
+        "path": "source/src/components/PremiumHeader.tsx",
+        "bytes": 1516,
+        "sha256": "63b13b729a3656cb05e1b8c3ff1be5c0ab13ee4869a863ddec6a301affe6363f"
+      },
+      {
+        "path": "source/src/components/PremiumMotion.tsx",
+        "bytes": 5917,
+        "sha256": "bb56657a0c8779d4e0a45d845f719fff3689005bf5c2fbee70487ce88661126e"
+      },
+      {
+        "path": "source/src/components/PresenceHeartbeat.tsx",
+        "bytes": 1030,
+        "sha256": "2398f0082ab100737401968afc352aa48606385a2c21ccb8f0e7e0b801f087e3"
+      },
+      {
+        "path": "source/src/components/PrestigeIdentityCard.tsx",
+        "bytes": 7962,
+        "sha256": "f229e352af32b730d437b0d33f1a8ed22b7b5f0a2cb5d0df2263208cb9cefdfa"
+      },
+      {
+        "path": "source/src/components/ProfileCover.tsx",
+        "bytes": 1445,
+        "sha256": "b32ac8d250d580390763d13e19da9038f10ed891eb4c10d9591309edb189949c"
+      },
+      {
+        "path": "source/src/components/ProfileHighlights.tsx",
+        "bytes": 5002,
+        "sha256": "d5ae31ddacb28dc5f0bdd152e35826178f13a6b53b096a69c84186a570d5733c"
+      },
+      {
+        "path": "source/src/components/ProfilePresentation.tsx",
+        "bytes": 12119,
+        "sha256": "2270d269e2bec5798ea2a2684be4dae046a63e1402dac8ffee2d68bfe1828373"
+      },
+      {
+        "path": "source/src/components/PushObserver.tsx",
+        "bytes": 1369,
+        "sha256": "dc5750cdede34c3e814c73dfb0036e4d5f9ae50da1af6cf158459ccde2cd7fda"
+      },
+      {
+        "path": "source/src/components/RoomAccessPanel.tsx",
+        "bytes": 5722,
+        "sha256": "2a6cd65f6339944c699a82d69bccdb46764a376481398e0e06f4c63636dffddd"
+      },
+      {
+        "path": "source/src/components/RoomBlocks.tsx",
+        "bytes": 5069,
+        "sha256": "c6f5774b62525bac0ecc726aef928d8f7ad6165699f65d1e1b40d85f5a6f0381"
+      },
+      {
+        "path": "source/src/components/RoomChatIdentity.tsx",
+        "bytes": 1950,
+        "sha256": "475e0347c90fb0de8c38243bc469edb7ed3f8c33e1300e054d1234b9426f77eb"
+      },
+      {
+        "path": "source/src/components/RoomCoverArt.tsx",
+        "bytes": 3011,
+        "sha256": "7dd333dbfdf691dd510eada5a06e8344a348456dba6f9ff8f4dd0001575070a7"
+      },
+      {
+        "path": "source/src/components/RoomDeepLinks.tsx",
+        "bytes": 1710,
+        "sha256": "8da29bf0e289235fc56f923ad3b7d6c5aa28850c74ba2912bdc0ff95c2742a74"
+      },
+      {
+        "path": "source/src/components/RoomEditor.tsx",
+        "bytes": 2863,
+        "sha256": "2022cf9fc2c782beeb423a464ca18fcc40ce8baed7953ca5eece8acbaa2f57e2"
+      },
+      {
+        "path": "source/src/components/RoomGamePanel.tsx",
+        "bytes": 20514,
+        "sha256": "b11fba9ed92694f0e224efc7045f58be198b8c418af1585a337a9c505942f867"
+      },
+      {
+        "path": "source/src/components/RoomHeartButton.tsx",
+        "bytes": 3841,
+        "sha256": "8231286459948cd56229485b746368caabacc1c5edef41fe23b94e2f050e9618"
+      },
+      {
+        "path": "source/src/components/RoomMemberActions.tsx",
+        "bytes": 11090,
+        "sha256": "6dc8a1a4a204ae278785a10491fd9b78acdf209a939fe795289d720712b7edd3"
+      },
+      {
+        "path": "source/src/components/RoomMessageBubble.tsx",
+        "bytes": 1674,
+        "sha256": "7e4dbc35a4e15d8d4da03d620cca337c734587e3959b1dddd7d17d628ace5da3"
+      },
+      {
+        "path": "source/src/components/RoomMicControls.tsx",
+        "bytes": 4123,
+        "sha256": "35581c88459cfc7d855d617e7af464435ffa8b5c2d44418e2b23270002eeaddb"
+      },
+      {
+        "path": "source/src/components/RoomShareSheet.tsx",
+        "bytes": 20812,
+        "sha256": "1b46f1eafb01b4b9432e6e9845bdf8f3fb59957c0933580e2989f74f4ac14dce"
+      },
+      {
+        "path": "source/src/components/SafeRNChild.tsx",
+        "bytes": 700,
+        "sha256": "1a085d05ebff316554f5f48d58dab02118ef297c764477aa1060cff2c98bb844"
+      },
+      {
+        "path": "source/src/components/ScreenKit.tsx",
+        "bytes": 4755,
+        "sha256": "8b6ca67aea9dd73a309ac014d537ae46b7ae57755d3b90abc76239102c577857"
+      },
+      {
+        "path": "source/src/components/SecurityLoginRecord.tsx",
+        "bytes": 2742,
+        "sha256": "6a05a0e7f59745fe6159196a6c3b3f83184224ee973fe907c38e3c6889c93dbb"
+      },
+      {
+        "path": "source/src/components/SnuggleeCoin.tsx",
+        "bytes": 1043,
+        "sha256": "a07d0d5a2dbf6fdff0c0d273d08047521c8c2fc6a3c8cc933ff7906dd0e8d1a3"
+      },
+      {
+        "path": "source/src/components/SovereignArtwork.tsx",
+        "bytes": 1609,
+        "sha256": "d6a3da77b512125355e0b9ada26163c5c04303c670fc3015b52436f751f0918d"
+      },
+      {
+        "path": "source/src/components/SovereignEntrance.tsx",
+        "bytes": 5386,
+        "sha256": "44881b157a03a6e8f89ec0019c4fad16c9bc3e01bfc2bb1bdacfe843274b4b51"
+      },
+      {
+        "path": "source/src/components/StaffVisibility.tsx",
+        "bytes": 1821,
+        "sha256": "a9c30b8c0fe81ff80474bd011b4c78b4cde7e96c40d0dabf12194a024f5b2282"
+      },
+      {
+        "path": "source/src/components/StatusCrest.tsx",
+        "bytes": 2143,
+        "sha256": "33ed98b336543ed3c1d3aae26914170baa1bca1d72a03cd681f2422f2b1a56ce"
+      },
+      {
+        "path": "source/src/components/SuperAdminSlots.tsx",
+        "bytes": 3244,
+        "sha256": "7a80591e543ee3014fde042d0c25e94cfbdc78d5cf91506d5409116d012e2d7f"
+      },
+      {
+        "path": "source/src/components/SupportDevicePanel.tsx",
+        "bytes": 4220,
+        "sha256": "055b89d434908c3fd69c72725fe1b39a607327f5056812941c56ffab34388498"
+      },
+      {
+        "path": "source/src/components/TierEmblem.tsx",
+        "bytes": 2323,
+        "sha256": "983706dcefd82ce441b4a3811939f5a6f647904609326902a97a0fad757ccd99"
+      },
+      {
+        "path": "source/src/components/entranceCatalog.d.ts",
+        "bytes": 188,
+        "sha256": "3259855e0dbce2e4a7f4d40722668d695f386e11562390c907103835f9eefa29"
+      },
+      {
+        "path": "source/src/components/entranceCatalog.js",
+        "bytes": 1198,
+        "sha256": "e58a156b0782424566123c9cd58a22db2d1e36a7a1233a30fbb2661a1c1869a7"
+      },
+      {
+        "path": "source/src/components/entrancePlayback.d.ts",
+        "bytes": 121,
+        "sha256": "a5b931af7a4126dd1e7e8e0f589c2337f28bdba5ddd7189a8945c4dbb162c78a"
+      },
+      {
+        "path": "source/src/components/entrancePlayback.js",
+        "bytes": 371,
+        "sha256": "0452a33a4048ebb2e72c759995e750bfce5835107b3be9d620738c566e3bc28a"
+      },
+      {
+        "path": "source/src/components/entranceQueue.d.ts",
+        "bytes": 309,
+        "sha256": "bd7884898a46c0bc14cbe6e8d6c011469f60bac81b5d6e51d70d604d9a9706db"
+      },
+      {
+        "path": "source/src/components/entranceQueue.js",
+        "bytes": 789,
+        "sha256": "cf020634d4e4025d6f1aa0017178f9ccdedcd921fbb0357d4e6fb7d6dc8d89d5"
+      },
+      {
+        "path": "source/src/components/roomEntranceGate.d.ts",
+        "bytes": 258,
+        "sha256": "15ffaf57d443ad1a4ec6fa94cb2989dea9122ee715b154aabd48a5b0807f3b2a"
+      },
+      {
+        "path": "source/src/components/roomEntranceGate.js",
+        "bytes": 763,
+        "sha256": "2ba958614f135f1a05b8bda632701ecfff535c506fc5b0666a66388a5a1084a1"
+      },
+      {
+        "path": "source/src/content/legalPolicies.json",
+        "bytes": 29208,
+        "sha256": "c431911ba60ad13d34814f69d58301a7b3d19abe6d4df01855e0333042386d12"
+      },
+      {
+        "path": "source/src/context/AuthContext.tsx",
+        "bytes": 7110,
+        "sha256": "68589090edb3889fe1560915119e98bf3e891c12fb19ce09d1e9a1c95016d36f"
+      },
+      {
+        "path": "source/src/data/mock.ts",
+        "bytes": 3778,
+        "sha256": "c818bc0458ad200e863e001300fe84a53a6664e98bf62d684ed086043437fea9"
+      },
+      {
+        "path": "source/src/gaming/ArcadeBoards.tsx",
+        "bytes": 20258,
+        "sha256": "abe02d62413212c7ea992df773fb4a7e268a967594f8cc630ac6d6fb22f7040b"
+      },
+      {
+        "path": "source/src/gaming/BoardGameHub.tsx",
+        "bytes": 32840,
+        "sha256": "dd7b4bc1c6e91a5fe72fec7466f4ee1c777042610c2d4551296e1ebc9510f064"
+      },
+      {
+        "path": "source/src/gaming/BoardPrimitives.tsx",
+        "bytes": 2857,
+        "sha256": "a20e1c7b34122ded97b0b3a4ae56338e858949f31540f0cbb4b2395442eed258"
+      },
+      {
+        "path": "source/src/gaming/CarromBoard.tsx",
+        "bytes": 12823,
+        "sha256": "f293ca4809d67cb61664b75d5abd06f7cc45abce65df907e50bdf1ed94796610"
+      },
+      {
+        "path": "source/src/gaming/ChessPiece.tsx",
+        "bytes": 2274,
+        "sha256": "c29c7059e3391bc50030ee9f1775454203d8b15d4eafdda896262fe5669ad616"
+      },
+      {
+        "path": "source/src/gaming/ExpandedBoard.tsx",
+        "bytes": 1343,
+        "sha256": "c9e6c1a3b577cfe25419a3346f1487d4587f205f6def15e68e5181aed87820d8"
+      },
+      {
+        "path": "source/src/gaming/GameArtwork.tsx",
+        "bytes": 2102,
+        "sha256": "d6a24e5acfc39344157cee84709fd947e00b17f84ca56f27f6c92c65a01f667d"
+      },
+      {
+        "path": "source/src/gaming/GameBoard.tsx",
+        "bytes": 15491,
+        "sha256": "866ecbd3963fdf7125120d9de22fb9f02b07324dcf9c210e2a72f4bea55c1a76"
+      },
+      {
+        "path": "source/src/gaming/GameLobby.tsx",
+        "bytes": 14194,
+        "sha256": "a9daffb6f9f0463cbbc97eaeeb00d986527b19768f87510bf94bb1ad5ffdb7c7"
+      },
+      {
+        "path": "source/src/gaming/GameVoiceControls.tsx",
+        "bytes": 5205,
+        "sha256": "0cbdd586d371233bc989502d12d4b2be91633c12ec48a348195e3534c2324917"
+      },
+      {
+        "path": "source/src/gaming/GamingLounge.tsx",
+        "bytes": 18988,
+        "sha256": "d2f9c87745a7810b673d4782dcd8d3a6ab3814632f55ae728d127cb8a8b52532"
+      },
+      {
+        "path": "source/src/gaming/JackarooTable.tsx",
+        "bytes": 11707,
+        "sha256": "9c5d9f65ae12eb0fe3510a5872093658cda86d917c4df1117a2b478f180eba56"
+      },
+      {
+        "path": "source/src/gaming/MatchChat.tsx",
+        "bytes": 3450,
+        "sha256": "aa3d5c305fd9c356b36184d53f143655fe0cbab112ce7595befb855756b5859c"
+      },
+      {
+        "path": "source/src/gaming/PlayingCard.tsx",
+        "bytes": 4106,
+        "sha256": "8c3e69280ae8856ec69328fc72abae105cf93b910f63ac9c523b2152bbe8e540"
+      },
+      {
+        "path": "source/src/gaming/PoolBoard.tsx",
+        "bytes": 20659,
+        "sha256": "1cd4c84aea7d3b883f76180cc760c0a39fcde460726cae44a8818eefaac8859c"
+      },
+      {
+        "path": "source/src/gaming/SocialBoards.tsx",
+        "bytes": 12318,
+        "sha256": "3e8ff270b142ce2f50626cdcee35d80533f2af87fbe659568ba7a9e65bb9411a"
+      },
+      {
+        "path": "source/src/gaming/TableBoards.tsx",
+        "bytes": 27042,
+        "sha256": "e635ad174886b53b00d5ebb6bc91421aaacb86c61d0aa0afed76efae69a3f287"
+      },
+      {
+        "path": "source/src/gaming/TablePieces.tsx",
+        "bytes": 3542,
+        "sha256": "76cb7dfc7c5e2a79bda8554e55773224e0aa441fa3544692e53e0179c4adab53"
+      },
+      {
+        "path": "source/src/gaming/catalog.ts",
+        "bytes": 13948,
+        "sha256": "bab12f79d588f7fb08756911800353141bac75e9098af973a3547cf9bd488200"
+      },
+      {
+        "path": "source/src/gaming/discovery.ts",
+        "bytes": 1811,
+        "sha256": "a175f07de8eb0b80c2da9a78d4a75e9f0602516688aecb16803c98743526d0e7"
+      },
+      {
+        "path": "source/src/gaming/drawingPaths.ts",
+        "bytes": 1050,
+        "sha256": "dc47a27b94e0db0951e0e38f44969e43c76391a7942a8df99a4a81a51f26a65c"
+      },
+      {
+        "path": "source/src/gaming/useGameMotion.ts",
+        "bytes": 642,
+        "sha256": "9a2b9b639cb9f97a1aab3dfa4e1f31e8e89a32e2c2d66aa30a3f53e20cd5d114"
+      },
+      {
+        "path": "source/src/gaming/useGameMusic.ts",
+        "bytes": 6752,
+        "sha256": "834103e638a1343b7c33401d1712cc96954db67b3e7a0b79ad67699b56c37d0e"
+      },
+      {
+        "path": "source/src/gaming/useGameVoice.ts",
+        "bytes": 12464,
+        "sha256": "97c3eb38805b4869c3f27744f20135487ec940e4550d14662fbc93e986af7fd5"
+      },
+      {
+        "path": "source/src/hooks/useAccountStatus.ts",
+        "bytes": 1235,
+        "sha256": "ba776de81bbf72213852e15cebeff67d18dbb6d0673aedd2b4dcd255c5badc27"
+      },
+      {
+        "path": "source/src/hooks/useAgoraVoice.ts",
+        "bytes": 22960,
+        "sha256": "46cb9a5908c4147040829c67a3e6b76151d8f28f9c2c8fea79e132839839a0bb"
+      },
+      {
+        "path": "source/src/hooks/useFriendship.ts",
+        "bytes": 3029,
+        "sha256": "9dc89b3dd0e33b7f80c9f6c8fe781840bdf4e95cfe47b9adeb306a4fb14a1fda"
+      },
+      {
+        "path": "source/src/hooks/useKeyboardVisible.ts",
+        "bytes": 648,
+        "sha256": "9766497df802e70a4f9ec4ae27798be4647baf34f8158b4413524483089d97ae"
+      },
+      {
+        "path": "source/src/hooks/useOnlineUsers.ts",
+        "bytes": 797,
+        "sha256": "1782e207352ad3d5884a4573a0f55480ef9069b66538f6e6ad63da2780390547"
+      },
+      {
+        "path": "source/src/hooks/useRoomSession.ts",
+        "bytes": 1792,
+        "sha256": "0304afd1fb87e8f04dfe5967dc630c865deacc0fdc630576350658e55983404d"
+      },
+      {
+        "path": "source/src/hooks/useRoomSocial.ts",
+        "bytes": 5453,
+        "sha256": "6026b6b826e9c107f5850ab2739fe60250c9e48bfd0c2e87a6dcfa4347ec7b27"
+      },
+      {
+        "path": "source/src/hooks/useRoomTranslation.ts",
+        "bytes": 2707,
+        "sha256": "0c07b9cbe9b6cbc2d800896a484a240ebdcea1b3acb07403ec52199214f7d6bf"
+      },
+      {
+        "path": "source/src/hooks/useUnreadSummary.ts",
+        "bytes": 1351,
+        "sha256": "1c5c28e361769d683eaba32d28cdc52443ce8a648c700e89d184601d29fa5911"
+      },
+      {
+        "path": "source/src/navigation/MainTabs.tsx",
+        "bytes": 4462,
+        "sha256": "f6d78110aeb376941ff7c689857848204ce15902c0bf00eb11fe419a60ce3e1a"
+      },
+      {
+        "path": "source/src/navigation/RootNavigator.tsx",
+        "bytes": 12338,
+        "sha256": "378aa9c5c42e4db2333309067a83d090310ba4cee7518f315bab1ba670d8df4a"
+      },
+      {
+        "path": "source/src/room/LiveRoomProvider.tsx",
+        "bytes": 8425,
+        "sha256": "983f893e17d93df73bde6898754e90aec7d13d41cb511f4f3324ca72abc0a734"
+      },
+      {
+        "path": "source/src/room/LiveRoomScreen.tsx",
+        "bytes": 23219,
+        "sha256": "8db3105f4726d15de626f4b37cf29bc70ced28a1476fa9545f9ae2ce248573f8"
+      },
+      {
+        "path": "source/src/room/ModerationSheet.tsx",
+        "bytes": 5733,
+        "sha256": "49e585c2d9497cab7df01a951e447fd3766df207ab955513bfaeb8bd44ac6f6c"
+      },
+      {
+        "path": "source/src/room/RoomActionBar.tsx",
+        "bytes": 4368,
+        "sha256": "c423a38fb63360a331877a8fe873ab6ce5d93cba011c2b66b8de93c3c575322f"
+      },
+      {
+        "path": "source/src/room/RoomChat.tsx",
+        "bytes": 10149,
+        "sha256": "dc3435588e69e6caf4a06985d1dc0edb4209c1f911402420daad6a0707c199d5"
+      },
+      {
+        "path": "source/src/room/RoomEvents.tsx",
+        "bytes": 3889,
+        "sha256": "769da55b1e951010658f083ff6fb8c0e6ecc200cc3466b161817c6f8d1990d3c"
+      },
+      {
+        "path": "source/src/room/RoomHeader.tsx",
+        "bytes": 5741,
+        "sha256": "233a2d6ec34e79d62f9698cc9ce74a9704eb9fc493a087f260d084e49bed25d2"
+      },
+      {
+        "path": "source/src/room/RoomMiniPlayer.tsx",
+        "bytes": 2186,
+        "sha256": "6eeec23c3ae8222834ab7804c9a7fb91aeaae42fbe1af3be0a0fb392c86a1665"
+      },
+      {
+        "path": "source/src/room/RoomPanels.tsx",
+        "bytes": 17312,
+        "sha256": "570920f62a4313d492c317579780529b5a6f49ddf473a88aa20236c57298f0c1"
+      },
+      {
+        "path": "source/src/room/RoomReactionLayer.tsx",
+        "bytes": 6542,
+        "sha256": "4ada2675a358da735c2d5384ba654dd0d7113d6f09e257a1ff19805f95247793"
+      },
+      {
+        "path": "source/src/room/RoomStage.tsx",
+        "bytes": 10244,
+        "sha256": "eb744cd1905d0d7c3e939402fbf0b2625fca7dddf754b947a8a81f5b4ccae30d"
+      },
+      {
+        "path": "source/src/room/RoomSurface.tsx",
+        "bytes": 5498,
+        "sha256": "15420c6eeaedb10424b8d75b6e0b03437decca8e068747464c1dd0ac03f10ecf"
+      },
+      {
+        "path": "source/src/room/UserQuickProfile.tsx",
+        "bytes": 15987,
+        "sha256": "3a9068a526dd4fecd820489e3f00af86dd15cce173ba5359ddc2163d57dfc073"
+      },
+      {
+        "path": "source/src/room/api.ts",
+        "bytes": 2393,
+        "sha256": "e6a4a9c640275feb3aa8fbf06407fff5eee471e403617960530893aad6ca84a3"
+      },
+      {
+        "path": "source/src/room/backgroundAudio.ts",
+        "bytes": 958,
+        "sha256": "664a45b93b1525ca392f980b1b356e371445cb694a95560db2b631323ffcdfc0"
+      },
+      {
+        "path": "source/src/screens/AchievementsScreen.tsx",
+        "bytes": 4639,
+        "sha256": "85cd4bf2b26d43dc2f5bfa9832ebefcc66941f5ce8a444d99e3f3d0f0039dcc3"
+      },
+      {
+        "path": "source/src/screens/AdminAccountScreen.tsx",
+        "bytes": 6412,
+        "sha256": "cc145602e62d875e446075e0a9865cd2b9343caecf07e2faed5d51cf17280615"
+      },
+      {
+        "path": "source/src/screens/AdminScreen.tsx",
+        "bytes": 10668,
+        "sha256": "2a6b099b3de88b9ea5282e890c9370b19fa9e58fddf6408c0c8480a6b8b4680d"
+      },
+      {
+        "path": "source/src/screens/AnalyticsScreen.tsx",
+        "bytes": 2808,
+        "sha256": "9db159c7e24cc0545f36c2d725a166efc1bef66719d1f51bfadcf296c17cdccc"
+      },
+      {
+        "path": "source/src/screens/AristocracyScreen.tsx",
+        "bytes": 411,
+        "sha256": "785e7d9e49afe32714c456acb09409c1057617126f8f1ab9e932df6fa612bfb1"
+      },
+      {
+        "path": "source/src/screens/BadgesScreen.tsx",
+        "bytes": 10304,
+        "sha256": "8834aad9fad2611a62f451a7e5908f87ee61f0e1640ed6c703cc342a448384ba"
+      },
+      {
+        "path": "source/src/screens/ConversationScreen.tsx",
+        "bytes": 29240,
+        "sha256": "689908a234de038d919007d7475bc8c2590865fe214d1aef75186a2587f8d3da"
+      },
+      {
+        "path": "source/src/screens/CosmeticsScreen.tsx",
+        "bytes": 21368,
+        "sha256": "29d66a3077a97908e86f9f0998188c94781cd681b60c64c195886c92e6e7ac00"
+      },
+      {
+        "path": "source/src/screens/CreateRoomScreen.tsx",
+        "bytes": 12079,
+        "sha256": "c235274d7a3c1853bc34579337e99c7cbbc74a38857a0ef290228c2a2c449366"
+      },
+      {
+        "path": "source/src/screens/CrystalCenterScreen.tsx",
+        "bytes": 12570,
+        "sha256": "2ba411d2270a8c2518c6250a24c19799be2bb22c707ce422dbf2b65b089b8815"
+      },
+      {
+        "path": "source/src/screens/DeleteAccountScreen.tsx",
+        "bytes": 3057,
+        "sha256": "3cf00ed93959e407d197ab770053c07563baf0dc06fd005f8ac3a78e040fab82"
+      },
+      {
+        "path": "source/src/screens/EditProfileScreen.tsx",
+        "bytes": 20582,
+        "sha256": "545085c608aa2aa79c52b157a2568433c3955e1aaf38c660352eba0c3635343e"
+      },
+      {
+        "path": "source/src/screens/EventsScreen.tsx",
+        "bytes": 8355,
+        "sha256": "eba72dec665a81583c08f0a9ebfa930614596e7b787c2655ff2bf04b660b6206"
+      },
+      {
+        "path": "source/src/screens/ExploreScreen.tsx",
+        "bytes": 8680,
+        "sha256": "2f2835a13cea48d8a5ef47ba4f79a891f83a053a2adbccf9eeccf3044ee4dbff"
+      },
+      {
+        "path": "source/src/screens/GamesScreen.tsx",
+        "bytes": 70,
+        "sha256": "cea0ebf6a6703f3a50ef8da4a9e70b03b7b8ce0f1d3bfeb1e04b6f772886f187"
+      },
+      {
+        "path": "source/src/screens/GiftsReceivedScreen.tsx",
+        "bytes": 12564,
+        "sha256": "d6226244ab2a5984e7aca12c563090cf389bddfcf29278cec317202fabba8a0c"
+      },
+      {
+        "path": "source/src/screens/HelpCenterScreen.tsx",
+        "bytes": 11071,
+        "sha256": "019ba90587332652d2365a7252dc8e200aa1993d5127faf887e029d7ae29f175"
+      },
+      {
+        "path": "source/src/screens/HomeScreen.tsx",
+        "bytes": 20433,
+        "sha256": "8e7ec1cfcfebf73dcfc741172aeb23c155bc1d6c52e0b3145a0d3706a95d8865"
+      },
+      {
+        "path": "source/src/screens/JoinRoomScreen.tsx",
+        "bytes": 1431,
+        "sha256": "21230df0d8e801bbd981e28a4f397c68fbfe45069c350b2a7210d123c5d66d13"
+      },
+      {
+        "path": "source/src/screens/LegalScreens.tsx",
+        "bytes": 4296,
+        "sha256": "c4072624f639a66b2f6c95298792ee504d8348cb7e66c791f08f1498ad2ef860"
+      },
+      {
+        "path": "source/src/screens/LiveScreen.tsx",
+        "bytes": 5946,
+        "sha256": "97e9caf6d95fa4ca532b4f4b6b129fe008e45ce2cf85b903c37bf12d8cb4de56"
+      },
+      {
+        "path": "source/src/screens/LoginScreen.tsx",
+        "bytes": 9457,
+        "sha256": "ffd1c3bad864d8f684754d544b15d043e9bf359279e23f7fd166d188f42f16c8"
+      },
+      {
+        "path": "source/src/screens/MemberProfileScreen.tsx",
+        "bytes": 38926,
+        "sha256": "364a9d626527eb05dead20253a8970b6b62e7797fb32d94dcfb872c9bbc9fc3c"
+      },
+      {
+        "path": "source/src/screens/MembershipScreen.tsx",
+        "bytes": 27652,
+        "sha256": "8190410506011fb8880b15577976495a73cd621e9aac15ade7547d5fcd700d6c"
+      },
+      {
+        "path": "source/src/screens/MessagesScreen.tsx",
+        "bytes": 13870,
+        "sha256": "c3534f1ddb1710db5242b2c7ae1e954c3ab5d927924c07e6f9547a1805c5f56e"
+      },
+      {
+        "path": "source/src/screens/ModerationCenterScreen.tsx",
+        "bytes": 6954,
+        "sha256": "2550eda3a31dd1a9451695e9af792bb859cbbbddcf226047cc3052976a582881"
+      },
+      {
+        "path": "source/src/screens/MomentsScreen.tsx",
+        "bytes": 12811,
+        "sha256": "ab12df68ee03c2417000779b30207b68b4a9392a4b5b13a5a1a287d41f1f18e8"
+      },
+      {
+        "path": "source/src/screens/NewMessageScreen.tsx",
+        "bytes": 5720,
+        "sha256": "bf7552c05729bd914967d026823681ae3739f101598fc2c97ac9299aff48d0f4"
+      },
+      {
+        "path": "source/src/screens/NotificationsScreen.tsx",
+        "bytes": 4927,
+        "sha256": "cc9f1f55d909b8899e41f11cec8faf5b2d3af84723e24ffe08f6f49cc582e3e9"
+      },
+      {
+        "path": "source/src/screens/OTPScreen.tsx",
+        "bytes": 5592,
+        "sha256": "4664b1675a50b96e73eef160d18f571f588a5080c65b6a917b1dfc20739dbb1f"
+      },
+      {
+        "path": "source/src/screens/OwnerAwardScreen.tsx",
+        "bytes": 7003,
+        "sha256": "d6889cffa787436c5068c21862a34b9d77e318da0ac8a8d6dea709c06fdc785c"
+      },
+      {
+        "path": "source/src/screens/OwnerIdentityScreen.tsx",
+        "bytes": 3661,
+        "sha256": "51bd3818d2ece38c2c838c1c23088c83b4944088ee6e9f4eb027eeff452a7ecb"
+      },
+      {
+        "path": "source/src/screens/PayoutScreen.tsx",
+        "bytes": 6325,
+        "sha256": "fdb41b36caf480dba5d46cf9a2058a852493febd6f73e2803a90a51844acde79"
+      },
+      {
+        "path": "source/src/screens/PhoneLoginScreen.tsx",
+        "bytes": 148,
+        "sha256": "4d04db7ab4b88c60c83ac41ca0b87e60a908b37d9ed395e7b4341c80e2c0b0b8"
+      },
+      {
+        "path": "source/src/screens/ProfileScreen.tsx",
+        "bytes": 24332,
+        "sha256": "18a69a77de7752c627663fc9a7b89ffa6144e6f7b5360bace0ab0eea93e20a16"
+      },
+      {
+        "path": "source/src/screens/ProgressionScreen.tsx",
+        "bytes": 6059,
+        "sha256": "2c3b48b92968e155f090d28660f180a201bdcb3df7f1d127daa03501cb630a11"
+      },
+      {
+        "path": "source/src/screens/RankingsScreen.tsx",
+        "bytes": 6256,
+        "sha256": "a9a43756e8467615396e0e12d9a772f3c1d5b33cc1d0edfe01acd1ee1d8508b8"
+      },
+      {
+        "path": "source/src/screens/RechargeScreen.tsx",
+        "bytes": 5310,
+        "sha256": "df180542edee708df5dd17163a93d83f54ee273fd0f7d732abc598ad79d7a276"
+      },
+      {
+        "path": "source/src/screens/ReferralScreen.tsx",
+        "bytes": 4792,
+        "sha256": "8213c35912e44c211e558ac07600d9ab453e2f545edc9346e74595e4e694c0ad"
+      },
+      {
+        "path": "source/src/screens/RestrictedAccountScreen.tsx",
+        "bytes": 1470,
+        "sha256": "47353875a1ad13becf9d3813e07c6444206012d2809594ec1bde76c0a7af5f18"
+      },
+      {
+        "path": "source/src/screens/RoomScreen.tsx",
+        "bytes": 96264,
+        "sha256": "2573b81ca01554166d105afac47d52e76ce0ee264f11665fe1d016ad50eff42d"
+      },
+      {
+        "path": "source/src/screens/SafetyScreen.tsx",
+        "bytes": 2956,
+        "sha256": "6eb9781d64381cd2bd99ef182c705cad479be37b09e3a7be649b269dc6a24734"
+      },
+      {
+        "path": "source/src/screens/SettingsScreen.tsx",
+        "bytes": 15670,
+        "sha256": "d0bac447ae246591b0c505235b00670022aed81cca455bdac0a65206d0d619d5"
+      },
+      {
+        "path": "source/src/screens/SetupProfileScreen.tsx",
+        "bytes": 3960,
+        "sha256": "e61686812380c079b0c1155372b2c60e793b7d7325c34e2006641e4812418b67"
+      },
+      {
+        "path": "source/src/screens/SharedRoomScreen.tsx",
+        "bytes": 4344,
+        "sha256": "03f3d41c8cee9731005177a146c9694f374c9eb759a1ea63b1eab2eea84b64a8"
+      },
+      {
+        "path": "source/src/screens/SocialListScreen.tsx",
+        "bytes": 7467,
+        "sha256": "bb8a5bd4aaf1baf6aab07525e48ed0ffb0f6dc4edd328c7e291712f56efd21a9"
+      },
+      {
+        "path": "source/src/screens/SplashScreen.tsx",
+        "bytes": 1797,
+        "sha256": "54cfaa8bc309fe0e263189c4bfae0392683bd37b5deda2199ced72dc1c299246"
+      },
+      {
+        "path": "source/src/screens/StaffAwardScreen.tsx",
+        "bytes": 5808,
+        "sha256": "b81fe5837606d3b2f5e66b3041cca5407783ba7f4e6c3f0b9d235cdea40f3974"
+      },
+      {
+        "path": "source/src/screens/StaffHelpScreen.tsx",
+        "bytes": 3395,
+        "sha256": "fa05e5460a07d2fc5c0e08ccab916d25698ecbbf4982b84806fb3258e3611b9e"
+      },
+      {
+        "path": "source/src/screens/SupportScreen.tsx",
+        "bytes": 2564,
+        "sha256": "6ba17ad0a077f8b39071eeacb181be2cc7c628990031abe2eef9394dcdcacf8d"
+      },
+      {
+        "path": "source/src/screens/TopGiftersScreen.tsx",
+        "bytes": 7656,
+        "sha256": "14816bf6fcae13b09e153ef68884771c916b5dc561265877c5274570b2fb1651"
+      },
+      {
+        "path": "source/src/screens/TransactionsScreen.tsx",
+        "bytes": 6567,
+        "sha256": "c8a26821710358a41bcd80ead4dc0401c7698c87e41fb155ad186d428e06844f"
+      },
+      {
+        "path": "source/src/screens/VIPScreen.tsx",
+        "bytes": 387,
+        "sha256": "0beac106e8fd471749e86a010e65663bc1829eac32a8ed5f92eae514bed69388"
+      },
+      {
+        "path": "source/src/screens/VerificationScreen.tsx",
+        "bytes": 2584,
+        "sha256": "4300e11f1f3b7e0ddf2e44518469f64e875b44102592165e1e5b2a9f52e7ce47"
+      },
+      {
+        "path": "source/src/screens/WalletScreen.tsx",
+        "bytes": 5959,
+        "sha256": "2ba4b94c4588c64df2f1392d35b60749ddf5338d9ae479d219650d595e08bc0e"
+      },
+      {
+        "path": "source/src/services/accountSupport.ts",
+        "bytes": 3529,
+        "sha256": "cc354b73399086bfb0c35620c2a6125d06d6e97de83e964d26ac481099568a44"
+      },
+      {
+        "path": "source/src/services/appleAccountDeletion.ts",
+        "bytes": 2019,
+        "sha256": "3569c0579eb9667d956b88bed9154d08727c18a85a64679f47d0a76d31616ea0"
+      },
+      {
+        "path": "source/src/services/appleSignIn.ts",
+        "bytes": 4672,
+        "sha256": "cda67f2c749cd47a5c4a253315b85b9353183f2764520c49d5743a3fcfb4301d"
+      },
+      {
+        "path": "source/src/services/authCrypto.ts",
+        "bytes": 787,
+        "sha256": "abe9f2e62bbce8b3dc200d012bf0f5431e237467028001fc4e13229e0d561a48"
+      },
+      {
+        "path": "source/src/services/billing.ts",
+        "bytes": 2979,
+        "sha256": "c526e5e3f370f4486a41c4183799b2c4333895342b246400dd2992de758a5405"
+      },
+      {
+        "path": "source/src/services/customization.ts",
+        "bytes": 753,
+        "sha256": "365903950daa711e312aba7186160088f05b50bcdf4277f87588fc66b053b489"
+      },
+      {
+        "path": "source/src/services/deleteAccount.ts",
+        "bytes": 2127,
+        "sha256": "1031ee4b4f3fa510a05dc125180d369d828183a9fdd6df7f651f9142a15287df"
+      },
+      {
+        "path": "source/src/services/deviceAccounts.ts",
+        "bytes": 1158,
+        "sha256": "d74104dd8df1161f7af4847be4362f0e0406708ab5907745607bcb68dcde14c9"
+      },
+      {
+        "path": "source/src/services/discovery.ts",
+        "bytes": 3966,
+        "sha256": "db42c5ad7e02687138bdee0ed6fbdb0749199710807a13003f08aeb45c6af305"
+      },
+      {
+        "path": "source/src/services/economy.ts",
+        "bytes": 648,
+        "sha256": "b22340b3d0f2f18d8c0fadbd7a451f1d6497459c78e608c4accaebd64f4c1418"
+      },
+      {
+        "path": "source/src/services/gifting.ts",
+        "bytes": 1530,
+        "sha256": "71a1e38a04c40eacb815b72efb73c1dd276de83ac81b6ab6375a365c987eda30"
+      },
+      {
+        "path": "source/src/services/googleDeviceSignIn.ts",
+        "bytes": 1960,
+        "sha256": "0e05a508ea9573707df2b4a93a610198615ce11da4463dd8d09fd5597cca28ec"
+      },
+      {
+        "path": "source/src/services/loginRecording.ts",
+        "bytes": 10616,
+        "sha256": "86002bea6bd1e15a5a506ce3e0102b74d1ef7698cd379c84557ea1d6e842f80b"
+      },
+      {
+        "path": "source/src/services/logoutRecording.ts",
+        "bytes": 1302,
+        "sha256": "ae3b9aecfa32f7d8b6d24f15c48c2d6899b95def9af7ffdb4a5918e1f68cc4bc"
+      },
+      {
+        "path": "source/src/services/media.ts",
+        "bytes": 687,
+        "sha256": "89c0ca7b6a8eaabf21be095c2788513cd9468ba2ede0d2fecdd718741a527e3f"
+      },
+      {
+        "path": "source/src/services/memberDecorations.ts",
+        "bytes": 5497,
+        "sha256": "158c9f01b70954ec1dd2b1e2a62ef4bfbd5c8c0fb51e3bfc7dcd7ba319ab6fff"
+      },
+      {
+        "path": "source/src/services/messaging.ts",
+        "bytes": 6121,
+        "sha256": "0ae8724d77e2798d9b3ba523a7ddaeb6c25e6180db6b6841c7587e2e2e613b8d"
+      },
+      {
+        "path": "source/src/services/mic.ts",
+        "bytes": 2744,
+        "sha256": "477c93abdfa6221a77a9ad621a34caffea314433f912f0306cb2c936b401aa8d"
+      },
+      {
+        "path": "source/src/services/microphonePermission.ts",
+        "bytes": 1305,
+        "sha256": "98254f2ce21ac255376abd8f0de9e11ce1af4c0e17c6f0e2e2578a073ad002a2"
+      },
+      {
+        "path": "source/src/services/moderation.ts",
+        "bytes": 1121,
+        "sha256": "03d0b575cd890030eec30a24963726dff398e1c4a74f8a8a4eff1afe40076a42"
+      },
+      {
+        "path": "source/src/services/notifications.ts",
+        "bytes": 2830,
+        "sha256": "da7452a469aae4f67c1aaf5f7fc45494271e51962b94b14d068eb7f0cd84bce7"
+      },
+      {
+        "path": "source/src/services/profileImageBytes.d.ts",
+        "bytes": 153,
+        "sha256": "911dc868fef8d10175a51852e1971187f95760a0b54da63e4664667865fe7758"
+      },
+      {
+        "path": "source/src/services/profileImageBytes.js",
+        "bytes": 1867,
+        "sha256": "6d6565a5e15e71b1f9b628e65001a53d49239d5936464c0b35b576ec0d7bb1eb"
+      },
+      {
+        "path": "source/src/services/publicError.ts",
+        "bytes": 633,
+        "sha256": "c0b2f3e3d9f656b401ae35f1255787cfbfd8159a04e8d758014a560844094bdc"
+      },
+      {
+        "path": "source/src/services/release.ts",
+        "bytes": 948,
+        "sha256": "afa919648b5ea35d855d2474d6e701dcd8d3faec2bd4f27050fe284586bd91e8"
+      },
+      {
+        "path": "source/src/services/roomLinks.d.ts",
+        "bytes": 874,
+        "sha256": "274c7534a1eb3aedaa9f3ec20a53dbbbd7fd6db044aa4f2cf8a7c8db58c94d12"
+      },
+      {
+        "path": "source/src/services/roomLinks.js",
+        "bytes": 3009,
+        "sha256": "f1559f8c5306ed7f1a352b8278ae6194208bf4b6631dcf5e937333b3b3300bcf"
+      },
+      {
+        "path": "source/src/services/roomModeration.d.ts",
+        "bytes": 467,
+        "sha256": "49bc94c774f00476c95775947108a4eb702cf649f2cfbedb076b8aee6f0e3a82"
+      },
+      {
+        "path": "source/src/services/roomModeration.js",
+        "bytes": 1113,
+        "sha256": "2a87e22cea85c6d938e7fc517a33976237e4785cd7292d7105b57152b9d45eab"
+      },
+      {
+        "path": "source/src/services/roomSession.ts",
+        "bytes": 1048,
+        "sha256": "55a802c17a003550d2629c9a8b30ed549ab64eacd89fc1325cd1a8fcfcffc5b5"
+      },
+      {
+        "path": "source/src/services/roomSessionController.d.ts",
+        "bytes": 464,
+        "sha256": "f6b711744b76cd2ce3a96116393d3d9e4e2e85b5c3cc7c1e465bacd85213f0d2"
+      },
+      {
+        "path": "source/src/services/roomSessionController.js",
+        "bytes": 2921,
+        "sha256": "013c13f74d7de9e1942ce632229e03f9df1ff361015774dcf4756f2c5bcda341"
+      },
+      {
+        "path": "source/src/services/roomSharing.ts",
+        "bytes": 1030,
+        "sha256": "4baa93ab0883230e63537e04a074b8082006c704fe72eb1fcd86919911f447ed"
+      },
+      {
+        "path": "source/src/services/rtc.ts",
+        "bytes": 1080,
+        "sha256": "8d60ac1ad4029ca21421de12c509a0cd0d662bcdf368f1d89b517ad551e55e89"
+      },
+      {
+        "path": "source/src/services/signIn.ts",
+        "bytes": 6657,
+        "sha256": "b6bf7f841a53112caab7ae517be10de2705c8da606feec30e6d221a1c7b3a4a8"
+      },
+      {
+        "path": "source/src/services/supabase.ts",
+        "bytes": 1532,
+        "sha256": "d2e4175a0344e769c408c12a6585b7b9cbc6ce412399d6a0eaf452e65bd8b2f1"
+      },
+      {
+        "path": "source/src/theme/clean.ts",
+        "bytes": 733,
+        "sha256": "e9d8001a226e7d13e48aafd9611461b6f460e1a55b7253e2d4e923befa141a09"
+      },
+      {
+        "path": "source/src/theme/tokens.ts",
+        "bytes": 1344,
+        "sha256": "50907e4d604f1a51f7f62727ebd59b4554c26124638e9a1db853f01a265cb1fb"
+      },
+      {
+        "path": "source/src/types/domain.ts",
+        "bytes": 1098,
+        "sha256": "8b86ddfd28891101ec0ccf623d963a7cdc2f64d850097500d062d215b1527326"
+      }
+    ],
+    "backend": [
+      {
+        "path": "backend/DEPLOYED-SOURCE-EXPORT-NOTES.md",
+        "bytes": 921,
+        "sha256": "1be4360f69d98ba1517ee96710d9ffb011a133b6bc295bd7b1667ff9975eef74"
+      },
+      {
+        "path": "backend/deployed-edge-functions/agora-token/source/supabase/functions/_shared/http.ts",
+        "bytes": 2895,
+        "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+      },
+      {
+        "path": "backend/deployed-edge-functions/agora-token/source/supabase/functions/agora-token/deno.json",
+        "bytes": 37,
+        "sha256": "194fc42f477469cb4e72f3373a06b125cf374d9b733f74fea3d680afef697dec"
+      },
+      {
+        "path": "backend/deployed-edge-functions/agora-token/source/supabase/functions/agora-token/index.ts",
+        "bytes": 3603,
+        "sha256": "7ece6552812606fc9db9249a6dd5388c754eb371c5f1fcef57f4c93312675ae5"
+      },
+      {
+        "path": "backend/deployed-edge-functions/assist-message/source/supabase/functions/_shared/http.ts",
+        "bytes": 2895,
+        "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+      },
+      {
+        "path": "backend/deployed-edge-functions/assist-message/source/supabase/functions/assist-message/index.ts",
+        "bytes": 3636,
+        "sha256": "e834d2ba9c32ee501021733581eb186d1f0da733c497690cda7548a708ef772b"
+      },
+      {
+        "path": "backend/deployed-edge-functions/billing-status/source/supabase/functions/_shared/billing.ts",
+        "bytes": 2634,
+        "sha256": "6d487058d85240676a3e112d076c09d9ca9882153dad9314f9f672d41c4b4f5c"
+      },
+      {
+        "path": "backend/deployed-edge-functions/billing-status/source/supabase/functions/_shared/http.ts",
+        "bytes": 2895,
+        "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+      },
+      {
+        "path": "backend/deployed-edge-functions/billing-status/source/supabase/functions/billing-status/index.ts",
+        "bytes": 1135,
+        "sha256": "9591ffa547844339601a536dd26e0ceec0cc8cf9b6f48e774564d7d0fcb5adb9"
+      },
+      {
+        "path": "backend/deployed-edge-functions/billing-webhook/source/supabase/functions/_shared/billing.ts",
+        "bytes": 2634,
+        "sha256": "6d487058d85240676a3e112d076c09d9ca9882153dad9314f9f672d41c4b4f5c"
+      },
+      {
+        "path": "backend/deployed-edge-functions/billing-webhook/source/supabase/functions/_shared/http.ts",
+        "bytes": 2895,
+        "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+      },
+      {
+        "path": "backend/deployed-edge-functions/billing-webhook/source/supabase/functions/billing-webhook/index.ts",
+        "bytes": 1718,
+        "sha256": "f377ac32f88af21e32081c923be8d6f88e7a08bb6d0e63ec6adc02c07de563cd"
+      },
+      {
+        "path": "backend/deployed-edge-functions/delete-account/source/supabase/functions/_shared/apple-revocation.ts",
+        "bytes": 6783,
+        "sha256": "2cf94dc33c780cc00e9613065124c5251df92cfc02004434842c162043f60aef"
+      },
+      {
+        "path": "backend/deployed-edge-functions/delete-account/source/supabase/functions/_shared/http.ts",
+        "bytes": 2895,
+        "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+      },
+      {
+        "path": "backend/deployed-edge-functions/delete-account/source/supabase/functions/delete-account/index.ts",
+        "bytes": 5643,
+        "sha256": "db51847e1f19dd616420f5a9b00ee974a648bf6dc828802c06fad8f1ba810af9"
+      },
+      {
+        "path": "backend/deployed-edge-functions/equip-style/source/supabase/functions/_shared/http.ts",
+        "bytes": 2895,
+        "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+      },
+      {
+        "path": "backend/deployed-edge-functions/equip-style/source/supabase/functions/equip-style/deno.json",
+        "bytes": 37,
+        "sha256": "194fc42f477469cb4e72f3373a06b125cf374d9b733f74fea3d680afef697dec"
+      },
+      {
+        "path": "backend/deployed-edge-functions/equip-style/source/supabase/functions/equip-style/index.ts",
+        "bytes": 1549,
+        "sha256": "f01d14210b7f2ee44396bb7fd7504fbbd6e24edc1d3aa8dab495e08d572d8918"
+      },
+      {
+        "path": "backend/deployed-edge-functions/event-reminders/source/supabase/functions/_shared/http.ts",
+        "bytes": 2895,
+        "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+      },
+      {
+        "path": "backend/deployed-edge-functions/event-reminders/source/supabase/functions/event-reminders/index.ts",
+        "bytes": 588,
+        "sha256": "d8ac3266677f1a2523ae369e43dcf90b2547bfa19afcf2d42eaef72ed953abfe"
+      },
+      {
+        "path": "backend/deployed-edge-functions/game-hub/source/shared/game-types.ts",
+        "bytes": 1962,
+        "sha256": "83f45ca1366c0db7e94c2072ecf73eebfa8d3a27232e10ea6d2bd8150692648d"
+      },
+      {
+        "path": "backend/deployed-edge-functions/game-hub/source/supabase/functions/_shared/game-carrom.ts",
+        "bytes": 6503,
+        "sha256": "7e7a9807324e27f42c234e00fc40a752ab78b403ab024e4bc674f6c54dd1edc3"
+      },
+      {
+        "path": "backend/deployed-edge-functions/game-hub/source/supabase/functions/_shared/game-common.ts",
+        "bytes": 1874,
+        "sha256": "f7bd3371a0d9dc9779e001ab9e9353ce076a6baa9d37c89ac2b015c11584a4ac"
+      },
+      {
+        "path": "backend/deployed-edge-functions/game-hub/source/supabase/functions/_shared/game-expanded.ts",
+        "bytes": 3636,
+        "sha256": "45a72dcc58d590a9cd8a998d717b65c979fa5a42f4e83a394c679bf73f8c2cad"
+      },
+      {
+        "path": "backend/deployed-edge-functions/game-hub/source/supabase/functions/_shared/game-match.ts",
+        "bytes": 5770,
+        "sha256": "760a6ea3cbca5b19eb0edb1063b1d10a08e85ae757b228028ddc0f730931d8ae"
+      },
+      {
+        "path": "backend/deployed-edge-functions/game-hub/source/supabase/functions/_shared/game-party.ts",
+        "bytes": 14189,
+        "sha256": "c53535274c42ebd04efd06630dd6de9ce36985305a7f454c78c83a8732f0a8c8"
+      },
+      {
+        "path": "backend/deployed-edge-functions/game-hub/source/supabase/functions/_shared/game-pool.ts",
+        "bytes": 11281,
+        "sha256": "2d73cb66f14bd49f824aea81c52e3249f39192aae05109419c334026a67fd517"
+      },
+      {
+        "path": "backend/deployed-edge-functions/game-hub/source/supabase/functions/_shared/game-rules.ts",
+        "bytes": 15591,
+        "sha256": "54552190ee68c92bf7a2cb8745751079d6c5708134fac0a2c376c35115957f3b"
+      },
+      {
+        "path": "backend/deployed-edge-functions/game-hub/source/supabase/functions/_shared/game-tables.ts",
+        "bytes": 14579,
+        "sha256": "12d2c13b315fe1d274139a46ec64c31f63cb46083f6d49ae373aa6d64a56bbb4"
+      },
+      {
+        "path": "backend/deployed-edge-functions/game-hub/source/supabase/functions/_shared/http.ts",
+        "bytes": 2895,
+        "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+      },
+      {
+        "path": "backend/deployed-edge-functions/game-hub/source/supabase/functions/game-hub/deno.json",
+        "bytes": 96,
+        "sha256": "5968199e8ff785679e86c8391d7a44834f1f28f15e56e75afdec655439a8cd8b"
+      },
+      {
+        "path": "backend/deployed-edge-functions/game-hub/source/supabase/functions/game-hub/index.ts",
+        "bytes": 5333,
+        "sha256": "446299351fecd32fab666b34f4ede93728f75dce978113d29ae531456043a32d"
+      },
+      {
+        "path": "backend/deployed-edge-functions/game-voice-token/source/supabase/functions/_shared/http.ts",
+        "bytes": 2895,
+        "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+      },
+      {
+        "path": "backend/deployed-edge-functions/game-voice-token/source/supabase/functions/game-voice-token/index.ts",
+        "bytes": 2924,
+        "sha256": "950cfe578c20121fbd32070bf662c3507ef2f3f06888f22564f6af377b22b5f5"
+      },
+      {
+        "path": "backend/deployed-edge-functions/moderation-worker/source/supabase/functions/_shared/http.ts",
+        "bytes": 2895,
+        "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+      },
+      {
+        "path": "backend/deployed-edge-functions/moderation-worker/source/supabase/functions/moderation-worker/index.ts",
+        "bytes": 2204,
+        "sha256": "e47d70d11807dac70c5b21e9302f60cbf89e01cd97305a939f2e8df30ec818a0"
+      },
+      {
+        "path": "backend/deployed-edge-functions/presence-worker/source/supabase/functions/_shared/http.ts",
+        "bytes": 2895,
+        "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+      },
+      {
+        "path": "backend/deployed-edge-functions/presence-worker/source/supabase/functions/presence-worker/index.ts",
+        "bytes": 940,
+        "sha256": "abcbf4f288e6ee444a2cf7488de063a0a44a022522983eb35be702cd3005fa85"
+      },
+      {
+        "path": "backend/deployed-edge-functions/push-worker/source/supabase/functions/_shared/http.ts",
+        "bytes": 2895,
+        "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+      },
+      {
+        "path": "backend/deployed-edge-functions/push-worker/source/supabase/functions/push-worker/index.ts",
+        "bytes": 4271,
+        "sha256": "32d6a72d0f180dfdd9ae2f62842a8f2a9a772798ba803d50d991016530bc89d0"
+      },
+      {
+        "path": "backend/deployed-edge-functions/record-login/source/supabase/functions/record-login/handler.ts",
+        "bytes": 7484,
+        "sha256": "eaa88d76e1ceec23fe5bebdc3f36c9e5a35c39c517f2a97af3ee3105e217993f"
+      },
+      {
+        "path": "backend/deployed-edge-functions/record-login/source/supabase/functions/record-login/index.ts",
+        "bytes": 612,
+        "sha256": "04a8c306a844e0d04d3517062a2bd58abad7ad8a78ef2551821c8134e05797b6"
+      },
+      {
+        "path": "backend/deployed-edge-functions/record-logout/source/supabase/functions/record-login/handler.ts",
+        "bytes": 7505,
+        "sha256": "e2c093ae4792eebc364fcdb393d96adfff295bbcae50387cb43fa89490a11bf0"
+      },
+      {
+        "path": "backend/deployed-edge-functions/record-logout/source/supabase/functions/record-logout/handler.ts",
+        "bytes": 3215,
+        "sha256": "9fb6e7303267b543fd4cca0b448a80aaa675b1d3bf9c3157fb2058a8384c8923"
+      },
+      {
+        "path": "backend/deployed-edge-functions/record-logout/source/supabase/functions/record-logout/index.ts",
+        "bytes": 1082,
+        "sha256": "584698963a597c4b05c6b398c571742a1ad2b52cadd8750d4c946ef484506c92"
+      },
+      {
+        "path": "backend/deployed-edge-functions/redeem-crystal-item/source/supabase/functions/_shared/http.ts",
+        "bytes": 2895,
+        "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+      },
+      {
+        "path": "backend/deployed-edge-functions/redeem-crystal-item/source/supabase/functions/redeem-crystal-item/index.ts",
+        "bytes": 868,
+        "sha256": "b1aa87f601e1100c858a89cf3ba7e74cd258e823af1c6ca2aacfe0d0f48910cc"
+      },
+      {
+        "path": "backend/deployed-edge-functions/room-mic-control/source/supabase/functions/_shared/http.ts",
+        "bytes": 2895,
+        "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+      },
+      {
+        "path": "backend/deployed-edge-functions/room-mic-control/source/supabase/functions/room-mic-control/deno.json",
+        "bytes": 37,
+        "sha256": "194fc42f477469cb4e72f3373a06b125cf374d9b733f74fea3d680afef697dec"
+      },
+      {
+        "path": "backend/deployed-edge-functions/room-mic-control/source/supabase/functions/room-mic-control/index.ts",
+        "bytes": 793,
+        "sha256": "aa0777b17832e67be907c556e3e858ddf244f004ded63bdb881b66250b39e483"
+      },
+      {
+        "path": "backend/deployed-edge-functions/send-room-gift/source/supabase/functions/_shared/http.ts",
+        "bytes": 2895,
+        "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+      },
+      {
+        "path": "backend/deployed-edge-functions/send-room-gift/source/supabase/functions/send-room-gift/index.ts",
+        "bytes": 825,
+        "sha256": "765f2a69595b28a163c91fb63834d1319d27484c30b1d982ba75b3da74d27f90"
+      },
+      {
+        "path": "backend/deployed-edge-functions/translate-message/source/supabase/functions/_shared/http.ts",
+        "bytes": 2895,
+        "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+      },
+      {
+        "path": "backend/deployed-edge-functions/translate-message/source/supabase/functions/translate-message/index.ts",
+        "bytes": 3846,
+        "sha256": "0fdee3c8bfeab285225864e351e47fd1021ece6d71ab8910cfd5082eb66685a9"
+      },
+      {
+        "path": "backend/deployed-functions.json",
+        "bytes": 6533,
+        "sha256": "cd51da1368bcc6030a5b6ee778622ab8131cdadc4000a8354964ed27941676f9"
+      },
+      {
+        "path": "backend/deployed-source-path-map.json",
+        "bytes": 12469,
+        "sha256": "a73d40597f9b580020bd519bb0e18899cc17ae124e7b568ef21e15765a3d8ff9"
+      },
+      {
+        "path": "backend/live-backend-metadata.json",
+        "bytes": 10693,
+        "sha256": "ee42cc0fcd33d09f7237d6b5667a6654bb833a9dbf3c0b22535670cdc499884e"
+      },
+      {
+        "path": "backend/live-schema-snapshot.json",
+        "bytes": 1626355,
+        "sha256": "ec4b395be221533ced602d278cec36ce94102cc46af9de1c6bcff9640c63d162"
+      },
+      {
+        "path": "source/supabase/functions/_shared/apple-revocation.ts",
+        "bytes": 6782,
+        "sha256": "cd35f2b3062a9195c01e2bb971a382316f606188ce462ca33358fde3da5b71f7"
+      },
+      {
+        "path": "source/supabase/functions/_shared/billing.ts",
+        "bytes": 2633,
+        "sha256": "b624cca46b30d0d767ebfa83a188f08afb4a1f006791c5d308ad32eebb839faf"
+      },
+      {
+        "path": "source/supabase/functions/_shared/game-carrom.ts",
+        "bytes": 6502,
+        "sha256": "2c345cab7491d63e61228a0071e113e41bd4ef8f75c3f8d4e091c56cf5d66d4f"
+      },
+      {
+        "path": "source/supabase/functions/_shared/game-common.ts",
+        "bytes": 1873,
+        "sha256": "e5f26d75dd366875865cbb72dc0d3483adc0d1cf432d7bb292b04637a7027f67"
+      },
+      {
+        "path": "source/supabase/functions/_shared/game-expanded.ts",
+        "bytes": 3635,
+        "sha256": "2239fbe6ae7bb58dd1fb883328fe1ac03e9a2ea9a38d886a585caf46d08bbd74"
+      },
+      {
+        "path": "source/supabase/functions/_shared/game-match.ts",
+        "bytes": 5769,
+        "sha256": "b8ea7c026cce1eee2ce1a8b2ce4efa36d0a8a1ce7ec95917c55ff9fba57267a6"
+      },
+      {
+        "path": "source/supabase/functions/_shared/game-party.ts",
+        "bytes": 14188,
+        "sha256": "4d0b88608091b46b6b13e8319b4995d6be89d15c58be98964ffcd62d14f8a6cf"
+      },
+      {
+        "path": "source/supabase/functions/_shared/game-pool.ts",
+        "bytes": 11280,
+        "sha256": "0a84e36a324023bc8f4bf74203d9ab2157868fc5ce5f74197af0f0fda1034508"
+      },
+      {
+        "path": "source/supabase/functions/_shared/game-rules.ts",
+        "bytes": 15590,
+        "sha256": "77d3042f788b444380f7ebdb44c6467965e3b8cc777f442a887db9d726031094"
+      },
+      {
+        "path": "source/supabase/functions/_shared/game-tables.ts",
+        "bytes": 14578,
+        "sha256": "80e90bc911baaa3ad52af4eda767f51e4ea6ff96c7eac46a5ee6895493372748"
+      },
+      {
+        "path": "source/supabase/functions/_shared/http.ts",
+        "bytes": 2894,
+        "sha256": "157a64326509e2ee062efe6b77899ae86529ecaaae05937baa16d1b7738f1911"
+      },
+      {
+        "path": "source/supabase/functions/_shared/room-audio-enforcement.ts",
+        "bytes": 3852,
+        "sha256": "7c70d0933854539c28da79460f3bc9f11cb24f24ce7d81f8de35b3d88110aeb3"
+      },
+      {
+        "path": "source/supabase/functions/agora-token/deno.json",
+        "bytes": 36,
+        "sha256": "671920f9e86e8620695b89c0328206cb79c2ae66dd7bf466a0644e20d1cfd9f1"
+      },
+      {
+        "path": "source/supabase/functions/agora-token/index.ts",
+        "bytes": 3923,
+        "sha256": "e53a5aada0668575815fc4cf9fa0d58769b1f5dedd7cc39d746e625d06db47aa"
+      },
+      {
+        "path": "source/supabase/functions/apply-room-moderation/index.ts",
+        "bytes": 673,
+        "sha256": "756842b262a3d6aea058923131566b432c4ef5f881dfd88ec78fe27b400c2138"
+      },
+      {
+        "path": "source/supabase/functions/assist-message/index.ts",
+        "bytes": 3635,
+        "sha256": "80f5ae17c12e3258abb860f8cc465141f3fe871c25a0ff11ad1517851e56b006"
+      },
+      {
+        "path": "source/supabase/functions/billing-status/index.ts",
+        "bytes": 1134,
+        "sha256": "c77d641e2b03c085dcc1f59802f6ef0ce32cd75436ee0e630304d9b480511920"
+      },
+      {
+        "path": "source/supabase/functions/billing-webhook/index.ts",
+        "bytes": 1717,
+        "sha256": "1ceb128f3d15c29dd71949a5d7b1a58844192a458a4251f62cb1c6962d3f8a35"
+      },
+      {
+        "path": "source/supabase/functions/delete-account/index.ts",
+        "bytes": 5642,
+        "sha256": "72cc7b9dc5273e82ad9907e69e2dd7e25e5bc8d34f84f87dae5c3258cdec3161"
+      },
+      {
+        "path": "source/supabase/functions/deno.json",
+        "bytes": 64,
+        "sha256": "28e2382599c0d981ee111085b24f1b06ee50e6fa5572aee7e29ac893d4846010"
+      },
+      {
+        "path": "source/supabase/functions/equip-style/deno.json",
+        "bytes": 36,
+        "sha256": "671920f9e86e8620695b89c0328206cb79c2ae66dd7bf466a0644e20d1cfd9f1"
+      },
+      {
+        "path": "source/supabase/functions/equip-style/index.ts",
+        "bytes": 1548,
+        "sha256": "26759553558c4d8600a8e86ced01ce61fd617d3053db36c85c4f8c56664902d0"
+      },
+      {
+        "path": "source/supabase/functions/event-reminders/index.ts",
+        "bytes": 587,
+        "sha256": "892e6b835edb28b068753a7d56340587a531bf26073544b3741529e5bca1cae9"
+      },
+      {
+        "path": "source/supabase/functions/game-hub/deno.json",
+        "bytes": 95,
+        "sha256": "9dd0c8ce1331adb74f73d279e706b5a928f43e2c37a071a18c55b35d810755fd"
+      },
+      {
+        "path": "source/supabase/functions/game-hub/index.ts",
+        "bytes": 5332,
+        "sha256": "10742cfe9a529891aeadb157041f4fa4b526c745f63bbd0a78acda20d75afd83"
+      },
+      {
+        "path": "source/supabase/functions/game-voice-token/index.ts",
+        "bytes": 2923,
+        "sha256": "d2b49f3f26c483b6bf7b296d932f8c53ff1cf8c35d88a14ccb2f038fbca60269"
+      },
+      {
+        "path": "source/supabase/functions/moderation-worker/index.ts",
+        "bytes": 2203,
+        "sha256": "0a53046534a421d3540a3ad4ec006b8cd706baa8090ab0e5965e504fd722a679"
+      },
+      {
+        "path": "source/supabase/functions/package-lock.json",
+        "bytes": 6988,
+        "sha256": "f9410c7b41259f9d491b3c5129afdafdca3c6e6203da6bc3991dcd9cca82eb68"
+      },
+      {
+        "path": "source/supabase/functions/package.json",
+        "bytes": 198,
+        "sha256": "1b146bf30d445071b11e98e7e27a8c3492c71f4fb4ee58f1ab68b4e8bbb1bd49"
+      },
+      {
+        "path": "source/supabase/functions/presence-worker/index.ts",
+        "bytes": 939,
+        "sha256": "98a785794556d85037b118cfe9b715e374add1b5e5048558abfd371bd8e96518"
+      },
+      {
+        "path": "source/supabase/functions/push-worker/index.ts",
+        "bytes": 4270,
+        "sha256": "1231c42aa5060a06f6199e7cee0b6e3da4e0016f2b3457c8473b3b307b169119"
+      },
+      {
+        "path": "source/supabase/functions/record-login/handler.ts",
+        "bytes": 7504,
+        "sha256": "49f479f349d75e89df5716a67ffd557ee6000bbb93ffd72de7b17e3ac07317a7"
+      },
+      {
+        "path": "source/supabase/functions/record-login/index.ts",
+        "bytes": 611,
+        "sha256": "194612cdd7ae0e32aaef9904c79ea600a58c251a16c1b2bac2cdcc7f8d1bbb40"
+      },
+      {
+        "path": "source/supabase/functions/record-logout/handler.ts",
+        "bytes": 3214,
+        "sha256": "39abbf3cf1be3e893e6ccddc45095c3f8e78df60fb73244459d1584d4c783a3b"
+      },
+      {
+        "path": "source/supabase/functions/record-logout/index.ts",
+        "bytes": 1081,
+        "sha256": "fc6d8d4c7c1fe9f7caa0527239767a407f3bcfb7e8b0013d0955c5a29505d835"
+      },
+      {
+        "path": "source/supabase/functions/redeem-crystal-item/index.ts",
+        "bytes": 867,
+        "sha256": "a71da3a886f8205064bf73d1da72fb4cd908101b995f6fa742897079f2013b44"
+      },
+      {
+        "path": "source/supabase/functions/room-mic-control/deno.json",
+        "bytes": 36,
+        "sha256": "671920f9e86e8620695b89c0328206cb79c2ae66dd7bf466a0644e20d1cfd9f1"
+      },
+      {
+        "path": "source/supabase/functions/room-mic-control/index.ts",
+        "bytes": 792,
+        "sha256": "e790b00ccff2b681002691bfe72c86fa4328971a92542e4645475700967fe1db"
+      },
+      {
+        "path": "source/supabase/functions/send-room-gift/index.ts",
+        "bytes": 824,
+        "sha256": "1554cdd33cc53eef16ee256ab0a099d446b1b9746d195247c041f20ad57853b0"
+      },
+      {
+        "path": "source/supabase/functions/tests/room-audio-enforcement.test.ts",
+        "bytes": 3259,
+        "sha256": "6d6bcd5029e325bf9ced660586f198a9b8511fbc5b1051a51f6cdfe0aa09ff0d"
+      },
+      {
+        "path": "source/supabase/functions/translate-message/index.ts",
+        "bytes": 3845,
+        "sha256": "e6d41beb3999195e8ab1fd13421a00c1d5cfc71d14046ed50972195f892ae3c8"
+      }
+    ],
+    "migrations": [
+      {
+        "path": "source/supabase/migrations/0001_core.sql",
+        "bytes": 12195,
+        "sha256": "c04408be07d76f6bd6aaa93f0a105eb8c3b84210ecf8eb0edbb08a7ac23fcd0d"
+      },
+      {
+        "path": "source/supabase/migrations/0004_premium_profile_media.sql",
+        "bytes": 2326,
+        "sha256": "5cce75b684aedba59890d335ca14b445fdf3d5158c631e70ddb41a051d0fa269"
+      },
+      {
+        "path": "source/supabase/migrations/0005_profile_level_progress_details.sql",
+        "bytes": 1220,
+        "sha256": "e7913e64e024760d1e29caac200851156f5b0288f8bf375bef114c9218a63f8f"
+      },
+      {
+        "path": "source/supabase/migrations/0006_social_identity_ecosystem.sql",
+        "bytes": 20598,
+        "sha256": "c7cd5894639c35018346e9b16ebc449eeffdab9d5f1f787f94836f8011a0fdb8"
+      },
+      {
+        "path": "source/supabase/migrations/0007_social_counters.sql",
+        "bytes": 3325,
+        "sha256": "5394325eb07f1761f5acc946d5ed20da583a5d3ec5e32ee210b817bbd1191e48"
+      },
+      {
+        "path": "source/supabase/migrations/0008_social_performance_hardening.sql",
+        "bytes": 3007,
+        "sha256": "ae1b75dbc81c93d306bd8fc9d8ab5a8f2a00dfc6ea738a11cde875dcadfff2be"
+      },
+      {
+        "path": "source/supabase/migrations/0009_sow_completeness.sql",
+        "bytes": 22642,
+        "sha256": "93d423b3e7996de4e0853ca4cee993aa785dc5fe6f2cb231ba93b501d0e18d8e"
+      },
+      {
+        "path": "source/supabase/migrations/0010_messaging_host_controls.sql",
+        "bytes": 14663,
+        "sha256": "1ab607f4246d1d34244baf8c86f89926182c1f56d7f4f2a40dbcd2931ae9d1e4"
+      },
+      {
+        "path": "source/supabase/migrations/0011_room_join_access.sql",
+        "bytes": 822,
+        "sha256": "9f8acbf04c9c5b2f909e551d6dc3f3639b63c83f00e52162db0ae9a478cead19"
+      },
+      {
+        "path": "source/supabase/migrations/0012_moderation_activity_moments.sql",
+        "bytes": 10664,
+        "sha256": "71fccefa3cf889039c3a48a1fdc19cb71cf425d837c6e4452c0971706b02eae1"
+      },
+      {
+        "path": "source/supabase/migrations/0013_rpc_and_index_hardening.sql",
+        "bytes": 3981,
+        "sha256": "8003cb397ab682745c27b3cf5b0c5684b576d1362dee51ea816ffe091e6b0f40"
+      },
+      {
+        "path": "source/supabase/migrations/0014_home_promo_banners.sql",
+        "bytes": 1285,
+        "sha256": "94448a3a5f7dd1fcf8024f31b90e3d41a3db33b25a153023881bea85ec11e92c"
+      },
+      {
+        "path": "source/supabase/migrations/0015_agora_mic_requests.sql",
+        "bytes": 1482,
+        "sha256": "ddc3f017a92ad5286d452e1efe3eebc364aeddf9dce85d9f23bbc643fbc5c5f0"
+      },
+      {
+        "path": "source/supabase/migrations/0016_premium_live_polish_details.sql",
+        "bytes": 6273,
+        "sha256": "29b96771b80d5d48a1a8995eaa5a1a268a73fb39a51ff6ada651677f5c2b085e"
+      },
+      {
+        "path": "source/supabase/migrations/0017_customization_equip_support.sql",
+        "bytes": 322,
+        "sha256": "4be3f94629b7a11784312e8fd4d2ef43073ca1052eef64841a087fbfb60af9dc"
+      },
+      {
+        "path": "source/supabase/migrations/0018_premium_vehicle_entrances.sql",
+        "bytes": 1311,
+        "sha256": "2b89b1153332161b97f520b187df2e55b61d21cf83389fdd7f4fd223983ebf11"
+      },
+      {
+        "path": "source/supabase/migrations/0019_animated_entrance_store_and_acquisition.sql",
+        "bytes": 4076,
+        "sha256": "9ab1738213302e69eb5ad4ae6260ac9cea3b8fb6eaf832850d575f19dacbfec8"
+      },
+      {
+        "path": "source/supabase/migrations/0020_profile_cover_column.sql",
+        "bytes": 237,
+        "sha256": "fd19b5fc937aecd1c85dd76a5199a5325867f7465ce2cb9484df867db618feb5"
+      },
+      {
+        "path": "source/supabase/migrations/20260914123515_launch_candidate.sql",
+        "bytes": 67405,
+        "sha256": "80031b1aba1cf817007329f829693486267d95443fcd7949114fab4b37425f51"
+      },
+      {
+        "path": "source/supabase/migrations/20260914195626_room_access_presence_quotes.sql",
+        "bytes": 36383,
+        "sha256": "89a6b1c0c28d38406ef4c7fc9f82880efd3073a1af40a64e3c9978821366b956"
+      },
+      {
+        "path": "source/supabase/migrations/20260914201115_event_editor_reminders.sql",
+        "bytes": 7988,
+        "sha256": "42e2afd2271ba2bcae785c47cb6a28d6953496d068a3bfc04e4bcef5e83829a5"
+      },
+      {
+        "path": "source/supabase/migrations/20260914213519_account_support_privacy.sql",
+        "bytes": 7547,
+        "sha256": "fb402d919b17477c8e27b83a8e5ba71704bd4dfa0bebeccf39880e904ddb18ef"
+      },
+      {
+        "path": "source/supabase/migrations/20260914230040_gifts_memberships_room_hearts.sql",
+        "bytes": 11159,
+        "sha256": "bb32f7b722416e49c3a31a2060de4854fe283e806695c3f94f26fae6be8cbbd0"
+      },
+      {
+        "path": "source/supabase/migrations/20260914234547_crystal_catalog_signup_ids.sql",
+        "bytes": 13173,
+        "sha256": "7087b284fcde9d21d224520ef43abb1c30585bc189b05dd3e9a7c8435277421b"
+      },
+      {
+        "path": "source/supabase/migrations/20260915154941_room_profile_moderation.sql",
+        "bytes": 18619,
+        "sha256": "517f7eed4f1f7ded7046a13b28112c843cdddddd0dc3453ca7f9e07bebfb0811"
+      },
+      {
+        "path": "source/supabase/migrations/20260915161114_membership_collection.sql",
+        "bytes": 11563,
+        "sha256": "33b4192e28e2ddc6ba8ca0714df7ce9b2031f000b60f792166654644a3728793"
+      },
+      {
+        "path": "source/supabase/migrations/20260915180334_google_launch_policies_and_jobs.sql",
+        "bytes": 40731,
+        "sha256": "9de120624d8d2381b42727443c702518febe5b7ffed3e92a7bd871fe8990213e"
+      },
+      {
+        "path": "source/supabase/migrations/20260915200844_individual_room_mic_controls.sql",
+        "bytes": 4443,
+        "sha256": "463316e0b968a73dfb269fc363ee3d316c6f31fabd38322dececccc1a185779c"
+      },
+      {
+        "path": "source/supabase/migrations/20260915221555_premium_room_and_device_accounts.sql",
+        "bytes": 48190,
+        "sha256": "30017d22728d68402047c1690fba3b1e790469fb3ed081202eebd82eecae9690"
+      },
+      {
+        "path": "source/supabase/migrations/20260915232037_staff_rooms_chat_security.sql",
+        "bytes": 29225,
+        "sha256": "9f711e5334c95a2ff4e8d554425662f639aedd56929cfe165d04ae74e8ea2682"
+      },
+      {
+        "path": "source/supabase/migrations/20260915235306_play_launch_safety.sql",
+        "bytes": 4419,
+        "sha256": "85013a6982a918a8537351e59cf6051bf59612407bba0cdafb17024ed46ca800"
+      },
+      {
+        "path": "source/supabase/migrations/20260917085852_staff_awards_owner_analytics.sql",
+        "bytes": 9684,
+        "sha256": "7652df73c84a620b186a1baea1a63de44267ea6aacbdd4d844ee79dab99ed9bd"
+      },
+      {
+        "path": "source/supabase/migrations/20260917120000_friendship_consent.sql",
+        "bytes": 2898,
+        "sha256": "a0b8f3d78f3b98c3fc1b7c75ee243dc35d9078d89af7aaeb503f5db9239fc628"
+      },
+      {
+        "path": "source/supabase/migrations/20260917125054_owner_account_security.sql",
+        "bytes": 6846,
+        "sha256": "05cab29d678b9b0b53a1a98150b815c9c42c28beb7aa46afc7b194c07c762de4"
+      },
+      {
+        "path": "source/supabase/migrations/20260917174921_profile_visitors.sql",
+        "bytes": 3998,
+        "sha256": "56fbbc0409e8aad6f24552fcd1930da86ba1e3799235c70f4d6138973813cf24"
+      },
+      {
+        "path": "source/supabase/migrations/20260918120000_social_presence_profile_and_analytics.sql",
+        "bytes": 22713,
+        "sha256": "63d44b460592594b76372dbc84eca2c2c4ffdbf263928451f30a81b0dd0ce875"
+      },
+      {
+        "path": "source/supabase/migrations/20260918143000_official_identity_system_updates.sql",
+        "bytes": 4098,
+        "sha256": "2df5ab82e81a74b014a8995fdf52c5d149b4838c785566406855babbcb610915"
+      },
+      {
+        "path": "source/supabase/migrations/20260918152000_owner_universal_awards.sql",
+        "bytes": 6641,
+        "sha256": "5d1fcc4aa2659e60849fad832b201d1c38c07df948dc8aeed27e0358007fa0b6"
+      },
+      {
+        "path": "source/supabase/migrations/20260918161603_multiplayer_game_hub.sql",
+        "bytes": 18227,
+        "sha256": "2195445aff1d8a4d4e6a71d473439337ca2e9402192a55a8adf0a5a66a55fd8a"
+      },
+      {
+        "path": "source/supabase/migrations/20260918162000_owner_identity_controls.sql",
+        "bytes": 8467,
+        "sha256": "b0ed022cb227e4058ff705c25a637cb83b32c2623889ddf4318a2455bc6177cb"
+      },
+      {
+        "path": "source/supabase/migrations/20260918170000_separate_system_and_chat_notifications.sql",
+        "bytes": 1415,
+        "sha256": "925b86fa5bf2c12e33d5f887852e990cb9b05c6a36812087e8cf981ce1120188"
+      },
+      {
+        "path": "source/supabase/migrations/20260918170527_expanded_game_catalog.sql",
+        "bytes": 7226,
+        "sha256": "538fcb97f6c5c597eb40426286772ca506c27726796eb920ab8edc0fe83390c7"
+      },
+      {
+        "path": "source/supabase/migrations/20260918171000_public_profile_showcase.sql",
+        "bytes": 1316,
+        "sha256": "9f8ea494badce3d107d699f4d0b546a3834e7271687959b1f20f88d033217f89"
+      },
+      {
+        "path": "source/supabase/migrations/20260918183000_owner_reward_revocation.sql",
+        "bytes": 6781,
+        "sha256": "28c24e152e300108ab839ee3a1e73e6d3453a0001e7852bc4ed261ea540ff1ea"
+      },
+      {
+        "path": "source/supabase/migrations/20260918184000_owner_reward_revoke_index.sql",
+        "bytes": 136,
+        "sha256": "922188a5737ab8c4ca5b4958285fc54742fc6c0ce8986f6a48a8c38a43a865f6"
+      },
+      {
+        "path": "source/supabase/migrations/20260918193000_premium_room_arcade.sql",
+        "bytes": 3587,
+        "sha256": "9d8155018a06ec8abf23f692540fab87865e243cb5ddbcfa51426fe69d442662"
+      },
+      {
+        "path": "source/supabase/migrations/20260918194500_level_milestone_rewards.sql",
+        "bytes": 5266,
+        "sha256": "eedcc3579f69df6990cceaec841530f9f26fe87dabfdc8c6b48cb79190ed3324"
+      },
+      {
+        "path": "source/supabase/migrations/20260918200411_room_share_links.sql",
+        "bytes": 20006,
+        "sha256": "8c96387cfdd4638160e86a9b66d0e9d4f8f3a001ba206e6b64467abe11a2fc8c"
+      },
+      {
+        "path": "source/supabase/migrations/20260918201500_premium_level_art.sql",
+        "bytes": 185,
+        "sha256": "33f0fe0d8ecb5443167e26eb69e3c575fbc1505a24f2f1fdf8fa43b8a8a7cda9"
+      },
+      {
+        "path": "source/supabase/migrations/20260918201612_live_room_control_system.sql",
+        "bytes": 58098,
+        "sha256": "0382e891b8269d7f2f5aada978b6c3d0d3a471b110c47a0fed0bfcd79337c285"
+      },
+      {
+        "path": "source/supabase/migrations/20260920221454_global_game_matchmaking.sql",
+        "bytes": 28290,
+        "sha256": "4123a1a225f29703e1bb14391cd3024ccfb8df20f7e1aab40e60c33d3c27fd07"
+      },
+      {
+        "path": "source/supabase/migrations/20260920221639_motorcycle_entrances.sql",
+        "bytes": 5163,
+        "sha256": "aa05c201b90d44576d1263446c61ee8c82f9626847b509236b91c31f431e9ba2"
+      },
+      {
+        "path": "source/supabase/migrations/20260920223430_room_account_erasure_guard.sql",
+        "bytes": 2931,
+        "sha256": "5d1ea081c33fe5e400b5424da73d225f02283a80528b081ad778d5552dfb21cf"
+      },
+      {
+        "path": "source/supabase/migrations/20261008223722_login_activity_device_recording.sql",
+        "bytes": 17616,
+        "sha256": "17fdb2a8fe987141c84c91481968561c96b0cc163125af1b3431c964822f26f0"
+      },
+      {
+        "path": "source/supabase/migrations/20261008234956_login_signout_activity_schema.sql",
+        "bytes": 1406,
+        "sha256": "14dae6c496bdbee5e20b47d1c5246a41d67a0888dd855fb797427ce7f90ca393"
+      },
+      {
+        "path": "source/supabase/migrations/20261008235012_login_signout_activity_session_times.sql",
+        "bytes": 6859,
+        "sha256": "2aea355b412d7800f51c3cbc99cb58a9c1914d17c5b280d4b1e2abbb6165b1d9"
+      },
+      {
+        "path": "source/supabase/migrations/20261008235013_login_signout_activity_rpcs.sql",
+        "bytes": 4587,
+        "sha256": "cc54d78a118927365e97a4a451de2599be8fd4c74005d2d977effda18d830db6"
+      },
+      {
+        "path": "source/supabase/migrations/20261008235124_login_signout_activity_owner_summary.sql",
+        "bytes": 6822,
+        "sha256": "04cfa5ce29f48ec9270aadbe64c91dc1eebba27d828ecd625ffb372e12f55389"
+      },
+      {
+        "path": "source/supabase/migrations/20261008235125_login_signout_activity_notice.sql",
+        "bytes": 1504,
+        "sha256": "22a07764a65b5baa16ad626ecfe25fcb413a09cce81919b6f29529efa5aaeaf3"
+      }
+    ],
+    "configuration_and_deployment": [
+      {
+        "path": "source/.env.example",
+        "bytes": 260,
+        "sha256": "3fe4319eec426c101418ae55a17b5d6efcb7869cc34af4f12abfd7f2ca3e9b11"
+      },
+      {
+        "path": "source/app.config.js",
+        "bytes": 1834,
+        "sha256": "de47e7d7352e3651286391d7e9a1a4cf04ae30bb04d00d8275a7b289096a76c6"
+      },
+      {
+        "path": "source/app.json",
+        "bytes": 3288,
+        "sha256": "773c4f18f7e159a8328f3c15fdb69e1463f7d24a4123085e52b64d8604b0f8a4"
+      },
+      {
+        "path": "source/eas.json",
+        "bytes": 2017,
+        "sha256": "1dd15314165a986111f3a0e4d3a688aed32b4156b8089cbe3a1c7fad375d445d"
+      },
+      {
+        "path": "source/ops/APPLE-ACCOUNT-DELETION.md",
+        "bytes": 4678,
+        "sha256": "145b3be4ad51e03ca556b53c1fac7e22df86bfd5ab416a31f981154b32fd5b32"
+      },
+      {
+        "path": "source/ops/check-release.sql",
+        "bytes": 2291,
+        "sha256": "89f9f70e894cb328353c8ee9d6958c780154e44fc76ee83d651d589890bfbc0d"
+      },
+      {
+        "path": "source/ops/configure-auth.cjs",
+        "bytes": 3951,
+        "sha256": "d3fdc301115a62401c584e8f921d0de9cddd21bbbc465f5433c4fe974cf1ca17"
+      },
+      {
+        "path": "source/ops/deploy-functions.ps1",
+        "bytes": 1115,
+        "sha256": "b05bc04d041e9fd385090c05311fc12c79b7ef50dc34a61a074e46b1963e9b4c"
+      },
+      {
+        "path": "source/ops/install-room-audio-worker.sql",
+        "bytes": 2059,
+        "sha256": "e475a280df825e5929d7ce0276716df7ad34e0381050717fd96deb050ab0d8da"
+      },
+      {
+        "path": "source/ops/server.env.example",
+        "bytes": 996,
+        "sha256": "7e6eecb606b26cc260bb86cc20d972b430ca358c554c23e1fb984408d70e2df8"
+      },
+      {
+        "path": "source/ops/setup-login.ps1",
+        "bytes": 1475,
+        "sha256": "225196a73f4af6a667aca479601ec6816b73b4bf36e857ecaa004fc4e320fa4f"
+      },
+      {
+        "path": "source/package-lock.json",
+        "bytes": 285094,
+        "sha256": "c088cff9828da9f084a990e6f5022577c36ba340ad29a9add241ef3bed8d5335"
+      },
+      {
+        "path": "source/package.json",
+        "bytes": 3028,
+        "sha256": "393283f8cc2c5dc10094045df074b6ab59fff4ae82876eb983122b950b8723f5"
+      },
+      {
+        "path": "source/plugins/native/live-room/LiveRoomPackage.kt",
+        "bytes": 2536,
+        "sha256": "908bab96cb5dcb724caff16a3d730f28d725a7f127cc7ee2a550739b58bc9676"
+      },
+      {
+        "path": "source/plugins/native/live-room/LiveRoomService.kt",
+        "bytes": 3566,
+        "sha256": "5cb33475d1384c3defd18ac83e100d38e5877a9e10893e59e853c8d9b4a8e86a"
+      },
+      {
+        "path": "source/plugins/withAgoraAudioOnly.js",
+        "bytes": 538,
+        "sha256": "383314ccdf446eee6419c8ee8e8daa162db439e8091492a4a0ee52b300d731ce"
+      },
+      {
+        "path": "source/plugins/withAndroidArchitectures.js",
+        "bytes": 1012,
+        "sha256": "3b70dd79756aa257ae6b7af4e909f787ea6389d03a9ba0adf1380a8c4a246188"
+      },
+      {
+        "path": "source/plugins/withIOSRelease.js",
+        "bytes": 1258,
+        "sha256": "dba1bb01fd0eb61b146d7ec70794be2db02dacebb21c6200d8155a9292a7c90a"
+      },
+      {
+        "path": "source/plugins/withLiveRoomAudio.js",
+        "bytes": 2521,
+        "sha256": "c5dc3cbead0e2946708174a63116dddaf87b9f87c59c639a79a7c497f6b53488"
+      },
+      {
+        "path": "source/plugins/withPlayTargetSdk.js",
+        "bytes": 583,
+        "sha256": "72ecc4c5671d2626b1387528792976af07e77d6e11d6e178bccc2585dab03cdd"
+      },
+      {
+        "path": "source/plugins/withReleaseHardening.js",
+        "bytes": 1136,
+        "sha256": "66df9d7e25fe9bde4b06336e729c4caee8e4256450de247c2f10179a884a3657"
+      },
+      {
+        "path": "source/plugins/withStoreBilling.js",
+        "bytes": 1120,
+        "sha256": "7914d74effe7e684355099ee7bd0cbafbccd29ba74a06c03bb16a21eef083756"
+      },
+      {
+        "path": "source/scripts/build-ios.cjs",
+        "bytes": 3002,
+        "sha256": "37305601e7fc29867cd63cc6b0f8d13ee33814b518e2a7a6ee6a7676d5a77209"
+      },
+      {
+        "path": "source/scripts/check-android-build.cjs",
+        "bytes": 6240,
+        "sha256": "ecc5b5ce33c79f79b7e4f74d63627faaba498b1fcd506b1ba201dab46855ecfd"
+      },
+      {
+        "path": "source/scripts/check-ios-build.cjs",
+        "bytes": 9421,
+        "sha256": "09e29103bad34354511aa301fd98e16ced2b0a07426092b439c6eab3f0667e1d"
+      },
+      {
+        "path": "source/scripts/check-launch.cjs",
+        "bytes": 1292,
+        "sha256": "872c81099c8afd30a9ba1a3aba11868a3fec62d672956bde870abb4ae5dd3636"
+      },
+      {
+        "path": "source/scripts/check-native-build.cjs",
+        "bytes": 487,
+        "sha256": "fc964e2ca6029849c4d95bb7a110397a72426a79af94f8121cef428ddcfd45ea"
+      },
+      {
+        "path": "source/scripts/check-server.cjs",
+        "bytes": 646,
+        "sha256": "814af7355ec28c9d499366ce41308ff7b1dc97870d5aed4f4300f72f62e0924c"
+      },
+      {
+        "path": "source/scripts/compose-game-music.py",
+        "bytes": 10798,
+        "sha256": "2b3fbc68cb28019ba6ae921e329726d2d3a4695369147a79eaf089142fe30608"
+      },
+      {
+        "path": "source/scripts/download-friends-apk.cjs",
+        "bytes": 4189,
+        "sha256": "cecf222db2722c79db31cf40472687784d75bb9fe8c884ed01210bc61a09795a"
+      },
+      {
+        "path": "source/scripts/download-ios-build.cjs",
+        "bytes": 5605,
+        "sha256": "a27572108b12b6af3f5ac78700c6bf61ae8f3fd2f2cee0efd62ce18b344f05a3"
+      },
+      {
+        "path": "source/scripts/generate-game-music.cjs",
+        "bytes": 1067,
+        "sha256": "99ade183725c22332d091f0f7f59ed5ba180543aed89a94b1989cb91b3d46a01"
+      },
+      {
+        "path": "source/scripts/package-release.py",
+        "bytes": 4258,
+        "sha256": "cadab34796bda5d0fdb37dc8aeb25ac39e5460eed2dbb16c6262688ff9979e4e"
+      },
+      {
+        "path": "source/scripts/prepare-backend-upgrade.cjs",
+        "bytes": 3716,
+        "sha256": "d04c51a47b6e4ff463f8e6aa3087e57fe158c735fd5020140861fe6f5bc35b66"
+      },
+      {
+        "path": "source/scripts/prepare-dependencies.cjs",
+        "bytes": 1229,
+        "sha256": "7e87d9193103ba7880b2678dbb7aa0b305e04d7e6173da258d8ae722b3f97b41"
+      },
+      {
+        "path": "source/scripts/print-build-summary.cjs",
+        "bytes": 859,
+        "sha256": "5886f9a6536c45f69a37a90bea8c9781e121515bbad692763e16619be4b6252b"
+      },
+      {
+        "path": "source/scripts/public-config-guard.cjs",
+        "bytes": 748,
+        "sha256": "4b178e4b3a19becc1cbe6bc80a2432806a952ae29ceae653374e745841a46ff6"
+      },
+      {
+        "path": "source/scripts/submit-ios-testflight.cjs",
+        "bytes": 1082,
+        "sha256": "94b7d261dd1fe465312ab33e3124c65d5c5c6a72cd1d4dbe4afb953760f5eae1"
+      },
+      {
+        "path": "source/scripts/test-postgres.cjs",
+        "bytes": 1015,
+        "sha256": "4651f234b27faebbd0b26b5d9644364e696b3f34ad7f4741ef4b8988fe37ff17"
+      },
+      {
+        "path": "source/scripts/verify-game-music.py",
+        "bytes": 2035,
+        "sha256": "f6b81b19b53a9839a05cc72ed27c8f84fe6ad88b9e3982f71237d37e90faa4ae"
+      },
+      {
+        "path": "source/supabase/config.toml",
+        "bytes": 1359,
+        "sha256": "1d075a24d940c26ef46b525c91f1e84a71b6bde8d7bcfb7ef2e5ded63d2f530c"
+      },
+      {
+        "path": "source/tsconfig.json",
+        "bytes": 360,
+        "sha256": "b691e213b8507d486dbd1de0c2bb92874491c5a1e1b79df38f382e3d8b571421"
+      },
+      {
+        "path": "source/web/room-links/wrangler.jsonc",
+        "bytes": 834,
+        "sha256": "6ee62208d766a562cd31f1e8e18f53cef2e1c3d08f814f26d45b8de5e2513906"
+      }
+    ],
+    "assets": [
+      {
+        "path": "source/assets/BRANDING.md",
+        "bytes": 1147,
+        "sha256": "ccc7691da8579fca1fec2fea024eb297e5f8525064ed0bcb1734c371dcf72c9f"
+      },
+      {
+        "path": "source/assets/adaptive-icon.png",
+        "bytes": 294730,
+        "sha256": "1b1c3a888943873c34acae80c75da5bfc990b1a5d700f5ca185e8644a45c994a"
+      },
+      {
+        "path": "source/assets/app-icon.png",
+        "bytes": 578555,
+        "sha256": "6cd553492a846ad4ea46af3e2d0130241e18dca7738b28cf6e83507951d03dd7"
+      },
+      {
+        "path": "source/assets/badges/snugglee-identity-crests-v1.png",
+        "bytes": 2101567,
+        "sha256": "329bec990da2d73aa6c2ac370ab4a96364e2035d2f77550f82fb62657a6e6edf"
+      },
+      {
+        "path": "source/assets/badges/snugglee-level-crests-v1.png",
+        "bytes": 2665974,
+        "sha256": "63c159adec511a1373f88c38d6043edc49a5ec1535ff3d23e960c8adbcc4c798"
+      },
+      {
+        "path": "source/assets/badges/snugglee-milestone-frames-v1.png",
+        "bytes": 1669043,
+        "sha256": "a1e407ef2dfc6794fb52f08a8e672a5df8335bf4d7ee3e52cbec37ca82b1d499"
+      },
+      {
+        "path": "source/assets/collections/sovereign/README.md",
+        "bytes": 3642,
+        "sha256": "54d75396e8ece0e9fc8e63069581168947399543c00de75ce1c99e25927dbd1b"
+      },
+      {
+        "path": "source/assets/collections/sovereign/crest-v1.png",
+        "bytes": 1756217,
+        "sha256": "11d5e8c2f7ae6a94497bda027947e8a82e702dc6e75ca95d14c16b4f1a7cbace"
+      },
+      {
+        "path": "source/assets/collections/sovereign/frame-v1.png",
+        "bytes": 1216850,
+        "sha256": "c3a3f33e8a3551e2880b94a0e0c263f4572e0f98c4f52fd2a59c5a04fedbdfaf"
+      },
+      {
+        "path": "source/assets/entrances/atlases/angelic_ascension-v6.png",
+        "bytes": 2148725,
+        "sha256": "d7cd0b425239486b46c7e2af58faad459648328fd0c6a616943981dfe1694373"
+      },
+      {
+        "path": "source/assets/entrances/atlases/blossom_love-v6.png",
+        "bytes": 2134387,
+        "sha256": "a4480d47d16415b4a9bd961c20dca699dd016aad8cfed770bb782566ca84244a"
+      },
+      {
+        "path": "source/assets/entrances/atlases/celestial-sovereign-v1.png",
+        "bytes": 3073079,
+        "sha256": "5b367d9c85a22e6cc71c2b9bf0f4e09318693eb94cfadde9f01aed0928311afd"
+      },
+      {
+        "path": "source/assets/entrances/atlases/cruiser-v3.png",
+        "bytes": 1011853,
+        "sha256": "6c602cd1cf33a42d505de9ebf1018f876827a0bdd3c2cb59feef2c4c9c9e2275"
+      },
+      {
+        "path": "source/assets/entrances/atlases/dragon-v3.png",
+        "bytes": 1378875,
+        "sha256": "e00b18f6791f49e688b4551f9074568c5c26bb4675141951c3e6e9739707c428"
+      },
+      {
+        "path": "source/assets/entrances/atlases/galaxy_portal-v6.png",
+        "bytes": 2538312,
+        "sha256": "4decc75641536e665deda6a3c07a4240b8186b5733e2c70a2ace4b1af2e31109"
+      },
+      {
+        "path": "source/assets/entrances/atlases/heavenly_pegasus-v6.png",
+        "bytes": 1994427,
+        "sha256": "c7cbf522dc08512b61ca6130a8dda124295179ad943bd0cca8fddef56e2345fc"
+      },
+      {
+        "path": "source/assets/entrances/atlases/hypercar-v3.png",
+        "bytes": 1263218,
+        "sha256": "91bd246e652558d9e734b64ac7e9c40e12814721d3584ee164bb26bb855a61e6"
+      },
+      {
+        "path": "source/assets/entrances/atlases/infernal-v2.png",
+        "bytes": 1934772,
+        "sha256": "0d1a9e9c5be3bbd1b820910e1a8529994f517182b9f0fff535d21c77e3f39b3f"
+      },
+      {
+        "path": "source/assets/entrances/atlases/jet-v2.png",
+        "bytes": 1213276,
+        "sha256": "d96e71aec535dd3671619ebb86563159757eb7eb4996842a2da35abc3c35dbaa"
+      },
+      {
+        "path": "source/assets/entrances/atlases/kings_arrival-v6.png",
+        "bytes": 2166459,
+        "sha256": "493dca4eb747309d7989c83d4e1437cf9e9b7ae91358f88886db30bf1440bd19"
+      },
+      {
+        "path": "source/assets/entrances/atlases/limo-v3.png",
+        "bytes": 955952,
+        "sha256": "155236daebb354691592f5ce28be2ed654cd78813ae8cc64afd6a5004bf0a56f"
+      },
+      {
+        "path": "source/assets/entrances/atlases/phoenix_rebirth-v6.png",
+        "bytes": 2434380,
+        "sha256": "6b47425f1676060ba30ddfc65575a6640c567611a4571500ff3e808478911c2e"
+      },
+      {
+        "path": "source/assets/entrances/atlases/royal_yacht-v6.png",
+        "bytes": 1205834,
+        "sha256": "43f618f8c2e04a5a8bfcbe290360736f5293d204532f5aa7811ea5699e4036cd"
+      },
+      {
+        "path": "source/assets/entrances/atlases/shadow_reaper-v6.png",
+        "bytes": 2272000,
+        "sha256": "383d48ddf1bb03b6ba88b3f93960e835ac447bedd9e2bc16b87858462d200e8f"
+      },
+      {
+        "path": "source/assets/entrances/atlases/storm_titan-v6.png",
+        "bytes": 2676625,
+        "sha256": "e87dafe95e5a1b8ef7c1beb78b02b7e2427fed8a180a7ee9614ba94665cf09f8"
+      },
+      {
+        "path": "source/assets/entrances/atlases/thunder-v3.png",
+        "bytes": 1369352,
+        "sha256": "56a2502f0a81098321d032061dec6038ebc1ee772cd1cab22c0ea644e384a54b"
+      },
+      {
+        "path": "source/assets/entrances/motorcycles/blazing-motorcycle-v1.png",
+        "bytes": 1721408,
+        "sha256": "554c6dbf295927ca0934a75bc51e9ea075ab50cb997c2557963055db23758a3e"
+      },
+      {
+        "path": "source/assets/entrances/motorcycles/motorcycle-v1.png",
+        "bytes": 2658767,
+        "sha256": "b950e9553e0d5d47d6eb4952214e0da865c5061338d4c6c26307903082abd3d5"
+      },
+      {
+        "path": "source/assets/favicon.png",
+        "bytes": 6071,
+        "sha256": "c5ef1b19bff610eb41c9159553f67e386b942ab867de3b87abe63d829ff3fe0b"
+      },
+      {
+        "path": "source/assets/game-music/carrom.m4a",
+        "bytes": 571448,
+        "sha256": "32eebdeea073d232ec62fd7e437f057394a0ef3032d8bc0c6e9190b43f8134f3"
+      },
+      {
+        "path": "source/assets/game-music/checkers.m4a",
+        "bytes": 595005,
+        "sha256": "ee2977c2bed6fbe94cef794fda7031481e4ba43ac8792be87ba0ac97b0e6e87f"
+      },
+      {
+        "path": "source/assets/game-music/chess.m4a",
+        "bytes": 690370,
+        "sha256": "59ee3811bf32302a3c2529d990312c8558d83fb771c89abb3d5927a7f0ffc0f5"
+      },
+      {
+        "path": "source/assets/game-music/connect4.m4a",
+        "bytes": 499274,
+        "sha256": "085feaff9db3f76ce87a2748da986b91d595ac268a7e91ad8f91cbb3b2655a75"
+      },
+      {
+        "path": "source/assets/game-music/crazy8.m4a",
+        "bytes": 463861,
+        "sha256": "514206735acf2ffc31f5b2e4ef2ee53a1976d1a438582557053401cc9a0197a4"
+      },
+      {
+        "path": "source/assets/game-music/dice.m4a",
+        "bytes": 481702,
+        "sha256": "fa0c4b0f2ecdf3f80c0f83b1d35bb7a6a45fee73259f1ba87efdbe24d2f8b89b"
+      },
+      {
+        "path": "source/assets/game-music/dominoes.m4a",
+        "bytes": 557440,
+        "sha256": "f38a3280f1c3f17487cc19661a425e525d76c3d136a4121b3bc8503babc3e2c1"
+      },
+      {
+        "path": "source/assets/game-music/dots.m4a",
+        "bytes": 521446,
+        "sha256": "41f58b9294105faa9cc0bc12d3d3a630964c87904c98b5e8b0a293ee67c3c534"
+      },
+      {
+        "path": "source/assets/game-music/draw.m4a",
+        "bytes": 504754,
+        "sha256": "ca1e4a4dd88541f833384bf3766de0f6d628fc80ec07e9a6ffacdab5eba85e2d"
+      },
+      {
+        "path": "source/assets/game-music/fruit.m4a",
+        "bytes": 453393,
+        "sha256": "68b4301d7c6903a22198aa9217a112dac6ae1d998f77ec10f6575b6ad53adf54"
+      },
+      {
+        "path": "source/assets/game-music/greedy.m4a",
+        "bytes": 496369,
+        "sha256": "4679d44a1cc66454d20f33f5213ffbe7056035aae2731c517f77e449eec14e50"
+      },
+      {
+        "path": "source/assets/game-music/hearts.m4a",
+        "bytes": 615379,
+        "sha256": "aabf03d6a54a9aa1f8c3a624400c9a52be8d52b8980633e1266d0b34fe37739f"
+      },
+      {
+        "path": "source/assets/game-music/jackaroo.m4a",
+        "bytes": 516877,
+        "sha256": "b7cd5d15d22b9ba9db3371bff1ea8aa4b6bce8bfb2d52e427cf2800a928d6abf"
+      },
+      {
+        "path": "source/assets/game-music/ludo.m4a",
+        "bytes": 487389,
+        "sha256": "4dce6b339acf38e53cea75741ffb32aef15a39f74398aaa01c9ab4f4f9c52d53"
+      },
+      {
+        "path": "source/assets/game-music/mancala.m4a",
+        "bytes": 530411,
+        "sha256": "cacc649e12975fb6890fae1718f80356b013cd8c27f85c34966a4ce2eca6a126"
+      },
+      {
+        "path": "source/assets/game-music/manifest.json",
+        "bytes": 12505,
+        "sha256": "e84413a9b71f631f68dfa9af3076755c29d8882699e1a581d0ecdcd4ab28a71b"
+      },
+      {
+        "path": "source/assets/game-music/memory.m4a",
+        "bytes": 617944,
+        "sha256": "e6f7c0f0846552ab75f1029f22353a2c863fb6f074ca22e7b0c3090601fbc0a4"
+      },
+      {
+        "path": "source/assets/game-music/mines.m4a",
+        "bytes": 638387,
+        "sha256": "baa51f7a5322dba6b7eb32d56cc8d6e28ac9628f0698ab45dadf591001496dad"
+      },
+      {
+        "path": "source/assets/game-music/pool.m4a",
+        "bytes": 587471,
+        "sha256": "c1bfb3491af567b24e73c3aaa9971f544cba1cde21c4137f5f190c94d3431482"
+      },
+      {
+        "path": "source/assets/game-music/quiz.m4a",
+        "bytes": 490872,
+        "sha256": "bee609b72889e77b36245c304b03f71fec12944789044ee20531bb2ba090c0dc"
+      },
+      {
+        "path": "source/assets/game-music/reversi.m4a",
+        "bytes": 654438,
+        "sha256": "c366ed2c5d29114a206f32490c0317f14e615ea172de4aa37c7aec8251fbd6b6"
+      },
+      {
+        "path": "source/assets/game-music/roulette.m4a",
+        "bytes": 605729,
+        "sha256": "84350831b4c9065b6c7037d42be1b9d977b052057436f58c0540fb6b3cd15b64"
+      },
+      {
+        "path": "source/assets/game-music/seabattle.m4a",
+        "bytes": 656099,
+        "sha256": "34a8cafb05ead1b0241e28d3af9afc6cafde1aad0061aeb16ab934c2dafc2f54"
+      },
+      {
+        "path": "source/assets/game-music/snakes.m4a",
+        "bytes": 508030,
+        "sha256": "ac769343b2e4e665f1c98423754b8f5ae6fe853bab6f5599fec2b9adc4ab320f"
+      },
+      {
+        "path": "source/assets/game-music/spades.m4a",
+        "bytes": 573895,
+        "sha256": "d5c9e5b77d7505de92705b25667ac5d01060b13d5c519f363ae7f2443aadc370"
+      },
+      {
+        "path": "source/assets/game-music/spy.m4a",
+        "bytes": 551604,
+        "sha256": "73ae1a310e1468062b690f469d232155c630042f9d572fea80bdd5266bf90ec4"
+      },
+      {
+        "path": "source/assets/game-music/tictactoe.m4a",
+        "bytes": 472915,
+        "sha256": "6b817318306fe7b3c0822c69e6ecafe4146f51e4eae8f154b6a6aa5161257e9f"
+      },
+      {
+        "path": "source/assets/game-music/truth.m4a",
+        "bytes": 641258,
+        "sha256": "b007a2e952ec3008c2c069b7f8b851969511892c15f7692e660eb597a34b8c26"
+      },
+      {
+        "path": "source/assets/games/carrom-clash-v1.png",
+        "bytes": 758307,
+        "sha256": "3153dd7477a65487ce59788b60b86ac80f4b71222be5217233095c82d6ba5ab4"
+      },
+      {
+        "path": "source/assets/games/covers/carrom.jpg",
+        "bytes": 109047,
+        "sha256": "c9e1d1fbdae98f873f45fecdb45eff9acfc4d6b939ce8dc4b4b7a30d23cfdbce"
+      },
+      {
+        "path": "source/assets/games/covers/checkers.jpg",
+        "bytes": 121513,
+        "sha256": "e0b9a2cd69ba7b62e25558fbaec1a1c05b204b3596874b531550b0e73dd1792d"
+      },
+      {
+        "path": "source/assets/games/covers/chess.jpg",
+        "bytes": 133942,
+        "sha256": "9a52f6f50506accec0323db96f1182a3f93846be4868edd5862a64196457604f"
+      },
+      {
+        "path": "source/assets/games/covers/connect4.jpg",
+        "bytes": 101966,
+        "sha256": "04f1b2bd953af84e71912a568c078acdf7a131fe88836d453a2095a09ce9bdeb"
+      },
+      {
+        "path": "source/assets/games/covers/crazy8.jpg",
+        "bytes": 141609,
+        "sha256": "621060feaa41e5667628a37dd4d1fe8b1cc2f7895a62b6b56ae361f9b7081a8f"
+      },
+      {
+        "path": "source/assets/games/covers/dice.jpg",
+        "bytes": 121047,
+        "sha256": "bfab6aa94205bfdbfbe29ef34023170e204ffedd4a430181686d6adfbafa004f"
+      },
+      {
+        "path": "source/assets/games/covers/dominoes.jpg",
+        "bytes": 120587,
+        "sha256": "710fcc620f178c08eedf470ff770821f0cb737167ccc5ea52b94cc5143a3077e"
+      },
+      {
+        "path": "source/assets/games/covers/dots.jpg",
+        "bytes": 149494,
+        "sha256": "4832fc2d21f4a64cb3dfe2039598a8dec3e37823e638280f5a356b812d072dc7"
+      },
+      {
+        "path": "source/assets/games/covers/draw.jpg",
+        "bytes": 192644,
+        "sha256": "efa5c81e9c17757641663f3d049d59f3fb82b498e8217d41a96c4a0a8fc4dae1"
+      },
+      {
+        "path": "source/assets/games/covers/fruit.jpg",
+        "bytes": 136236,
+        "sha256": "146115c938183623884ec179cd54862cc15ce0983969146d9414cfdd6adfd666"
+      },
+      {
+        "path": "source/assets/games/covers/greedy.jpg",
+        "bytes": 128096,
+        "sha256": "6826a1decdf11ac5cb528e8ac0d883e3bc65acdeb66bba83b60b3aad73e3db4a"
+      },
+      {
+        "path": "source/assets/games/covers/hearts.jpg",
+        "bytes": 137692,
+        "sha256": "a9601dd7277bfdbd6a5a6ac81eec2f59b9566fd879a70e85c4e1003ede9383c3"
+      },
+      {
+        "path": "source/assets/games/covers/jackaroo.jpg",
+        "bytes": 186084,
+        "sha256": "8a098af09d0b06f55952c6fedd5dd65b212d61121635fc485345c96a15c9bd85"
+      },
+      {
+        "path": "source/assets/games/covers/ludo.jpg",
+        "bytes": 187221,
+        "sha256": "a0ee6b1343f91d3f96762d04185fe909036820fe5a6060a60f83641676e51f4e"
+      },
+      {
+        "path": "source/assets/games/covers/mancala.jpg",
+        "bytes": 169022,
+        "sha256": "83f0e203776b4f0b329bddb17f369d821bb38b73aa744609ca88188007c6b0b9"
+      },
+      {
+        "path": "source/assets/games/covers/memory.jpg",
+        "bytes": 122535,
+        "sha256": "09fd4d175e2dbe2a823bbb8622386b3071793787a9e95c9c470cffb76e37c6e7"
+      },
+      {
+        "path": "source/assets/games/covers/mines.jpg",
+        "bytes": 163909,
+        "sha256": "bd63b9efa95e6d7ce11c95c53688da114c97a0f75e0709d0435d0ed556121992"
+      },
+      {
+        "path": "source/assets/games/covers/reversi.jpg",
+        "bytes": 139692,
+        "sha256": "1ca310a2a4cba8435771474d64fb924c41edccab016170f27357056bb43c2934"
+      },
+      {
+        "path": "source/assets/games/covers/roulette.jpg",
+        "bytes": 123321,
+        "sha256": "e47571a22f5604e4af3c2ff2cd3d8c444bb007eaa03fc6c541c16f302ee295c2"
+      },
+      {
+        "path": "source/assets/games/covers/seabattle.jpg",
+        "bytes": 190464,
+        "sha256": "62147fdc5700975ae737f75eac454f5be89cbc91c49b1c30cba7d5db212240fa"
+      },
+      {
+        "path": "source/assets/games/covers/snakes.jpg",
+        "bytes": 176183,
+        "sha256": "7109b561bbb68daa8d1fd5065f22ccdcf9d62fbc4d8337ba52c2936ec90ac2b2"
+      },
+      {
+        "path": "source/assets/games/covers/spades.jpg",
+        "bytes": 150681,
+        "sha256": "95dc94fc33d84a5b8d6525b407ea11122ce9f1fca4583b0d099946fca5102800"
+      },
+      {
+        "path": "source/assets/games/covers/spy.jpg",
+        "bytes": 164706,
+        "sha256": "50b1b1d673ada2a9989bf146a64edcb2cd57bb7af6bea130898585c51d6bb874"
+      },
+      {
+        "path": "source/assets/games/covers/tictactoe.jpg",
+        "bytes": 123113,
+        "sha256": "31e43ed2b028a81c202c21cd4df18ab12b555961ded6ff45f79dfbbc101bd730"
+      },
+      {
+        "path": "source/assets/games/fruit-party-v1.png",
+        "bytes": 835169,
+        "sha256": "ffb1f12914b16abae803caaedbbad901e5cc5f2f5f90e66314312a7446b4f5c6"
+      },
+      {
+        "path": "source/assets/games/greedy-wheel-v1.png",
+        "bytes": 804206,
+        "sha256": "e3194af4002ea3dde1211b43be75c8b5e89bba894ab32dc4801dbfac08931f29"
+      },
+      {
+        "path": "source/assets/games/maple-surface.jpg",
+        "bytes": 99826,
+        "sha256": "7d28b1750dbeabf44b98f5d37e97bedf622e835d86444ad037f40e2a502b37c7"
+      },
+      {
+        "path": "source/assets/games/pool-cover-v1.png",
+        "bytes": 2091452,
+        "sha256": "2095c1c751bf430ec7fa8a97eaa41d77b410dc2d8b708fc4afe53b02f848f2cf"
+      },
+      {
+        "path": "source/assets/games/snugglee-arcade-atlas-v1.png",
+        "bytes": 3271056,
+        "sha256": "1d2939c1c8733a098186f3ada59c59bbedafffe90f87b86f32b6e2e7cf820148"
+      },
+      {
+        "path": "source/assets/games/snugglee-roulette-v1.png",
+        "bytes": 798928,
+        "sha256": "4d3f461ef3dc3bfb93cb60279908443b79fc88c1f0d33a86d052146abfe1a30c"
+      },
+      {
+        "path": "source/assets/gifts-premium-atlas.png",
+        "bytes": 3376989,
+        "sha256": "bc9afdc13e59273c41e678fd0232e0765f527cb68abff4e3ccff0b4f4654b693"
+      },
+      {
+        "path": "source/assets/snugglee-logo.png",
+        "bytes": 1581962,
+        "sha256": "a8b37ca35492660e47d952a107a8f17338252b6b22bf82e78174ffdcdace15e6"
+      },
+      {
+        "path": "source/assets/splash-icon.png",
+        "bytes": 593272,
+        "sha256": "9dfc8837b901f6037d3e5d061c1a996116cd30966849ac25cbe10f712844c5da"
+      },
+      {
+        "path": "source/web/room-links/public/room-assets/snugglee.png",
+        "bytes": 578555,
+        "sha256": "6cd553492a846ad4ea46af3e2d0130241e18dca7738b28cf6e83507951d03dd7"
+      }
+    ],
+    "tests": [
+      {
+        "path": "source/tests/android-release.test.cjs",
+        "bytes": 5025,
+        "sha256": "61eae92b327dee1ae843e2fc7a168d2b05fa3429f1ceb3e8e2f05a78753ca9ae"
+      },
+      {
+        "path": "source/tests/apple-account-deletion.test.cjs",
+        "bytes": 15911,
+        "sha256": "69351f22676dc1c98c1022bcac3f34fcf2ace03680e08b28f2e76286f781d49d"
+      },
+      {
+        "path": "source/tests/apple-sign-in-native.test.cjs",
+        "bytes": 4486,
+        "sha256": "9728a2155d6d5b5c760741ce63ce3b6289f2bdfc84a0f4d848172f3ce5cf56e2"
+      },
+      {
+        "path": "source/tests/apple-sign-in.test.cjs",
+        "bytes": 7299,
+        "sha256": "3000dff20bd519350ce21fa4b0d7dcf5949f30cb0b1932c04b6b6df7776df55c"
+      },
+      {
+        "path": "source/tests/audio-session-coexistence.test.cjs",
+        "bytes": 7708,
+        "sha256": "7ff24117d1f6691685ea51d73d376fc932c9a5243f92ba5590b3f9e105def177"
+      },
+      {
+        "path": "source/tests/auth-activity-database.test.cjs",
+        "bytes": 12365,
+        "sha256": "72dcb04b5b4ac6cb12f871314778018d4f9b5e9eb656a3a3bcf55b13d00acac6"
+      },
+      {
+        "path": "source/tests/catalog-auth.test.cjs",
+        "bytes": 2346,
+        "sha256": "256504600d3b53da1587a4c1a3b33bbc8968b26a579e2f3e24646f49d81aebc4"
+      },
+      {
+        "path": "source/tests/database-account-support.test.cjs",
+        "bytes": 7491,
+        "sha256": "39964f9c8b2c1ca5feec7aaecfc853d47b8c3e65294d146f1ecb551d19c80b14"
+      },
+      {
+        "path": "source/tests/database-crystals-ids.test.cjs",
+        "bytes": 8037,
+        "sha256": "b4bb89458fa78b393153ad683f26bf2573e496a8a1d522e4435bee9c6eb68ce8"
+      },
+      {
+        "path": "source/tests/database-device-accounts.test.cjs",
+        "bytes": 1659,
+        "sha256": "dd645294b05c2ea39fe806a0f1e25cfd58644911b2b1ee6a80b9592aa7888de8"
+      },
+      {
+        "path": "source/tests/database-events.test.cjs",
+        "bytes": 2930,
+        "sha256": "5dd5bf2e59a376b2cdcdf1641508dcc8f928d1871854bbaa6a7e167548c92bb1"
+      },
+      {
+        "path": "source/tests/database-friendship-consent.test.cjs",
+        "bytes": 2405,
+        "sha256": "b78fce58f15252a6ff29a810086f47e4471492052cf2ef88e333e1e7bb6d7e64"
+      },
+      {
+        "path": "source/tests/database-game-hub.test.cjs",
+        "bytes": 15357,
+        "sha256": "05d39b1c4204b60bc414b7064c8be0a005a4a12f8ae3e1066b1713ca7bc8b1d4"
+      },
+      {
+        "path": "source/tests/database-games-billing.test.cjs",
+        "bytes": 4714,
+        "sha256": "9b3011e8578bcd1d28b046d0c4339b33934cf190c2489c6b31bcc5c3708c2904"
+      },
+      {
+        "path": "source/tests/database-global-matchmaking.test.cjs",
+        "bytes": 16481,
+        "sha256": "707082df63a3eb3a309ee41d1dabb56ceb406d21756cfbd922fa75560d0a3e81"
+      },
+      {
+        "path": "source/tests/database-harness.cjs",
+        "bytes": 7172,
+        "sha256": "281727a788860bbd57d8c78502e62e2571b111280c0d494338f645fe4ea33b50"
+      },
+      {
+        "path": "source/tests/database-launch-safety.test.cjs",
+        "bytes": 3037,
+        "sha256": "6a174a759b6e7b0d7e23d62126c491c9c3fd70b64ed5f4d0e82b4b4d0e252338"
+      },
+      {
+        "path": "source/tests/database-login-recording.test.cjs",
+        "bytes": 8755,
+        "sha256": "b55106975705c688d5aa1c8f2cff4936a1a3df0fe579bcb42d85144790367e26"
+      },
+      {
+        "path": "source/tests/database-membership-collection.test.cjs",
+        "bytes": 5214,
+        "sha256": "7f020c8e87d5f25ca202f4ce5d622d9b7fd867f3672713c40e12155fc0fcbe21"
+      },
+      {
+        "path": "source/tests/database-motorcycle-cosmetics.test.cjs",
+        "bytes": 3017,
+        "sha256": "1e371027b223bae28da88aa424afa3ba8209579b1b5b2cdf4e3f964727e29046"
+      },
+      {
+        "path": "source/tests/database-owner-security.test.cjs",
+        "bytes": 4731,
+        "sha256": "7094bd1fc08ad27212ff138fa5a411b485b82678377b5daea2f2a32190058c4e"
+      },
+      {
+        "path": "source/tests/database-payout-quotes.test.cjs",
+        "bytes": 3862,
+        "sha256": "d9cc3f16e05a91a344512f6efa43da7aacd30b0a8aa9c35d2aab725d991ea69d"
+      },
+      {
+        "path": "source/tests/database-profile-visitors.test.cjs",
+        "bytes": 2209,
+        "sha256": "61e2f1cfbef1433b7f4939bfbd21ef6e1f4fba269295f8a8f2adf4c798fbd2c3"
+      },
+      {
+        "path": "source/tests/database-release.test.cjs",
+        "bytes": 3342,
+        "sha256": "1887bedfb615a9dac838e5745b97aaa3cf980a55a437581bbe2896ca93904094"
+      },
+      {
+        "path": "source/tests/database-room-access.test.cjs",
+        "bytes": 8019,
+        "sha256": "b1a25acde4b0af1a084f76bfec0d58e2e7ed77af47e4c5ffc4a5fbaae419df1b"
+      },
+      {
+        "path": "source/tests/database-room-moderation.test.cjs",
+        "bytes": 20750,
+        "sha256": "857040a0b4a9c7c25d50d2546ff2a071a9c1c74e646c9a590e43b86a85c0fdc1"
+      },
+      {
+        "path": "source/tests/database-room-sharing-live.test.cjs",
+        "bytes": 16489,
+        "sha256": "e9c9d1e37b767ef134d6604a378056275e51bc0320e8674871901f2d11f038e1"
+      },
+      {
+        "path": "source/tests/database-room-social.test.cjs",
+        "bytes": 6749,
+        "sha256": "2225f34633efac562b5e252f72c6790c664f8e1038dd1478efa6d5cf9eaee502"
+      },
+      {
+        "path": "source/tests/database-social-workers.test.cjs",
+        "bytes": 8237,
+        "sha256": "2a17cae942ac5f070f29cfe373f159f12e81af4ab09a22e554368d4f06ce45e7"
+      },
+      {
+        "path": "source/tests/database-staff-awards.test.cjs",
+        "bytes": 5378,
+        "sha256": "c3cdc0d88c1c40d364fd3c6fc8981bb2222990d2d73d486ae8d470865538acc8"
+      },
+      {
+        "path": "source/tests/database-upgrade-bundle.test.cjs",
+        "bytes": 2234,
+        "sha256": "0a039296ea7073a6cc523cbc8c205da9573024f5dd7104866ad5c5e9f5e72236"
+      },
+      {
+        "path": "source/tests/dependency-compatibility.test.cjs",
+        "bytes": 971,
+        "sha256": "d44d82423c7b5d85c7502b5c3debbe74e9fdeb526830d3f35c8dc54f2dea6ed3"
+      },
+      {
+        "path": "source/tests/device-account-gate.test.cjs",
+        "bytes": 3176,
+        "sha256": "03e194696f1173f692b4a38e01991fe5fe852b180d819ad0e378dff9cb638c05"
+      },
+      {
+        "path": "source/tests/entrance-lifecycle.test.cjs",
+        "bytes": 6924,
+        "sha256": "3a34915ea711f94de9fc419350441ab9b1c2ea87bf5c6b5396c07ae38bdec937"
+      },
+      {
+        "path": "source/tests/entrance-playback.test.cjs",
+        "bytes": 3821,
+        "sha256": "00f17b9bc814f64ed423b539bf5df91fc624c700564400e934b6725d040a207e"
+      },
+      {
+        "path": "source/tests/entrance-queue.test.cjs",
+        "bytes": 947,
+        "sha256": "339d2c1def681ea5eb892afdbd289fd947cf7d7bcacda9ea6b69b24cadb9d7f2"
+      },
+      {
+        "path": "source/tests/fixtures/carrom-complete-match.json",
+        "bytes": 3838,
+        "sha256": "615fb899086318bb87b1e95fe5b1849aaff66781b52498c99a4fc9c90f2e6b49"
+      },
+      {
+        "path": "source/tests/fixtures/empty-xcode.pbxproj",
+        "bytes": 130,
+        "sha256": "516a676627dfdac43dddfb8a64a80a12959e1c4598e7ab76c8d721b1a72ebf78"
+      },
+      {
+        "path": "source/tests/fixtures/live-schema.json",
+        "bytes": 148116,
+        "sha256": "f7758c0a86e8a3ebcb2520f17d8268cf186e60bf5b2fa2c9299ff3e8e0f7f404"
+      },
+      {
+        "path": "source/tests/game-engine-loader.cjs",
+        "bytes": 975,
+        "sha256": "85e7d09cb16d6cb868f11a44f99c7441453874b22c187c7d29c39b145e16a896"
+      },
+      {
+        "path": "source/tests/game-expanded.test.cjs",
+        "bytes": 14087,
+        "sha256": "c8c18f757d7db78341f82414df92afc28b329477b39cd895b634a38a78f996ef"
+      },
+      {
+        "path": "source/tests/game-hub-http.test.cjs",
+        "bytes": 3662,
+        "sha256": "d5ef77b76befe439d33fc9fef64d71fa228ee17666dc78a6b9aec5935adb12da"
+      },
+      {
+        "path": "source/tests/game-hub-native.test.cjs",
+        "bytes": 32547,
+        "sha256": "118704fcc42931bc936172a29e158f17e04e246804ebef38c29bab40d68b1e8e"
+      },
+      {
+        "path": "source/tests/game-hub-rules.test.cjs",
+        "bytes": 11327,
+        "sha256": "ae89de90957d713c3045be75e2ef6ffdbc7ebacb2fe7acaf5ba24a0923697815"
+      },
+      {
+        "path": "source/tests/game-matchmaking-native.test.cjs",
+        "bytes": 10637,
+        "sha256": "af7988f7fa13c037a9d9f814e79106dd7074f23141d1673a43c4b1d3eb79ddbd"
+      },
+      {
+        "path": "source/tests/game-music.test.cjs",
+        "bytes": 6280,
+        "sha256": "9046e97aad921eb7823fa699f6c7430a07c66aea37961dfabbc7feba3b58db69"
+      },
+      {
+        "path": "source/tests/game-pool-native.test.cjs",
+        "bytes": 5377,
+        "sha256": "49c49cd141199be25f81684fdb4dcc429dfaf4b3744677266346486212c78a31"
+      },
+      {
+        "path": "source/tests/game-pool.test.cjs",
+        "bytes": 9945,
+        "sha256": "2c0ee3606d56a16741b012ff670229fe8c7b46746e03c0c637cf12e5b5f6de41"
+      },
+      {
+        "path": "source/tests/game-voice.test.cjs",
+        "bytes": 12342,
+        "sha256": "1074f14ff3c37227eb32df5d5b532fc35a89b78cc76341e4f55686c29bc1a424"
+      },
+      {
+        "path": "source/tests/gift-tray.test.cjs",
+        "bytes": 9453,
+        "sha256": "d1b1b8179279ff17f1dce4d95d803bfbcc0d61ed04a9dbc466afbf3735b8f693"
+      },
+      {
+        "path": "source/tests/google-device-sign-in.test.cjs",
+        "bytes": 2205,
+        "sha256": "68a4d5396993ffc9c2483143d80a8bacdf0665bc2fd0f7eff55278719c4ceae4"
+      },
+      {
+        "path": "source/tests/identity-cosmetics-native.test.cjs",
+        "bytes": 10754,
+        "sha256": "2ef77a32f422bbe6f9b6a02ea37cf1c372623064d271df3b0c8a31b0a1b0a881"
+      },
+      {
+        "path": "source/tests/ios-release.test.cjs",
+        "bytes": 8618,
+        "sha256": "f2025ac3126162520a6897afb1c73ab0d81039cc6227ab307d92c68553191748"
+      },
+      {
+        "path": "source/tests/ios-runtime.test.cjs",
+        "bytes": 3211,
+        "sha256": "cf692510c205fe659a2e6f88769b451c5395d5f92bc7bad16a6c1f97dacdb453"
+      },
+      {
+        "path": "source/tests/live-room-provider.test.cjs",
+        "bytes": 3203,
+        "sha256": "c4fe4ba48fb04b62f0b4cf85da14f108619aa64906b6a3f6544889804d38df35"
+      },
+      {
+        "path": "source/tests/login-recording-edge.test.cjs",
+        "bytes": 6324,
+        "sha256": "4566ea551680a984422a8f8badd6d096e16e12c70cdb3721a058f4685af2d376"
+      },
+      {
+        "path": "source/tests/login-recording.test.cjs",
+        "bytes": 11192,
+        "sha256": "2acc59c0d54d99f69a9ee1c9901425c31f6f95f43a33ad627291de02f619b4af"
+      },
+      {
+        "path": "source/tests/logout-recording.test.cjs",
+        "bytes": 6486,
+        "sha256": "dc6de0b9fb8250958048b030a6ed6e5533237106ed2a73f443c05419bd48802b"
+      },
+      {
+        "path": "source/tests/member-actions.test.cjs",
+        "bytes": 4061,
+        "sha256": "56a2b19ea50e3c3299b1342c71cdfd4e691950a7ec2446a02cc4f08bb6eac5a5"
+      },
+      {
+        "path": "source/tests/member-profile-interaction.test.cjs",
+        "bytes": 8527,
+        "sha256": "2d9c8a438afbac5e46a4d973456eb78aaa841d2903f603ab0ed43bf705cb01c1"
+      },
+      {
+        "path": "source/tests/membership-ui.test.cjs",
+        "bytes": 5227,
+        "sha256": "a3eb7f41790fd433fd91f31f7004c8288ac49f6800b6abc4a04a34ef6053e9f9"
+      },
+      {
+        "path": "source/tests/message-video-voice.test.cjs",
+        "bytes": 5406,
+        "sha256": "0cbc13b3eb2cebb2c833c1c68ae3d74a2e0c30b5ff2e0ad80ffddb1f6e378e01"
+      },
+      {
+        "path": "source/tests/motorcycle-entrance.test.cjs",
+        "bytes": 4456,
+        "sha256": "3b5c458322cf0d86f7a48554f6ce62b45399eff820f15003b97708341f76d7d6"
+      },
+      {
+        "path": "source/tests/native-bootstrap.test.cjs",
+        "bytes": 4655,
+        "sha256": "550c833f3a3f14d70e64d5fbc524ad8b6403eebcf08e910dc424f1c155e42d7b"
+      },
+      {
+        "path": "source/tests/native-layout.test.cjs",
+        "bytes": 6056,
+        "sha256": "9ae1647b704285d928186e0811ed6f1c784adabd285e64a2f6e106627712edc6"
+      },
+      {
+        "path": "source/tests/policy-gate.test.cjs",
+        "bytes": 2295,
+        "sha256": "8ab901094a9dd3cc98fafbb1168d7799126adf31e31cde6c9ab2c23d49373611"
+      },
+      {
+        "path": "source/tests/profile-highlights.test.cjs",
+        "bytes": 9448,
+        "sha256": "c73d682ea24aa7aa46cad73d83af9c8492db63a35e2bb9a0a1516baf7a64d240"
+      },
+      {
+        "path": "source/tests/profile-media.test.cjs",
+        "bytes": 5713,
+        "sha256": "afad34bf0390e38758d301036fee9b736a9d45c1a560942120155f68312090d8"
+      },
+      {
+        "path": "source/tests/room-controls-screen.test.cjs",
+        "bytes": 6536,
+        "sha256": "ead09647d9fae6b879ce2927b7ebf6bc1cada662de74201624407a8dc2b845af"
+      },
+      {
+        "path": "source/tests/room-entrance-trigger.test.cjs",
+        "bytes": 8180,
+        "sha256": "74e189d191796b75dc40ab8d190279d391247a539825b1feb0c935860f7070ac"
+      },
+      {
+        "path": "source/tests/room-join-events-native.test.cjs",
+        "bytes": 7752,
+        "sha256": "ed99865b13959771302253d8c3081ee96dfb4005e20a0190ea2791f590518852"
+      },
+      {
+        "path": "source/tests/room-links.test.cjs",
+        "bytes": 1429,
+        "sha256": "6b4bbadca168061803b15e73b4649e9b7779b5ac5a63718b8f319b8d95c37bca"
+      },
+      {
+        "path": "source/tests/room-mic-controls.test.cjs",
+        "bytes": 3425,
+        "sha256": "84dd16e43f2797c963a579a7741cc14a7e0e1b2f327408ff0e80f0bff322445d"
+      },
+      {
+        "path": "source/tests/room-session.test.cjs",
+        "bytes": 4119,
+        "sha256": "06ff921874d93a2b3e1c479274ce8568cf523d244e589e45e791d6041a76e639"
+      },
+      {
+        "path": "source/tests/room-social-client.test.cjs",
+        "bytes": 3061,
+        "sha256": "b820cda62d0efedf639bf7890d6a9ea24a686b9620364a72bed8b69ce66155f1"
+      },
+      {
+        "path": "source/tests/room-web-links.test.cjs",
+        "bytes": 1750,
+        "sha256": "290109f74300a4156bbe703a3338298b11288d283af4232c048916bacf0f37c5"
+      },
+      {
+        "path": "source/tests/sign-in.test.cjs",
+        "bytes": 5063,
+        "sha256": "29b94f896969fd8ec89f661069c97a1cda127823bfeaaff70b424a1cc8dfddb3"
+      },
+      {
+        "path": "source/tests/startup-release.test.cjs",
+        "bytes": 4407,
+        "sha256": "46e0d9f0973dcea6be088aefc0465e81305c2b113fbff75409ab7224c9c49d27"
+      },
+      {
+        "path": "source/tests/support-device-ui.test.cjs",
+        "bytes": 4197,
+        "sha256": "56b5a55017e6fa5e1c793abed46318fa214d6049478884755b7350abcd1e817f"
+      },
+      {
+        "path": "source/tests/voice-moderation.test.cjs",
+        "bytes": 9495,
+        "sha256": "0a2655710c8ab5ca926035cc3394e6edf694723dc41cc1ae35f55c2f29282ad3"
+      }
+    ],
+    "alternative_or_example": [
+      {
+        "path": "source/flutter/.gitignore",
+        "bytes": 120,
+        "sha256": "860f218855b47f4e5c87b249566bd87c1d9c5ee7a16e1cfe7f0ed421f4767018"
+      },
+      {
+        "path": "source/flutter/BUILD-FLUTTER-RELEASE.cmd",
+        "bytes": 534,
+        "sha256": "c5d4fe9f45c29b7705191df5104b635c4f10f4f355268650e41d26b52fd68c34"
+      },
+      {
+        "path": "source/flutter/MIGRATION.md",
+        "bytes": 16707,
+        "sha256": "0f908a161142c1c1449a54887396b7adad4d6d985b79624bc11288578a0aeeb3"
+      },
+      {
+        "path": "source/flutter/README.md",
+        "bytes": 3933,
+        "sha256": "e3428ce7dc769035a0789d523dbe7d16c87f3d3633a76a27bd8c198fbddb44bf"
+      },
+      {
+        "path": "source/flutter/RUN-FLUTTER-DEV.cmd",
+        "bytes": 240,
+        "sha256": "eeb8736a9fb3f1365f2eee174d044cddd228ce732bc683c7a57630eeb7a46baf"
+      },
+      {
+        "path": "source/flutter/SETUP-FLUTTER.cmd",
+        "bytes": 805,
+        "sha256": "32256ae38106c158b1ac526a3898bf1cfceded802291633dccb449f877e080a7"
+      },
+      {
+        "path": "source/flutter/assets/brand/app-icon.png",
+        "bytes": 578555,
+        "sha256": "6cd553492a846ad4ea46af3e2d0130241e18dca7738b28cf6e83507951d03dd7"
+      },
+      {
+        "path": "source/flutter/assets/brand/logo.png",
+        "bytes": 1581962,
+        "sha256": "a8b37ca35492660e47d952a107a8f17338252b6b22bf82e78174ffdcdace15e6"
+      },
+      {
+        "path": "source/flutter/assets/collections/sovereign/README.md",
+        "bytes": 3642,
+        "sha256": "54d75396e8ece0e9fc8e63069581168947399543c00de75ce1c99e25927dbd1b"
+      },
+      {
+        "path": "source/flutter/assets/collections/sovereign/crest-v1.png",
+        "bytes": 1756217,
+        "sha256": "11d5e8c2f7ae6a94497bda027947e8a82e702dc6e75ca95d14c16b4f1a7cbace"
+      },
+      {
+        "path": "source/flutter/assets/collections/sovereign/frame-v1.png",
+        "bytes": 1216850,
+        "sha256": "c3a3f33e8a3551e2880b94a0e0c263f4572e0f98c4f52fd2a59c5a04fedbdfaf"
+      },
+      {
+        "path": "source/flutter/assets/entrances/atlases/angelic_ascension-v6.png",
+        "bytes": 2148725,
+        "sha256": "d7cd0b425239486b46c7e2af58faad459648328fd0c6a616943981dfe1694373"
+      },
+      {
+        "path": "source/flutter/assets/entrances/atlases/blossom_love-v6.png",
+        "bytes": 2134387,
+        "sha256": "a4480d47d16415b4a9bd961c20dca699dd016aad8cfed770bb782566ca84244a"
+      },
+      {
+        "path": "source/flutter/assets/entrances/atlases/cruiser-v3.png",
+        "bytes": 1011853,
+        "sha256": "6c602cd1cf33a42d505de9ebf1018f876827a0bdd3c2cb59feef2c4c9c9e2275"
+      },
+      {
+        "path": "source/flutter/assets/entrances/atlases/dragon-v3.png",
+        "bytes": 1378875,
+        "sha256": "e00b18f6791f49e688b4551f9074568c5c26bb4675141951c3e6e9739707c428"
+      },
+      {
+        "path": "source/flutter/assets/entrances/atlases/galaxy_portal-v6.png",
+        "bytes": 2538312,
+        "sha256": "4decc75641536e665deda6a3c07a4240b8186b5733e2c70a2ace4b1af2e31109"
+      },
+      {
+        "path": "source/flutter/assets/entrances/atlases/heavenly_pegasus-v6.png",
+        "bytes": 1994427,
+        "sha256": "c7cbf522dc08512b61ca6130a8dda124295179ad943bd0cca8fddef56e2345fc"
+      },
+      {
+        "path": "source/flutter/assets/entrances/atlases/hypercar-v3.png",
+        "bytes": 1263218,
+        "sha256": "91bd246e652558d9e734b64ac7e9c40e12814721d3584ee164bb26bb855a61e6"
+      },
+      {
+        "path": "source/flutter/assets/entrances/atlases/infernal-v2.png",
+        "bytes": 1934772,
+        "sha256": "0d1a9e9c5be3bbd1b820910e1a8529994f517182b9f0fff535d21c77e3f39b3f"
+      },
+      {
+        "path": "source/flutter/assets/entrances/atlases/jet-v2.png",
+        "bytes": 1213276,
+        "sha256": "d96e71aec535dd3671619ebb86563159757eb7eb4996842a2da35abc3c35dbaa"
+      },
+      {
+        "path": "source/flutter/assets/entrances/atlases/kings_arrival-v6.png",
+        "bytes": 2166459,
+        "sha256": "493dca4eb747309d7989c83d4e1437cf9e9b7ae91358f88886db30bf1440bd19"
+      },
+      {
+        "path": "source/flutter/assets/entrances/atlases/limo-v3.png",
+        "bytes": 955952,
+        "sha256": "155236daebb354691592f5ce28be2ed654cd78813ae8cc64afd6a5004bf0a56f"
+      },
+      {
+        "path": "source/flutter/assets/entrances/atlases/phoenix_rebirth-v6.png",
+        "bytes": 2434380,
+        "sha256": "6b47425f1676060ba30ddfc65575a6640c567611a4571500ff3e808478911c2e"
+      },
+      {
+        "path": "source/flutter/assets/entrances/atlases/royal_yacht-v6.png",
+        "bytes": 1205834,
+        "sha256": "43f618f8c2e04a5a8bfcbe290360736f5293d204532f5aa7811ea5699e4036cd"
+      },
+      {
+        "path": "source/flutter/assets/entrances/atlases/shadow_reaper-v6.png",
+        "bytes": 2272000,
+        "sha256": "383d48ddf1bb03b6ba88b3f93960e835ac447bedd9e2bc16b87858462d200e8f"
+      },
+      {
+        "path": "source/flutter/assets/entrances/atlases/storm_titan-v6.png",
+        "bytes": 2676625,
+        "sha256": "e87dafe95e5a1b8ef7c1beb78b02b7e2427fed8a180a7ee9614ba94665cf09f8"
+      },
+      {
+        "path": "source/flutter/assets/entrances/atlases/thunder-v3.png",
+        "bytes": 1369352,
+        "sha256": "56a2502f0a81098321d032061dec6038ebc1ee772cd1cab22c0ea644e384a54b"
+      },
+      {
+        "path": "source/flutter/assets/gifts/premium-atlas.png",
+        "bytes": 3376989,
+        "sha256": "bc9afdc13e59273c41e678fd0232e0765f527cb68abff4e3ccff0b4f4654b693"
+      },
+      {
+        "path": "source/flutter/assets/legalPolicies.json",
+        "bytes": 28191,
+        "sha256": "44d86e14fccdb49240381dbb597283b3ec95c72bf1969dc4d7f2f4ac45df48dc"
+      },
+      {
+        "path": "source/flutter/config/public.example.json",
+        "bytes": 312,
+        "sha256": "7b0a26e18530c412ca6003bd4ac4171293f96b704efef94824fab21758cc45f4"
+      },
+      {
+        "path": "source/flutter/lib/core/api.dart",
+        "bytes": 7830,
+        "sha256": "a4e86f204448fe615c68b74a7b5e00d084ecf64c643f3f73dc26bfa538a44a51"
+      },
+      {
+        "path": "source/flutter/lib/core/media.dart",
+        "bytes": 4279,
+        "sha256": "8bf2fe6c4d11d1efb51e1ac37d733ec87c1719d2697124b37c55e8ba28d958da"
+      },
+      {
+        "path": "source/flutter/lib/core/models.dart",
+        "bytes": 1835,
+        "sha256": "def1478457ae9f37956206dc582b093691cbfa2e376205a85f2ec623dc82d8c9"
+      },
+      {
+        "path": "source/flutter/lib/core/voice.dart",
+        "bytes": 4829,
+        "sha256": "7d455d54c80feff7fd33cc489db3df076b7332aa5403ff8939a9b67946e53c16"
+      },
+      {
+        "path": "source/flutter/lib/features/account.dart",
+        "bytes": 10216,
+        "sha256": "3521c3dc1a085453c7641e96d7cb3bff1f6d1c81ab7269e7e88a6329739f35d3"
+      },
+      {
+        "path": "source/flutter/lib/features/billing.dart",
+        "bytes": 7384,
+        "sha256": "f5eee5ddb4d5f3db5745bd191480475ec27bbe36ea2567119e7b64c0ad78e94c"
+      },
+      {
+        "path": "source/flutter/lib/features/events.dart",
+        "bytes": 12704,
+        "sha256": "97f0d918393efbd5c9f350d40aa344b165d4f0b94fa75b8816b8ded530e489dd"
+      },
+      {
+        "path": "source/flutter/lib/features/friends.dart",
+        "bytes": 6854,
+        "sha256": "d309c1d59a8d3e82bc011a48607099adf151f4aa0bf9ef84c644824282a1d13b"
+      },
+      {
+        "path": "source/flutter/lib/features/games.dart",
+        "bytes": 10475,
+        "sha256": "d0f52f110bc113311d6330a98b01db9edd66778e160696b15c932e0d5bd73649"
+      },
+      {
+        "path": "source/flutter/lib/features/gifts.dart",
+        "bytes": 5251,
+        "sha256": "c95af792b2ff735bd64090baeef115b1e57c3617135cfc5097deeac585721d3d"
+      },
+      {
+        "path": "source/flutter/lib/features/home.dart",
+        "bytes": 25070,
+        "sha256": "34d79aba7e0f0ee3f86c234c47c2441831143448b7eb73fa1e2b381ac0d4cf36"
+      },
+      {
+        "path": "source/flutter/lib/features/membership.dart",
+        "bytes": 7402,
+        "sha256": "48280bac60f12e4cf604318adf573320d1de7b007f767ddc245e8e0ea90557c7"
+      },
+      {
+        "path": "source/flutter/lib/features/moments.dart",
+        "bytes": 16009,
+        "sha256": "735cf96fb2aec45b3a698ba3674a8339cec91fc8b4f03da6c06dc2845fbe4555"
+      },
+      {
+        "path": "source/flutter/lib/features/notifications.dart",
+        "bytes": 3561,
+        "sha256": "fe99bc3aae8dfb72232a5da9e56749ec633639cb34d9cfe7ffea0be7c23801c4"
+      },
+      {
+        "path": "source/flutter/lib/features/owner_security.dart",
+        "bytes": 6542,
+        "sha256": "a59711b5d808d158d92594970df37af731c4b1f7abe63587d43f6132139b5bcd"
+      },
+      {
+        "path": "source/flutter/lib/features/profile.dart",
+        "bytes": 20164,
+        "sha256": "06a347f0058dec64cc8a2d1deaed580ae192c03227811a1d56e562de482d95f4"
+      },
+      {
+        "path": "source/flutter/lib/features/profile_collection.dart",
+        "bytes": 6282,
+        "sha256": "966d37169285f29602ae23d3f8854d25bb4eafe9f8428d6eb914e0bd9ac6adff"
+      },
+      {
+        "path": "source/flutter/lib/features/progression.dart",
+        "bytes": 9684,
+        "sha256": "39adabdf38c237f42db2f52096cb04ddbb3678ff1552ac44d13a29ecc1baedea"
+      },
+      {
+        "path": "source/flutter/lib/features/room.dart",
+        "bytes": 27302,
+        "sha256": "c10395cabc8f45ba5973150845f8e6ce172215448fe8589f4df53c1af02748c6"
+      },
+      {
+        "path": "source/flutter/lib/features/room_editor.dart",
+        "bytes": 2986,
+        "sha256": "6812d85fd7a6de7fa42e651b1470d36d5ab82de3d93b0603d83dd8345c9dab33"
+      },
+      {
+        "path": "source/flutter/lib/features/social.dart",
+        "bytes": 29023,
+        "sha256": "31a7b35e355dfc49842592878612d37cdc764c7dbcff880eb41d3cd6c947930a"
+      },
+      {
+        "path": "source/flutter/lib/features/social_list.dart",
+        "bytes": 4139,
+        "sha256": "684c32e8f93da3cf00fb1184b14539e6c428e5cb828e91e006c5bec3f029b691"
+      },
+      {
+        "path": "source/flutter/lib/features/staff.dart",
+        "bytes": 5935,
+        "sha256": "ffa1e6f258eb356d9d6c4da619786faf85da0480f7e60e09961e7c4906036f73"
+      },
+      {
+        "path": "source/flutter/lib/features/support.dart",
+        "bytes": 5316,
+        "sha256": "babefed6c833080331502a0d3739b447af99bd654185a59a804ac370268eaa2f"
+      },
+      {
+        "path": "source/flutter/lib/main.dart",
+        "bytes": 12324,
+        "sha256": "cdd3ec42b8bcc5f76a383dea4f64b228a85857334cfe1c9bb203ded7cc6fa10c"
+      },
+      {
+        "path": "source/flutter/lib/ui/crest.dart",
+        "bytes": 6857,
+        "sha256": "1d517e1c12430b11c4472ab573d123ccd854b771abee0c0fe8f3e38b77b2f3f0"
+      },
+      {
+        "path": "source/flutter/lib/ui/design.dart",
+        "bytes": 6758,
+        "sha256": "8ee2d12e58753675cb9ebe4b4b5bc338520d89a66de87091f5e4d765f8179062"
+      },
+      {
+        "path": "source/flutter/lib/ui/entrance.dart",
+        "bytes": 3967,
+        "sha256": "eb5ea880b38aa937f2af8c601353e3274956c5d7b7aec5810acdaeedcd52e059"
+      },
+      {
+        "path": "source/flutter/lib/ui/gift_art.dart",
+        "bytes": 1254,
+        "sha256": "5c53ec4fc392fe7a06d3221a386f7d7c678112bce9cdd0ed6327a898f5642f15"
+      },
+      {
+        "path": "source/flutter/lib/ui/media_view.dart",
+        "bytes": 5388,
+        "sha256": "1aafe4029c744bb7259464ca92391b1954256d3efffd084d6794948e00595392"
+      },
+      {
+        "path": "source/flutter/lib/ui/room_arrivals.dart",
+        "bytes": 5566,
+        "sha256": "53c91bc281e0ed24268449406b2001e8c06b07f00d209c13d512fe127fdaf7ff"
+      },
+      {
+        "path": "source/flutter/parity.json",
+        "bytes": 4626,
+        "sha256": "50333368d2c710b7687204d9758d5d11bbf03014b328e942d8d4a9ce309141b0"
+      },
+      {
+        "path": "source/flutter/pubspec.lock",
+        "bytes": 1513,
+        "sha256": "f80da4eb80209f752ab485176b2d80549c4af24b0b5991e4539b86e417c7af71"
+      },
+      {
+        "path": "source/flutter/pubspec.yaml",
+        "bytes": 682,
+        "sha256": "b98c5341a8e5e4d1b5cef320c075a49c88a0b653b076cb6e9d7e6ffc4d2210a0"
+      },
+      {
+        "path": "source/flutter/test/media_arrival_test.dart",
+        "bytes": 2855,
+        "sha256": "6f7a6a031908a3d7530f5b8a1bdec8c34c8782575fbe81fbad4d6069008d0f41"
+      },
+      {
+        "path": "source/flutter/test/profile_chat_test.dart",
+        "bytes": 4742,
+        "sha256": "33732e0bb14f982cc940c346c86021e977253baa82e0527897683ddbf8c3674d"
+      },
+      {
+        "path": "source/flutter/test/security_test.dart",
+        "bytes": 1229,
+        "sha256": "62ba720fd2df1da36c2427fc1893ca4be82a25c81f17989f9cc58a6006dde169"
+      },
+      {
+        "path": "source/flutter/test/ui_test.dart",
+        "bytes": 1053,
+        "sha256": "dd69b91ead28088e61051c1ed8772b5d7160a2f2f6bed7ace2025d0e2c6544cb"
+      },
+      {
+        "path": "source/flutter/tool/configure-android.cjs",
+        "bytes": 5367,
+        "sha256": "fddad33e871aa7454550928257447969086928f5e48533ca96eef688d566cd3a"
+      },
+      {
+        "path": "source/flutter/tool/contract-check.cjs",
+        "bytes": 1287,
+        "sha256": "59c090105c0a791525e29a8f11336ebfdeed238f15f5df9dfa349b17134ccbf6"
+      },
+      {
+        "path": "source/flutter/tool/release-check.cjs",
+        "bytes": 1219,
+        "sha256": "fdcacea1a301ef15ed492ad6d2f0aabec111e5107a0fa8d9eeae802b19bd6892"
+      },
+      {
+        "path": "source/flutter/tool/verify-android-setup.cjs",
+        "bytes": 2506,
+        "sha256": "af23fe074aba5ba9a2b30b713d32fbf450e95ac73e93efc068233d589843c0da"
+      }
+    ],
+    "other_recovered_source": [
+      {
+        "path": "references/Final-Scope-Snugglee.pdf",
+        "bytes": 280128,
+        "sha256": "ab2bd1bc8deae52cf1a640739cc359b27d737302ae3087c78d9211809c287d1e"
+      },
+      {
+        "path": "references/Historical-iOS-Build-Guide-3.9.5.md",
+        "bytes": 6494,
+        "sha256": "418fac52a49925efb9c3524034be0bfe9cd83177b709f80d49321d5b19d8676d"
+      },
+      {
+        "path": "references/Original-Quality-Benchmark.md",
+        "bytes": 12561,
+        "sha256": "7219a79157e111251550303caa383e1904305dd60f80ca6599c7199588d2b2e9"
+      },
+      {
+        "path": "source/.easignore",
+        "bytes": 549,
+        "sha256": "e3250b8a41be4bcd00587b800e2aa430acd6b0d798bcd3a1573a13ccfb7bdee1"
+      },
+      {
+        "path": "source/.gitignore",
+        "bytes": 128,
+        "sha256": "6b120145719eed4efb822fef010a032c5e7c5fc093be5f1f5f39e0e00e83d384"
+      },
+      {
+        "path": "source/ARTWORK_PROMPTS.json",
+        "bytes": 4936,
+        "sha256": "087133987efa706f31c06d6ddf92c8d960e1d3957c3b21c8ccf7ea0f82984eef"
+      },
+      {
+        "path": "source/ARTWORK_PROMPTS_V6.json",
+        "bytes": 7389,
+        "sha256": "15e45fedbfa8fb58895aff8b9e076a3d77a3f7155fcfaf01b7954729949c9e56"
+      },
+      {
+        "path": "source/ARTWORK_YACHT_V6.json",
+        "bytes": 777,
+        "sha256": "43048ba2d2b732e52d5af4e6778e27aed588887913f9d36d0e7a78d5913ce727"
+      },
+      {
+        "path": "source/AUTH-ACTIVITY-QUERIES.sql",
+        "bytes": 1328,
+        "sha256": "ded6ec2cb942b0bcffa958f021008ab362e1148c09f0461cf6b1c385bc4b05b0"
+      },
+      {
+        "path": "source/BUILD-ANDROID.cmd",
+        "bytes": 1544,
+        "sha256": "7f6a9fc268d40df918a492336ae2c72e7becef6f668a2a415485df8e9e9391bd"
+      },
+      {
+        "path": "source/BUILD-DEVELOPMENT.cmd",
+        "bytes": 754,
+        "sha256": "f213e7ccc16e5eb097c353f5f5ef6984f3d10486e0043f664fc066292e619a14"
+      },
+      {
+        "path": "source/BUILD-FRIENDS-APK.cmd",
+        "bytes": 50,
+        "sha256": "2ddcb168324c8d8f4adf18f91ef5e1bc54ca4869d23e94850b0ea95a818aac88"
+      },
+      {
+        "path": "source/BUILD-IOS-FRIENDS.cmd",
+        "bytes": 141,
+        "sha256": "ad6354e92ce872c61c745ca8be647ba0e781446d6c0e516a4b0632653be75837"
+      },
+      {
+        "path": "source/BUILD-IOS-SIMULATOR.cmd",
+        "bytes": 143,
+        "sha256": "fe6e34cf0d9d140a25b29ad39561d4e486aa6edb9e5f0e213f4ba54aae5b82dc"
+      },
+      {
+        "path": "source/BUILD-IOS-TESTFLIGHT.cmd",
+        "bytes": 144,
+        "sha256": "258dc4079c9a1d65d48c30c17a7199880b042aff8c98011906705ba68d94ee0a"
+      },
+      {
+        "path": "source/BUILD-PLAY-AAB.cmd",
+        "bytes": 977,
+        "sha256": "59b9b8c9623b1a2c3575edbe28594cb3937a85fff1fe4cde2e5e9bae2317af8a"
+      },
+      {
+        "path": "source/CHECK-LAUNCH.cmd",
+        "bytes": 64,
+        "sha256": "9d8e432678a4f95aea647f62ecebcd250c7f75e7b5d04934582956db2e323676"
+      },
+      {
+        "path": "source/DOWNLOAD-FRIENDS-APK.cmd",
+        "bytes": 96,
+        "sha256": "825afb2eddf87bfc5d13367ba7d43d3c3c1709d2c569abfc3b6d19e69e35aca5"
+      },
+      {
+        "path": "source/DOWNLOAD-IOS-BUILD.cmd",
+        "bytes": 321,
+        "sha256": "c0c4a35518e687963cd1191d1fd287f19fbbc8fe637f6a9cdb708164e36b29be"
+      },
+      {
+        "path": "source/ENTRANCE_UPDATE.md",
+        "bytes": 6822,
+        "sha256": "849425c92d78d6fdf468a2661518f3469f0bf6242822b9fa053a39bec0570d35"
+      },
+      {
+        "path": "source/FIX-EXPOCRYPTO.md",
+        "bytes": 1546,
+        "sha256": "d79ac95ccbc00f8a0338172b230bbd15051585511d5de80cf4dbd6e782a598f3"
+      },
+      {
+        "path": "source/FLUTTER-MIGRATION-START-HERE.md",
+        "bytes": 2462,
+        "sha256": "06c2d62860ba98d05d788ffc35bbfef5481758e5b6dcdcacf5f86d1c4b451917"
+      },
+      {
+        "path": "source/GOOGLE-DEVICE-SIGNIN-REPAIR.md",
+        "bytes": 1609,
+        "sha256": "e2a89c01787d599edaa0ea435e2b28315e08fd13443a8bdbc50e882f9a6ea100"
+      },
+      {
+        "path": "source/IOS-BUILD.md",
+        "bytes": 6494,
+        "sha256": "418fac52a49925efb9c3524034be0bfe9cd83177b709f80d49321d5b19d8676d"
+      },
+      {
+        "path": "source/LOGIN-RECORDING-3.9.6.md",
+        "bytes": 5334,
+        "sha256": "2cb36f4157b3385973b471a11af7f8671c06a5cc54546c70be9a80ff0ac1db58"
+      },
+      {
+        "path": "source/LOGIN-RECORDING-VERIFICATION.md",
+        "bytes": 5704,
+        "sha256": "b0c8fcc7a9f36138e471dd41e0b904adba81247007cae242556d680ee786ca2d"
+      },
+      {
+        "path": "source/MICROPHONE_HOTFIX.txt",
+        "bytes": 232,
+        "sha256": "191ce51d1f964718875b9fc04265b75deeb91d0d832193577d63e3ad0ac2f51c"
+      },
+      {
+        "path": "source/MILESTONE.txt",
+        "bytes": 51,
+        "sha256": "01a74ea312dc6fcf66b5f639ea35d0ac9f1b7c72548cebb5f1787d2de6a8a222"
+      },
+      {
+        "path": "source/OPEN-BACKEND-UPDATE.cmd",
+        "bytes": 1038,
+        "sha256": "7b855441f76ff56af1a41a33f5a0fa4022e85aa59b872b1b3319eff8e22b2b8c"
+      },
+      {
+        "path": "source/OPEN-GAMING-CATALOG-UPDATE.cmd",
+        "bytes": 1080,
+        "sha256": "d82c9bfa7937f05bfe540359d71f0e73f7079df3366750f16cfaf593625f3629"
+      },
+      {
+        "path": "source/OPEN-GAMING-UPDATE.cmd",
+        "bytes": 1092,
+        "sha256": "4acac67935e4fdc68ec90f329708f554098fc78ab35f6c25a67b2d65a6061000"
+      },
+      {
+        "path": "source/PATCH-INSTRUCTIONS.txt",
+        "bytes": 1098,
+        "sha256": "f87a22e9ba3a2d9d22bbbac043ec7f8dd6cbab91c1f20984a7fa1c2876e48160"
+      },
+      {
+        "path": "source/PROFILE_PHOTO_FIX.md",
+        "bytes": 3010,
+        "sha256": "f16b5809d4ec9eae4b9db467438ad3c74bcf92821dd7d763dbb98f22ce834ea0"
+      },
+      {
+        "path": "source/PUBLISH-FRIENDS-UPDATE.cmd",
+        "bytes": 709,
+        "sha256": "ac47133b2d418906dfad5c3f7f5399feded450aafc34da627f398c8db9a94053"
+      },
+      {
+        "path": "source/READ-ME-FIRST.md",
+        "bytes": 4105,
+        "sha256": "956fdd08b88ae621501c47a51b4c912947b4e573a3f4c8ec336f7a614861e23c"
+      },
+      {
+        "path": "source/README.md",
+        "bytes": 3436,
+        "sha256": "6e0290871074436d70af537eec17cdb721d2e804a3d2b026772624032b03a424"
+      },
+      {
+        "path": "source/README_HOTFIX.md",
+        "bytes": 950,
+        "sha256": "68bfa3c30e314a394f56032a5ee46ae1a8913f179db2d7c995fd8d225a5f8621"
+      },
+      {
+        "path": "source/REGISTER-IOS-DEVICE.cmd",
+        "bytes": 265,
+        "sha256": "66d30ccda79aee7d5e06adaf63b87bc1e7725bc3e12e6402fa6225f1c2165f92"
+      },
+      {
+        "path": "source/RELEASE-3.9.4.md",
+        "bytes": 6081,
+        "sha256": "87cda6b3f1dc5616f2a9397cf6832dad7999dec73bb039bb655f8f70e050a824"
+      },
+      {
+        "path": "source/RELEASE-3.9.5.md",
+        "bytes": 7913,
+        "sha256": "7b77e58d1622799fec519f313067eadc09d706f163e5137d8d4b7994f062d8da"
+      },
+      {
+        "path": "source/RELEASE-CONTENTS.json",
+        "bytes": 83699,
+        "sha256": "f25251f4d7b4bd60919768f286d0a3b0aea625b6308cb7f92fea3527c64ae0ff"
+      },
+      {
+        "path": "source/SETUP-LOGIN.cmd",
+        "bytes": 113,
+        "sha256": "b842982d0b325139b0f2988a13d5236804fcbda49c52f81c89a48cc9742c5109"
+      },
+      {
+        "path": "source/START-GAME-PRESENTATION-3.9.3.md",
+        "bytes": 4822,
+        "sha256": "6fdf786b2f78836d4b6b6f5203c2f0789f8b9070877c86a2fa1daaa5a2c412e5"
+      },
+      {
+        "path": "source/START-GAMING-3.8.21.md",
+        "bytes": 7289,
+        "sha256": "6c769a2e241eb4defc75f794c54e21e00b4c4bfb1ff80a246a4e9d2ab2bdae2d"
+      },
+      {
+        "path": "source/START-GAMING-3.9.0.md",
+        "bytes": 9538,
+        "sha256": "5a43bb4aff824c72d7b1218efddd6a51b2689b97803886020b431495b593addd"
+      },
+      {
+        "path": "source/START-HERE-3.8.10.md",
+        "bytes": 8312,
+        "sha256": "1f6bacd66ac72f6e6c710be8b8220f02e262d8cebb5a9b03807d42ef036c1581"
+      },
+      {
+        "path": "source/START-HERE-3.8.11.md",
+        "bytes": 4025,
+        "sha256": "a6c4f1a82dcaa6c13c70e7fe2207138a05441770cacf797995a844df13c485f4"
+      },
+      {
+        "path": "source/START-HERE-3.8.12.md",
+        "bytes": 3754,
+        "sha256": "564827060dd885ae69440900928b82edc43f66ea25c918cd91563c5f2670333c"
+      },
+      {
+        "path": "source/START-HERE-3.8.13.md",
+        "bytes": 1810,
+        "sha256": "050f3794180160ffe7077ea51aa240e5acaa53607bb9338014d880c337cf1a46"
+      },
+      {
+        "path": "source/START-HERE-3.8.14.md",
+        "bytes": 3402,
+        "sha256": "b8ef3e78ebf2b53df290e593dfd85f8f9a7e18751f23cbed1b3367425157d6cf"
+      },
+      {
+        "path": "source/START-HERE-3.8.15.md",
+        "bytes": 1106,
+        "sha256": "11909024ae36b13e268d0ae662ba51b16e5124989f7815f77f908dec67f4ffc0"
+      },
+      {
+        "path": "source/START-HERE-3.8.16.md",
+        "bytes": 2158,
+        "sha256": "3b521d9feef4add651d5cb21564477c5b1e6de830307010bbdefb0a1a48d7721"
+      },
+      {
+        "path": "source/START-HERE-3.8.17.md",
+        "bytes": 3754,
+        "sha256": "6264cb8ce034cde636d7ddd2436ee8351407e683762806e2d83a89f73d22c933"
+      },
+      {
+        "path": "source/START-HERE-3.8.18.md",
+        "bytes": 5509,
+        "sha256": "0e001211632ea9a5eb1ead699c0168376ef38a5f1168ab8cda6f26ccaabcab01"
+      },
+      {
+        "path": "source/START-HERE-3.8.19.md",
+        "bytes": 4910,
+        "sha256": "12be64d2b0349cc0ba9a04e7175d9ba98ec6bae42c64259ae8daa448fa21115d"
+      },
+      {
+        "path": "source/START-HERE-3.8.20.md",
+        "bytes": 2299,
+        "sha256": "cad63e488f37013833e3a6b53379f0e9aa74670937cc2eb79b415646fb17b375"
+      },
+      {
+        "path": "source/START-HOME-GAMES-3.9.1.md",
+        "bytes": 5861,
+        "sha256": "af530b6477fda074fde02af9db7f429337d7548bf42d0d46e85929cf825f3edc"
+      },
+      {
+        "path": "source/START-LIVE-ROOM-3.9.2.md",
+        "bytes": 11909,
+        "sha256": "22fa988d54cf88ca4f8131a3bacff6dac12b866638facdb777f9bcae8713cc98"
+      },
+      {
+        "path": "source/START-SNUGGLEE.cmd",
+        "bytes": 598,
+        "sha256": "969c17987f9cc58fb63e33da610c8c88fd5a43517d3e30f3303381091e414a66"
+      },
+      {
+        "path": "source/START_HERE_3.6.6.md",
+        "bytes": 4047,
+        "sha256": "22769d994134e637776287e3c2c8b95ddd4d688a69b274d04b6e6114a3b5bec7"
+      },
+      {
+        "path": "source/START_HERE_3.6.7.md",
+        "bytes": 2144,
+        "sha256": "6a570b0a4104e7c6e2867790f4321e64a6dcb76b8c287ee6509d02cf93cb9ec5"
+      },
+      {
+        "path": "source/SUBMIT-IOS-TESTFLIGHT.cmd",
+        "bytes": 145,
+        "sha256": "83c6c4cbb6d20fe90572e70c080b8d9b45f763bbd02594aec41d0bb41924e31d"
+      },
+      {
+        "path": "source/UPDATE-BACKEND-3.8.18.sql",
+        "bytes": 9684,
+        "sha256": "7652df73c84a620b186a1baea1a63de44267ea6aacbdd4d844ee79dab99ed9bd"
+      },
+      {
+        "path": "source/UPDATE-BACKEND-3.8.4.sql",
+        "bytes": 133795,
+        "sha256": "e3c71822c1fba1b2b1ad9acaadcb8673a5c02a60295e47f037211c165d9e09ab"
+      },
+      {
+        "path": "source/UPDATE-BACKEND-3.8.5.sql",
+        "bytes": 147497,
+        "sha256": "574efdcc0e5f33642ce7004874dabc4fb8036a41f37692826f5499a897ab9763"
+      },
+      {
+        "path": "source/UPDATE-BACKEND-3.8.6.sql",
+        "bytes": 147497,
+        "sha256": "26901b05645e1df7363af3a77c816c0086e68fc23dcfdd1910da8287f0390902"
+      },
+      {
+        "path": "source/UPDATE-BACKEND-3.8.8.sql",
+        "bytes": 166567,
+        "sha256": "4f346d95b7392f237544a75256e89041669eecdbc7be563874766f1f62a5307c"
+      },
+      {
+        "path": "source/UPDATE-BACKEND-3.8.9.sql",
+        "bytes": 178575,
+        "sha256": "d907ec2ceffee293281be6c6c59c90bde1d654e02272e6322beff0d6ee53efd5"
+      },
+      {
+        "path": "source/UPDATE-GAMING-SERVER.cmd",
+        "bytes": 1523,
+        "sha256": "03c72e6cec414556b1b0ff85aa7af49a23ec8a4b5791388651aa7bb485041d27"
+      },
+      {
+        "path": "source/UPDATE-SERVER.cmd",
+        "bytes": 1842,
+        "sha256": "e2f30f541d6c9b9091b401a33f12e90a6c62f6121a8049cb3b5cd7c253b5bfe9"
+      },
+      {
+        "path": "source/docs/2.4_DESIGN_TARGET.md",
+        "bytes": 1881,
+        "sha256": "876ea6b5734293d36fd97cf0b5f68ccc9dd2a63dce1080b18e3cf4614766a757"
+      },
+      {
+        "path": "source/docs/2.5_HOME_DISCOVER.md",
+        "bytes": 1203,
+        "sha256": "b426fd763496c7edfab026f768c885b61435f66ef45bf34aeda9071c40d1c9e9"
+      },
+      {
+        "path": "source/docs/2.6_LIVE_THEMES_HELP.md",
+        "bytes": 871,
+        "sha256": "a14ea159d4d6f5ca9a8c2925d4ee26af40f4f85343c44f51756aaa929a1f99ef"
+      },
+      {
+        "path": "source/docs/3.0_REAL_VOICE.md",
+        "bytes": 1803,
+        "sha256": "52f5b640e0fa576cddd69b77b37c242559f61a80f87a8a9ee16d26c0835a1515"
+      },
+      {
+        "path": "source/docs/ARCHITECTURE.md",
+        "bytes": 2289,
+        "sha256": "8754bfc70faae8ff09a6d69a19f3d56416f0f2525d8c5bf70226ca837d410d5b"
+      },
+      {
+        "path": "source/docs/AUDIO-COEXISTENCE.md",
+        "bytes": 3101,
+        "sha256": "9b0dba6004e19c697bb300ee0917c47011e7d0a90c990d304bd5f521437dbb4a"
+      },
+      {
+        "path": "source/docs/DATA-SAFETY-DRAFT-3.8.15.md",
+        "bytes": 4364,
+        "sha256": "9dafa5e74663b45bde52f47c32f6a5443947555480095eed940e39f2932094c4"
+      },
+      {
+        "path": "source/docs/DEVICE-ACCEPTANCE.md",
+        "bytes": 5695,
+        "sha256": "04a492f71291f8b9e0077bb59b2b759fbaaa9a59a937a57a92872b45453e8767"
+      },
+      {
+        "path": "source/docs/GAMING-LICENSES.md",
+        "bytes": 5127,
+        "sha256": "ce4ae1c4905d2de1874f1f7970b8bc14f648e7f5350f548b8f92ffd7f32af256"
+      },
+      {
+        "path": "source/docs/GAMING-VERIFICATION-3.8.21.md",
+        "bytes": 5249,
+        "sha256": "af353f9c034a2b1ba0ba43aba3e1a86e5fe1e714b10c65983e41ed65e7b97b76"
+      },
+      {
+        "path": "source/docs/GAMING-VERIFICATION-3.9.0.md",
+        "bytes": 6512,
+        "sha256": "83ff3984605e05ecebde944db0a51a92fbb4aa46edccf83486911a13a7ba0e92"
+      },
+      {
+        "path": "source/docs/LOGIN-LAUNCH-3.8.9.md",
+        "bytes": 5795,
+        "sha256": "58a48f714994cdb3cbdef87aae8dcf963a7388da1735c591b8235aeb0ac53728"
+      },
+      {
+        "path": "source/docs/MEMBERSHIP-COVERAGE-3.8.9.md",
+        "bytes": 3656,
+        "sha256": "4c49dae64be4bf149a9cdaccc90c0b23ed7f63a2d881ed1eb7ebfa00c5d53b35"
+      },
+      {
+        "path": "source/docs/MODERATION-RUNBOOK-3.8.15.md",
+        "bytes": 2581,
+        "sha256": "f83ab3e92012a9774e3c7255068e592cded4a4ff305344d578f0abd51acb8120"
+      },
+      {
+        "path": "source/docs/MOTORCYCLE-ENTRANCES.md",
+        "bytes": 3566,
+        "sha256": "7996de40ebeefae1e1314565dbd7cbd5f05fcfe0504c3829e4b2defb502def79"
+      },
+      {
+        "path": "source/docs/PAYMENTS-3.8.14.md",
+        "bytes": 2023,
+        "sha256": "bff9424e99943bc3dc08feefe68f9b6fafea61975639ff15a94644ca9113651f"
+      },
+      {
+        "path": "source/docs/PLAY-LAUNCH-3.8.15.md",
+        "bytes": 10632,
+        "sha256": "6f10bdaa93d7345994cbae9e7d1e98418f1445abdd4084adcc55249307ad976e"
+      },
+      {
+        "path": "source/docs/PROFILE-PRESENTATION-3.9.5.md",
+        "bytes": 3122,
+        "sha256": "77069b33e899f995050f617c83dc26408cdea1f1d3bcb950b46a536fe7cd629d"
+      },
+      {
+        "path": "source/docs/RELEASE-3.7.0.md",
+        "bytes": 13611,
+        "sha256": "8e60937e0f8f486cb6ef10bff952d107266558ad948c35bef361507d50b31f01"
+      },
+      {
+        "path": "source/docs/RELEASE-3.8.0.md",
+        "bytes": 10689,
+        "sha256": "9cc4457ed457e893a0e08fbb71fed01c9684a7005b28711c913b5d612df17867"
+      },
+      {
+        "path": "source/docs/RELEASE-3.8.10.md",
+        "bytes": 4292,
+        "sha256": "642fcc69ffc3beef50887c917d1cc103ec394e9286f78ba129510a4b0a88cfb3"
+      },
+      {
+        "path": "source/docs/RELEASE-3.8.11.md",
+        "bytes": 1270,
+        "sha256": "d6d3309bb5206d9958e980489c24eb8be4bd837e5de41cdb25369786b29d5fb4"
+      },
+      {
+        "path": "source/docs/RELEASE-3.8.12.md",
+        "bytes": 2981,
+        "sha256": "9e8c39f38c07950ef975d0876932d0567ca42cd48c750e5f18efcc47fccdfb3d"
+      },
+      {
+        "path": "source/docs/RELEASE-3.8.2.md",
+        "bytes": 5773,
+        "sha256": "6dc7dc9e5de0d29fcbf6a4f4a5a7e4de26c26ed3b265df37a2fe5c8c3bebfa15"
+      },
+      {
+        "path": "source/docs/RELEASE-3.8.3.md",
+        "bytes": 5507,
+        "sha256": "dbe672bff073f02e2f1f27d7167e3775c0945a9419758c0f22542679dd1dad4f"
+      },
+      {
+        "path": "source/docs/RELEASE-3.8.4.md",
+        "bytes": 7671,
+        "sha256": "cc3448f976768ae9c1c5951b7f530c6757d2ce440a7505ec2ad40ba6279cd9c7"
+      },
+      {
+        "path": "source/docs/RELEASE-3.8.5.md",
+        "bytes": 7963,
+        "sha256": "d1e1cf60c20121ae13392da544ff2ea47834d16f81f4319923e136ede897c58a"
+      },
+      {
+        "path": "source/docs/RELEASE-3.8.6.md",
+        "bytes": 5383,
+        "sha256": "51598abce237f2fb9119ea61bbc88ebb0267c4ea29939899b0ac386a2dc78cac"
+      },
+      {
+        "path": "source/docs/RELEASE-3.8.7.md",
+        "bytes": 3614,
+        "sha256": "65647ed12cd57424d7ae9da985ef98e60af0ff8e20285fabff298735c2585914"
+      },
+      {
+        "path": "source/docs/RELEASE-3.8.8.md",
+        "bytes": 8042,
+        "sha256": "6ca7468d108400257fba5aec9004232a42524295571bc3aa9d0095cb4a0edf0d"
+      },
+      {
+        "path": "source/docs/RELEASE-3.8.9.md",
+        "bytes": 2422,
+        "sha256": "1f9a09b94dc9dbec0b0f293756f93eb0d7c1d70ef0568eaddcfe1be890106d60"
+      },
+      {
+        "path": "source/docs/ROLE_HIERARCHY.md",
+        "bytes": 1482,
+        "sha256": "9b374a35940213e341975e1db8bf7debd3f9992484e5815b4e9fe692aafd9e4e"
+      },
+      {
+        "path": "source/docs/SOVEREIGN-COLLECTION.md",
+        "bytes": 1816,
+        "sha256": "950c5a288a641a9dcd1e01c1d70b5be7d3b2e0a3f6d3cbcb1c9f2e22586871be"
+      },
+      {
+        "path": "source/docs/SOW_GAP_AUDIT.md",
+        "bytes": 6105,
+        "sha256": "1e7df8e7d6c9bdcce76150cb2ab3d953971e085de4c31e88bc9fbb89e0f50944"
+      },
+      {
+        "path": "source/docs/STORE-LISTING-3.8.15.md",
+        "bytes": 2383,
+        "sha256": "f13364b879258b099158c5f1b2d331782159e9dfc2ea4d6d29d9d283ddadc54b"
+      },
+      {
+        "path": "source/docs/VALIDATION-3.7.0.md",
+        "bytes": 4920,
+        "sha256": "602bc46b81cc158bc59fd87a858650c8376649dc912c053d1e06e7d22b17b078"
+      },
+      {
+        "path": "source/docs/VALIDATION-3.8.0.md",
+        "bytes": 3765,
+        "sha256": "dc47fa3e742c59c03466c34f860e505571c7e2f1faafef91cb9e6fc3762da43d"
+      },
+      {
+        "path": "source/docs/VALIDATION-3.8.1.md",
+        "bytes": 2492,
+        "sha256": "f38445fc4b648613eabc9cdbae4e51bcc75ca915e9a9b2986a8523ab5eef669a"
+      },
+      {
+        "path": "source/docs/VALIDATION-3.8.2.md",
+        "bytes": 2961,
+        "sha256": "73b22a7445cd15800865915b3a2710c4c621bb461a7e7d910feceddc5c7e2e07"
+      },
+      {
+        "path": "source/docs/VALIDATION-3.8.3.md",
+        "bytes": 2981,
+        "sha256": "14f26ac7644a1de568af211f41caf9bf08f0c84d7c2a697c340565cef907e56e"
+      },
+      {
+        "path": "source/docs/VALIDATION-3.8.4.md",
+        "bytes": 3076,
+        "sha256": "0e2fc9581151424f36ec480139b366a4db35dffa39019387ee5ee3bfc78ab84c"
+      },
+      {
+        "path": "source/docs/VERIFICATION-3.8.10.md",
+        "bytes": 1484,
+        "sha256": "d9c4fb74fe558031e54e18e85ee10fc8435e14f5bbe81341ac21f5bb3d6e027d"
+      },
+      {
+        "path": "source/docs/VERIFICATION-3.8.11.md",
+        "bytes": 1900,
+        "sha256": "7020f520be69af56f71500fafc926f637707f96744286f9aa50f14974d9965a6"
+      },
+      {
+        "path": "source/docs/VERIFICATION-3.8.12.md",
+        "bytes": 3124,
+        "sha256": "5211e2f24cc04f4af5c065504f00fc7d42bb9ac6c83b5566cb3625691086dfe8"
+      },
+      {
+        "path": "source/docs/VERIFICATION-3.8.13.md",
+        "bytes": 1870,
+        "sha256": "e475d86e8adf3abf756b5d36ca0f7e0c1942df7e90701fbc5d88ba3e56a0993b"
+      },
+      {
+        "path": "source/docs/VERIFICATION-3.8.14.md",
+        "bytes": 2619,
+        "sha256": "cbcb309cda2b03cef64ab29845af7dc8641c4a3175f4f10fe2b248f826517bb1"
+      },
+      {
+        "path": "source/docs/VERIFICATION-3.8.15.md",
+        "bytes": 3741,
+        "sha256": "ece8c02259d4e8da46f30dc8d656cbd5a9c0dbea85c64438d58064a26d1ffe36"
+      },
+      {
+        "path": "source/docs/VERIFICATION-3.8.5.md",
+        "bytes": 1985,
+        "sha256": "25eb49eee596224bba7997b438e6fd38dbbf1b56f8db81c829b046531669297b"
+      },
+      {
+        "path": "source/docs/VERIFICATION-3.8.6.md",
+        "bytes": 2886,
+        "sha256": "5efb4399183b3c8e374a0f767a397a7bec9bad1646f1e61ced8c4726790bbb02"
+      },
+      {
+        "path": "source/docs/VERIFICATION-3.8.7.md",
+        "bytes": 3533,
+        "sha256": "a7bb24f099b3a28c471a5563cfd015c2d65575fd403038f87b308e0f28073153"
+      },
+      {
+        "path": "source/docs/VERIFICATION-3.8.8.md",
+        "bytes": 4371,
+        "sha256": "e37c7f190ef863683f6764fab60d5ee9dd14c7c967ea0aa2256369d5d02c9f9e"
+      },
+      {
+        "path": "source/docs/VERIFICATION-3.8.9.md",
+        "bytes": 2326,
+        "sha256": "9abefed849b2ac17ca64368d5411104bf8c09a8c14c660d61b9313f75a5a996c"
+      },
+      {
+        "path": "source/docs/game-art-prompts.json",
+        "bytes": 16735,
+        "sha256": "0d2f0e47563b0e72715f3598bd0276212a3ff0e5cd3c22f758a414249362be1f"
+      },
+      {
+        "path": "source/docs/game-interaction-validation-3.9.4.json",
+        "bytes": 3096,
+        "sha256": "5d93a58f7c8415e26149ebe4d8a3a2f7f32ac7a68a5b12784964cd48c59d8f0c"
+      },
+      {
+        "path": "source/docs/game-music-validation.json",
+        "bytes": 3692,
+        "sha256": "21ba5dbf1395eb2150347202763e1cca00dd389ee5068a97de368e79cef6521c"
+      },
+      {
+        "path": "source/docs/identity-cosmetics-validation-3.9.5.json",
+        "bytes": 3015,
+        "sha256": "368605a8ced54b4bcb33721bb95577bb2d683581277fe6a0eb4857e0785428f9"
+      },
+      {
+        "path": "source/docs/motorcycle-pool-art-prompts.json",
+        "bytes": 3777,
+        "sha256": "c1c42cb0c1a6fcf8437e93e83a41bca898bcca4fec6984b87ddef51ae84ca0fe"
+      },
+      {
+        "path": "source/docs/previews/3.9.4/carrom-390.png",
+        "bytes": 184400,
+        "sha256": "39107672bccfc3e7e0c5e5199b7f638569491c9d0cab28c840160a591d63d2e5"
+      },
+      {
+        "path": "source/docs/previews/3.9.4/chess-390.png",
+        "bytes": 43724,
+        "sha256": "1554489d63acc2f2d39b23f0c875d4fb3e697c449eb61e8584a0481c5d7f3c2a"
+      },
+      {
+        "path": "source/docs/previews/3.9.4/crazy8-390.png",
+        "bytes": 47930,
+        "sha256": "8a441292dbdd1b194db97feb73adf4610086edb62b95d1da8e0d99f56c782d76"
+      },
+      {
+        "path": "source/docs/previews/3.9.4/dominoes-390.png",
+        "bytes": 46134,
+        "sha256": "b4806ce279f97d851bd7361abb87e58bf9c83344aa814c391d8faaa398b2c52c"
+      },
+      {
+        "path": "source/docs/previews/3.9.4/draw-390.png",
+        "bytes": 41643,
+        "sha256": "1804d0cb05074a61229066f24ad812d40b63c069451cf11b9d560ce39705d24e"
+      },
+      {
+        "path": "source/docs/previews/3.9.4/fruit-390.png",
+        "bytes": 59161,
+        "sha256": "27d50500158c2a36faa1178a81a384ac64f3662675fed36af882af330e837a74"
+      },
+      {
+        "path": "source/docs/previews/3.9.4/game-lobby-coins-390.png",
+        "bytes": 161971,
+        "sha256": "bb9da70b3aba35ef7950dce6c7c584c6bd4f1b53bd256d4e512401cd304524cf"
+      },
+      {
+        "path": "source/docs/previews/3.9.4/game-lobby-crystals-390.png",
+        "bytes": 162474,
+        "sha256": "67cfe8d6badea0e6838fbbe53971bd7f84da8716c0eb394dcedc7d597606bbe4"
+      },
+      {
+        "path": "source/docs/previews/3.9.4/game-lobby-free-390.png",
+        "bytes": 160691,
+        "sha256": "f6ca004174f999f8ac4b7aaf6c28a6cf0c3822306ec32506672818a0a85621d5"
+      },
+      {
+        "path": "source/docs/previews/3.9.4/game-lobby-waiting-390.png",
+        "bytes": 154429,
+        "sha256": "9cd506bbb61f7e9aa2cf484185d6f1014d770547e8eb47f63cc0ffc98134a83b"
+      },
+      {
+        "path": "source/docs/previews/3.9.4/gaming-lounge-390.png",
+        "bytes": 281796,
+        "sha256": "27f0a5d97f58a216df902a33bfb796af6d9259dbe75f735a3ee0087042755ee8"
+      },
+      {
+        "path": "source/docs/previews/3.9.4/gifts-390.png",
+        "bytes": 143503,
+        "sha256": "4cede373788303f263070d071645cf91b159db67b88694b7b3b3a5b5fde688c7"
+      },
+      {
+        "path": "source/docs/previews/3.9.4/jackaroo-390.png",
+        "bytes": 170757,
+        "sha256": "d73e4b5810212834eed16639fa3041a2423342e9a40aba8cf1c47b505fc8ac78"
+      },
+      {
+        "path": "source/docs/previews/3.9.4/ludo-390.png",
+        "bytes": 55256,
+        "sha256": "bef28b0318ade60ecd8e5d9b545fa95bf06f4d225583d9dea8cc66e663aeaa17"
+      },
+      {
+        "path": "source/docs/previews/3.9.4/motorcycle-390.png",
+        "bytes": 161127,
+        "sha256": "3cef1a80a59c6973e9bb9ec0b99146752070fc103d71c365e56ab92e7b0c2da7"
+      },
+      {
+        "path": "source/docs/previews/3.9.4/pool-320.png",
+        "bytes": 126686,
+        "sha256": "82447da6bc054269a422fa4c6f843060e499fd904f4de5f0342d43c654a1996e"
+      },
+      {
+        "path": "source/docs/previews/3.9.4/pool-390.png",
+        "bytes": 174515,
+        "sha256": "0e8ca749daa0bbd13745519b0782b01d4e39c33fa2b79cffc45f3ef3363d7037"
+      },
+      {
+        "path": "source/docs/previews/3.9.4/pool-after-shot-390.png",
+        "bytes": 175192,
+        "sha256": "beb3c3e65d8cf502f616fe72a6686049e419675aea1c8948f6ef16f056ae7686"
+      },
+      {
+        "path": "source/docs/previews/3.9.4/room-390.png",
+        "bytes": 82997,
+        "sha256": "038fdc9df9888034420e0e795a7cf2b6e797e035f19362f1b813c435ef26e75a"
+      },
+      {
+        "path": "source/docs/previews/3.9.4/room-blazing-390.png",
+        "bytes": 166366,
+        "sha256": "cd5abe5ee31b4daa2d4aed5ccafee74c3271410388fbd16c01101cfb70eb842c"
+      },
+      {
+        "path": "source/docs/previews/3.9.4/room-visual-results.json",
+        "bytes": 1092,
+        "sha256": "26f1a58c6a8b670642cb082c0f9e7c86c9bbe2b148f73418089af70085e630e7"
+      },
+      {
+        "path": "source/docs/previews/3.9.4/roulette-390.png",
+        "bytes": 102266,
+        "sha256": "9aef79037da00b31e08af6669e6f37a7f93227619f42a0e86c714bfe5516e2f6"
+      },
+      {
+        "path": "source/docs/previews/3.9.4/seabattle-390.png",
+        "bytes": 40761,
+        "sha256": "60b9851d40288765d03b12a224aa3ab0baf3818fec72c4e7c794de3d60106d1f"
+      },
+      {
+        "path": "source/docs/previews/3.9.4/spy-390.png",
+        "bytes": 40418,
+        "sha256": "4b2e18e7b2f9fa9feab4f5d7d68ff3bb12713703357b5608be1ec7d7ca623a42"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/badges-320.png",
+        "bytes": 78984,
+        "sha256": "d51b6e50eb52f6d76b2104f5bf104385a3eef36e0f0c79455a1243a92dde78a7"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/badges-390.png",
+        "bytes": 79285,
+        "sha256": "27a3669162c25b50965e5cdfac7897fc8623b2cc33bd05023a1fbf7f71758b0c"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/badges-768.png",
+        "bytes": 88726,
+        "sha256": "460d172d3876b8f1e337748f167bf64d3aec7cc91bce613ba41046bb98eb7c94"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/badges-all-320.png",
+        "bytes": 92624,
+        "sha256": "4401c04cd1616aa2407fbf34b7e698b8f40898c355b18dfc343f42e597bc9f0c"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/badges-all-390.png",
+        "bytes": 92975,
+        "sha256": "13971cb0ddb21953217ed54414541d9be978860307c62aea568e40d4b574d4f8"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/badges-all-768.png",
+        "bytes": 110366,
+        "sha256": "c3ba092cb608fe990552af233bd734ecac8c7480807db14340f09e0bfda5cb3e"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/cosmetic-entrances-320.png",
+        "bytes": 64808,
+        "sha256": "fa6aeb1a27699f53d8624207de13fbe4aab30b7a3c3ebdd53c62eae43e3358fd"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/cosmetic-frame-preview-320.png",
+        "bytes": 61971,
+        "sha256": "c516d6c9326d45349ce54983205fd6382f8d25a9ad4452b55edfcf251bf111ee"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/cosmetic-frame-preview-390.png",
+        "bytes": 63136,
+        "sha256": "ca08882201b346b3acaae4481be8ad073bd2328529523cc080b35a3d728d8228"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/cosmetic-frame-preview-768.png",
+        "bytes": 108270,
+        "sha256": "505fd70836586fd5237a7886b08455aad06aa3dca9d445d75b3ad6602395edd8"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/cosmetics-owned-320.png",
+        "bytes": 76879,
+        "sha256": "6f85d6271ecc392ff6547a8ccf1791e13a3e6db7fa0b471db3e307271e84944d"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/cosmetics-owned-390.png",
+        "bytes": 78425,
+        "sha256": "bf7923b45f13b3ae19437e3783758235a73f9126360acc5246959f642c0d8ed2"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/cosmetics-owned-768.png",
+        "bytes": 93270,
+        "sha256": "8bfb18f6495793e206387fa180233824ebce6f3a563122ff09c0ccc26015016e"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/cosmetics-shop-320.png",
+        "bytes": 83569,
+        "sha256": "52eb7cfb4148b1e6ce8c4d5c9038d55365f8c305b1a0d79d69cc596362333907"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/cosmetics-shop-390.png",
+        "bytes": 85252,
+        "sha256": "dc5c5d6b3265ad400b18b846a72b47b3c381f02dae879912cf306c2ea3d9a649"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/cosmetics-shop-768.png",
+        "bytes": 107140,
+        "sha256": "6b9d6702574a8912dc2262041a824e1667a1120223d5757a7711242d01ea1bda"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/gift-tray-320-error.png",
+        "bytes": 67492,
+        "sha256": "cb8d29e9338edc17d790139ce2dd16b43f3c02da695d10f8ea01c3819ddcf040"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/gift-tray-320-short.png",
+        "bytes": 67182,
+        "sha256": "843c469b2e997f79c759c8a6940003417ba6b323c15f14c9408e2b5671047d14"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/gift-tray-320.png",
+        "bytes": 73073,
+        "sha256": "2677e02516fbbd205af4278aac6bc585d759776adc6c443eb265ae64af05413b"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/gift-tray-visual-evidence.json",
+        "bytes": 1387,
+        "sha256": "00f6461e3bf1925fa3c6038592ae8e0304b12c34c6924f927d87268c41cf78a5"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/member-actions-390.png",
+        "bytes": 65654,
+        "sha256": "c1ae9492e1c8cdf244738c82f543f911afc91f3c307b9b99140612137fcd569d"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/member-collections-390.png",
+        "bytes": 133546,
+        "sha256": "1cff6c97573797e4dbaf3d935a9eb0695a907a30d441277c4cae5e75ca1d09d0"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/member-gift-detail-390.png",
+        "bytes": 117436,
+        "sha256": "0ea5f08247f325f02c994c4dd3bae32aa11c855faf06c060d4c2682377b595b6"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/member-motorcycle-preview-390.png",
+        "bytes": 115260,
+        "sha256": "b4c4e3153743e8e684ad017a2b60a55fd4349964d0aab875f9d6f3b84a2ff07c"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/member-profile-320.png",
+        "bytes": 87349,
+        "sha256": "ddd643bffefc2f6d0f24a9dcb862f188b958169e1f7a72b986ded66ab12f3e14"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/member-profile-390.png",
+        "bytes": 108969,
+        "sha256": "6de9f4a6abac6a99d4a6f5f6edeb86d75451b6740f4ecc9207e42f9a74e2a333"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/member-visual-results.json",
+        "bytes": 151,
+        "sha256": "2983db82071bdc965188468b542325be989be10e184e3590afdc82ee283b0194"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/own-profile-320.png",
+        "bytes": 93878,
+        "sha256": "d54a4ee7569ca72b1c5ae7c51f47df0faf4c42836127c62fa25aeb59d9596f8d"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/own-profile-390.png",
+        "bytes": 107654,
+        "sha256": "8d54cefd76e854fab4c0540d25d914afdf8902c1bdf3d9f646ab8351891bf2b4"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/own-profile-768.png",
+        "bytes": 167668,
+        "sha256": "13748509fa59ec8f03c1aa6e0410a00d4ae2146122f7ace0b0b2dc3d6b18bdaf"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/own-profile-collection-320.png",
+        "bytes": 66189,
+        "sha256": "a59902fc1e94f9317da45fc725e016ec555df8f7136a526b7fc32a0187b65f3f"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/own-profile-collection-390.png",
+        "bytes": 70173,
+        "sha256": "96e5f414ff1a46256a4aecee35c13f91fbe666d881f0aa12d6afc3c11b883d2a"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/own-profile-collection-768.png",
+        "bytes": 167668,
+        "sha256": "13748509fa59ec8f03c1aa6e0410a00d4ae2146122f7ace0b0b2dc3d6b18bdaf"
+      },
+      {
+        "path": "source/docs/previews/3.9.5/own-profile-long-320.png",
+        "bytes": 95154,
+        "sha256": "35141b1f497825bf6cab565f016d41ed78918ff0c6f68f47862bd1c7f8febb0e"
+      },
+      {
+        "path": "source/docs/previews/carrom-3.9.3.png",
+        "bytes": 178309,
+        "sha256": "8dc36a0d7018801fefc8a4079b6c31ad7a941ff7f8e906e1f585d5b2fad15a4f"
+      },
+      {
+        "path": "source/docs/previews/carrom-board-390.png",
+        "bytes": 78889,
+        "sha256": "0f03c9b9b01cf017c6caa88b91543e4629cab60ee480e23414283e33ea24f0c7"
+      },
+      {
+        "path": "source/docs/previews/chess-3.9.3.png",
+        "bytes": 61159,
+        "sha256": "0113447b7192bad713a76380101aa4fd8eb18f01ce3adb11ef0f99e4a9eb9fac"
+      },
+      {
+        "path": "source/docs/previews/choose-game-room.png",
+        "bytes": 74908,
+        "sha256": "8f185606f79e1e2dd221984a9bf2f043fb08f6d065b0d101513180c661816890"
+      },
+      {
+        "path": "source/docs/previews/crystal-frames-3.8.5.png",
+        "bytes": 82851,
+        "sha256": "c220b2c04cac21f9dc7e1bdc315797a1d02966229253369dfa07dfb1c2e5278c"
+      },
+      {
+        "path": "source/docs/previews/crystal-gifts-3.8.5.png",
+        "bytes": 66270,
+        "sha256": "699a78068b53b64072dc7594f3e87168e78ce6cc88efa154d11e4aa7dda879c1"
+      },
+      {
+        "path": "source/docs/previews/fruit-board-390.png",
+        "bytes": 56281,
+        "sha256": "84e2f8a156e2686c133d47385e6d8e4d2e2a2ab6126c30bcd5acee46c6e3bd5a"
+      },
+      {
+        "path": "source/docs/previews/game-catalogue-3.9.3.png",
+        "bytes": 361711,
+        "sha256": "c5969bc2ab65bdf4817186d13df3c38041b65b5f3bfad4b2abb652df063020e5"
+      },
+      {
+        "path": "source/docs/previews/game-centre-390.png",
+        "bytes": 94233,
+        "sha256": "168b6b9c607c5a62dbe4aafe2cba074f028e37a4a451423ba59ef4bba2b94d53"
+      },
+      {
+        "path": "source/docs/previews/game-room-picker-3.9.3.png",
+        "bytes": 165806,
+        "sha256": "ed8b12efdd2b93dce44325c211002e9d226d56cc1a0c8e77c6974884483df497"
+      },
+      {
+        "path": "source/docs/previews/games-centre-3.9.3.png",
+        "bytes": 280218,
+        "sha256": "1e8e7301d2c91e48d1da102d8038a45bfbd5e1c57199c9b28fc004e99b15e791"
+      },
+      {
+        "path": "source/docs/previews/gifts-3.8.4.png",
+        "bytes": 79673,
+        "sha256": "aa78559e4859072c4475ba57ede8fb4154265a64040ee8f397ab4827f69f7a68"
+      },
+      {
+        "path": "source/docs/previews/home-games-section.png",
+        "bytes": 83657,
+        "sha256": "171aebe6d0422b9d703ad8695693087887bf9906839b30e23398ff02d6f1ef0e"
+      },
+      {
+        "path": "source/docs/previews/jackaroo-3.9.3.png",
+        "bytes": 171952,
+        "sha256": "3c26c281498d84b9447bc8a025097ad95e3481c69868c8b50c375709ac3a252f"
+      },
+      {
+        "path": "source/docs/previews/live-room-390.png",
+        "bytes": 56968,
+        "sha256": "e6e0b97e4bc31817edddc542592fced94c12ce94164e60e4c641e74c8fe5a6bb"
+      },
+      {
+        "path": "source/docs/previews/live-room-share-390.png",
+        "bytes": 51622,
+        "sha256": "c22b251efdd2a1ae7f5213d79694a0fb198373d566607886f514a4e4b77c1604"
+      },
+      {
+        "path": "source/docs/previews/ludo-board-390.png",
+        "bytes": 41664,
+        "sha256": "d93470d818c2768e20daf5d31e1ec226bd37c7b29b302f102b4f6577b96ea9c4"
+      },
+      {
+        "path": "source/docs/previews/moderation/320.png",
+        "bytes": 73440,
+        "sha256": "309d8cd21aa34963ab34bad0d988a3841503b0777eda3554fd6baed28ce4525e"
+      },
+      {
+        "path": "source/docs/previews/moderation/admin.png",
+        "bytes": 60363,
+        "sha256": "97b00213fe73284beb631d6985c06c0f22d68ba068065c9d21f715d3a09cdd97"
+      },
+      {
+        "path": "source/docs/previews/moderation/failure.png",
+        "bytes": 35237,
+        "sha256": "7bc08101c6e9e2fd373cc99dbc164bf08d9fa9a8a12a6256620a3b9deda6e758"
+      },
+      {
+        "path": "source/docs/previews/moderation/host.png",
+        "bytes": 73536,
+        "sha256": "cabe6cebab1e8db934e24ccc780158514640fd9bddeebdade880a410a79f2db2"
+      },
+      {
+        "path": "source/docs/previews/moderation/timers.png",
+        "bytes": 42435,
+        "sha256": "03872a59f859560cdf51d3ad6a071103196825c52fea8ce225329383a34b7ac0"
+      },
+      {
+        "path": "source/docs/previews/rewards-3.8.4.png",
+        "bytes": 73912,
+        "sha256": "ba32a2d779837acd9b7b11b5dedff7f2fdc4d31a84e75c0b7bd6ae7d1ff9a4f7"
+      },
+      {
+        "path": "source/docs/previews/roulette-board-390.png",
+        "bytes": 117075,
+        "sha256": "5a63338d0c64d5a2812d94a6c954a27419b01eb562b61adae6d90f8b4e113e70"
+      },
+      {
+        "path": "source/docs/previews/sovereign-entrance.png",
+        "bytes": 159235,
+        "sha256": "04943499802c7b337e56da51d66a8d848bc8738adc893ef336afbbfcb2542f37"
+      },
+      {
+        "path": "source/docs/previews/sovereign-frame.png",
+        "bytes": 87150,
+        "sha256": "eed0044053bf6e0fb50b3200d5c4d0811cc54feb48b10564f5a86205fbd30320"
+      },
+      {
+        "path": "source/docs/previews/sovereign-membership.png",
+        "bytes": 122360,
+        "sha256": "66add8d69e46969928c8b5971c8d9362bd9fdc4cfc404984f69a14e814e5d239"
+      },
+      {
+        "path": "source/docs/previews/sovereign-profile.png",
+        "bytes": 94655,
+        "sha256": "bbeb04cf1a8c034cd210267cff1ce025383acedbdc0a5390587ed0463c54608b"
+      },
+      {
+        "path": "source/docs/previews/sovereign-shop.png",
+        "bytes": 105115,
+        "sha256": "92a1580563145ebe7a18a5b67e47e8b92e95f10369eb4b68f9ef2b4ec789bbaa"
+      },
+      {
+        "path": "source/docs/previews/vip-3.8.4.png",
+        "bytes": 92794,
+        "sha256": "c1164a30d3990eb629aab90007e4a9ef63376865c33c4784361e61ed022b6c90"
+      },
+      {
+        "path": "source/docs/release-validation-3.9.2.json",
+        "bytes": 1314,
+        "sha256": "fedf2b1bb2d613dafb044cf18f33304224cf959892dc3309e5c156df63b15843"
+      },
+      {
+        "path": "source/docs/release-validation.json",
+        "bytes": 1764,
+        "sha256": "628303114f0a48c778cbacaa771922e1695ff9d9675522cf596b7dcfa335f947"
+      },
+      {
+        "path": "source/docs/specs/LIVE-ROOM-REQUIREMENTS-67-113.md",
+        "bytes": 15864,
+        "sha256": "98bd048d171a56b947563a5584fe087655a32fb058a300904d832e39fe6edcff"
+      },
+      {
+        "path": "source/docs/specs/live-room-user-requirements.md",
+        "bytes": 30824,
+        "sha256": "f2708429e47849961e6ec094d27edb5a7778cf680c0f6512f00a7efa22cf7d1a"
+      },
+      {
+        "path": "source/docs/verification-3.9.4.json",
+        "bytes": 1395,
+        "sha256": "f5147bf1e52867ad65fc2883b414271298acad729f2ee6b0a89d75e1e06f2ac8"
+      },
+      {
+        "path": "source/docs/verification-3.9.5-mobile-exports.log",
+        "bytes": 5359,
+        "sha256": "15f00412e73fd58ccfc76354c7c60a1aab84f753df74fc49d8c5194477b31658"
+      },
+      {
+        "path": "source/docs/verification-3.9.5-tests.log",
+        "bytes": 52596,
+        "sha256": "44e8e4d92edb0cd58d6682ef278d1c2531555a62b7941dc7e3efe07362dde2c2"
+      },
+      {
+        "path": "source/docs/verification-3.9.5.json",
+        "bytes": 2935,
+        "sha256": "7a99343996e323a5246ee3e034b952dd4dfa6a442967d4d2a881e64d3641a29e"
+      },
+      {
+        "path": "source/ios/.gitignore",
+        "bytes": 321,
+        "sha256": "f8042134be9ad24176d8d630255be93f8a0223925ae88c34b603c8989baa8345"
+      },
+      {
+        "path": "source/ios/.xcode.env",
+        "bytes": 482,
+        "sha256": "3c02dca07775b31ce4e77dfb3bb660d7c6e577474d65a6216f1ea9bef54e1ca6"
+      },
+      {
+        "path": "source/ios/Podfile",
+        "bytes": 2781,
+        "sha256": "0cb51541879e54fc556f77321d51866f944f0abef45d1d3ea53b1236907eadae"
+      },
+      {
+        "path": "source/ios/Podfile.properties.json",
+        "bytes": 218,
+        "sha256": "801774a158f0acda9bcede223eba947d58c590a4ffdddae77b37c1cbd25624ab"
+      },
+      {
+        "path": "source/ios/Snugglee/AppDelegate.swift",
+        "bytes": 2228,
+        "sha256": "510895dbd9aec82fe5c8143baf7cc4740449433f4a59a7299dd3dc1c6a408aeb"
+      },
+      {
+        "path": "source/ios/Snugglee/Images.xcassets/AppIcon.appiconset/App-Icon-1024x1024@1x.png",
+        "bytes": 533915,
+        "sha256": "65139648e52961fd56354cd11b14a3ea5f6aae6a81927138cd365cfaea707c75"
+      },
+      {
+        "path": "source/ios/Snugglee/Images.xcassets/AppIcon.appiconset/Contents.json",
+        "bytes": 215,
+        "sha256": "344a731ecf43e614be1d95fc1549918fae139fc41bce5db8d00c8359f712e3b2"
+      },
+      {
+        "path": "source/ios/Snugglee/Images.xcassets/Contents.json",
+        "bytes": 62,
+        "sha256": "632a1481b9e3b957f3b34267728744d61272e3db32751432551b9eb7c58ad7a2"
+      },
+      {
+        "path": "source/ios/Snugglee/Images.xcassets/SplashScreenBackground.colorset/Contents.json",
+        "bytes": 354,
+        "sha256": "ef4127fa8cbb58e3cd4179bbac44a89b4d75e3df6871a8d988998bfd485781d1"
+      },
+      {
+        "path": "source/ios/Snugglee/Images.xcassets/SplashScreenLogo.imageset/Contents.json",
+        "bytes": 358,
+        "sha256": "10b62606decb837eac9b78819bbfeafe185bddcd3a8847dea5834b1040218cae"
+      },
+      {
+        "path": "source/ios/Snugglee/Images.xcassets/SplashScreenLogo.imageset/image.png",
+        "bytes": 36705,
+        "sha256": "de2261f41f1622b142040fa0ab7da0e74f5adc7155a35788d20c55ff913c219a"
+      },
+      {
+        "path": "source/ios/Snugglee/Images.xcassets/SplashScreenLogo.imageset/image@2x.png",
+        "bytes": 115966,
+        "sha256": "1472ec67073f3f95dffe74742968313a1d798de95b93ad691ccd1175625c88a0"
+      },
+      {
+        "path": "source/ios/Snugglee/Images.xcassets/SplashScreenLogo.imageset/image@3x.png",
+        "bytes": 227717,
+        "sha256": "8a52fce29e7148d7c07c991d3d74dfddaba80eacb77456e50d3c0807cdc94e5a"
+      },
+      {
+        "path": "source/ios/Snugglee/Info.plist",
+        "bytes": 2721,
+        "sha256": "0ff55456fca98c0d9b5ca55426c162e601dd06a49ba0e3ebf4fa23625ce16135"
+      },
+      {
+        "path": "source/ios/Snugglee/Snugglee-Bridging-Header.h",
+        "bytes": 102,
+        "sha256": "4a625b53abd4333ca454a4161ba62ab1b0cb44e8a4581326c0bcfe03dc26dd5c"
+      },
+      {
+        "path": "source/ios/Snugglee/Snugglee.entitlements",
+        "bytes": 545,
+        "sha256": "50f01b31aba47e5c19a4d1004ced80f99a9c74b192cc9fbb75b6955592515175"
+      },
+      {
+        "path": "source/ios/Snugglee/SplashScreen.storyboard",
+        "bytes": 3446,
+        "sha256": "20f929c0c80e996dca77fb9e465532bb47055656050eca02c658b71daf8fd212"
+      },
+      {
+        "path": "source/ios/Snugglee/Supporting/Expo.plist",
+        "bytes": 606,
+        "sha256": "42cbec02931f9acb73d17a72f100828367d2e0acbe857e6dc8ebab232ca4eef6"
+      },
+      {
+        "path": "source/ios/Snugglee.xcodeproj/project.pbxproj",
+        "bytes": 19759,
+        "sha256": "b3776cce047460d62cf5a6a773c102e385c5c15d32b5720da6a66c2303bc3c1b"
+      },
+      {
+        "path": "source/ios/Snugglee.xcodeproj/project.xcworkspace/contents.xcworkspacedata",
+        "bytes": 135,
+        "sha256": "7f3b00b5c3fdb45242d7b87e1e5c4e25d1fa8129a16c94295ecc4e8ea2235c5f"
+      },
+      {
+        "path": "source/ios/Snugglee.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist",
+        "bytes": 238,
+        "sha256": "dfa0f9bb85b95ccba9c6811adadf8cb407fb5d52088e89db83ebc308ec448542"
+      },
+      {
+        "path": "source/ios/Snugglee.xcodeproj/xcshareddata/xcschemes/Snugglee.xcscheme",
+        "bytes": 3282,
+        "sha256": "a53d2a5a0d378fcf5225994f468cd6339911ffd33da6bfc18ce4bc0091257204"
+      },
+      {
+        "path": "source/shared/game-types.ts",
+        "bytes": 1962,
+        "sha256": "83f45ca1366c0db7e94c2072ecf73eebfa8d3a27232e10ea6d2bd8150692648d"
+      },
+      {
+        "path": "source/supabase/.temp/cli-latest",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "source/web/room-links/README.md",
+        "bytes": 2375,
+        "sha256": "79590dc414b9b884f31f35a49728ab94626704043d802372ab9573a4aaed1fa0"
+      },
+      {
+        "path": "source/web/room-links/handler.mjs",
+        "bytes": 8625,
+        "sha256": "8723671305dc902cf04e6b929068bb439684b791a0b7cf2ca9cd228291f26b3f"
+      },
+      {
+        "path": "source/web/room-links/worker.mjs",
+        "bytes": 329,
+        "sha256": "eae445799343c83c157b48f4785db641aed5c3f056b7f4abff25528c33b88a13"
+      }
+    ]
+  }
+}

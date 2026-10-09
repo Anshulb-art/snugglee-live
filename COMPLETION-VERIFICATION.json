@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "project": "snugglee-live",
+  "observed_at": "2026-10-09T23:18:23.467Z",
+  "base_main_commit": "fa7f1382fdb06fded79d55e491b968df4c6fe740",
+  "source_archive_verified": true,
+  "original_archive_sha256": "3f5ff441096fec7408b7364a86e4205fb1154873f065d68b49916efd8c0346f7",
+  "source_backend_files_verified": 919,
+  "runtime_acceptance_verified": false,
+  "environment_secret_values_included": false,
+  "runtime_source_modified": false,
+  "checks": {
+    "selected_source": "original Expo 3.9.6 snapshot plus reviewed test-harness override",
+    "install": {
+      "command": "npm ci --ignore-scripts --no-audit --no-fund; node scripts/prepare-dependencies.cjs",
+      "passed": true
+    },
+    "typecheck": {
+      "command": "npm run typecheck",
+      "passed": true
+    },
+    "backend_typecheck": {
+      "command": "npm ci --prefix supabase/functions --ignore-scripts; npm run check:server",
+      "passed": true,
+      "deno_version": "2.9.6",
+      "local_entrypoints": 19
+    },
+    "android_javascript_export": {
+      "command": "CI=1 EXPO_NO_TELEMETRY=1 node node_modules/expo/bin/cli export --platform android --output-dir audit-dist",
+      "passed": true,
+      "native_build": false
+    },
+    "original_test_suite": {
+      "command": "node --test --test-concurrency=1 tests/*.test.cjs",
+      "total": 406,
+      "passed": 404,
+      "failed": 1,
+      "skipped": 1,
+      "failure": "native-layout test runtime lacked a mock for the recovered logoutRecording import",
+      "skip": "native PostgreSQL concurrency case requires a separate loopback test database"
+    },
+    "repair_verification": {
+      "command": "node --test --test-concurrency=1 tests/native-layout.test.cjs tests/logout-recording.test.cjs",
+      "passed": 10,
+      "failed": 0,
+      "full_suite_rerun": false,
+      "runtime_source_changed": false
+    },
+    "restore_helper": {
+      "original_hashes_verified": 919,
+      "reviewed_override_files_verified": 1,
+      "fresh_restore_passed": true,
+      "repeat_restore_passed": true,
+      "original_only_verification_passed": true,
+      "modified_file_preserved_without_partial_writes": true
+    }
+  },
+  "services": {
+    "project_ref": "fzpokiuqrnqqlrgryfat",
+    "name": "snugglee-production",
+    "status": "ACTIVE_HEALTHY",
+    "region": "eu-west-1",
+    "observed_at": "2026-10-09T23:18:23.467Z",
+    "sql_connection_ok": 1,
+    "public_tables": 88,
+    "public_tables_with_rls": 88,
+    "migration_records": 60,
+    "deployed_edge_functions": 18
+  }
+}

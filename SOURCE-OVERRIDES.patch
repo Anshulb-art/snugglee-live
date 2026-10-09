@@ -1,0 +1,10 @@
+--- a/source/tests/native-layout.test.cjs
++++ b/source/tests/native-layout.test.cjs
+@@ -28,6 +28,7 @@
+    if(id.endsWith('/services/supabase')&&options.supabase)return {supabase:options.supabase};
+    if(id.endsWith('/services/signIn'))return {listenForAuthCallbacks:()=>()=>{}};
+    if(id.endsWith('/services/loginRecording'))return {startLoginRecording:()=>()=>{}};
++   if(id.endsWith('/services/logoutRecording'))return {signOutWithRecording:async()=>{}};
+    if(id==='react-native')return rn;
+    if(id==='expo-linear-gradient')return {LinearGradient:'Gradient'};
+    if(id.startsWith('.')){let f=path.resolve(path.dirname(file),id);if(f.endsWith('.png'))return f;if(fs.existsSync(f+'.tsx'))return load(f+'.tsx');if(fs.existsSync(f+'.js'))return require(f+'.js');}

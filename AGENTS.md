@@ -1,3 +1,5 @@
+Completion audit (10 October 2026): read `COMPLETION-VERIFICATION.json` and `ENVIRONMENT.md` for checks actually run, current backend identities and remaining access limits. Original archives and history are preserved.
+
 # Snugglee Live — shared agent instructions
 
 This is an existing application. Continue the recovered code and the current user task.
@@ -34,4 +36,6 @@ npm run check:server
 node --test --test-concurrency=1 tests/*.test.cjs
 ```
 
-These commands were not run as part of the tooling handover. No production change is necessary to read or restore this project.
+Baseline checks now have dated results in COMPLETION-VERIFICATION.json. Report the exact snapshot, command and remaining limits; successful compilation does not imply runtime acceptance. No production change is necessary to read or restore this project.
+
+RESTORE_SOURCE.py now verifies a separate SOURCE-OVERRIDES.json/zip and safely applies one existing test-harness correction after original archive checks. Review SOURCE-OVERRIDES.patch. The original source archive stays unchanged. Use --original-only to inspect the unmodified archival source.
