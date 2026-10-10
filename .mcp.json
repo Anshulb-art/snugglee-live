@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "snugglee-live-supabase-readonly": {
+    "snugglee-live-supabase-readwrite": {
       "type": "http",
-      "url": "https://mcp.supabase.com/mcp?project_ref=fzpokiuqrnqqlrgryfat&read_only=true&features=database,functions,docs"
+      "url": "https://mcp.supabase.com/mcp?project_ref=fzpokiuqrnqqlrgryfat&features=database,functions,docs"
     }
   }
 }

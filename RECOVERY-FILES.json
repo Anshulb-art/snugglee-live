@@ -3,8 +3,8 @@
   "observed_pre_addition_main": "e10e33d23e2586a29342bc759cb173176494eda1",
   "files": {
     "CLAUDE.md": {
-      "bytes": 4271,
-      "sha256": "5a18dd1a58ed46098dc81f5d238f84ec01d07ff5957a4fc49876eb8a42309657"
+      "bytes": 4464,
+      "sha256": "e2318e02f82c7417520018168d8e8124dc021efe197169ca49b8faa5345b172a"
     },
     "README.md": {
       "bytes": 3160,
@@ -35,12 +35,12 @@
       "sha256": "f202d401592d020c2371567a7f6555506b122e408d08a940ec218bfb3c4e3757"
     },
     "PROJECT-STATE.json": {
-      "bytes": 3658,
-      "sha256": "b387f154b35753767e2534a8b5473f8dcb29514b1a1e7b175caa3ddf2ccb7a36"
+      "bytes": 4058,
+      "sha256": "8db085b9ee1b04780eb06bc8666e4378edef186af21c843222d3eda471c58c95"
     },
     "TOOLING-HANDOVER.md": {
-      "bytes": 7223,
-      "sha256": "88a266b065cf419618229968e20cc401a1c222d1b6290d861a91044625cc21de"
+      "bytes": 7416,
+      "sha256": "656ae557a7ab1110d5091e9e9151c4f57d6fad10d759bb7bf4c809dec2a07588"
     },
     "COMPONENT-INVENTORY.json": {
       "bytes": 174639,
@@ -51,20 +51,20 @@
       "sha256": "655754dbc70ebbbb00cb3cb4a7a0ab1333f8057c7222cbb8ad6dfbc96d5c9b2a"
     },
     "CLAUDE-BACKEND-CONNECTION.md": {
-      "bytes": 4008,
-      "sha256": "6b4c1ed2daf8e951e0b02bb3410ca392d73555168870ce0e4f61ad0f2ddb8749"
+      "bytes": 4904,
+      "sha256": "605e55a5a2a67d9a7be17f3f073608e5cbb9041c1da16a0972fe71441a1cce26"
     },
     ".mcp.json": {
-      "bytes": 220,
-      "sha256": "2d0a0f4d2d7577bfecb801f120436896737479acb4eb5ecc7d9eb3b14921833c"
+      "bytes": 206,
+      "sha256": "4492974591a8746de5fb610d06b2f21213574b40f8882031fd03d67400b6ac1a"
     },
     "COMPLETION-VERIFICATION.json": {
       "bytes": 2529,
       "sha256": "17850b3ba19b6318aac6276a18637af72083313a33bd79755ede20833c7309f3"
     },
     ".cursor/mcp.json": {
-      "bytes": 198,
-      "sha256": "f303b2e1a3e7b74b5c02f66b3a449fbcfc17a81ba336e2d333d0a65a8faf4ad4"
+      "bytes": 184,
+      "sha256": "aebcfdf4ef1bec0036aa2b3a8b4e735850ef531fe32adfc42565b2acf32ffa53"
     },
     "SOURCE-OVERRIDES.zip": {
       "bytes": 2613,
@@ -81,6 +81,10 @@
     "RESTORE_SOURCE.py": {
       "bytes": 5699,
       "sha256": "a89f118ed7a0308183e1dc1c4fe9e0b79162ced1cd6b8009201449c622a577c8"
+    },
+    "SUPABASE-CONNECTION-MODE.json": {
+      "bytes": 1243,
+      "sha256": "e93034fad58b4f0320ceda5e5417adcb28fd29b329205facc5dc9a220bc6e43a"
     }
   },
   "original_archive_unchanged_sha256": "3f5ff441096fec7408b7364a86e4205fb1154873f065d68b49916efd8c0346f7",
@@ -101,5 +105,8 @@
   },
   "observed_pre_completion_main": "fa7f1382fdb06fded79d55e491b968df4c6fe740",
   "completion_date": "2026-10-10",
-  "completion_status_clarification": "Remove superseded inactive/build-not-run statements from current instructions; preserve historical source archives."
+  "completion_status_clarification": "Remove superseded inactive/build-not-run statements from current instructions; preserve historical source archives.",
+  "observed_pre_supabase_mode_update_main": "5faff6044262d213f607cd5bb1763db3acdf53b2",
+  "supabase_mode_update_at": "2026-10-10T05:24:58.947174+00:00",
+  "supabase_mode_update": "Project-scoped read/write client configuration; separate OAuth/write tests incomplete."
 }

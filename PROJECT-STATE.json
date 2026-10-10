@@ -90,5 +90,18 @@
     "public_tables_with_rls": 88,
     "migration_records": 60,
     "deployed_edge_functions": 18
+  },
+  "supabase_mcp_configuration": {
+    "configured_at": "2026-10-10T05:24:58.947174+00:00",
+    "mode": "read_write",
+    "project_ref": "fzpokiuqrnqqlrgryfat",
+    "features": [
+      "database",
+      "functions",
+      "docs"
+    ],
+    "oauth_verified_in_claude_or_cursor": false,
+    "database_write_verified_in_claude_or_cursor": false,
+    "evidence_file": "SUPABASE-CONNECTION-MODE.json"
   }
 }

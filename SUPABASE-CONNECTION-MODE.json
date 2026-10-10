@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "project": "snugglee-live",
+  "project_ref": "fzpokiuqrnqqlrgryfat",
+  "observed_at": "2026-10-10T05:24:58.947174+00:00",
+  "requested_by_owner": true,
+  "observed_pre_update_main": "5faff6044262d213f607cd5bb1763db3acdf53b2",
+  "configured_mode": "read_write",
+  "endpoint": "https://mcp.supabase.com/mcp?project_ref=fzpokiuqrnqqlrgryfat&features=database,functions,docs",
+  "features": [
+    "database",
+    "functions",
+    "docs"
+  ],
+  "config_files": [
+    ".mcp.json",
+    ".cursor/mcp.json"
+  ],
+  "config_tokens_or_headers_included": false,
+  "claude_cursor_oauth_verified": false,
+  "claude_cursor_database_write_executed": false,
+  "credential_database_read_write_permission_required": true,
+  "current_chatgpt_connector_metadata_check": {
+    "query_type": "SELECT only; no database mutation",
+    "session_role": "postgres",
+    "transaction_read_only": "off",
+    "default_transaction_read_only": "off",
+    "can_create_in_public": true,
+    "separate_clients_not_verified": true
+  },
+  "application_runtime_code_changed": false,
+  "database_auth_rls_or_public_privileges_changed": false,
+  "n8n_status_workflow_changed": false,
+  "official_reference": "https://supabase.com/docs/guides/ai-tools/mcp"
+}
