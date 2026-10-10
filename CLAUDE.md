@@ -33,6 +33,6 @@ Check the package scripts and READ-ME-FIRST.md for the installed tooling before 
 ## First task
 Inspect the source and handover, establish a build/test baseline, compare backend contracts with the dated production snapshot, and list unresolved gaps. Start with the integrated 3.9.6 authentication activity flows, friendship-consent migration status, and two-device room/audio acceptance. Do not change production merely to make a local test pass.
 
-Token-free Claude Code and Cursor Supabase configuration is supplied in `.mcp.json` and `.cursor/mcp.json`. Review it and complete separate OAuth authorization; see CLAUDE-BACKEND-CONNECTION.md. No account connection is implied.
+Token-free Claude Code and Cursor Supabase configuration in `.mcp.json` and `.cursor/mcp.json` requests read/write mode for this application's project only, as requested on 10 October 2026. Review it and complete separate Supabase OAuth with Database read-write permission; see CLAUDE-BACKEND-CONNECTION.md and SUPABASE-CONNECTION-MODE.json. The files do not connect an account; Claude/Cursor writes have not been tested.
 
 The restored Snugglee code includes one reviewed test-harness correction from `SOURCE-OVERRIDES.zip`, verified against its original and updated hashes. Review `SOURCE-OVERRIDES.patch`. Runtime application source and original archives remain unchanged. `RESTORE_SOURCE.py --original-only --verify-only` verifies the unmodified archival baseline.

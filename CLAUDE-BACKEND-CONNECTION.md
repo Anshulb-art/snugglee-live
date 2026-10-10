@@ -10,16 +10,18 @@ Verified 10 October 2026. GitHub source, runtime credentials and tool authorizat
 
 ## Claude Code and Cursor
 
-Snugglee and FunnLov have a token-free .mcp.json at the repository root for Claude Code and .cursor/mcp.json for Cursor. Each config names only that application's Supabase project, with read_only=true and features=database,functions,docs. Open the repository ROOT, review the config and complete the provider's OAuth flow in your chosen tool. Claude Code exposes connection/authentication through /mcp. Verify the project ref before querying. The configs do not contain tokens or authorize an account automatically. Read-only database access can still expose rows; inspect required schema metadata only for the handover.
+On 10 October 2026, at the owner's request, Snugglee and FunnLov's token-free .mcp.json (Claude Code) and .cursor/mcp.json (Cursor) were changed to request read/write mode. The read_only=true restriction was removed; each endpoint still contains only its own project_ref and features=database,functions,docs. Open the repository ROOT, review the config and complete Supabase OAuth in the intended tool. Claude Code exposes authentication through /mcp; Cursor exposes the server in Tools & MCP. The files do not authorize an account or copy ChatGPT's session. Actual write capability also depends on the authorized account/token's Database read-write permissions. Client OAuth and an actual write through Claude/Cursor have not been verified here.
 
 For a custom remote connector in Claude web, use the endpoint belonging to the intended app:
 
 ```text
-Snugglee: https://mcp.supabase.com/mcp?project_ref=fzpokiuqrnqqlrgryfat&read_only=true&features=database,functions,docs
-FunnLov: https://mcp.supabase.com/mcp?project_ref=zcqsvtojibumbvjpupus&read_only=true&features=database,functions,docs
+Snugglee: https://mcp.supabase.com/mcp?project_ref=fzpokiuqrnqqlrgryfat&features=database,functions,docs
+FunnLov: https://mcp.supabase.com/mcp?project_ref=zcqsvtojibumbvjpupus&features=database,functions,docs
 ```
 
-Use the existing Supabase account and matching organization. Changes require a separate development environment and deliberately granted access. Never apply one application's migrations to the other. Reconcile source SQL against live migration history first; different grouping/numbering is not proof that individual migrations are missing.
+Use the existing Supabase account and matching organization. Verify the project ref before every database change, review SQL and test changes in a development environment where available. Keep the provider's SQL confirmation safeguards. No RLS, Auth, public/client privileges, database rows or deployed functions were changed by this configuration update. Never apply one application's migrations to the other. Reconcile source SQL against live migration history first; different grouping/numbering is not proof that individual migrations are missing.
+
+The current ChatGPT Supabase connector was checked using metadata SELECT queries only on 10 October 2026. Both projects reported session_role=postgres, transaction_read_only=off, default_transaction_read_only=off and CREATE privilege in public. This supports that those existing sessions are write-capable; no database write was executed, and it does not verify another client's OAuth grant. n8n's prepared GitHub status workflow remains a separate inactive GET-only workflow.
 
 Career OS has no Supabase connector config because its actual backend is D1/R2. Continue its existing Sites workflow. Moving hosts requires binding/data migration and server-verified authentication; a visitor-supplied oai-authenticated-user-id header is not authentication outside the Sites gateway.
 
@@ -36,5 +38,6 @@ FunnLov's existing Vercel CLI deployment serves funnlov.com from funnlov-coomeet
 - https://code.claude.com/docs/en/mcp
 - https://cursor.com/docs/mcp
 - https://supabase.com/docs/guides/ai-tools/mcp
+- https://supabase.com/changelog (6 October 2026: scoped tokens; Database read-write permission still matters)
 
 Claude, Cursor and n8n account authorization has not been completed here. Lovable's current Git sync does not import an existing GitHub repository.
