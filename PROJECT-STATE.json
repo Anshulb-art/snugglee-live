@@ -3,14 +3,15 @@
   "project": "snugglee-live",
   "display_name": "Snugglee Live",
   "repository": "Anshulb-art/snugglee-live",
-  "observed_at": "2026-10-10",
+  "observed_at": "2026-10-26",
   "record_type": "dated_recovery_and_handover_evidence_not_live_monitoring",
   "observed_base_commit_before_tooling_addition": "2298cd546b14cec4f0b0b0b627e993c3edf15e4b",
-  "source_layout": "archived_on_main_restore_locally_before_development",
-  "source_location": "source/ — Expo 3.9.6; source/flutter/ is an incomplete alternative.",
+  "source_layout": "current_snapshot_split_archives_restore_with_default_helper_original_preserved",
+  "source_location": "source/ \u2014 Expo/React Native 3.9.7 after current restoration; Flutter remains incomplete.",
   "restore": {
     "verify": "python3 RESTORE_SOURCE.py --verify-only",
     "extract": "python3 RESTORE_SOURCE.py",
+    "original_verify": "python3 RESTORE_SOURCE.py --original-only --verify-only",
     "python_minimum": "3.9"
   },
   "stack": [
@@ -27,21 +28,56 @@
   },
   "runtime_acceptance_verified_by_this_handover": false,
   "gaps": [
-    "Recovered 3.9.6 Android JavaScript export passed; no verified native 3.9.6 EAS binary/device acceptance.",
-    "No production builds or store submissions were shown in the inspected Expo overview.",
-    "Device, native audio, billing and login acceptance remain unverified."
+    "Latest 20 October OTA was pending Expo authentication in its record; no new publication performed here.",
+    "Physical-phone voice, login, billing, motion and performance acceptance not performed by this preservation task.",
+    "Provider-enforcement/dispatcher readiness and regional concurrency remain subject to the documented release checks."
   ],
   "tool_access": {
     "claude_code": "source_compatible_account_authorization_not_completed",
     "cursor": "source_compatible_local_account_setup_not_verified",
     "n8n": "inactive_read_only_workflow_prepared_no_instance_connected",
-    "lovable": "existing_github_repository_import_unsupported_per_official_docs"
+    "lovable": "zip_import_gradual_rollout_rebuilds_stack_and_migrates_backend_not_unchanged_repository_continuation"
   },
   "environment_secret_values_included": false,
   "n8n_workflow": "N8N-READ-PROJECT-STATE.json",
   "observed_base_commit_before_completion_update": "fa7f1382fdb06fded79d55e491b968df4c6fe740",
   "completion_verification_file": "COMPLETION-VERIFICATION.json",
-  "baseline_checks": {
+  "service_verification_latest": {
+    "project_ref": "fzpokiuqrnqqlrgryfat",
+    "name": "snugglee-production",
+    "status": "ACTIVE_HEALTHY",
+    "region": "eu-west-1",
+    "observed_at": "2026-10-09T23:18:23.467Z",
+    "sql_connection_ok": 1,
+    "public_tables": 88,
+    "public_tables_with_rls": 88,
+    "migration_records": 60,
+    "deployed_edge_functions": 18
+  },
+  "supabase_mcp_configuration": {
+    "configured_at": "2026-10-10T05:24:58.947174+00:00",
+    "mode": "read_write",
+    "project_ref": "fzpokiuqrnqqlrgryfat",
+    "features": [
+      "database",
+      "functions",
+      "docs"
+    ],
+    "oauth_verified_in_claude_or_cursor": false,
+    "database_write_verified_in_claude_or_cursor": false,
+    "evidence_file": "SUPABASE-CONNECTION-MODE.json"
+  },
+  "observed_base_commit_before_2026_10_26_handover": "b919dbd8a8646f43f7a9fa5ec6328d0edba97db1",
+  "current_handover": "CURRENT-HANDOVER.md",
+  "live_service_checks_run_in_current_handover": false,
+  "application_builds_rerun_in_current_handover": false,
+  "current_integrity_checks": {
+    "observed_at": "2026-10-26",
+    "original_source_archive_hashes_verified": true,
+    "current_agent_account_connections_verified": false,
+    "current_manifest": "CURRENT-SOURCE-ARCHIVE.json"
+  },
+  "historical_baseline_checks_3_9_6": {
     "selected_source": "original Expo 3.9.6 snapshot plus reviewed test-harness override",
     "install": {
       "command": "npm ci --ignore-scripts --no-audit --no-fund; node scripts/prepare-dependencies.cjs",
@@ -79,29 +115,72 @@
       "runtime_source_changed": false
     }
   },
-  "service_verification_latest": {
-    "project_ref": "fzpokiuqrnqqlrgryfat",
-    "name": "snugglee-production",
-    "status": "ACTIVE_HEALTHY",
-    "region": "eu-west-1",
-    "observed_at": "2026-10-09T23:18:23.467Z",
-    "sql_connection_ok": 1,
-    "public_tables": 88,
-    "public_tables_with_rls": 88,
-    "migration_records": 60,
-    "deployed_edge_functions": 18
-  },
-  "supabase_mcp_configuration": {
-    "configured_at": "2026-10-10T05:24:58.947174+00:00",
-    "mode": "read_write",
-    "project_ref": "fzpokiuqrnqqlrgryfat",
-    "features": [
-      "database",
-      "functions",
-      "docs"
-    ],
-    "oauth_verified_in_claude_or_cursor": false,
-    "database_write_verified_in_claude_or_cursor": false,
-    "evidence_file": "SUPABASE-CONNECTION-MODE.json"
+  "latest_recorded_application_checks": {
+    "observed_at_utc": "2026-10-20T06:00:35.039000+00:00",
+    "scope": "Host separated from guest capacity; square room activities; secure PK/free draw; foreground request savings; playable Dice/Ludo clarity",
+    "source_recovered_from_library_version": 13,
+    "release_state": "backend_deployed_source_verified_ota_pending_expo_authentication",
+    "backend": {
+      "project_id": "fzpokiuqrnqqlrgryfat",
+      "migration_version": "20261020055418",
+      "migration_name": "room_pk_and_free_draw",
+      "sha256": "01979b6a4466098a39ccbea352befb01dc13739ba4bb13da7cad1341205954f9",
+      "applied": true,
+      "live_private_table_rls_and_revoked_direct_access": true,
+      "public_rpc_security_invoker_authenticated_only": true,
+      "anonymous_execute_denied": true,
+      "no_real_user_activity_or_balance_mutations_for_verification": true,
+      "isolated_sql_tests_passed": 9
+    },
+    "validation": {
+      "typescript": "passed",
+      "serial_suite": {
+        "tests": 685,
+        "passed": 683,
+        "failed": 0,
+        "skipped": 2,
+        "duration_ms": 189727.496948
+      },
+      "android_export": {
+        "status": "passed",
+        "purpose": "Local compile verification; not an EAS publication or phone test",
+        "bundle_bytes": 11761405,
+        "bundle_sha256": "f0dee606727870efcf71262214bb59d7cbaa2e41721d9699a9d609b3bf469330",
+        "referenced_assets_verified": 100
+      },
+      "source_previews": {
+        "room_geometry_scenarios_passed": 6,
+        "game_geometry_scenarios_passed": 4,
+        "source_hashes_verified": true,
+        "host_away_reserved_seat_audit": "passed",
+        "kind": "Actual React components with native mocks in Chromium, not phone screenshots"
+      }
+    },
+    "android": {
+      "compatible_base": "3.9.7 (29)",
+      "native_runtime": "e78301dabd1d613c808d1bf863bcb80d67fc8356",
+      "native_configuration_and_dependencies_unchanged": true,
+      "runtime_resolution": "Locally verified with existing dual ARM architecture setting",
+      "intended_channel": "friends",
+      "intended_environment": "development",
+      "new_ota_published": false,
+      "auth_observation": "EAS whoami reports Not logged in",
+      "previous_recorded_update_group": "7466ea3d-06ae-4a0a-8948-90769f7071b7"
+    },
+    "costs": {
+      "voice_provider_remains": "Agora",
+      "game_voice_remains": "Agora",
+      "new_paid_sdk_or_service": false,
+      "actual_bills_audited": false,
+      "host_agency_payout_rates_changed": false
+    },
+    "limits": [
+      "Physical-phone voice, accessibility, animation and performance tests not performed",
+      "Representative regional load/concurrency tests not performed",
+      "No Plato/WePlay parity, zero-lag or profit guarantee",
+      "Prior Agora customer credentials/moderation-dispatcher readiness findings not resolved or revalidated",
+      "Two environment-dependent tests skipped; no new activity SQL tests skipped",
+      "Private-table no-policy RLS and fresh unused-index advisor info are intentional; existing project warnings remain"
+    ]
   }
 }

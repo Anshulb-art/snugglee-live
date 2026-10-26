@@ -1,0 +1,68 @@
+{
+  "observed_at_utc": "2026-10-20T06:00:35.039000+00:00",
+  "scope": "Host separated from guest capacity; square room activities; secure PK/free draw; foreground request savings; playable Dice/Ludo clarity",
+  "source_recovered_from_library_version": 13,
+  "release_state": "backend_deployed_source_verified_ota_pending_expo_authentication",
+  "backend": {
+    "project_id": "fzpokiuqrnqqlrgryfat",
+    "migration_version": "20261020055418",
+    "migration_name": "room_pk_and_free_draw",
+    "sha256": "01979b6a4466098a39ccbea352befb01dc13739ba4bb13da7cad1341205954f9",
+    "applied": true,
+    "live_private_table_rls_and_revoked_direct_access": true,
+    "public_rpc_security_invoker_authenticated_only": true,
+    "anonymous_execute_denied": true,
+    "no_real_user_activity_or_balance_mutations_for_verification": true,
+    "isolated_sql_tests_passed": 9
+  },
+  "validation": {
+    "typescript": "passed",
+    "serial_suite": {
+      "tests": 685,
+      "passed": 683,
+      "failed": 0,
+      "skipped": 2,
+      "duration_ms": 189727.496948
+    },
+    "android_export": {
+      "status": "passed",
+      "purpose": "Local compile verification; not an EAS publication or phone test",
+      "bundle_bytes": 11761405,
+      "bundle_sha256": "f0dee606727870efcf71262214bb59d7cbaa2e41721d9699a9d609b3bf469330",
+      "referenced_assets_verified": 100
+    },
+    "source_previews": {
+      "room_geometry_scenarios_passed": 6,
+      "game_geometry_scenarios_passed": 4,
+      "source_hashes_verified": true,
+      "host_away_reserved_seat_audit": "passed",
+      "kind": "Actual React components with native mocks in Chromium, not phone screenshots"
+    }
+  },
+  "android": {
+    "compatible_base": "3.9.7 (29)",
+    "native_runtime": "e78301dabd1d613c808d1bf863bcb80d67fc8356",
+    "native_configuration_and_dependencies_unchanged": true,
+    "runtime_resolution": "Locally verified with existing dual ARM architecture setting",
+    "intended_channel": "friends",
+    "intended_environment": "development",
+    "new_ota_published": false,
+    "auth_observation": "EAS whoami reports Not logged in",
+    "previous_recorded_update_group": "7466ea3d-06ae-4a0a-8948-90769f7071b7"
+  },
+  "costs": {
+    "voice_provider_remains": "Agora",
+    "game_voice_remains": "Agora",
+    "new_paid_sdk_or_service": false,
+    "actual_bills_audited": false,
+    "host_agency_payout_rates_changed": false
+  },
+  "limits": [
+    "Physical-phone voice, accessibility, animation and performance tests not performed",
+    "Representative regional load/concurrency tests not performed",
+    "No Plato/WePlay parity, zero-lag or profit guarantee",
+    "Prior Agora customer credentials/moderation-dispatcher readiness findings not resolved or revalidated",
+    "Two environment-dependent tests skipped; no new activity SQL tests skipped",
+    "Private-table no-policy RLS and fresh unused-index advisor info are intentional; existing project warnings remain"
+  ]
+}

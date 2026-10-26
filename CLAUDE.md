@@ -1,3 +1,9 @@
+**Current handover (2026-10-26): read [CURRENT-HANDOVER.md](CURRENT-HANDOVER.md) first. It supersedes the dated instructions below for source selection, restore commands and Lovable imports.**
+
+The following text is preserved as historical context; its service observations and tests retain their original dates.
+
+---
+
 Completion audit (10 October 2026): read `COMPLETION-VERIFICATION.json` and `ENVIRONMENT.md` for checks actually run, current backend identities and remaining access limits. Original archives and history are preserved.
 
 Shared tooling handover (10 October 2026): read `AGENTS.md` and `TOOLING-HANDOVER.md` for Claude Code, Cursor and n8n use. `PROJECT-STATE.json` records dated evidence. Lovable cannot import this existing repository through its current Git sync. No external account connection is implied.
