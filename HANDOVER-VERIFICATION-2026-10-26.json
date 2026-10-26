@@ -1,0 +1,49 @@
+{
+  "date": "2026-10-26",
+  "results": [
+    {
+      "check": "original Snugglee archives",
+      "passed": true,
+      "result": "Verified 919 original source/backend files and 1 reviewed overrides; all SHA-256 checks passed."
+    },
+    {
+      "check": "current snapshot verification",
+      "passed": true,
+      "result": "{\"snapshot\": \"0d9bc0207ff45182cd98fc749c9b575544bee2cc\", \"verified_files\": 1063, \"restored\": false, \"output\": null}"
+    },
+    {
+      "check": "fresh current restoration",
+      "passed": true,
+      "result": "{\"snapshot\": \"0d9bc0207ff45182cd98fc749c9b575544bee2cc\", \"verified_files\": 1063, \"restored\": true, \"output\": \"/workspace/scratch/fce287e2299f/verification/snugglee-fresh\"}"
+    },
+    {
+      "check": "repeat current restoration",
+      "passed": true,
+      "result": "{\"snapshot\": \"0d9bc0207ff45182cd98fc749c9b575544bee2cc\", \"verified_files\": 1063, \"restored\": true, \"output\": \"/workspace/scratch/fce287e2299f/verification/snugglee-fresh\"}"
+    },
+    {
+      "check": "modified-file preflight refusal",
+      "passed": true,
+      "result": "Existing modified file preserved; nothing restored: source/package.json"
+    },
+    {
+      "check": "existing symlink refusal",
+      "passed": true,
+      "result": "Unsafe destination; nothing restored: source/package.json"
+    },
+    {
+      "check": "captured FunnLov deployment archive",
+      "passed": true,
+      "result": "{\"verified_files\": 81, \"restored_to\": null, \"raw_remote_bytes_verified\": false}"
+    },
+    {
+      "check": "Career OS original archive",
+      "passed": true,
+      "result": "Verified 110 source/backend files; all SHA-256 checks passed."
+    }
+  ],
+  "current_snapshot_files": 1063,
+  "all_current_file_hashes_verified_after_restore": true,
+  "credential_pattern_candidates": 0,
+  "scope": "Local archive/restore verification. No full app builds, production services or device flows tested."
+}

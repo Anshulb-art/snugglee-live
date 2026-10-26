@@ -1,0 +1,313 @@
+{
+  "files": [
+    {
+      "original_path": "references/Final-Scope-Snugglee.pdf",
+      "preserved_path": "references/Final-Scope-Snugglee.pdf",
+      "sha256": "ab2bd1bc8deae52cf1a640739cc359b27d737302ae3087c78d9211809c287d1e",
+      "bytes": 280128,
+      "reason": "Original scope or optional Flutter artwork omitted by the newer archive"
+    },
+    {
+      "original_path": "source/flutter/assets/brand/app-icon.png",
+      "preserved_path": "source/flutter/assets/brand/app-icon.png",
+      "sha256": "6cd553492a846ad4ea46af3e2d0130241e18dca7738b28cf6e83507951d03dd7",
+      "bytes": 578555,
+      "reason": "Original scope or optional Flutter artwork omitted by the newer archive"
+    },
+    {
+      "original_path": "source/flutter/assets/brand/logo.png",
+      "preserved_path": "source/flutter/assets/brand/logo.png",
+      "sha256": "a8b37ca35492660e47d952a107a8f17338252b6b22bf82e78174ffdcdace15e6",
+      "bytes": 1581962,
+      "reason": "Original scope or optional Flutter artwork omitted by the newer archive"
+    },
+    {
+      "original_path": "source/flutter/assets/collections/sovereign/crest-v1.png",
+      "preserved_path": "source/flutter/assets/collections/sovereign/crest-v1.png",
+      "sha256": "11d5e8c2f7ae6a94497bda027947e8a82e702dc6e75ca95d14c16b4f1a7cbace",
+      "bytes": 1756217,
+      "reason": "Original scope or optional Flutter artwork omitted by the newer archive"
+    },
+    {
+      "original_path": "source/flutter/assets/collections/sovereign/frame-v1.png",
+      "preserved_path": "source/flutter/assets/collections/sovereign/frame-v1.png",
+      "sha256": "c3a3f33e8a3551e2880b94a0e0c263f4572e0f98c4f52fd2a59c5a04fedbdfaf",
+      "bytes": 1216850,
+      "reason": "Original scope or optional Flutter artwork omitted by the newer archive"
+    },
+    {
+      "original_path": "source/flutter/assets/entrances/atlases/angelic_ascension-v6.png",
+      "preserved_path": "source/flutter/assets/entrances/atlases/angelic_ascension-v6.png",
+      "sha256": "d7cd0b425239486b46c7e2af58faad459648328fd0c6a616943981dfe1694373",
+      "bytes": 2148725,
+      "reason": "Original scope or optional Flutter artwork omitted by the newer archive"
+    },
+    {
+      "original_path": "source/flutter/assets/entrances/atlases/blossom_love-v6.png",
+      "preserved_path": "source/flutter/assets/entrances/atlases/blossom_love-v6.png",
+      "sha256": "a4480d47d16415b4a9bd961c20dca699dd016aad8cfed770bb782566ca84244a",
+      "bytes": 2134387,
+      "reason": "Original scope or optional Flutter artwork omitted by the newer archive"
+    },
+    {
+      "original_path": "source/flutter/assets/entrances/atlases/cruiser-v3.png",
+      "preserved_path": "source/flutter/assets/entrances/atlases/cruiser-v3.png",
+      "sha256": "6c602cd1cf33a42d505de9ebf1018f876827a0bdd3c2cb59feef2c4c9c9e2275",
+      "bytes": 1011853,
+      "reason": "Original scope or optional Flutter artwork omitted by the newer archive"
+    },
+    {
+      "original_path": "source/flutter/assets/entrances/atlases/dragon-v3.png",
+      "preserved_path": "source/flutter/assets/entrances/atlases/dragon-v3.png",
+      "sha256": "e00b18f6791f49e688b4551f9074568c5c26bb4675141951c3e6e9739707c428",
+      "bytes": 1378875,
+      "reason": "Original scope or optional Flutter artwork omitted by the newer archive"
+    },
+    {
+      "original_path": "source/flutter/assets/entrances/atlases/galaxy_portal-v6.png",
+      "preserved_path": "source/flutter/assets/entrances/atlases/galaxy_portal-v6.png",
+      "sha256": "4decc75641536e665deda6a3c07a4240b8186b5733e2c70a2ace4b1af2e31109",
+      "bytes": 2538312,
+      "reason": "Original scope or optional Flutter artwork omitted by the newer archive"
+    },
+    {
+      "original_path": "source/flutter/assets/entrances/atlases/heavenly_pegasus-v6.png",
+      "preserved_path": "source/flutter/assets/entrances/atlases/heavenly_pegasus-v6.png",
+      "sha256": "c7cbf522dc08512b61ca6130a8dda124295179ad943bd0cca8fddef56e2345fc",
+      "bytes": 1994427,
+      "reason": "Original scope or optional Flutter artwork omitted by the newer archive"
+    },
+    {
+      "original_path": "source/flutter/assets/entrances/atlases/hypercar-v3.png",
+      "preserved_path": "source/flutter/assets/entrances/atlases/hypercar-v3.png",
+      "sha256": "91bd246e652558d9e734b64ac7e9c40e12814721d3584ee164bb26bb855a61e6",
+      "bytes": 1263218,
+      "reason": "Original scope or optional Flutter artwork omitted by the newer archive"
+    },
+    {
+      "original_path": "source/flutter/assets/entrances/atlases/infernal-v2.png",
+      "preserved_path": "source/flutter/assets/entrances/atlases/infernal-v2.png",
+      "sha256": "0d1a9e9c5be3bbd1b820910e1a8529994f517182b9f0fff535d21c77e3f39b3f",
+      "bytes": 1934772,
+      "reason": "Original scope or optional Flutter artwork omitted by the newer archive"
+    },
+    {
+      "original_path": "source/flutter/assets/entrances/atlases/jet-v2.png",
+      "preserved_path": "source/flutter/assets/entrances/atlases/jet-v2.png",
+      "sha256": "d96e71aec535dd3671619ebb86563159757eb7eb4996842a2da35abc3c35dbaa",
+      "bytes": 1213276,
+      "reason": "Original scope or optional Flutter artwork omitted by the newer archive"
+    },
+    {
+      "original_path": "source/flutter/assets/entrances/atlases/kings_arrival-v6.png",
+      "preserved_path": "source/flutter/assets/entrances/atlases/kings_arrival-v6.png",
+      "sha256": "493dca4eb747309d7989c83d4e1437cf9e9b7ae91358f88886db30bf1440bd19",
+      "bytes": 2166459,
+      "reason": "Original scope or optional Flutter artwork omitted by the newer archive"
+    },
+    {
+      "original_path": "source/flutter/assets/entrances/atlases/limo-v3.png",
+      "preserved_path": "source/flutter/assets/entrances/atlases/limo-v3.png",
+      "sha256": "155236daebb354691592f5ce28be2ed654cd78813ae8cc64afd6a5004bf0a56f",
+      "bytes": 955952,
+      "reason": "Original scope or optional Flutter artwork omitted by the newer archive"
+    },
+    {
+      "original_path": "source/flutter/assets/entrances/atlases/phoenix_rebirth-v6.png",
+      "preserved_path": "source/flutter/assets/entrances/atlases/phoenix_rebirth-v6.png",
+      "sha256": "6b47425f1676060ba30ddfc65575a6640c567611a4571500ff3e808478911c2e",
+      "bytes": 2434380,
+      "reason": "Original scope or optional Flutter artwork omitted by the newer archive"
+    },
+    {
+      "original_path": "source/flutter/assets/entrances/atlases/royal_yacht-v6.png",
+      "preserved_path": "source/flutter/assets/entrances/atlases/royal_yacht-v6.png",
+      "sha256": "43f618f8c2e04a5a8bfcbe290360736f5293d204532f5aa7811ea5699e4036cd",
+      "bytes": 1205834,
+      "reason": "Original scope or optional Flutter artwork omitted by the newer archive"
+    },
+    {
+      "original_path": "source/flutter/assets/entrances/atlases/shadow_reaper-v6.png",
+      "preserved_path": "source/flutter/assets/entrances/atlases/shadow_reaper-v6.png",
+      "sha256": "383d48ddf1bb03b6ba88b3f93960e835ac447bedd9e2bc16b87858462d200e8f",
+      "bytes": 2272000,
+      "reason": "Original scope or optional Flutter artwork omitted by the newer archive"
+    },
+    {
+      "original_path": "source/flutter/assets/entrances/atlases/storm_titan-v6.png",
+      "preserved_path": "source/flutter/assets/entrances/atlases/storm_titan-v6.png",
+      "sha256": "e87dafe95e5a1b8ef7c1beb78b02b7e2427fed8a180a7ee9614ba94665cf09f8",
+      "bytes": 2676625,
+      "reason": "Original scope or optional Flutter artwork omitted by the newer archive"
+    },
+    {
+      "original_path": "source/flutter/assets/entrances/atlases/thunder-v3.png",
+      "preserved_path": "source/flutter/assets/entrances/atlases/thunder-v3.png",
+      "sha256": "56a2502f0a81098321d032061dec6038ebc1ee772cd1cab22c0ea644e384a54b",
+      "bytes": 1369352,
+      "reason": "Original scope or optional Flutter artwork omitted by the newer archive"
+    },
+    {
+      "original_path": "source/flutter/assets/gifts/premium-atlas.png",
+      "preserved_path": "source/flutter/assets/gifts/premium-atlas.png",
+      "sha256": "bc9afdc13e59273c41e678fd0232e0765f527cb68abff4e3ccff0b4f4654b693",
+      "bytes": 3376989,
+      "reason": "Original scope or optional Flutter artwork omitted by the newer archive"
+    },
+    {
+      "original_path": "source/ios/.gitignore",
+      "preserved_path": "historical-native/ios-3.9.6/.gitignore",
+      "sha256": "f8042134be9ad24176d8d630255be93f8a0223925ae88c34b603c8989baa8345",
+      "bytes": 321,
+      "reason": "Historical 3.9.6 iOS native inputs, not active 3.9.7 native source"
+    },
+    {
+      "original_path": "source/ios/.xcode.env",
+      "preserved_path": "historical-native/ios-3.9.6/.xcode.env",
+      "sha256": "3c02dca07775b31ce4e77dfb3bb660d7c6e577474d65a6216f1ea9bef54e1ca6",
+      "bytes": 482,
+      "reason": "Historical 3.9.6 iOS native inputs, not active 3.9.7 native source"
+    },
+    {
+      "original_path": "source/ios/Podfile",
+      "preserved_path": "historical-native/ios-3.9.6/Podfile",
+      "sha256": "0cb51541879e54fc556f77321d51866f944f0abef45d1d3ea53b1236907eadae",
+      "bytes": 2781,
+      "reason": "Historical 3.9.6 iOS native inputs, not active 3.9.7 native source"
+    },
+    {
+      "original_path": "source/ios/Podfile.properties.json",
+      "preserved_path": "historical-native/ios-3.9.6/Podfile.properties.json",
+      "sha256": "801774a158f0acda9bcede223eba947d58c590a4ffdddae77b37c1cbd25624ab",
+      "bytes": 218,
+      "reason": "Historical 3.9.6 iOS native inputs, not active 3.9.7 native source"
+    },
+    {
+      "original_path": "source/ios/Snugglee/AppDelegate.swift",
+      "preserved_path": "historical-native/ios-3.9.6/Snugglee/AppDelegate.swift",
+      "sha256": "510895dbd9aec82fe5c8143baf7cc4740449433f4a59a7299dd3dc1c6a408aeb",
+      "bytes": 2228,
+      "reason": "Historical 3.9.6 iOS native inputs, not active 3.9.7 native source"
+    },
+    {
+      "original_path": "source/ios/Snugglee/Images.xcassets/AppIcon.appiconset/App-Icon-1024x1024@1x.png",
+      "preserved_path": "historical-native/ios-3.9.6/Snugglee/Images.xcassets/AppIcon.appiconset/App-Icon-1024x1024@1x.png",
+      "sha256": "65139648e52961fd56354cd11b14a3ea5f6aae6a81927138cd365cfaea707c75",
+      "bytes": 533915,
+      "reason": "Historical 3.9.6 iOS native inputs, not active 3.9.7 native source"
+    },
+    {
+      "original_path": "source/ios/Snugglee/Images.xcassets/AppIcon.appiconset/Contents.json",
+      "preserved_path": "historical-native/ios-3.9.6/Snugglee/Images.xcassets/AppIcon.appiconset/Contents.json",
+      "sha256": "344a731ecf43e614be1d95fc1549918fae139fc41bce5db8d00c8359f712e3b2",
+      "bytes": 215,
+      "reason": "Historical 3.9.6 iOS native inputs, not active 3.9.7 native source"
+    },
+    {
+      "original_path": "source/ios/Snugglee/Images.xcassets/Contents.json",
+      "preserved_path": "historical-native/ios-3.9.6/Snugglee/Images.xcassets/Contents.json",
+      "sha256": "632a1481b9e3b957f3b34267728744d61272e3db32751432551b9eb7c58ad7a2",
+      "bytes": 62,
+      "reason": "Historical 3.9.6 iOS native inputs, not active 3.9.7 native source"
+    },
+    {
+      "original_path": "source/ios/Snugglee/Images.xcassets/SplashScreenBackground.colorset/Contents.json",
+      "preserved_path": "historical-native/ios-3.9.6/Snugglee/Images.xcassets/SplashScreenBackground.colorset/Contents.json",
+      "sha256": "ef4127fa8cbb58e3cd4179bbac44a89b4d75e3df6871a8d988998bfd485781d1",
+      "bytes": 354,
+      "reason": "Historical 3.9.6 iOS native inputs, not active 3.9.7 native source"
+    },
+    {
+      "original_path": "source/ios/Snugglee/Images.xcassets/SplashScreenLogo.imageset/Contents.json",
+      "preserved_path": "historical-native/ios-3.9.6/Snugglee/Images.xcassets/SplashScreenLogo.imageset/Contents.json",
+      "sha256": "10b62606decb837eac9b78819bbfeafe185bddcd3a8847dea5834b1040218cae",
+      "bytes": 358,
+      "reason": "Historical 3.9.6 iOS native inputs, not active 3.9.7 native source"
+    },
+    {
+      "original_path": "source/ios/Snugglee/Images.xcassets/SplashScreenLogo.imageset/image.png",
+      "preserved_path": "historical-native/ios-3.9.6/Snugglee/Images.xcassets/SplashScreenLogo.imageset/image.png",
+      "sha256": "de2261f41f1622b142040fa0ab7da0e74f5adc7155a35788d20c55ff913c219a",
+      "bytes": 36705,
+      "reason": "Historical 3.9.6 iOS native inputs, not active 3.9.7 native source"
+    },
+    {
+      "original_path": "source/ios/Snugglee/Images.xcassets/SplashScreenLogo.imageset/image@2x.png",
+      "preserved_path": "historical-native/ios-3.9.6/Snugglee/Images.xcassets/SplashScreenLogo.imageset/image@2x.png",
+      "sha256": "1472ec67073f3f95dffe74742968313a1d798de95b93ad691ccd1175625c88a0",
+      "bytes": 115966,
+      "reason": "Historical 3.9.6 iOS native inputs, not active 3.9.7 native source"
+    },
+    {
+      "original_path": "source/ios/Snugglee/Images.xcassets/SplashScreenLogo.imageset/image@3x.png",
+      "preserved_path": "historical-native/ios-3.9.6/Snugglee/Images.xcassets/SplashScreenLogo.imageset/image@3x.png",
+      "sha256": "8a52fce29e7148d7c07c991d3d74dfddaba80eacb77456e50d3c0807cdc94e5a",
+      "bytes": 227717,
+      "reason": "Historical 3.9.6 iOS native inputs, not active 3.9.7 native source"
+    },
+    {
+      "original_path": "source/ios/Snugglee/Info.plist",
+      "preserved_path": "historical-native/ios-3.9.6/Snugglee/Info.plist",
+      "sha256": "0ff55456fca98c0d9b5ca55426c162e601dd06a49ba0e3ebf4fa23625ce16135",
+      "bytes": 2721,
+      "reason": "Historical 3.9.6 iOS native inputs, not active 3.9.7 native source"
+    },
+    {
+      "original_path": "source/ios/Snugglee/Snugglee-Bridging-Header.h",
+      "preserved_path": "historical-native/ios-3.9.6/Snugglee/Snugglee-Bridging-Header.h",
+      "sha256": "4a625b53abd4333ca454a4161ba62ab1b0cb44e8a4581326c0bcfe03dc26dd5c",
+      "bytes": 102,
+      "reason": "Historical 3.9.6 iOS native inputs, not active 3.9.7 native source"
+    },
+    {
+      "original_path": "source/ios/Snugglee/Snugglee.entitlements",
+      "preserved_path": "historical-native/ios-3.9.6/Snugglee/Snugglee.entitlements",
+      "sha256": "50f01b31aba47e5c19a4d1004ced80f99a9c74b192cc9fbb75b6955592515175",
+      "bytes": 545,
+      "reason": "Historical 3.9.6 iOS native inputs, not active 3.9.7 native source"
+    },
+    {
+      "original_path": "source/ios/Snugglee/SplashScreen.storyboard",
+      "preserved_path": "historical-native/ios-3.9.6/Snugglee/SplashScreen.storyboard",
+      "sha256": "20f929c0c80e996dca77fb9e465532bb47055656050eca02c658b71daf8fd212",
+      "bytes": 3446,
+      "reason": "Historical 3.9.6 iOS native inputs, not active 3.9.7 native source"
+    },
+    {
+      "original_path": "source/ios/Snugglee/Supporting/Expo.plist",
+      "preserved_path": "historical-native/ios-3.9.6/Snugglee/Supporting/Expo.plist",
+      "sha256": "42cbec02931f9acb73d17a72f100828367d2e0acbe857e6dc8ebab232ca4eef6",
+      "bytes": 606,
+      "reason": "Historical 3.9.6 iOS native inputs, not active 3.9.7 native source"
+    },
+    {
+      "original_path": "source/ios/Snugglee.xcodeproj/project.pbxproj",
+      "preserved_path": "historical-native/ios-3.9.6/Snugglee.xcodeproj/project.pbxproj",
+      "sha256": "b3776cce047460d62cf5a6a773c102e385c5c15d32b5720da6a66c2303bc3c1b",
+      "bytes": 19759,
+      "reason": "Historical 3.9.6 iOS native inputs, not active 3.9.7 native source"
+    },
+    {
+      "original_path": "source/ios/Snugglee.xcodeproj/project.xcworkspace/contents.xcworkspacedata",
+      "preserved_path": "historical-native/ios-3.9.6/Snugglee.xcodeproj/project.xcworkspace/contents.xcworkspacedata",
+      "sha256": "7f3b00b5c3fdb45242d7b87e1e5c4e25d1fa8129a16c94295ecc4e8ea2235c5f",
+      "bytes": 135,
+      "reason": "Historical 3.9.6 iOS native inputs, not active 3.9.7 native source"
+    },
+    {
+      "original_path": "source/ios/Snugglee.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist",
+      "preserved_path": "historical-native/ios-3.9.6/Snugglee.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist",
+      "sha256": "dfa0f9bb85b95ccba9c6811adadf8cb407fb5d52088e89db83ebc308ec448542",
+      "bytes": 238,
+      "reason": "Historical 3.9.6 iOS native inputs, not active 3.9.7 native source"
+    },
+    {
+      "original_path": "source/ios/Snugglee.xcodeproj/xcshareddata/xcschemes/Snugglee.xcscheme",
+      "preserved_path": "historical-native/ios-3.9.6/Snugglee.xcodeproj/xcshareddata/xcschemes/Snugglee.xcscheme",
+      "sha256": "a53d2a5a0d378fcf5225994f468cd6339911ffd33da6bfc18ce4bc0091257204",
+      "bytes": 3282,
+      "reason": "Historical 3.9.6 iOS native inputs, not active 3.9.7 native source"
+    }
+  ],
+  "note": "The authoritative latest snapshot remains unchanged. iOS 3.9.6 inputs are preserved outside the active 3.9.7 source tree; current native regeneration and device acceptance remain unverified."
+}

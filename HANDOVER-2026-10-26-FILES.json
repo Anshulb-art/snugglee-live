@@ -1,0 +1,103 @@
+{
+  "prepared_at": "2026-10-26",
+  "base_commit": "b919dbd8a8646f43f7a9fa5ec6328d0edba97db1",
+  "scope": "Current handover delivery files; original archives and historical metadata remain preserved. This file excludes itself.",
+  "files": {
+    "AGENTS.md": {
+      "bytes": 6164,
+      "sha256": "272b784ed2d35a4d97b8dbd2a2119d89cf47e5506c628ff705e44b414caf7230"
+    },
+    "CLAUDE.md": {
+      "bytes": 4783,
+      "sha256": "6bbdb216270272406119cc9089c7ef957434c727acd4ebe9efd7e8d2fe0c220f"
+    },
+    "CONTINUE-PROMPT.txt": {
+      "bytes": 774,
+      "sha256": "9ca54073e6aa3196b145ebdcf0a36135d2d3d31db7048dfd7d85d0adcb175ef7"
+    },
+    "CURRENT-HANDOVER.md": {
+      "bytes": 5820,
+      "sha256": "f75af20fa9b2711d7d44c25c6f4becfa24e0096ed0eda29353eac42ab6f12c79"
+    },
+    "CURRENT-SOURCE-ARCHIVE.json": {
+      "bytes": 197367,
+      "sha256": "77b6c29cc093f0dc6311eff4f6f47ec93315061d5dda08c8d96f4cc5b062ca54"
+    },
+    "CURRENT-SOURCE-TEXT.txt": {
+      "bytes": 8232998,
+      "sha256": "0041e2970081849e3058531bf09134a0dd3c29079576a0a6282c55052220f252"
+    },
+    "CURRENT-SOURCE.zip.part-001": {
+      "bytes": 20971520,
+      "sha256": "3b7c6f0510f353e20aa3b0f4a0b191170d78343dd470377a578f17c868dfdf9e"
+    },
+    "CURRENT-SOURCE.zip.part-002": {
+      "bytes": 20971520,
+      "sha256": "a24fd156d94520f31f9fdd1c06d9d4755c96cc66700860aa47fc86a8fc1975db"
+    },
+    "CURRENT-SOURCE.zip.part-003": {
+      "bytes": 20971520,
+      "sha256": "12219cf34507b886c088a6f5a061366890741ea1bfe23a470bf7e045e6a6c0d8"
+    },
+    "CURRENT-SOURCE.zip.part-004": {
+      "bytes": 20971520,
+      "sha256": "43eb2b9a59bff3c5133779e6aaa9a778f9b0689f295a75a268a953fc4f1cd069"
+    },
+    "CURRENT-SOURCE.zip.part-005": {
+      "bytes": 20971520,
+      "sha256": "9ba036d9f76577dc0f877bd5d8b50513e2d3515a007d3233df83421fcd41dd93"
+    },
+    "CURRENT-SOURCE.zip.part-006": {
+      "bytes": 20971520,
+      "sha256": "6af4609cd5c1fc67ca578429d0f8020582f6db164aad180e4c3573383f6dfc99"
+    },
+    "CURRENT-SOURCE.zip.part-007": {
+      "bytes": 12614994,
+      "sha256": "cc1fac78b9870541e9f82d832162c0af0d88c5e670bddc373494f64f172b3858"
+    },
+    "HANDOVER-VERIFICATION-2026-10-26.json": {
+      "bytes": 1956,
+      "sha256": "b9984dd993e236a9d0462394472ddb903fb79bf6582697548829cd5f6aeb0fac"
+    },
+    "LATEST-SOURCE-MANIFEST.json": {
+      "bytes": 203921,
+      "sha256": "2673c793c465d3994843d516f9d5576d0992abe5e1b14fe9216d89b1b12a158b"
+    },
+    "LATEST-SOURCE-VERIFICATION.json": {
+      "bytes": 2944,
+      "sha256": "7f4a22029393613ec0ee404d901d6bd8578c86eb4bf4a9a375d4c696b2d4e3ca"
+    },
+    "PRESERVED-ORIGINAL-FILES.json": {
+      "bytes": 16846,
+      "sha256": "091a08d4be671d88610c4e09ce71d3ab337a3c3ac7fb4a09f836d7fcbb8d48bf"
+    },
+    "PROJECT-STATE.json": {
+      "bytes": 7926,
+      "sha256": "58c482878d6f9bf3ac2ecca11a7f5d50f54a8dedd06842958bdd4eb2a3ce0b5b"
+    },
+    "README.md": {
+      "bytes": 3479,
+      "sha256": "cbba821646a3a4f172b50117be1b8f48f6ccc7f3deb3b8f97ee0de5b03933397"
+    },
+    "RECOVERY-STATUS.md": {
+      "bytes": 7663,
+      "sha256": "4af69f0c3fa17ad1903cf3728a85549b75e01f097c67eb8ebec06aa15b95b244"
+    },
+    "RESTORE_ARCHIVED_SOURCE.py": {
+      "bytes": 5699,
+      "sha256": "a89f118ed7a0308183e1dc1c4fe9e0b79162ced1cd6b8009201449c622a577c8"
+    },
+    "RESTORE_CURRENT_SOURCE.py": {
+      "bytes": 4266,
+      "sha256": "923ada8621756e717ebcba6719d472bd9324bf4644b1ddd7574f7775d7f23693"
+    },
+    "RESTORE_SOURCE.py": {
+      "bytes": 409,
+      "sha256": "1d12ee15f3e2cc7c02131bd99da0f6437e0450b178a8ae3ca5ad2ca81b6433e2"
+    },
+    "TOOLING-HANDOVER.md": {
+      "bytes": 7735,
+      "sha256": "075f29ecd119ef7de54d24e90c0c21a3ffa7f66b11b721af6ba9888e5cc21432"
+    }
+  }
+}
