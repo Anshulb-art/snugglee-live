@@ -7,7 +7,7 @@
   "record_type": "dated_recovery_and_handover_evidence_not_live_monitoring",
   "observed_base_commit_before_tooling_addition": "2298cd546b14cec4f0b0b0b627e993c3edf15e4b",
   "source_layout": "current_snapshot_split_archives_restore_with_default_helper_original_preserved",
-  "source_location": "source/ \u2014 Expo/React Native 3.9.7 after current restoration; Flutter remains incomplete.",
+  "source_location": "source/ — Expo/React Native 3.9.7 after current restoration; Flutter remains incomplete.",
   "restore": {
     "verify": "python3 RESTORE_SOURCE.py --verify-only",
     "extract": "python3 RESTORE_SOURCE.py",
@@ -182,5 +182,13 @@
       "Two environment-dependent tests skipped; no new activity SQL tests skipped",
       "Private-table no-policy RLS and fresh unused-index advisor info are intentional; existing project warnings remain"
     ]
+  },
+  "working_source_update_2026_10_26": {
+    "manifest": "WORKING-SOURCE-ARCHIVE.json",
+    "restorer": "RESTORE_SOURCE.py",
+    "corrections": "WORKING-CHANGES.patch",
+    "verification_and_remaining_work": "COMPLETION-STATUS.md",
+    "source_files": 1063,
+    "production_deployed_by_this_update": false
   }
 }
