@@ -1,3 +1,5 @@
+> **Current working-source update — 26 October 2026:** read [COMPLETION-STATUS.md](COMPLETION-STATUS.md) before the historical snapshot details below. `RESTORE_SOURCE.py` now selects the verified working snapshot and reviewed corrections described by `WORKING-SOURCE-ARCHIVE.json`. Use a fresh clone or a separate output folder if an older snapshot is already expanded. Original archives remain unchanged. Live release/account/device acceptance is recorded separately.
+
 # Snugglee Live — shared agent instructions
 
 Read CURRENT-HANDOVER.md, CLAUDE.md, PROJECT-STATE.json and ENVIRONMENT.md first. Current dated evidence supersedes historical source-selection and compatibility wording.

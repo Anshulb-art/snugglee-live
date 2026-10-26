@@ -1,0 +1,56 @@
+{
+  "prepared_at": "2026-10-26",
+  "scope": "New working-source delivery and superseding handover files. Original archives remain unchanged. This file excludes itself.",
+  "files": {
+    "AGENTS.md": {
+      "bytes": 6636,
+      "sha256": "c96ac731f50d5d7cbc30ba8c724cc8a746ab656dfac1a56cd1fb07c4d87da0df",
+      "mode": 420
+    },
+    "COMPLETION-STATUS.md": {
+      "bytes": 4351,
+      "sha256": "dffdfc47e0fd1ce39942954556b58359e385e59335147d7ce168bcfb88ce2b01",
+      "mode": 420
+    },
+    "CONTINUE-PROMPT.txt": {
+      "bytes": 944,
+      "sha256": "0b96807ad9024fbf6078104d72bd9b2fdd10980cf56e4dda0623f30f84add04a",
+      "mode": 420
+    },
+    "CURRENT-HANDOVER.md": {
+      "bytes": 6292,
+      "sha256": "cfcb33034ed27f08bb0d33db213ce375d43bff69acdc42f897b54ac0c64c893c",
+      "mode": 420
+    },
+    "PROJECT-STATE.json": {
+      "bytes": 8233,
+      "sha256": "a56daecadb93669018f752346741b4ef7f44b4c04593b887d968fc9f795e8ca0",
+      "mode": 420
+    },
+    "RESTORE_SOURCE.py": {
+      "bytes": 561,
+      "sha256": "87dadb8b6227866b67b66d4cf0aa81478d23222d26a7da82b833d77f16dd6966",
+      "mode": 420
+    },
+    "RESTORE_WORKING_SOURCE.py": {
+      "bytes": 5628,
+      "sha256": "667a009f1638ac80c63777cb33fae11f235ab4938848f03a894f11fa157859f8",
+      "mode": 420
+    },
+    "WORKING-CHANGES.patch": {
+      "bytes": 4496,
+      "sha256": "341b3b1374d28ef62b7495118f9fae149f973e41465ea304b63da061b8036542",
+      "mode": 420
+    },
+    "WORKING-SOURCE-ARCHIVE.json": {
+      "bytes": 394226,
+      "sha256": "385b7c0ace89010808e9ea0640a0dc9738664082d90789352a803480ad32481b",
+      "mode": 420
+    },
+    "WORKING-SOURCE-CORRECTIONS.zip": {
+      "bytes": 5593,
+      "sha256": "d4eb1160347f084bdd1de7cf3b313600c6609eade66b41d25c3b123ee3373b07",
+      "mode": 420
+    }
+  }
+}
