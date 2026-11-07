@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Verify and restore the current working snapshot without overwriting local edits."""
+"""Verify and restore Snugglee's working source without overwriting local edits."""
 import argparse
 import hashlib
+import io
 import json
 from pathlib import Path, PurePosixPath
 import stat
@@ -40,17 +41,48 @@ def checked_zip(handle, inventory):
     return contents
 
 
+def load_metadata(here, pre_nobility):
+    original = (here / "WORKING-SOURCE-ARCHIVE.json").read_bytes()
+    metadata = json.loads(original)
+    if pre_nobility:
+        return metadata
+
+    update = json.loads((here / "NOBILITY-SOURCE-UPDATE.json").read_bytes())
+    if (update["schema_version"] != 1 or
+            metadata["app_version"] != update["base_app_version"] or
+            digest(original) != update["base_manifest_sha256"]):
+        raise SystemExit("Nobility update baseline mismatch; nothing restored.")
+    patch = update["override"]
+    if patch["name"] != "NOBILITY-SOURCE-UPDATE.zip":
+        raise SystemExit("Unexpected Nobility archive name; nothing restored.")
+
+    baseline = metadata["files"]
+    for path, expected in patch["files"].items():
+        safe_path(path)
+        if (not path.startswith("source/") or
+                baseline.get(path, {}).get("sha256") != expected["base_sha256"]):
+            raise SystemExit("Unexpected Nobility change; nothing restored: " + path)
+
+    metadata["base_files"] = metadata.get("base_files", baseline)
+    metadata["files"] = {**baseline, **patch["files"]}
+    metadata["overrides"] = [*metadata.get("overrides", []), patch]
+    metadata["app_version"] = update["app_version"]
+    return metadata
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verify-only", action="store_true")
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--pre-nobility", action="store_true",
+                        help="Restore or verify the preserved working 3.9.7 snapshot.")
     args = parser.parse_args()
     here = Path(__file__).resolve().parent
     destination = args.output.absolute() if args.output is not None else here
     if destination.is_symlink():
         raise SystemExit("Refusing a symlink output directory; nothing restored.")
     destination = destination.resolve()
-    metadata = json.loads((here / "WORKING-SOURCE-ARCHIVE.json").read_text())
+    metadata = load_metadata(here, args.pre_nobility)
     final_files = metadata["files"]
     baseline = metadata.get("base_files", final_files)
     for name in set(baseline) | set(final_files):
@@ -78,9 +110,11 @@ def main():
         if len(value) != patch["bytes"] or digest(value) != patch["sha256"]:
             raise SystemExit("Correction archive verification failed; nothing restored.")
         for path, expected in patch["files"].items():
-            if path not in contents or digest(contents[path]) != expected["base_sha256"]:
+            before = expected["base_sha256"]
+            matches = path not in contents if before is None else (
+                path in contents and digest(contents[path]) == before)
+            if not matches:
                 raise SystemExit("Correction baseline mismatch; nothing restored: " + path)
-        import io
         contents.update(checked_zip(io.BytesIO(value), patch["files"]))
     if set(contents) != set(final_files):
         raise SystemExit("Final source inventory mismatch; nothing restored.")
@@ -108,7 +142,11 @@ def main():
                 with target.open("xb") as output:
                     output.write(value)
                 target.chmod(int(final_files[name]["mode"]) & 0o777)
-    print(json.dumps({"project": metadata["project"], "verified_files": len(contents), "restored": not args.verify_only, "output": str(destination) if not args.verify_only else None}))
+    print(json.dumps({
+        "project": metadata["project"], "app_version": metadata["app_version"],
+        "verified_files": len(contents), "restored": not args.verify_only,
+        "output": str(destination) if not args.verify_only else None,
+    }))
 
 
 if __name__ == "__main__":

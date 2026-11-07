@@ -1,3 +1,5 @@
+> **Current source — Snugglee 3.9.8 (7 November 2026).** The existing restore command now includes the verified Nobility and live-room update. Run `python3 RESTORE_SOURCE.py --verify-only`, then `python3 RESTORE_SOURCE.py --output ../snugglee-3.9.8` in a fresh folder. Start with [the 3.9.8 handover](NOBILITY-3.9.8.md). The text below records earlier snapshots.
+
 > **Current working-source update — 26 October 2026:** read [COMPLETION-STATUS.md](COMPLETION-STATUS.md) before the historical snapshot details below. `RESTORE_SOURCE.py` now selects the verified working snapshot and reviewed corrections described by `WORKING-SOURCE-ARCHIVE.json`. Use a fresh clone or a separate output folder if an older snapshot is already expanded. Original archives remain unchanged. Live release/account/device acceptance is recorded separately.
 
 # Snugglee Live — current development handover
