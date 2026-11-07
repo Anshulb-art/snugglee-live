@@ -1,0 +1,193 @@
+{
+  "schema_version": 1,
+  "app_version": "3.9.9",
+  "base_app_version": "3.9.8",
+  "base_manifest_sha256": "7c58a5caafdcd3290d156449656a28e3db6d83579082f677d8b9f50b88861cc6",
+  "override": {
+    "name": "CLASSIC-ENTRANCES-SOURCE-UPDATE.zip",
+    "bytes": 3663324,
+    "sha256": "5e1992d40509bb67af71e020562d634d1279c30e0eeb466a2c087f5e06dd06c0",
+    "files": {
+      "source/OPEN-CLASSIC-ENTRANCES-MIGRATION.cmd": {
+        "bytes": 103,
+        "sha256": "5ab3707d8d2485656143931a2a7170c0326389821ca297420a53d2a063152a4e",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/READ-ME-FIRST.md": {
+        "bytes": 1966,
+        "sha256": "bfa6e36efd60897c46f41a50291a7d96450901377b956e295ece5389636cde30",
+        "mode": 420,
+        "base_sha256": "4a0d90d74984ca4f358949f403b454e4f0f58a1f5d1b0c0a06b855f64ac98e43"
+      },
+      "source/app.json": {
+        "bytes": 3288,
+        "sha256": "e7e343c35752de4a890d79dc47cdbcda086f6481ec1a96adb0b5892a4bb62126",
+        "mode": 420,
+        "base_sha256": "e824b7e36555996309c72c0919e7bfffede0706e14f47c7b9b762e0fc2bb14cb"
+      },
+      "source/assets/entrances/classic/flight-formation.png": {
+        "bytes": 195323,
+        "sha256": "4e99b4ee8d30402cc3cb8e3d3d902128dc29af326253e1e434038fc9a31d57c1",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/classic/flight-front.png": {
+        "bytes": 368177,
+        "sha256": "2167282ba9d6738adbe53123556cde47abda25c15016f36a95db977ae2135c60",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/classic/flight-rear.png": {
+        "bytes": 313915,
+        "sha256": "be2765468045f569a792a93208aa2e3d010df85b775dd0fc28d77166e5eed773",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/classic/flight-side.png": {
+        "bytes": 274196,
+        "sha256": "eb02a4e0da2da4b0608372673b4b1339fb04c098c8c3aa91a82a65cb2b37ff61",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/classic/gilded-hypercar.png": {
+        "bytes": 338798,
+        "sha256": "8999673ecf32bc1a1d117ff66c4ae0f3c6aa4bfa5404e5540de7fe19d2f7f33d",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/classic/gold-convertible.png": {
+        "bytes": 295236,
+        "sha256": "0f353e6616cf855769e977fd39f2478e6a47142a35d4a839d3ba6de182d91ddd",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/classic/midnight-motorcycle.png": {
+        "bytes": 328819,
+        "sha256": "c644b3ce3a7c09d3c25b521787625e321479f7eeaac7f62f8452a1ded6b311cb",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/classic/motor-trike.png": {
+        "bytes": 319009,
+        "sha256": "f9061bde1a3480cbc52acb3259dc1b1ac7814ef80cc2797be61eca1cc8e3367b",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/classic/obsidian-supercar.png": {
+        "bytes": 304992,
+        "sha256": "628f5c806e0df16c1d084aee57d9c22bb0ff5604e9103c23db3b4cf4084be962",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/classic/pearl-roadster.png": {
+        "bytes": 279101,
+        "sha256": "d3268ece1580ff4dcda4ea49ecbd7c259df0a8155cfaebd0abc17539427c24c5",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/classic/red-sports-car.png": {
+        "bytes": 294553,
+        "sha256": "140d4815d44768b8b6310c2c2114243359b2a608f189e15748490f7702d8aa88",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/classic/rosso-wings.png": {
+        "bytes": 243907,
+        "sha256": "80621f4831d0dea2b211bb9f2866e121875439e74fb11a86370129ed13e1d0d1",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/docs/CLASSIC-ENTRANCES-ART.md": {
+        "bytes": 5133,
+        "sha256": "d75f76074b355b845cd7b3fe302b39590b19633420dbbadd81d0ccdc7b37f37b",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/docs/CLASSIC-ENTRANCES-UPDATE.md": {
+        "bytes": 2883,
+        "sha256": "9b9930a8da35ae196ce6459cf6414d60889e33eca1f828c48140750e2f96282b",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/package-lock.json": {
+        "bytes": 356607,
+        "sha256": "723da5884fea89a131433bfa55a424215ad6a3f66527a782898975bd351024cc",
+        "mode": 420,
+        "base_sha256": "daf3405fa5fb73a9f9ea23296c1ac4c6db6a45a4401152eafba9a55a25860704"
+      },
+      "source/package.json": {
+        "bytes": 3376,
+        "sha256": "1457c990240ebb5eff3d43a53f46c46f65d51a84449b4bad52e7b733ce367b5d",
+        "mode": 420,
+        "base_sha256": "9b89d75a89f71bc2f9b8ccd82b4a59404f5ce76f236156b492bd1ba9cabd2663"
+      },
+      "source/src/components/AnimatedEntranceSequence.tsx": {
+        "bytes": 18930,
+        "sha256": "805944b9c38e0443bc14a19c88d8b301b7402b028e275745226caf8d9e265bc0",
+        "mode": 420,
+        "base_sha256": "b798a84f159bac03e759636c483a0e619287b0f84d46bfb3c8eccccde16dd566"
+      },
+      "source/src/components/CosmeticPreview.tsx": {
+        "bytes": 5361,
+        "sha256": "1f84008aeaf26d373f3e36064c1423e4ef4586a8d4d8a35e035bee49fffc7e28",
+        "mode": 420,
+        "base_sha256": "25bf014fd277a18b60a315280c6f284fd09ddafc8d5f9b8159117100ea248c52"
+      },
+      "source/src/components/EntranceAtmosphere.tsx": {
+        "bytes": 3369,
+        "sha256": "feed1831e7164e2cebc8dcd358a19e2db8d736ec34c0f1395fc98635ceab75d8",
+        "mode": 420,
+        "base_sha256": "1cbdd93111455370e604645f5dc72d0e2bc21646d0d88c33af166a6d783380a1"
+      },
+      "source/src/components/classicEntranceSpecs.d.ts": {
+        "bytes": 635,
+        "sha256": "ad1c223436588fab1f933e221362ce73b643840edfcd9432c64a1cf3187bb2e6",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/src/components/classicEntranceSpecs.js": {
+        "bytes": 2470,
+        "sha256": "97d7f91cca9d050874f1e2738e4e9df7d23092a4ca9502033bd90543abe7613d",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/src/components/entranceCatalog.js": {
+        "bytes": 1393,
+        "sha256": "8ab153cd8ee95b06854b2a755ed5dd7ed0044c9a29b0caceb01ee2c76aab5de5",
+        "mode": 420,
+        "base_sha256": "e58a156b0782424566123c9cd58a22db2d1e36a7a1233a30fbb2661a1c1869a7"
+      },
+      "source/src/components/entrancePlayback.d.ts": {
+        "bytes": 1616,
+        "sha256": "4afa0836711a97c163797b8002bc6260d612ccbadaaaece053dbf1fbeb95db1e",
+        "mode": 420,
+        "base_sha256": "1dc463922a78b4e1e00e96b87d43a9cf8cfe5762dbb3f0f6e440890d1d308ecb"
+      },
+      "source/src/components/entrancePlayback.js": {
+        "bytes": 6953,
+        "sha256": "9eb9c5eee4b0552600c7048671a5f02a11ff7a44c36ecb2f39227590303e049a",
+        "mode": 420,
+        "base_sha256": "79dd3cc9f4f78c9f86eb39efd493da8a77e5433807889ef63e7109224257752f"
+      },
+      "source/supabase/migrations/20261107174800_classic_vehicle_entrances.sql": {
+        "bytes": 2799,
+        "sha256": "efd4f4fae6bb0296d3d5bd6b516df854980e7944a3622fb0d928ada99526135b",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/tests/database-classic-entrance-catalog.test.cjs": {
+        "bytes": 2853,
+        "sha256": "cec73149f2704dba017911eeb1ff3f277d57c5ffb3eec80a044466913d66e686",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/tests/entrance-lifecycle.test.cjs": {
+        "bytes": 9936,
+        "sha256": "f8b89123cc4b9241c49bec32d4d9871c38f45ae7dfb2b30e303ff20197cc54fd",
+        "mode": 420,
+        "base_sha256": "a0a0c788120fa019cf1f9ac86eabc289a16b5466f4de3ad1597897e6f1a6a6bc"
+      }
+    }
+  }
+}
