@@ -57,7 +57,7 @@ def apply_update(here, metadata, name, base_manifest):
         safe_path(path)
         if (not path.startswith("source/") or
                 baseline.get(path, {}).get("sha256") != expected["base_sha256"]):
-            raise SystemExit("Unexpected Nobility change; nothing restored: " + path)
+            raise SystemExit("Unexpected update path; nothing restored: " + path)
 
     metadata["base_files"] = metadata.get("base_files", baseline)
     metadata["files"] = {**baseline, **patch["files"]}
@@ -66,13 +66,15 @@ def apply_update(here, metadata, name, base_manifest):
     return update_bytes
 
 
-def load_metadata(here, pre_nobility, pre_classic_entrances):
+def load_metadata(here, pre_nobility, pre_classic_entrances, pre_cinematic_entrances):
     original = (here / "WORKING-SOURCE-ARCHIVE.json").read_bytes()
     metadata = json.loads(original)
     if not pre_nobility:
         nobility = apply_update(here, metadata, "NOBILITY-SOURCE-UPDATE", original)
         if not pre_classic_entrances:
-            apply_update(here, metadata, "CLASSIC-ENTRANCES-SOURCE-UPDATE", nobility)
+            classic = apply_update(here, metadata, "CLASSIC-ENTRANCES-SOURCE-UPDATE", nobility)
+            if not pre_cinematic_entrances:
+                apply_update(here, metadata, "CINEMATIC-ENTRANCES-SOURCE-UPDATE", classic)
     return metadata
 
 
@@ -85,13 +87,15 @@ def main():
                         help="Restore or verify the preserved working 3.9.7 snapshot.")
     version.add_argument("--pre-classic-entrances", action="store_true",
                          help="Restore or verify the preserved 3.9.8 Nobility update.")
+    version.add_argument("--pre-cinematic-entrances", action="store_true",
+                         help="Restore or verify the preserved 3.9.9 Classic Entrances release.")
     args = parser.parse_args()
     here = Path(__file__).resolve().parent
     destination = args.output.absolute() if args.output is not None else here
     if destination.is_symlink():
         raise SystemExit("Refusing a symlink output directory; nothing restored.")
     destination = destination.resolve()
-    metadata = load_metadata(here, args.pre_nobility, args.pre_classic_entrances)
+    metadata = load_metadata(here, args.pre_nobility, args.pre_classic_entrances, args.pre_cinematic_entrances)
     final_files = metadata["files"]
     baseline = metadata.get("base_files", final_files)
     for name in set(baseline) | set(final_files):

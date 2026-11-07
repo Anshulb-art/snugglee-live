@@ -1,0 +1,325 @@
+{
+  "schema_version": 1,
+  "app_version": "3.9.10",
+  "base_app_version": "3.9.9",
+  "base_manifest_sha256": "f4eb62ab46da863762476f0ac43166992daf255a9d522f2304b844f5e0af6dc0",
+  "override": {
+    "name": "CINEMATIC-ENTRANCES-SOURCE-UPDATE.zip",
+    "bytes": 1912987,
+    "sha256": "5c3944d75242dcd482f859cb07fce51e3843e773f03867b0809935264bda2f3d",
+    "files": {
+      "source/READ-ME-FIRST.md": {
+        "bytes": 2337,
+        "sha256": "65237e12bb89280d1593234e4792217a254a4c20e8e9c6b71855408783770747",
+        "mode": 420,
+        "base_sha256": "bfa6e36efd60897c46f41a50291a7d96450901377b956e295ece5389636cde30"
+      },
+      "source/app.json": {
+        "bytes": 3289,
+        "sha256": "215734f5b78aa7619c3f2393f0ef51c08e8dea9ebb50ea2b22a5a1e26620c8eb",
+        "mode": 420,
+        "base_sha256": "e7e343c35752de4a890d79dc47cdbcda086f6481ec1a96adb0b5892a4bb62126"
+      },
+      "source/assets/entrances/motion/flight-front-rotor-0.png": {
+        "bytes": 27567,
+        "sha256": "897fcdd8c814075c15cf7edff48ed4b3b12702435c7bd5efa0b639bae865b0ed",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/motion/flight-rear-rotor-0.png": {
+        "bytes": 30923,
+        "sha256": "41becff9dd634965091b22da9939bf72189ada4b568aef6c201e8d0052286f07",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/motion/flight-side-rotor-0.png": {
+        "bytes": 33006,
+        "sha256": "d9da939a818e8eaa44454084a956c197382dfb28ed81297d35a21931b98ac18b",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/motion/flight-side-rotor-1.png": {
+        "bytes": 30372,
+        "sha256": "a9ba558b1ea369274fba3c35f2309fb73eab960af80d42fe17383142ddd21280",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/motion/gilded-hypercar-rotor-0.png": {
+        "bytes": 32751,
+        "sha256": "e93db2d903dfbc5040dda0fceb3c7b667c16060a71f2fa43313b6dfcbf8b7ab8",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/motion/gilded-hypercar-rotor-1.png": {
+        "bytes": 26445,
+        "sha256": "35cc78d78a2a930dfaa025602c4585da6bcbf60184bebec830965a5abccbc526",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/motion/gold-convertible-rotor-0.png": {
+        "bytes": 28937,
+        "sha256": "3cd1a0ad84177a97db9f1a8a30a6c40c40163b857d9e917eae7b4c8cbc2e7060",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/motion/gold-convertible-rotor-1.png": {
+        "bytes": 23923,
+        "sha256": "f36cffeeca915ebfaef21f406e4f6403668d51d3615d0235cfb844501906211b",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/motion/midnight-motorcycle-rotor-0.png": {
+        "bytes": 36552,
+        "sha256": "124446ae91de5f3e6c09a7f4018eeb0eebb711ad906588f203bdd3bcea851a2a",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/motion/motor-trike-rotor-0.png": {
+        "bytes": 30217,
+        "sha256": "12d3a97491ae5fe83263a1710e9d8f0c0c993c9e7b7ead3889e11a3a825907a0",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/motion/obsidian-supercar-rotor-0.png": {
+        "bytes": 30056,
+        "sha256": "a49a547df9c2a6e0d22c66ff5536d93f0e7d6d66aef17e90ce6e565a132852b2",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/motion/obsidian-supercar-rotor-1.png": {
+        "bytes": 28500,
+        "sha256": "132f783ae4a0c1d040eba5f17ec030360b3e1b33e67db029967973bb493d3cd0",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/motion/pearl-roadster-rotor-0.png": {
+        "bytes": 31348,
+        "sha256": "af0d316e2278ed8d3dd35259e7c9a4187b3e7c7743b5a439af6dd6ce4e430419",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/motion/pearl-roadster-rotor-1.png": {
+        "bytes": 28500,
+        "sha256": "03767b09e31aeba4f35c833d2b669096a957dde132924ed822a014cf84ce6c0d",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/motion/red-sports-car-rotor-0.png": {
+        "bytes": 32073,
+        "sha256": "c4f2800360afccf9df3878619fa2f9c20df724e868d405cf84f9c5eb77ce27f4",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/motion/red-sports-car-rotor-1.png": {
+        "bytes": 28315,
+        "sha256": "1106568cf90e13c46159c94f1f02e97a060bf4cadd76a0108d6b9384e19eb0c5",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/motion/rosso-cabin.png": {
+        "bytes": 240921,
+        "sha256": "418f8af2496c57466cb9cc5f7b9f2a4f98daf2e0fdb73f5b425ce7a68d572b71",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/motion/rosso-closed.png": {
+        "bytes": 178974,
+        "sha256": "8834f626e02574bd9d0c7f58c10d323e268b6f206e518bdae3246a774fa38ff2",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/motion/rosso-door-far.png": {
+        "bytes": 37887,
+        "sha256": "03ef6d5db387c4fd62d2c1e2d9fea8304c942fb9a2724ffad2174fde3a1899de",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/motion/rosso-door-near.png": {
+        "bytes": 53145,
+        "sha256": "5877f2c9a24c443233a14f6fee76a39eeaf5184140d73465622af1cb9682982a",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/motion/rosso-wings-rotor-0.png": {
+        "bytes": 32018,
+        "sha256": "0a81d41c203ee926feaece0f808d276d2a258beb1e39ea858b248b67d56b3099",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/motion/rosso-wings-rotor-1.png": {
+        "bytes": 27757,
+        "sha256": "5006e7567a031adb26f71ed0f5513e0fb6bbae7192e774f7d092e0ffa33c6dad",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/motion/street-motorcycle-rotor-0.png": {
+        "bytes": 35131,
+        "sha256": "11d208cc26a4ec0730943d2b8234b82f8cb9538029a45f0d10cc4e34c9a3160f",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/motion/street-motorcycle.png": {
+        "bytes": 275056,
+        "sha256": "a7177ed226eebb985c86ebff46710c0e46553e858415baee947351a8dd5718aa",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/motion/trail-fire.png": {
+        "bytes": 102659,
+        "sha256": "31a6b0c309e06c3a56097bce0c0fb62d7361a6dbc6dc99ef84a8d5ad99e3c01b",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/motion/trail-gold.png": {
+        "bytes": 107239,
+        "sha256": "0c430efc639839d95c9a420f6dc5462d781227522b5ad6d3dda799f46e1c75bc",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/motion/trail-ion.png": {
+        "bytes": 101870,
+        "sha256": "71d95b28bf36570d193f0d3d2334b5fbea45a40e82f1f6b23959eee16e3f6def",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/entrances/motion/trail-vapor.png": {
+        "bytes": 105091,
+        "sha256": "085a99c61d6fd92c8bc322007017c324aa98320c81a5d6c75917f8997b245e1c",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/docs/CINEMATIC-ENTRANCES-ART.md": {
+        "bytes": 1432,
+        "sha256": "ac2358bd23e0618d4481c67a401744c150eeebc86e334d3414aae19003500547",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/docs/CINEMATIC-ENTRANCES.md": {
+        "bytes": 3006,
+        "sha256": "4b7f07ebfced5d7f1e108f16ef4b1cade66f3424c10d10bd2d300149122eacda",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/package-lock.json": {
+        "bytes": 356609,
+        "sha256": "1901c8aead0db965328354b8445a46420da7d808f99117ada7c904437d8c7750",
+        "mode": 420,
+        "base_sha256": "723da5884fea89a131433bfa55a424215ad6a3f66527a782898975bd351024cc"
+      },
+      "source/package.json": {
+        "bytes": 3377,
+        "sha256": "74366ac36b4cdd7a5113e108ac376d9b687be80ae4d23e9f0d46af59665905e2",
+        "mode": 420,
+        "base_sha256": "1457c990240ebb5eff3d43a53f46c46f65d51a84449b4bad52e7b733ce367b5d"
+      },
+      "source/scripts/pack-vehicle-entrance-textures.py": {
+        "bytes": 5159,
+        "sha256": "1c12ca547a4c3e3e1f977e0f682b0cff103255f8cff849203c6b4cb8a99403d0",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/src/components/AnimatedEntranceSequence.tsx": {
+        "bytes": 16714,
+        "sha256": "e956687715d6a39f0ff767b2e1f41772f7a3ba6ecac40e077afb4f16b322ac52",
+        "mode": 420,
+        "base_sha256": "805944b9c38e0443bc14a19c88d8b301b7402b028e275745226caf8d9e265bc0"
+      },
+      "source/src/components/CosmeticPreview.tsx": {
+        "bytes": 5338,
+        "sha256": "6cf36b1fcd92241930813ec71798a67d52980632da19d95aad089ea8b41ae0ae",
+        "mode": 420,
+        "base_sha256": "1f84008aeaf26d373f3e36064c1423e4ef4586a8d4d8a35e035bee49fffc7e28"
+      },
+      "source/src/components/EntranceAtmosphere.tsx": {
+        "bytes": 2255,
+        "sha256": "1cbdd93111455370e604645f5dc72d0e2bc21646d0d88c33af166a6d783380a1",
+        "mode": 420,
+        "base_sha256": "feed1831e7164e2cebc8dcd358a19e2db8d736ec34c0f1395fc98635ceab75d8"
+      },
+      "source/src/components/VehicleEntrance.tsx": {
+        "bytes": 6034,
+        "sha256": "b3d901eb93425c80b79b2780c35781c739426fa658b62627304aec6075f41293",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/src/components/VehicleEntranceLighting.tsx": {
+        "bytes": 4218,
+        "sha256": "f70f593bb6a1f6a05ccb8ba31be4c675e3931855fe69ad658f008e844c87fd39",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/src/components/VehicleEntranceScene.tsx": {
+        "bytes": 10382,
+        "sha256": "48ced45b25b8e98a8dbb66a89038026c6d6b5025cc0b1c791bef6deb3faf4e82",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/src/components/entrancePlayback.d.ts": {
+        "bytes": 1454,
+        "sha256": "57278d13f77172073566d049273133b1e1aa508222b6cab71d6e2101414e431b",
+        "mode": 420,
+        "base_sha256": "4afa0836711a97c163797b8002bc6260d612ccbadaaaece053dbf1fbeb95db1e"
+      },
+      "source/src/components/entrancePlayback.js": {
+        "bytes": 6550,
+        "sha256": "c417f5ee04096ca9e22dd0351929df446127cc472e4986c35640d2cf16e2e69f",
+        "mode": 420,
+        "base_sha256": "9eb9c5eee4b0552600c7048671a5f02a11ff7a44c36ecb2f39227590303e049a"
+      },
+      "source/src/components/vehicleEntranceMotion.d.ts": {
+        "bytes": 2027,
+        "sha256": "74dd69910f61390e3dea9fc6dfba46971e29e6e39d5327537da8783f5928023e",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/src/components/vehicleEntranceMotion.js": {
+        "bytes": 10412,
+        "sha256": "ccccefdf2f4c21a39905fc6c5cef6e28a3c5a6ae1e7403c209b249f734ef59c5",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/src/components/vehicleEntranceTextures.ts": {
+        "bytes": 4582,
+        "sha256": "bc7b628b529ef5a5d761ed02504d3c0bfe0faf33135704216c67eb2bc74aac98",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/tests/cinematic-entrance.test.cjs": {
+        "bytes": 5563,
+        "sha256": "54a11805e50c783be8e3a88d837899cb72cd865fee3bd8e880bdb3287bb8bb79",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/tests/entrance-crop.test.cjs": {
+        "bytes": 8035,
+        "sha256": "42731a719cae063dd6144d847984478be0cce8f7d70eef39cf7f7fd5ff41f36f",
+        "mode": 420,
+        "base_sha256": "2165aed3d588742293e0f258fd02403d798333a7ffe22e43f6a61abb2aabfd0d"
+      },
+      "source/tests/entrance-geometry.test.cjs": {
+        "bytes": 7100,
+        "sha256": "2ef884095c3453834fe140b696edcb3ac7a2337edcdf145b3b1531010f7f494f",
+        "mode": 420,
+        "base_sha256": "61f7820168bc9631d2a5db5e13e5c7b85eb8e820c0a9bc11ef719147360ed1ee"
+      },
+      "source/tests/entrance-lifecycle.test.cjs": {
+        "bytes": 8342,
+        "sha256": "f05dff0e780599f0591a47e0177fe132a77678014d0b849b7156c5f77f67e8ae",
+        "mode": 420,
+        "base_sha256": "f8b89123cc4b9241c49bec32d4d9871c38f45ae7dfb2b30e303ff20197cc54fd"
+      },
+      "source/tests/native-layout.test.cjs": {
+        "bytes": 6321,
+        "sha256": "7f5e8257ffc9503ad2d56c28b1ddabf261f0b5164640420dc2acd0be573071c3",
+        "mode": 420,
+        "base_sha256": "7d65100775a6aa19c1661dbc0806f336009dc6a41fda8d9bab4e1fc88bcb5bae"
+      },
+      "source/tests/support/vehicle-entrance-runtime.cjs": {
+        "bytes": 4624,
+        "sha256": "a256db47caca3f7edd897579d1ccdb240419e107f34db9b6e3dc261dedd1643d",
+        "mode": 420,
+        "base_sha256": null
+      }
+    }
+  }
+}
