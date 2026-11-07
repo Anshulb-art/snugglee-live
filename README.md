@@ -1,3 +1,5 @@
+> **Current source — Snugglee 3.9.9 (7 November 2026).** Restore the nine new vehicle entrances and the previous Nobility update. Run `python3 RESTORE_SOURCE.py --verify-only`, then `python3 RESTORE_SOURCE.py --output ../snugglee-3.9.9` in a fresh folder. See [the 3.9.9 handover](CLASSIC-ENTRANCES-3.9.9.md). The notes below describe earlier releases.
+
 > **Current source — Snugglee 3.9.8 (7 November 2026).** The existing restore command now includes the verified Nobility and live-room update. Run `python3 RESTORE_SOURCE.py --verify-only`, then `python3 RESTORE_SOURCE.py --output ../snugglee-3.9.8` in a fresh folder. Start with [the 3.9.8 handover](NOBILITY-3.9.8.md). The text below records earlier snapshots.
 
 **Current handover (2026-10-26): read [CURRENT-HANDOVER.md](CURRENT-HANDOVER.md) first. It supersedes the dated instructions below for source selection, restore commands and Lovable imports.**

@@ -41,20 +41,16 @@ def checked_zip(handle, inventory):
     return contents
 
 
-def load_metadata(here, pre_nobility):
-    original = (here / "WORKING-SOURCE-ARCHIVE.json").read_bytes()
-    metadata = json.loads(original)
-    if pre_nobility:
-        return metadata
-
-    update = json.loads((here / "NOBILITY-SOURCE-UPDATE.json").read_bytes())
+def apply_update(here, metadata, name, base_manifest):
+    update_bytes = (here / (name + ".json")).read_bytes()
+    update = json.loads(update_bytes)
     if (update["schema_version"] != 1 or
             metadata["app_version"] != update["base_app_version"] or
-            digest(original) != update["base_manifest_sha256"]):
-        raise SystemExit("Nobility update baseline mismatch; nothing restored.")
+            digest(base_manifest) != update["base_manifest_sha256"]):
+        raise SystemExit("Source update baseline mismatch; nothing restored: " + name)
     patch = update["override"]
-    if patch["name"] != "NOBILITY-SOURCE-UPDATE.zip":
-        raise SystemExit("Unexpected Nobility archive name; nothing restored.")
+    if patch["name"] != name + ".zip":
+        raise SystemExit("Unexpected source update archive name; nothing restored: " + name)
 
     baseline = metadata["files"]
     for path, expected in patch["files"].items():
@@ -67,6 +63,16 @@ def load_metadata(here, pre_nobility):
     metadata["files"] = {**baseline, **patch["files"]}
     metadata["overrides"] = [*metadata.get("overrides", []), patch]
     metadata["app_version"] = update["app_version"]
+    return update_bytes
+
+
+def load_metadata(here, pre_nobility, pre_classic_entrances):
+    original = (here / "WORKING-SOURCE-ARCHIVE.json").read_bytes()
+    metadata = json.loads(original)
+    if not pre_nobility:
+        nobility = apply_update(here, metadata, "NOBILITY-SOURCE-UPDATE", original)
+        if not pre_classic_entrances:
+            apply_update(here, metadata, "CLASSIC-ENTRANCES-SOURCE-UPDATE", nobility)
     return metadata
 
 
@@ -74,15 +80,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verify-only", action="store_true")
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--pre-nobility", action="store_true",
+    version = parser.add_mutually_exclusive_group()
+    version.add_argument("--pre-nobility", action="store_true",
                         help="Restore or verify the preserved working 3.9.7 snapshot.")
+    version.add_argument("--pre-classic-entrances", action="store_true",
+                         help="Restore or verify the preserved 3.9.8 Nobility update.")
     args = parser.parse_args()
     here = Path(__file__).resolve().parent
     destination = args.output.absolute() if args.output is not None else here
     if destination.is_symlink():
         raise SystemExit("Refusing a symlink output directory; nothing restored.")
     destination = destination.resolve()
-    metadata = load_metadata(here, args.pre_nobility)
+    metadata = load_metadata(here, args.pre_nobility, args.pre_classic_entrances)
     final_files = metadata["files"]
     baseline = metadata.get("base_files", final_files)
     for name in set(baseline) | set(final_files):
