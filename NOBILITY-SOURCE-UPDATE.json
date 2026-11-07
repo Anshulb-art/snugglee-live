@@ -1,0 +1,421 @@
+{
+  "schema_version": 1,
+  "app_version": "3.9.8",
+  "base_app_version": "3.9.7",
+  "base_manifest_sha256": "385b7c0ace89010808e9ea0640a0dc9738664082d90789352a803480ad32481b",
+  "override": {
+    "name": "NOBILITY-SOURCE-UPDATE.zip",
+    "bytes": 6169854,
+    "sha256": "707620f031e283b21a50a7e653127764cfa129e57ddb633442bab6592af59c88",
+    "files": {
+      "source/OPEN-NOBILITY-MIGRATION.cmd": {
+        "bytes": 112,
+        "sha256": "f93a1502ef93036d3518976d6b89e43b3f28cd93946bf44cc8b6726f49ef73dc",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/READ-ME-FIRST.md": {
+        "bytes": 1654,
+        "sha256": "4a0d90d74984ca4f358949f403b454e4f0f58a1f5d1b0c0a06b855f64ac98e43",
+        "mode": 420,
+        "base_sha256": "956fdd08b88ae621501c47a51b4c912947b4e573a3f4c8ec336f7a614861e23c"
+      },
+      "source/app.json": {
+        "bytes": 3288,
+        "sha256": "e824b7e36555996309c72c0919e7bfffede0706e14f47c7b9b762e0fc2bb14cb",
+        "mode": 420,
+        "base_sha256": "ecabb8d20a95b889fdf8f1162d1fe44acfe2f8392b68bd7d3ad5d5a1a4ab7f92"
+      },
+      "source/assets/gifts/gemstone/butterfly.png": {
+        "bytes": 97193,
+        "sha256": "de685060589e09d462dc8e0f307d12b7fe1ecae6dbc9d99cd04d17b55ec4a2ec",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/gifts/gemstone/car.png": {
+        "bytes": 68201,
+        "sha256": "82683c9ffd709cd210d64dd5da25d2277584eeed8331147d8bb3900c068ba457",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/gifts/gemstone/castle.png": {
+        "bytes": 105533,
+        "sha256": "6e07a863a82cd8ed55add15ea1fce6f60e2352b85947dd0639f4bd5cee688d90",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/gifts/gemstone/coffee.png": {
+        "bytes": 93412,
+        "sha256": "6c9273395bed824455b208fb33cd52f6692c89418ae154e783865e36f1ea1b22",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/gifts/gemstone/crown.png": {
+        "bytes": 95617,
+        "sha256": "f7c7dce3103de08a0a3061f5d056d3f996f7a198e7efa9361eb8d966d99bc088",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/gifts/gemstone/diamond.png": {
+        "bytes": 80303,
+        "sha256": "9225d1d94d2cd66d9b1fdfc849676a287f1559834c51b87964358898dd1e69c2",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/gifts/gemstone/fireworks.png": {
+        "bytes": 113641,
+        "sha256": "394e39ca042aa0b0a8d7e74e1f7113bfc34669d6439d2f051e6b7da91262f9a5",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/gifts/gemstone/galaxy.png": {
+        "bytes": 107300,
+        "sha256": "984068f240256512eb68ba5a3b27bbb0b2a5c6a3fcb5b790345f1a72fdbbc8bb",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/gifts/gemstone/heart.png": {
+        "bytes": 78469,
+        "sha256": "557f333bb8a42d9de6a41973757a7483c7cd634b53c8626d6e1e2da232c55f6b",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/gifts/gemstone/phoenix.png": {
+        "bytes": 107648,
+        "sha256": "6df0a035030adadd6c04e4ccbeeb2af5cd4984bfbc84df0138f2f659671264e9",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/gifts/gemstone/ring.png": {
+        "bytes": 74296,
+        "sha256": "947aea72d45c28a0367feb7d5836caa2f3e625a4c6dabf7046721c3ec15da440",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/gifts/gemstone/rocket.png": {
+        "bytes": 64759,
+        "sha256": "5ffbdd77da792084dcaf2a4eb8c7f8823650fdad42246174681eee2778278c3e",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/gifts/gemstone/rose.png": {
+        "bytes": 65258,
+        "sha256": "a7936efd33a0c15b383277f28da00826ed448236c116dbf26d8c292b80374495",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/gifts/gemstone/teddy.png": {
+        "bytes": 102219,
+        "sha256": "155748f42314e5e4b7c0ac124daa543ca1c32a1390e8452b0d1129da99e828b9",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/gifts/gemstone/wings.png": {
+        "bytes": 90321,
+        "sha256": "c4488eb84067335739c5cd662bd5e7d075896330bfab097e55b8783e0fe3bc09",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/gifts/gemstone/yacht.png": {
+        "bytes": 68025,
+        "sha256": "7aaa420de9fc9d8d7c968fcddff4af3dce8dc92741abbb903ea6e95c3ede520d",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/nobility/crests/baron.png": {
+        "bytes": 117352,
+        "sha256": "dae1ef1ca75b0bee580a1334e0a2eee43d0b26c9247c95d332bf5053eeecc1ac",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/nobility/crests/count.png": {
+        "bytes": 105843,
+        "sha256": "fc2a292136c58f7c7a7d52369a91a21099854ff6eab02b916253f64eee11c618",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/nobility/crests/knight.png": {
+        "bytes": 89643,
+        "sha256": "ba0dce564832e7415dcc1453ee8ab7336d7edba764b5e8e2347c27f07e006870",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/nobility/crests/marquis.png": {
+        "bytes": 107313,
+        "sha256": "70081a9e5bef3b00662c8a85092b1beb24e13a5477b400d9595b951a598e7e0d",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/nobility/crests/viscount.png": {
+        "bytes": 90796,
+        "sha256": "9cc293bc4560c6c6178239d93f5c863a452a3abc4ef921d83b0fa3fa1beff889",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/nobility/frames/baron.png": {
+        "bytes": 70877,
+        "sha256": "19c23201116ed9c9b8e5fc5b22323b4c7bfd6ca80f670765f2bfbc2a4defdfb4",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/nobility/frames/count.png": {
+        "bytes": 73643,
+        "sha256": "68cb38b1eedd79f110e44ba8357ecb55907b5484d1d035349c9b72bf590c4afd",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/nobility/frames/knight.png": {
+        "bytes": 65858,
+        "sha256": "08f50267e758f785fe56a42997bfa5773fe1b26dc56fc2917114558a56f0c8a0",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/nobility/frames/marquis.png": {
+        "bytes": 74175,
+        "sha256": "7ea69934be8e1a14b7c45e403d039f291c3bdfb8f43b6a32cb74e728de5798be",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/nobility/frames/viscount.png": {
+        "bytes": 70279,
+        "sha256": "5c3c23dd600c0dff1323a25523610ea2ccb0e75a86018f7ab6598ee7a387114d",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/room-scenes/gilded-hall.png": {
+        "bytes": 1286891,
+        "sha256": "c454ffc1eb259c581d0f0d904d3d89eb605dff51b79cf5f71e9a772ed6f2c968",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/room-scenes/midnight-salon.png": {
+        "bytes": 1303260,
+        "sha256": "2bc647b80cfa9c6a38b0c3fd9bda257777f5c02b6aeb9904c249fae83189042f",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/assets/room-scenes/velvet-salon.png": {
+        "bytes": 1114345,
+        "sha256": "e4936b518931bc44e0c5f25b616ba0ad93976e7c4c27f301ecc6473f01ae9bf1",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/docs/NOBILITY-ROOM-UPDATE.md": {
+        "bytes": 3382,
+        "sha256": "e9b9fc286bfde239853c6b4bb90b0ed5397169065fa0a5f70e7e8ebec2bc57ca",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/package-lock.json": {
+        "bytes": 356607,
+        "sha256": "daf3405fa5fb73a9f9ea23296c1ac4c6db6a45a4401152eafba9a55a25860704",
+        "mode": 420,
+        "base_sha256": "279ead0d029d164a44314e0f283b15b5747198029eed412657493cbd1edda4d7"
+      },
+      "source/package.json": {
+        "bytes": 3376,
+        "sha256": "9b89d75a89f71bc2f9b8ccd82b4a59404f5ce76f236156b492bd1ba9cabd2663",
+        "mode": 420,
+        "base_sha256": "58043f9aae9438ee54784285bd5c4c027b66edc664786f7b1ddf161c604f914a"
+      },
+      "source/src/components/AnimatedEntranceSequence.tsx": {
+        "bytes": 15555,
+        "sha256": "b798a84f159bac03e759636c483a0e619287b0f84d46bfb3c8eccccde16dd566",
+        "mode": 420,
+        "base_sha256": "cd9170c0fa281048a706d8b0c030e1fabb5646cc3fd25df725a95d2ae4266a43"
+      },
+      "source/src/components/AvatarFrame.tsx": {
+        "bytes": 6788,
+        "sha256": "42a5e694b29e6f32a0ce2d96737d1d144f258ac8fc752a833d73af63cd2a2530",
+        "mode": 420,
+        "base_sha256": "050e867282c3f2162811ee37cc255b11a598b63b7baffc25c0b3b8385a31007a"
+      },
+      "source/src/components/GiftArtwork.tsx": {
+        "bytes": 2927,
+        "sha256": "c472d5be5a1116aa5c0e57d038fcb34f4a6b877abfd8ef403bd25462ef3e78ee",
+        "mode": 420,
+        "base_sha256": "cb1cfac305f1a416ae05a4dd86f0c8b6b91033ce120381d5bb1e14fb6117be61"
+      },
+      "source/src/components/GiftTray.tsx": {
+        "bytes": 26134,
+        "sha256": "666e12889aa47b68d1d63328afc0a005f31b45e5dd6cae109225cafa9e21579f",
+        "mode": 420,
+        "base_sha256": "2c55bee6b9cd56fe76d464e4c4840149f9d1f483a93b21a5280335cc7148f9d2"
+      },
+      "source/src/components/LiveRoomBackdrop.tsx": {
+        "bytes": 2055,
+        "sha256": "e93d2860233e5c259e65f7b9b565fc4ee36f7c2a84fb737328e24ac63398d3fd",
+        "mode": 420,
+        "base_sha256": "f3cf235133e99900e2328c00524f1fdc41b33646a60035f092edf6243219455c"
+      },
+      "source/src/components/MembershipBenefits.tsx": {
+        "bytes": 10677,
+        "sha256": "05126c54d703d1bd246ee79486d0df8778057b38a87722f1b47f8b2c21cd0810",
+        "mode": 420,
+        "base_sha256": "4c8c9d53827ba4b3bad214ce66f7f61611a7ffa9e6f5d66ed94cf14239c9157b"
+      },
+      "source/src/components/MotorcycleEntrance.tsx": {
+        "bytes": 6857,
+        "sha256": "281b35ddd0dffdb5c36e614e69b1e0b09994a7c643d48c709fd940bea1c52f18",
+        "mode": 420,
+        "base_sha256": "27b54a88d2fab899851fe15a0d4c1349c3c762ef7f157d34f1752fa06c09c50b"
+      },
+      "source/src/components/NobilityArt.tsx": {
+        "bytes": 1252,
+        "sha256": "2372012f03c96c525cd317927971134d44ba14a7047abe1d7c1e26b581a6c037",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/src/components/RoomThemePicker.tsx": {
+        "bytes": 7300,
+        "sha256": "8cbb914cc233640b7063f4b4b2add5c9c174488de4a023c55f29a7d87a2ad738",
+        "mode": 420,
+        "base_sha256": "120c45b32af46874dd5fe2004ac64c0b0d08477daab9611ebc0cf1a5a024bb1b"
+      },
+      "source/src/components/TierEmblem.tsx": {
+        "bytes": 3043,
+        "sha256": "a23ae5bd9789d2bd41eeccc206ed26f6ca97b861c54dff134c02e49a6ac8166e",
+        "mode": 420,
+        "base_sha256": "983706dcefd82ce441b4a3811939f5a6f647904609326902a97a0fad757ccd99"
+      },
+      "source/src/components/entrancePlayback.d.ts": {
+        "bytes": 1392,
+        "sha256": "1dc463922a78b4e1e00e96b87d43a9cf8cfe5762dbb3f0f6e440890d1d308ecb",
+        "mode": 420,
+        "base_sha256": "c79c7ae708071d6bb8a4b010039c39a7d6f209dd874549478435de8ddb764904"
+      },
+      "source/src/components/entrancePlayback.js": {
+        "bytes": 6269,
+        "sha256": "79dd3cc9f4f78c9f86eb39efd493da8a77e5433807889ef63e7109224257752f",
+        "mode": 420,
+        "base_sha256": "52aa1cad20bc0d65a446b97961539afa385e768d264abdebe02eb68154c31377"
+      },
+      "source/src/components/nobilityRanks.d.ts": {
+        "bytes": 169,
+        "sha256": "0543ba0cbbaa92bf04cd7509b427e5051b47258fc0b417fbfcd63a333a23fdc0",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/src/components/nobilityRanks.js": {
+        "bytes": 730,
+        "sha256": "29376b56afdf8ca0f98a5a8ab177c8db47aaedbc033d91084993afa5260e9354",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/src/hooks/useRoomSocial.ts": {
+        "bytes": 5453,
+        "sha256": "b876f672f17d5409e645f92bbc354b9f2bc1736592cfd7cc47136f18dd5d32ed",
+        "mode": 420,
+        "base_sha256": "6026b6b826e9c107f5850ab2739fe60250c9e48bfd0c2e87a6dcfa4347ec7b27"
+      },
+      "source/src/room/LiveRoomScreen.tsx": {
+        "bytes": 28284,
+        "sha256": "3e7b31f0fd9ff859cde424922bf2a894fee687ff20ebc1e2d4efe83f27f1760d",
+        "mode": 420,
+        "base_sha256": "d5002e73f39257296791f151d4d3fddc63d125b3cf6172f95a8a64ebc1339714"
+      },
+      "source/src/room/NobilityArrival.tsx": {
+        "bytes": 2770,
+        "sha256": "0afe53e277a2dea066443ee94f977b333de19f48e6b763f96bfbdd22fc954614",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/src/room/RoomActionBar.tsx": {
+        "bytes": 7426,
+        "sha256": "def48d594007b7ef9805bf739b180188ae4f5c6f5c3f7f36d828e680e401983d",
+        "mode": 420,
+        "base_sha256": "a292f5a7c8f01499aff111c4374c95ee35b0a9902d2cb74a24c1ae56b02c42c7"
+      },
+      "source/src/room/RoomEvents.tsx": {
+        "bytes": 7768,
+        "sha256": "60d4224b89508491f0e0762d475ae3e549af8c91c76a434ca0cd4bea6f5cbc95",
+        "mode": 420,
+        "base_sha256": "4ad6d75eb1e3327c0c34155cdd50cb7f19fd105963150910ee035f577328312e"
+      },
+      "source/src/room/UserQuickProfile.tsx": {
+        "bytes": 16203,
+        "sha256": "5c404aeaeb8bff07b5e9dec57bd2759fd5b53bcb8e6225cff2af3de7ca12d748",
+        "mode": 420,
+        "base_sha256": "e325cddcaa4d4979fff2ad963fb65f738fd8bc3cac50ab2920f5cfba56c1e2a5"
+      },
+      "source/src/room/roomThemes.ts": {
+        "bytes": 6708,
+        "sha256": "eea161d609e3dfb12680a87d6613c87a5a68cb80689885d960963e9ba7d517d0",
+        "mode": 420,
+        "base_sha256": "9cb19b08b53f5dfca94e68624f11d98476dbd587706e2e88de6e583a4cd02ec2"
+      },
+      "source/src/screens/MembershipScreen.tsx": {
+        "bytes": 27896,
+        "sha256": "6cd678ba155f2fe22071671dc972694851270a727e8418881038a80f078264bc",
+        "mode": 420,
+        "base_sha256": "8190410506011fb8880b15577976495a73cd621e9aac15ade7547d5fcd700d6c"
+      },
+      "source/src/screens/ProfileScreen.tsx": {
+        "bytes": 25031,
+        "sha256": "e19e2a7a1c02e30a871e9191cc0d56ad502587179d450be005baee81bc38ae33",
+        "mode": 420,
+        "base_sha256": "5d6d9ab3184146fb7980248375df0042e0a2e8b9d339fbcd9870ac2dba61fd44"
+      },
+      "source/supabase/migrations/20261107125320_nobility_collection_presentation.sql": {
+        "bytes": 1260,
+        "sha256": "56a84ec42e98c8cbd5a2fe0a2d7bf8412d7c6ff43099d73c94b44ac6098a10fe",
+        "mode": 420,
+        "base_sha256": null
+      },
+      "source/tests/database-membership-collection.test.cjs": {
+        "bytes": 7641,
+        "sha256": "2d2e5e4cc3cb7f02c475bb8164db7b6fe360b669eaed104a200e0591e5476000",
+        "mode": 420,
+        "base_sha256": "7f020c8e87d5f25ca202f4ce5d622d9b7fd867f3672713c40e12155fc0fcbe21"
+      },
+      "source/tests/entrance-geometry.test.cjs": {
+        "bytes": 6922,
+        "sha256": "61f7820168bc9631d2a5db5e13e5c7b85eb8e820c0a9bc11ef719147360ed1ee",
+        "mode": 420,
+        "base_sha256": "14cb1597e69d6824dde9bcdbfa1adf9d4c769978548a6c4593f895ca2995ebb6"
+      },
+      "source/tests/entrance-lifecycle.test.cjs": {
+        "bytes": 8149,
+        "sha256": "a0a0c788120fa019cf1f9ac86eabc289a16b5466f4de3ad1597897e6f1a6a6bc",
+        "mode": 420,
+        "base_sha256": "83fa4c9a97990b3ddea317c5c065c8836d1ce694afe01459bb095fa519aa8ab4"
+      },
+      "source/tests/entrance-playback.test.cjs": {
+        "bytes": 4479,
+        "sha256": "aa23b54545666a7f6e19a3654b5e1441bae39eb5ea553751ebe153d9021cee8f",
+        "mode": 420,
+        "base_sha256": "bdc354df4f726928f3c9394598ce6258a822c12e6543fdb38b634e89d983d378"
+      },
+      "source/tests/motorcycle-entrance.test.cjs": {
+        "bytes": 5275,
+        "sha256": "ed5d088ea4225d84ba17c3cfd93a4a6ee65a315b0133cfbe43d287dcd2e10907",
+        "mode": 420,
+        "base_sha256": "5873919ae67398000f92a892abe8d9828310a6310b4b1e228250558cf4ffe6b5"
+      },
+      "source/tests/native-layout.test.cjs": {
+        "bytes": 6274,
+        "sha256": "7d65100775a6aa19c1661dbc0806f336009dc6a41fda8d9bab4e1fc88bcb5bae",
+        "mode": 420,
+        "base_sha256": "40ca9e2d798af3bf95ce31ffa79ac96a23a49e652cfc7afa4174dd89d899fe74"
+      },
+      "source/tests/room-background-picker-native.test.cjs": {
+        "bytes": 9914,
+        "sha256": "7bf99b83a44205c92248c1979f4d002ab9fd062b1c42f29695208d432dca0e1f",
+        "mode": 420,
+        "base_sha256": "65c6788d955a3977a2485ba954ff56625abf66b5af479c13c5b694b3d0d559de"
+      },
+      "source/tests/room-background-upload.test.cjs": {
+        "bytes": 7283,
+        "sha256": "84e5324ddcee3f9aae207e23b608e5930f1675f7d6945a46c7f65bc4116e49fd",
+        "mode": 420,
+        "base_sha256": "7eacc1a4a328bc1c1eb07e4f8c5536ce056a1b5f54a3bc9293b7c9449024e25d"
+      },
+      "source/tests/room-join-events-native.test.cjs": {
+        "bytes": 11900,
+        "sha256": "06ee618b182901e8852592bb308beeaa0ed68b6638e877532a111f65c31bb992",
+        "mode": 420,
+        "base_sha256": "49ac9523f0e0de02da7dfacc19f8f6b7a844b85d17259c41994eadb4e1514875"
+      }
+    }
+  }
+}
