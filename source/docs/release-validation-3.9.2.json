@@ -1,0 +1,48 @@
+{
+  "version": "3.9.2",
+  "date": "2026-09-18",
+  "node_tests": {
+    "passed": 237,
+    "failed": 0,
+    "skipped": 0
+  },
+  "new_database_tests": {
+    "passed": 10,
+    "full_post_baseline_upgrade": true
+  },
+  "rtc_worker_deno_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "typecheck": "passed",
+  "changed_edge_functions_deno_check": "passed",
+  "browser": {
+    "widths": [
+      320,
+      390,
+      768
+    ],
+    "errors": 0,
+    "overflow": false,
+    "controls": [
+      "share",
+      "close sheet",
+      "minimize",
+      "return to room"
+    ],
+    "method": "React Native Web fixture harness with mocked account/voice/network boundaries, Playwright Chromium; agent-browser daemon failed"
+  },
+  "native_android_generation": "passed; background module registered and foreground service in manifest",
+  "native_compilation": "not performed",
+  "signed_apk": "not built",
+  "physical_four_client_test": "not performed",
+  "production_deployment": "not performed",
+  "web_domain_deployment": "not performed",
+  "provider_api_live_test": "not performed",
+  "native_background_audio_test": "not performed",
+  "android_export": {
+    "file": "AppEntry-b001feeb549b14a18eaf35321c0fe44d.hbc",
+    "bytes": 8389077,
+    "sha256": "6e74f987590f12dfc8a4cf2a85d38da76d22accae746b59e80588e146278f986"
+  }
+}

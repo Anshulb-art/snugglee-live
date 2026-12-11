@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://snuggleeliveapp.com/sitemap.xml

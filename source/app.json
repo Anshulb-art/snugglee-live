@@ -1,0 +1,121 @@
+{
+  "expo": {
+    "name": "Snugglee",
+    "slug": "snugglee",
+    "scheme": "snugglee",
+    "version": "3.9.10",
+    "icon": "./assets/app-icon.png",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "platforms": [
+      "ios",
+      "android"
+    ],
+    "android": {
+      "package": "com.snugglee.app",
+      "icon": "./assets/app-icon.png",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#100B18"
+      },
+      "permissions": [
+        "RECORD_AUDIO",
+        "BLUETOOTH_CONNECT",
+        "POST_NOTIFICATIONS",
+        "MODIFY_AUDIO_SETTINGS",
+        "ACCESS_NETWORK_STATE"
+      ],
+      "softwareKeyboardLayoutMode": "resize",
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "snuggleeliveapp.com",
+              "pathPrefix": "/room/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.snuggleeliveapp.com",
+              "pathPrefix": "/room/"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
+    },
+    "ios": {
+      "bundleIdentifier": "com.snugglee.app",
+      "icon": "./assets/app-icon.png",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Snugglee uses your microphone when you join a voice room or game."
+      },
+      "associatedDomains": [
+        "applinks:snuggleeliveapp.com",
+        "applinks:www.snuggleeliveapp.com"
+      ],
+      "usesAppleSignIn": true
+    },
+    "plugins": [
+      "expo-dev-client",
+      "expo-sqlite",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Snugglee to access your photos so you can personalize your profile and room.",
+          "cameraPermission": "Allow Snugglee to use your camera for profile photos.",
+          "microphonePermission": "Allow Snugglee to use your microphone for live voice rooms."
+        }
+      ],
+      "./plugins/withAgoraAudioOnly",
+      "./plugins/withStoreBilling",
+      "expo-notifications",
+      "expo-asset",
+      "expo-video",
+      "expo-web-browser",
+      "expo-audio",
+      "@react-native-community/datetimepicker",
+      "./plugins/withAndroidArchitectures",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#100B18"
+        }
+      ],
+      "./plugins/withPlayTargetSdk",
+      "./plugins/withReleaseHardening",
+      "./plugins/withLiveRoomAudio",
+      "expo-apple-authentication",
+      "./plugins/withIOSRelease"
+    ],
+    "owner": "snugglee",
+    "extra": {
+      "eas": {
+        "projectId": "2ae6dba3-70fc-46b1-af67-de0ad6d71d82"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/2ae6dba3-70fc-46b1-af67-de0ad6d71d82",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "scope": "Desktop source-derived vector art and geometry. Not a device render.",
+  "geometry": [
+    {
+      "label": "Wide stage · 691 × 230 px",
+      "width": 691,
+      "height": 230,
+      "fit": {
+        "width": 191.0377358490566,
+        "height": 191.0377358490566,
+        "travelY": 8,
+        "maxScale": 1.06
+      },
+      "maxVisualBounds": {
+        "width": 202.5,
+        "height": 218.5
+      }
+    },
+    {
+      "label": "Narrow stage · 320 × 230 px",
+      "width": 320,
+      "height": 230,
+      "fit": {
+        "width": 191.0377358490566,
+        "height": 191.0377358490566,
+        "travelY": 8,
+        "maxScale": 1.06
+      },
+      "maxVisualBounds": {
+        "width": 202.5,
+        "height": 218.5
+      }
+    }
+  ],
+  "missingRasterAssets": true
+}

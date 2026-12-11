@@ -1,0 +1,10 @@
+{
+  "source": "SHA-256 verified original assets restored from the existing Snugglee 3.9.6 source archive",
+  "missing_count": 0,
+  "missing_original_assets": [],
+  "note": "All 60 previously missing original artwork files, including all 30 source-referenced assets, were restored from the existing owner-provided source archive with exact byte-length and SHA-256 verification. Existing files and newer source code were not overwritten. The restored 35 PNG and 25 JPEG images fully decode. Visual and native-device acceptance remain separate checks; see original-artwork-recovery.json.",
+  "missing_referenced_assets": [],
+  "missing_referenced_count": 0,
+  "not_statically_referenced": [],
+  "recovery_report": "original-artwork-recovery.json"
+}

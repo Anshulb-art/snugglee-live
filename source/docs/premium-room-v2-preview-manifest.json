@@ -1,0 +1,796 @@
+{
+  "kind": "SOURCE-DERIVED BROWSER APPROXIMATION; NOT A PHONE SCREENSHOT",
+  "createdAt": "2026-10-18T14:55:03.485Z",
+  "scenarios": [
+    {
+      "id": "390x844-font1-midnight",
+      "width": 390,
+      "height": 844,
+      "fontScale": 1,
+      "theme": "midnight",
+      "typed": false,
+      "html": "390x844-font1-midnight.html",
+      "png": "390x844-font1-midnight.png",
+      "geometry": "390x844-font1-midnight-geometry.json",
+      "sha256": "bbe6d130b6988983c244ee9c5c7f9a50633bc4952ed2fcc322ba4934d3d7aff6",
+      "geometryFailures": [],
+      "hearts": {
+        "png": "390x844-font1-midnight-hearts.png",
+        "sha256": "cc0db5cdcd9cf963cf943ef502d43a6b380f090fed419dc5d62efeb7afbf60f1",
+        "origin": {
+          "x": 312,
+          "y": 736
+        },
+        "viewport": {
+          "x": 0,
+          "y": 47,
+          "width": 390,
+          "height": 763
+        },
+        "particles": [
+          {
+            "id": 1,
+            "size": 22,
+            "colour": "#FFB69D",
+            "x": [
+              312,
+              288.05400000000003,
+              144.495,
+              76.83000000000003,
+              27.300000000000004
+            ],
+            "y": [
+              736,
+              584.0812,
+              387.85274999999996,
+              216.94410000000005,
+              103.005
+            ],
+            "duration": 2015,
+            "delay": 0,
+            "tilt": 18
+          },
+          {
+            "id": 2,
+            "size": 25,
+            "colour": "#C7A5FF",
+            "x": [
+              312,
+              243.49259999999998,
+              197.00849999999997,
+              110.5845,
+              83.07
+            ],
+            "y": [
+              736,
+              594.1528000000001,
+              410.9335,
+              251.35540000000003,
+              144.97000000000003
+            ],
+            "duration": 2130,
+            "delay": 24,
+            "tilt": -18
+          },
+          {
+            "id": 3,
+            "size": 28,
+            "colour": "#F7A2CF",
+            "x": [
+              312,
+              308.13120000000004,
+              205.84199999999998,
+              171.63899999999998,
+              138.84
+            ],
+            "y": [
+              736,
+              604.2244000000001,
+              434.01424999999995,
+              285.76669999999996,
+              186.93499999999995
+            ],
+            "duration": 2245,
+            "delay": 48,
+            "tilt": 18
+          },
+          {
+            "id": 4,
+            "size": 31,
+            "colour": "#FF85B6",
+            "x": [
+              312,
+              263.5698,
+              258.3555,
+              205.39350000000002,
+              194.60999999999999
+            ],
+            "y": [
+              736,
+              574.0096,
+              364.77199999999993,
+              182.53279999999995,
+              61.039999999999964
+            ],
+            "duration": 2360,
+            "delay": 72,
+            "tilt": -18
+          },
+          {
+            "id": 5,
+            "size": 19,
+            "colour": "#FFB69D",
+            "x": [
+              312,
+              328.2084,
+              267.18899999999996,
+              266.448,
+              250.37999999999997
+            ],
+            "y": [
+              736,
+              584.0812,
+              387.85274999999996,
+              216.94410000000005,
+              103.005
+            ],
+            "duration": 1900,
+            "delay": 96,
+            "tilt": 18
+          },
+          {
+            "id": 6,
+            "size": 22,
+            "colour": "#C7A5FF",
+            "x": [
+              312,
+              283.647,
+              319.7025,
+              300.2025,
+              306.15
+            ],
+            "y": [
+              736,
+              594.1528000000001,
+              410.9335,
+              251.35540000000003,
+              144.97000000000003
+            ],
+            "duration": 2015,
+            "delay": 120,
+            "tilt": -18
+          },
+          {
+            "id": 7,
+            "size": 25,
+            "colour": "#F7A2CF",
+            "x": [
+              312,
+              348.2856,
+              328.53599999999994,
+              361.25699999999995,
+              361.91999999999996
+            ],
+            "y": [
+              736,
+              604.2244000000001,
+              434.01424999999995,
+              285.76669999999996,
+              186.93499999999995
+            ],
+            "duration": 2130,
+            "delay": 144,
+            "tilt": 18
+          },
+          {
+            "id": 8,
+            "size": 28,
+            "colour": "#FF85B6",
+            "x": [
+              312,
+              233.454,
+              166.33499999999998,
+              63.18000000000002,
+              27.300000000000004
+            ],
+            "y": [
+              736,
+              574.0096,
+              364.77199999999993,
+              182.53279999999995,
+              61.039999999999964
+            ],
+            "duration": 2245,
+            "delay": 0,
+            "tilt": -18
+          },
+          {
+            "id": 9,
+            "size": 31,
+            "colour": "#FFB69D",
+            "x": [
+              312,
+              298.0926,
+              175.1685,
+              124.23450000000001,
+              83.07
+            ],
+            "y": [
+              736,
+              584.0812,
+              387.85274999999996,
+              216.94410000000005,
+              103.005
+            ],
+            "duration": 2360,
+            "delay": 24,
+            "tilt": 18
+          },
+          {
+            "id": 10,
+            "size": 19,
+            "colour": "#C7A5FF",
+            "x": [
+              312,
+              253.5312,
+              227.68200000000002,
+              157.989,
+              138.84
+            ],
+            "y": [
+              736,
+              594.1528000000001,
+              410.9335,
+              251.35540000000003,
+              144.97000000000003
+            ],
+            "duration": 1900,
+            "delay": 48,
+            "tilt": -18
+          },
+          {
+            "id": 11,
+            "size": 22,
+            "colour": "#F7A2CF",
+            "x": [
+              312,
+              318.1698,
+              236.51549999999997,
+              219.0435,
+              194.60999999999999
+            ],
+            "y": [
+              736,
+              604.2244000000001,
+              434.01424999999995,
+              285.76669999999996,
+              186.93499999999995
+            ],
+            "duration": 2015,
+            "delay": 72,
+            "tilt": 18
+          },
+          {
+            "id": 12,
+            "size": 25,
+            "colour": "#FF85B6",
+            "x": [
+              312,
+              273.60839999999996,
+              289.029,
+              252.798,
+              250.37999999999997
+            ],
+            "y": [
+              736,
+              574.0096,
+              364.77199999999993,
+              182.53279999999995,
+              61.039999999999964
+            ],
+            "duration": 2130,
+            "delay": 96,
+            "tilt": -18
+          },
+          {
+            "id": 13,
+            "size": 28,
+            "colour": "#FFB69D",
+            "x": [
+              312,
+              338.247,
+              297.86249999999995,
+              313.85249999999996,
+              306.15
+            ],
+            "y": [
+              736,
+              584.0812,
+              387.85274999999996,
+              216.94410000000005,
+              103.005
+            ],
+            "duration": 2245,
+            "delay": 120,
+            "tilt": 18
+          },
+          {
+            "id": 14,
+            "size": 31,
+            "colour": "#C7A5FF",
+            "x": [
+              312,
+              293.68559999999997,
+              350.376,
+              347.60699999999997,
+              361.91999999999996
+            ],
+            "y": [
+              736,
+              594.1528000000001,
+              410.9335,
+              251.35540000000003,
+              144.97000000000003
+            ],
+            "duration": 2360,
+            "delay": 144,
+            "tilt": -18
+          }
+        ],
+        "description": "Two staged sample bursts combined in one still using actual makeRoomHeartParticle geometry."
+      }
+    },
+    {
+      "id": "390x844-font1-sakura",
+      "width": 390,
+      "height": 844,
+      "fontScale": 1,
+      "theme": "sakura",
+      "typed": false,
+      "html": "390x844-font1-sakura.html",
+      "png": "390x844-font1-sakura.png",
+      "geometry": "390x844-font1-sakura-geometry.json",
+      "sha256": "23d4033e2c40c45a1b56b171ac74d634109bfd7910022bf544326ac9c62ad035",
+      "geometryFailures": [],
+      "hearts": {
+        "png": "390x844-font1-sakura-hearts.png",
+        "sha256": "0ec2e13cad1c40deafd6f7092ef1ac79714d78e91f8ec0f1e50d6cd721885b72",
+        "origin": {
+          "x": 312,
+          "y": 736
+        },
+        "viewport": {
+          "x": 0,
+          "y": 47,
+          "width": 390,
+          "height": 763
+        },
+        "particles": [
+          {
+            "id": 1,
+            "size": 22,
+            "colour": "#FFB69D",
+            "x": [
+              312,
+              288.05400000000003,
+              144.495,
+              76.83000000000003,
+              27.300000000000004
+            ],
+            "y": [
+              736,
+              584.0812,
+              387.85274999999996,
+              216.94410000000005,
+              103.005
+            ],
+            "duration": 2015,
+            "delay": 0,
+            "tilt": 18
+          },
+          {
+            "id": 2,
+            "size": 25,
+            "colour": "#C7A5FF",
+            "x": [
+              312,
+              243.49259999999998,
+              197.00849999999997,
+              110.5845,
+              83.07
+            ],
+            "y": [
+              736,
+              594.1528000000001,
+              410.9335,
+              251.35540000000003,
+              144.97000000000003
+            ],
+            "duration": 2130,
+            "delay": 24,
+            "tilt": -18
+          },
+          {
+            "id": 3,
+            "size": 28,
+            "colour": "#F7A2CF",
+            "x": [
+              312,
+              308.13120000000004,
+              205.84199999999998,
+              171.63899999999998,
+              138.84
+            ],
+            "y": [
+              736,
+              604.2244000000001,
+              434.01424999999995,
+              285.76669999999996,
+              186.93499999999995
+            ],
+            "duration": 2245,
+            "delay": 48,
+            "tilt": 18
+          },
+          {
+            "id": 4,
+            "size": 31,
+            "colour": "#FF85B6",
+            "x": [
+              312,
+              263.5698,
+              258.3555,
+              205.39350000000002,
+              194.60999999999999
+            ],
+            "y": [
+              736,
+              574.0096,
+              364.77199999999993,
+              182.53279999999995,
+              61.039999999999964
+            ],
+            "duration": 2360,
+            "delay": 72,
+            "tilt": -18
+          },
+          {
+            "id": 5,
+            "size": 19,
+            "colour": "#FFB69D",
+            "x": [
+              312,
+              328.2084,
+              267.18899999999996,
+              266.448,
+              250.37999999999997
+            ],
+            "y": [
+              736,
+              584.0812,
+              387.85274999999996,
+              216.94410000000005,
+              103.005
+            ],
+            "duration": 1900,
+            "delay": 96,
+            "tilt": 18
+          },
+          {
+            "id": 6,
+            "size": 22,
+            "colour": "#C7A5FF",
+            "x": [
+              312,
+              283.647,
+              319.7025,
+              300.2025,
+              306.15
+            ],
+            "y": [
+              736,
+              594.1528000000001,
+              410.9335,
+              251.35540000000003,
+              144.97000000000003
+            ],
+            "duration": 2015,
+            "delay": 120,
+            "tilt": -18
+          },
+          {
+            "id": 7,
+            "size": 25,
+            "colour": "#F7A2CF",
+            "x": [
+              312,
+              348.2856,
+              328.53599999999994,
+              361.25699999999995,
+              361.91999999999996
+            ],
+            "y": [
+              736,
+              604.2244000000001,
+              434.01424999999995,
+              285.76669999999996,
+              186.93499999999995
+            ],
+            "duration": 2130,
+            "delay": 144,
+            "tilt": 18
+          },
+          {
+            "id": 8,
+            "size": 28,
+            "colour": "#FF85B6",
+            "x": [
+              312,
+              233.454,
+              166.33499999999998,
+              63.18000000000002,
+              27.300000000000004
+            ],
+            "y": [
+              736,
+              574.0096,
+              364.77199999999993,
+              182.53279999999995,
+              61.039999999999964
+            ],
+            "duration": 2245,
+            "delay": 0,
+            "tilt": -18
+          },
+          {
+            "id": 9,
+            "size": 31,
+            "colour": "#FFB69D",
+            "x": [
+              312,
+              298.0926,
+              175.1685,
+              124.23450000000001,
+              83.07
+            ],
+            "y": [
+              736,
+              584.0812,
+              387.85274999999996,
+              216.94410000000005,
+              103.005
+            ],
+            "duration": 2360,
+            "delay": 24,
+            "tilt": 18
+          },
+          {
+            "id": 10,
+            "size": 19,
+            "colour": "#C7A5FF",
+            "x": [
+              312,
+              253.5312,
+              227.68200000000002,
+              157.989,
+              138.84
+            ],
+            "y": [
+              736,
+              594.1528000000001,
+              410.9335,
+              251.35540000000003,
+              144.97000000000003
+            ],
+            "duration": 1900,
+            "delay": 48,
+            "tilt": -18
+          },
+          {
+            "id": 11,
+            "size": 22,
+            "colour": "#F7A2CF",
+            "x": [
+              312,
+              318.1698,
+              236.51549999999997,
+              219.0435,
+              194.60999999999999
+            ],
+            "y": [
+              736,
+              604.2244000000001,
+              434.01424999999995,
+              285.76669999999996,
+              186.93499999999995
+            ],
+            "duration": 2015,
+            "delay": 72,
+            "tilt": 18
+          },
+          {
+            "id": 12,
+            "size": 25,
+            "colour": "#FF85B6",
+            "x": [
+              312,
+              273.60839999999996,
+              289.029,
+              252.798,
+              250.37999999999997
+            ],
+            "y": [
+              736,
+              574.0096,
+              364.77199999999993,
+              182.53279999999995,
+              61.039999999999964
+            ],
+            "duration": 2130,
+            "delay": 96,
+            "tilt": -18
+          },
+          {
+            "id": 13,
+            "size": 28,
+            "colour": "#FFB69D",
+            "x": [
+              312,
+              338.247,
+              297.86249999999995,
+              313.85249999999996,
+              306.15
+            ],
+            "y": [
+              736,
+              584.0812,
+              387.85274999999996,
+              216.94410000000005,
+              103.005
+            ],
+            "duration": 2245,
+            "delay": 120,
+            "tilt": 18
+          },
+          {
+            "id": 14,
+            "size": 31,
+            "colour": "#C7A5FF",
+            "x": [
+              312,
+              293.68559999999997,
+              350.376,
+              347.60699999999997,
+              361.91999999999996
+            ],
+            "y": [
+              736,
+              594.1528000000001,
+              410.9335,
+              251.35540000000003,
+              144.97000000000003
+            ],
+            "duration": 2360,
+            "delay": 144,
+            "tilt": -18
+          }
+        ],
+        "description": "Two staged sample bursts combined in one still using actual makeRoomHeartParticle geometry."
+      }
+    },
+    {
+      "id": "320x690-font1-midnight",
+      "width": 320,
+      "height": 690,
+      "fontScale": 1,
+      "theme": "midnight",
+      "typed": false,
+      "html": "320x690-font1-midnight.html",
+      "png": "320x690-font1-midnight.png",
+      "geometry": "320x690-font1-midnight-geometry.json",
+      "sha256": "3d2b8793f081ae39a92999fc99687cd4d93999bd9902d968dcbd59e2ea5e92a4",
+      "geometryFailures": []
+    },
+    {
+      "id": "320x690-font1-midnight-typed",
+      "width": 320,
+      "height": 690,
+      "fontScale": 1,
+      "theme": "midnight",
+      "typed": true,
+      "html": "320x690-font1-midnight-typed.html",
+      "png": "320x690-font1-midnight-typed.png",
+      "geometry": "320x690-font1-midnight-typed-geometry.json",
+      "sha256": "f6b7da1489f10a5252cd97bfcd1a567400212615eebd07f738d6d4bf6d272510",
+      "geometryFailures": []
+    },
+    {
+      "id": "390x844-font1.7-midnight-typed",
+      "width": 390,
+      "height": 844,
+      "fontScale": 1.7,
+      "theme": "midnight",
+      "typed": true,
+      "html": "390x844-font1.7-midnight-typed.html",
+      "png": "390x844-font1.7-midnight-typed.png",
+      "geometry": "390x844-font1.7-midnight-typed-geometry.json",
+      "sha256": "3beeddc9ac0e3a9b6ed74dbca1cead6b2e9980efa9c62fb73a995c99a5f148da",
+      "geometryFailures": []
+    }
+  ],
+  "sourceFiles": {
+    "assets/collections/sovereign/crest-v1.png": "11d5e8c2f7ae6a94497bda027947e8a82e702dc6e75ca95d14c16b4f1a7cbace",
+    "assets/collections/sovereign/frame-v1.png": "c3a3f33e8a3551e2880b94a0e0c263f4572e0f98c4f52fd2a59c5a04fedbdfaf",
+    "assets/room-scenes/golden-lounge.png": "a936662c0af27ef3e2d3f895ea9562854fc4b4d06b685e5df7c5c3cbe6bb89b4",
+    "assets/room-scenes/moon-garden.png": "e85dc1d85b5f181b52d3128b13a806e67e0a17a379912ababd980451b2f148ed",
+    "assets/room-scenes/night-lounge.png": "bef871140a03d086d573aee895841242cb936068d55081c64956fd29dafeb58f",
+    "assets/room-scenes/ocean-loft.png": "645bd818a1324f7a2f40936964756dc2b75b20b792a3e73346d4f7cddd013cc2",
+    "src/components/Avatar.tsx": "a21a742fb98640aa4cada2d22db7f2fca3eb7842a6cbdfb56fb83cc7e5b8da0d",
+    "src/components/AvatarDecorationContext.ts": "d086c2bba651780744f41b0aae7a9fa51126ed39ce9056ab7cc93fa6041ee7dd",
+    "src/components/AvatarFrame.tsx": "050e867282c3f2162811ee37cc255b11a598b63b7baffc25c0b3b8385a31007a",
+    "src/components/LiveRoomBackdrop.tsx": "f3cf235133e99900e2328c00524f1fdc41b33646a60035f092edf6243219455c",
+    "src/components/PremiumFrameArt.tsx": "061a5bd6be0a74812e3c0ff515ad0b81bfb53ad866f144a5b6619f7caf4b576d",
+    "src/components/RoomCoverArt.tsx": "7dd333dbfdf691dd510eada5a06e8344a348456dba6f9ff8f4dd0001575070a7",
+    "src/components/RoomPhoto.tsx": "5a018679025b1d331819c506c723dd5f3bd9a546a25b78ef5f54f4ece822ebc5",
+    "src/components/SovereignArtwork.tsx": "d6a3da77b512125355e0b9ada26163c5c04303c670fc3015b52436f751f0918d",
+    "src/components/VerificationBadge.tsx": "c1965d69b1d98482b96cbe8c5e1803c76ed6ee3c1b8387c60b51869c8adb4e87",
+    "src/components/milestoneFrameLayout.js": "dcb2fadb1cf5e22c7344e7a9b938bb64e05aa7c308f16e1fcf781ad47275090b",
+    "src/room/RoomActionBar.tsx": "a292f5a7c8f01499aff111c4374c95ee35b0a9902d2cb74a24c1ae56b02c42c7",
+    "src/room/RoomChat.tsx": "141a45ac92c17bd64cd072be7b99ee4f7535e6b07a7ebc9c25db7e6fed132e91",
+    "src/room/RoomHeader.tsx": "f4fb7fd4b78b11c93960ebbf08e09a615a60485f67d19b7de2591e211c4b98f5",
+    "src/room/RoomReactionLayer.tsx": "c3c492c2b45ed9f759dc5ba14ecb6c41483c0b0a24b4430ab697b28ab0bf2530",
+    "src/room/RoomStage.tsx": "3eba7486f9a4617671c9c06c5c1a666caa5d66167b34553bf1e13ac7581f0c92",
+    "src/room/RoomSurface.tsx": "d2879bf1084531b0d979a0d1793f6a5397dc1cf66996d5fabf23c1f5832330a9",
+    "src/room/roomThemes.ts": "9cb19b08b53f5dfca94e68624f11d98476dbd587706e2e88de6e583a4cd02ec2",
+    "src/room/LiveRoomScreen.tsx": "7845ffd89f9c80672098e56b311a6b04657f8f0907a5d69fe03d955cc7246c62",
+    "src/room/RoomEvents.tsx": "4ad6d75eb1e3327c0c34155cdd50cb7f19fd105963150910ee035f577328312e",
+    "src/room/RoomHeartOverlay.tsx": "3130c976c30d3c47f225e9e1bdddacf200159fffb8adadb88e327115ed647afd"
+  },
+  "methods": [
+    "React test-renderer executes the actual room component code.",
+    "RN primitives mapped to DOM with native-default CSS flex properties.",
+    "Actual installed Lucide paths, original frame assets and backdrop scene images.",
+    "Avatar and AvatarFrame code executes with deterministic sample fixture portraits.",
+    "Chromium 153.0.8010.0 renders the DOM/CSS mapped native component trees. Captured at 2x device scale.",
+    "Browser DOM rectangles checked for horizontal overflow, 44px header/dock targets, overlap, composer visibility and decoded fixture images."
+  ],
+  "mocks": [
+    "Native components, media/auth/database/translation, navigation and effects.",
+    "Public sample identities; host uses original Snugglee mascot, other portraits are generic vector illustration fixtures.",
+    "RoomPhoto uses original bundled night-lounge scene as saved room cover.",
+    "Verified live-style data is simulated: three active mics, one muted mic and one locked seat."
+  ],
+  "limitations": [
+    "Browser CSS is not Yoga; native layout and font metrics can differ.",
+    "Static source preview does not validate voice, keyboard, touch, accessibility on a phone, server transport or frame performance.",
+    "No claim of a physical phone screenshot or exact Cuddle parity.",
+    "Animations are sampled stills. Native Yoga, safe areas, emoji shaping, voice, keyboard, touch and performance require real-phone testing."
+  ],
+  "browserVersion": "153.0.8010.0",
+  "composition": "The wrapper mirrors LiveRoomScreen safe areas, stage cap, RoomJoinEvent reserved27px status row and responsive composer callback; navigation and full-screen service hooks are not executed.",
+  "composite": {
+    "file": "premium-room-source-preview.png",
+    "sha256": "02f3613922850f38f614595c77bade1b1ff70810c2597c65c03fb0843fbf65f7",
+    "width": 1100,
+    "height": 1020,
+    "panels": [
+      "390x844-font1-midnight.png",
+      "390x844-font1-sakura-hearts.png",
+      "320x690-font1-midnight.png"
+    ]
+  },
+  "geometrySummary": {
+    "scenarioCount": 5,
+    "allPassed": true,
+    "checks": [
+      "No browser body horizontal overflow",
+      "Header and dock buttons at least44x44px",
+      "No overlapping header or dock buttons",
+      "Composer text region visible",
+      "All image fixtures decoded"
+    ]
+  },
+  "fixtureFiles": {
+    "fixtures.cjs": "0153841db8d23518730c6c4d6c32b4edc487425be7ff23fd0d8fc5beb0be6764"
+  }
+}

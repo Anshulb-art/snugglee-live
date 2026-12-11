@@ -1,0 +1,31 @@
+name: snugglee_flutter
+description: Snugglee Live Flutter migration.
+publish_to: none
+version: 4.0.0-dev.1+15
+environment:
+  sdk: '>=3.9.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  supabase_flutter: 2.17.2
+  google_sign_in: 7.2.0
+  agora_rtc_engine: 6.6.4
+  permission_handler: 13.0.2
+  file_picker: 13.1.0
+  video_player: 2.14.0
+  image_picker: 1.2.3
+  crypto: 3.0.7
+  uuid: 4.5.1
+  url_launcher: 6.3.2
+  purchases_flutter: 10.12.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/brand/
+    - assets/gifts/
+    - assets/entrances/atlases/
+    - assets/collections/sovereign/
+    - assets/legalPolicies.json

@@ -1,0 +1,145 @@
+{
+  "status": "reference_room_layout_and_original_scene_backgrounds_verified_not_published",
+  "checked_at_utc": "2026-10-18T08:25:26.712794+00:00",
+  "recovered_source_parent_commit": "6a8ea08332ae88058b4e33e17276fc3a3af10645",
+  "previous_saved_update_commit": "ec74b61",
+  "reference": {
+    "video_seconds": 140.6604,
+    "entire_timeline_reviewed": true,
+    "screenshot_count": 3,
+    "observed_app": "ViYa-style live room",
+    "cuddle_quality": "Requested target, not verified parity"
+  },
+  "source_recovery": {
+    "utf8_files_sha256_and_lengths_verified": 726,
+    "original_source_archive_crc_verified_entries": 773,
+    "previous_update_crc_verified_entries": 270,
+    "previous_cumulative_payload_files_verified": 245,
+    "previous_text_patch_applies_to_recovered_baseline": true
+  },
+  "background_art": {
+    "scene_count": 4,
+    "mood_count": 20,
+    "pngs": [
+      {
+        "path": "assets/room-scenes/golden-lounge.png",
+        "bytes": 2104727,
+        "sha256": "a936662c0af27ef3e2d3f895ea9562854fc4b4d06b685e5df7c5c3cbe6bb89b4"
+      },
+      {
+        "path": "assets/room-scenes/moon-garden.png",
+        "bytes": 2150843,
+        "sha256": "e85dc1d85b5f181b52d3128b13a806e67e0a17a379912ababd980451b2f148ed"
+      },
+      {
+        "path": "assets/room-scenes/night-lounge.png",
+        "bytes": 1999651,
+        "sha256": "bef871140a03d086d573aee895841242cb936068d55081c64956fd29dafeb58f"
+      },
+      {
+        "path": "assets/room-scenes/ocean-loft.png",
+        "bytes": 2272192,
+        "sha256": "645bd818a1324f7a2f40936964756dc2b75b20b792a3e73346d4f7cddd013cc2"
+      }
+    ],
+    "generation_prompts_and_provenance": "room-background-artwork.json",
+    "local_preview_and_live_room_share_renderer": true,
+    "remote_failure_falls_back_to_bundled_scene": true,
+    "uncertain_upload_commit_does_not_delete_photo": true
+  },
+  "full_regression": {
+    "command": "node --test --test-concurrency=1 tests/*.test.cjs",
+    "counts": {
+      "tests": 599,
+      "pass": 598,
+      "fail": 0,
+      "skipped": 1,
+      "cancelled": 0
+    },
+    "skip": "Real PostgreSQL concurrent matchmaking; database not supplied"
+  },
+  "final_focused": {
+    "counts": {
+      "tests": 72,
+      "pass": 72,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0
+    },
+    "overlaps_full_regression": true,
+    "scope": "post-create theme reset, native room integration, theme picker/upload, creation and game routing"
+  },
+  "client_typecheck": {
+    "command": "npm run typecheck",
+    "exit_code": 0
+  },
+  "server_source_changed": false,
+  "backend_or_storage_policy_changed": false,
+  "production_data_or_deployments_changed": false,
+  "bundle_exports": {
+    "android": {
+      "exit_code": 0,
+      "bundle_bytes": 11706687,
+      "bundle_sha256": "32958723cd2b5e3a756c5ca4c9b6986749fadfdb7f66ef72e8198db908c84383",
+      "asset_count": 100,
+      "metadata_sha256": "7b67e5f94cadbb447c0a26ec91380d0ca72ff70681553f1c25bba8578d2f5998",
+      "signed_native_binary": false,
+      "published": false
+    },
+    "ios": {
+      "exit_code": 0,
+      "bundle_bytes": 11685529,
+      "bundle_sha256": "689d96f52873cc16984fb9639d040519e7eb090817699b8a89751637aba27f7b",
+      "asset_count": 99,
+      "metadata_sha256": "29d7eb33271141a2722b52f9e486339fdad1197900fb7e95408ff1bf20464e95",
+      "signed_native_binary": false,
+      "published": false
+    }
+  },
+  "source_visual_review": {
+    "proof": "preview/new-room-source-preview.png",
+    "scenarios": [
+      {
+        "kind": "room",
+        "w": 390,
+        "h": 844,
+        "top": 47,
+        "bottom": 34
+      },
+      {
+        "kind": "room",
+        "w": 320,
+        "h": 690,
+        "top": 24,
+        "bottom": 24
+      },
+      {
+        "kind": "create",
+        "w": 390,
+        "h": 844,
+        "top": 47,
+        "bottom": 34
+      },
+      {
+        "kind": "create",
+        "w": 320,
+        "h": 690,
+        "top": 24,
+        "bottom": 24
+      }
+    ],
+    "source_hashes_match_current_files": true,
+    "inspected": true,
+    "mocked_native_primitives_and_services": true,
+    "geometry_and_text_are_approximated": true,
+    "native_device_layout_verified": false,
+    "keyboard_motion_image_loading_or_voice_verified": false
+  },
+  "release": {
+    "new_signed_apk_or_ipa": false,
+    "published_update": false,
+    "phone_installation_updated": false,
+    "fingerprint_compatibility_preserved": true,
+    "expo_cli_authenticated": false
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "release": "3.9.5",
+  "tests": {
+    "passed": 374,
+    "failed": 0,
+    "skipped": 1,
+    "total": 375,
+    "skipReason": "Native PostgreSQL multi-connection concurrency requires a separate PostgreSQL server."
+  },
+  "typescript": "passed",
+  "mobileJavaScriptExport": {
+    "status": "passed",
+    "iosModules": 3487,
+    "androidModules": 3504,
+    "combinedAssets": 103,
+    "iosBundle": "AppEntry-92a42a4fbebb1df8a5c47025cc5c7dee.hbc",
+    "androidBundle": "AppEntry-509650a268c934e62c621e68408e19ed.hbc",
+    "nativeCompilation": false
+  },
+  "iosPrebuild": {
+    "status": "passed",
+    "minimumOS": "16.4",
+    "bundleIdentifier": "com.snugglee.app",
+    "microphone": true,
+    "backgroundAudio": true,
+    "appleSignInEntitlement": true,
+    "universalLinkEntitlements": true,
+    "pushEntitlement": true,
+    "easProfilesValidated": true,
+    "cocoaPodsInstalled": false,
+    "xcodeCompilation": false
+  },
+  "production": {
+    "project": "snugglee-production",
+    "updatedFunction": {
+      "name": "delete-account",
+      "version": 6,
+      "status": "ACTIVE",
+      "sourceReadbackMatches": true,
+      "unauthenticatedRequestStatus": 400,
+      "unauthenticatedRequestError": "Sign in to continue"
+    },
+    "appleAuthProviderEnabled": false,
+    "appleIdentityCountAtCheck": 0,
+    "appleRevocationCredentials": "Not supplied or changed in this release",
+    "existingGameServices": "3.9.4 deployment retained"
+  },
+  "edgeTypecheck": {
+    "status": "passed",
+    "runtime": "Deno 2.9.6",
+    "functions": [
+      "delete-account"
+    ],
+    "command": "npx --yes deno check --node-modules-dir=manual --no-lock supabase/functions/delete-account/index.ts"
+  },
+  "browser": {
+    "status": "passed",
+    "componentRuntime": "React Native Web",
+    "data": "Explicit test fixtures and mocked service adapters; no production gifts sent",
+    "widths": [
+      320,
+      390,
+      768
+    ],
+    "shortGiftViewport": {
+      "width": 320,
+      "height": 480
+    },
+    "safeArea": {
+      "top": 47,
+      "bottom": 34
+    },
+    "overflow": 0,
+    "pageErrors": 0,
+    "evidence": [
+      "docs/identity-cosmetics-validation-3.9.5.json",
+      "docs/previews/3.9.5/member-visual-results.json",
+      "docs/previews/3.9.5/gift-tray-visual-evidence.json"
+    ]
+  },
+  "signedIPA": false,
+  "signedAPK": false,
+  "expoSessionInWorkspace": "Not logged in (CLI and browser)",
+  "appleSigning": "Unavailable in this workspace",
+  "nativeDeviceChecks": "Not executed; no signed binary or physical device connected.",
+  "knownIOSLimitations": [
+    "Message videos are deferred during active room/game voice to protect microphone-session ownership.",
+    "Apple provider, server revocation credentials and actual provisioning must be configured before Apple login distribution.",
+    "APNs, AASA domain association, RevenueCat/StoreKit and physical-device voice checks require their real account configuration."
+  ]
+}

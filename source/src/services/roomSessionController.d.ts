@@ -1,0 +1,2 @@
+export type SessionState = { admitted: boolean; visitId?: string; busy?: boolean; error?: string; code?: string };
+export function createRoomSessionController(options: { request: (action: string, payload: any) => Promise<any>; newId: () => string; onState: (state: SessionState) => void; now?: () => number }): { ensureJoined: () => Promise<boolean>; retry: (password?: string) => Promise<boolean>; heartbeat: () => Promise<void>; dispose: () => void; readonly admitted: boolean };

@@ -1,0 +1,136 @@
+import React, { useRef, useState } from "react";
+import { Alert, Pressable, Text, View } from "react-native";
+import { Gamepad2, Gift, Hand, Mic, MicOff, MoreHorizontal } from "lucide-react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { useAuth } from "../context/AuthContext";
+import { controlRoomMic } from "../services/mic";
+import { useLiveRoom, useRoomVoice } from "./LiveRoomProvider";
+import { roomStyles as s } from "./RoomSurface";
+
+export function RoomConnectionIndicator() {
+  const voice = useRoomVoice();
+  const { session, error } = useLiveRoom();
+  const detail = voice.error || error || session.error;
+  const healthy = voice.joined && !["connecting", "poor", "fair"].includes(voice.network);
+  if (healthy && !detail) return null;
+  const text = voice.network === "connecting"
+    ? "Reconnecting to the room…"
+    : !voice.joined
+      ? "Audio disconnected"
+      : voice.network === "poor" || voice.network === "fair"
+        ? "Connection is a little weak"
+        : "Room connection needs attention";
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${text}. Open connection details and retry`}
+      onPress={() => Alert.alert("Room connection", detail || text, [
+        { text: "Retry voice", onPress: voice.reconnect },
+        { text: "Close", style: "cancel" },
+      ])}
+      style={[s.row, { minHeight: 44, paddingHorizontal: 14, marginHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: "#D7C6FF20", backgroundColor: "#201831B8", justifyContent: "space-between", gap: 10 }]}
+    >
+      <Text accessibilityLiveRegion="polite" style={{ color: "#E8D5A7", fontSize: 11, flexShrink: 1 }}>{text}</Text>
+      <Text style={{ color: "#D6C6F4", fontSize: 11 }}>Retry</Text>
+    </Pressable>
+  );
+}
+
+function RoomControl({ icon: Icon, label, accessibilityLabel, onPress, disabled = false, color = "#F3F0FB", active = false, featured = false, indicator, compact = false }: {
+  icon: any;
+  label: string;
+  accessibilityLabel: string;
+  onPress: () => void;
+  disabled?: boolean;
+  color?: string;
+  active?: boolean;
+  featured?: boolean;
+  indicator?: string;
+  compact?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={() => { if (!disabled) onPress(); }}
+      accessibilityHint={compact ? label : undefined}
+      style={({ pressed }) => ({ minHeight: compact ? 48 : 66, minWidth: 44, flex: compact ? undefined : 1, alignItems: "center", justifyContent: "center", gap: 2, paddingVertical: 1, opacity: disabled ? 0.4 : pressed ? 0.7 : 1 })}
+    >
+      <View style={{ height: 42, alignItems: "center", justifyContent: "center" }}>
+        <LinearGradient
+          colors={featured ? ["#684656", "#47304B", "#352642"] : active ? ["#FFFFFF15", "#FFFFFF0B"] : ["#FFFFFF00", "#FFFFFF00"]}
+          start={{ x: .1, y: 0 }} end={{ x: .9, y: 1 }}
+          style={{ width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center", borderWidth: featured ? 1 : 0, borderColor: "#E7CFA87A" }}
+        >
+          <Icon size={featured ? 25 : 22} color={featured ? "#FFF0CA" : color} strokeWidth={featured ? 1.8 : 1.7} />
+        </LinearGradient>
+        {indicator ? <View testID="room-microphone-state-dot" pointerEvents="none" style={{ position: "absolute", width: 8, height: 8, right: 3, bottom: 3, borderRadius: 4, backgroundColor: indicator, borderWidth: 1.5, borderColor: "#191326" }} /> : null}
+      </View>
+      {!compact ? <Text numberOfLines={1} style={{ color: "#ECE6F4", fontSize: 11, lineHeight: 15, fontWeight: active || featured ? "600" : "500" }}>{label}</Text> : null}
+    </Pressable>
+  );
+}
+
+export function RoomActionBar({ onGift, onGames, onMore, composer, reactionControl, expanded = false }: {
+  onGift: () => void;
+  onGames: () => void;
+  onMore: () => void;
+  composer?: React.ReactNode;
+  reactionControl?: React.ReactNode;
+  expanded?: boolean;
+}) {
+  const live = useLiveRoom(), voice = useRoomVoice(), { profile } = useAuth();
+  const pending = useRef(false), [busy, setBusy] = useState(false);
+  const snap = live.snapshot;
+  if (!snap) return null;
+  const own = snap.members.find((m) => m.user_id === profile?.id);
+  const seated = own?.seat_number !== null && own?.seat_number !== undefined;
+  const requested = snap.requests.some((r) => r.user_id === profile?.id);
+  const hostMuted = snap.me.moderationMuted || snap.me.micRestricted;
+  const disabled = busy || (seated
+    ? voice.muted && hostMuted
+    : !requested && (snap.me.micRestricted || snap.settings?.allow_raise_hand === false));
+  const mic = async () => {
+    if (pending.current || disabled) return;
+    pending.current = true;
+    setBusy(true);
+    try {
+      if (seated) await voice.toggleMute();
+      else {
+        await controlRoomMic({ roomId: snap.room.id, action: requested ? "cancel" : "request" });
+        await live.refresh();
+      }
+    } catch (e: any) {
+      Alert.alert("Microphone", e.message);
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  };
+  const microphoneOn = seated && voice.joined && !voice.muted && !hostMuted;
+  const micLabel = seated ? (hostMuted ? "Host muted" : !voice.joined ? "Audio off" : voice.muted ? "Muted" : "Mic on") : requested ? "Requested" : "Join mic";
+  return (
+    <View testID="room-primary-toolbar" style={[s.row, { flexDirection: composer && expanded ? "column" : "row", gap: composer ? 2 : 8, marginHorizontal: composer ? 8 : 12, marginTop: 4, paddingHorizontal: 2, paddingVertical: 3, minHeight: composer ? 54 : 68, alignItems: composer && expanded ? "stretch" : "flex-end" }]}>
+      {composer ? <View testID="room-dock-composer" style={{ flex: expanded ? undefined : 1, minWidth: 0, paddingBottom: 2 }}>{composer}</View> : null}
+      <View testID="room-dock-actions" style={{ flexDirection: "row", alignItems: "center", justifyContent: expanded ? "space-around" : "flex-start", flex: !composer ? 1 : undefined }}>
+      <RoomControl
+        icon={seated ? (voice.muted || hostMuted ? MicOff : Mic) : Hand}
+        label={micLabel}
+        accessibilityLabel={seated ? (hostMuted ? "Microphone muted by the host" : voice.muted ? "Unmute my microphone" : "Mute my microphone") : requested ? "Cancel mic request" : "Request microphone"}
+        disabled={disabled}
+        color={microphoneOn ? "#D8C7FF" : "#E7DDF9"}
+        active={microphoneOn}
+        compact={!!composer}
+        indicator={seated ? hostMuted ? "#F59ABD" : voice.muted || !voice.joined ? "#A49AB8" : "#C9B9FF" : requested ? "#E8D5A7" : undefined}
+        onPress={() => void mic()}
+      />
+      {!composer ? <RoomControl icon={Gift} label="Gift" accessibilityLabel="Send gift" featured disabled={snap.room.gifts_enabled === false} onPress={onGift} /> : null}
+      <RoomControl icon={Gamepad2} label="Games" accessibilityLabel="Play games together" compact={!!composer} onPress={onGames} disabled={snap.room.games_enabled === false} />
+      {composer ? reactionControl : <RoomControl icon={MoreHorizontal} label="More" accessibilityLabel="More room controls" onPress={onMore} />}
+      {composer ? <RoomControl icon={Gift} label="Gift" accessibilityLabel="Send gift" featured compact disabled={snap.room.gifts_enabled === false} onPress={onGift} /> : null}
+      </View>
+    </View>
+  );
+}

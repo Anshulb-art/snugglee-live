@@ -1,0 +1,188 @@
+{
+  "observed_at": "2026-10-18",
+  "scope": "Warm premium room styling and room-wide tap heart effects",
+  "source_recovery": {
+    "complete_v7_snapshot_verified": true,
+    "original_source_commit": "7f48c6e",
+    "recovered_local_baseline_commit": "c86b010",
+    "archive_sha256": "8f08df932f19487de734c222320bfc6b9b27f2e967223b35bdbacfeacd170b6a"
+  },
+  "validation": {
+    "focused_native_component_tests": {
+      "total": 56,
+      "passed": 56,
+      "failed": 0
+    },
+    "typescript": "passed on final 3.9.7 source; logs/publish-3.9.7-final-typecheck.log",
+    "full_serial_suite": {
+      "total": 637,
+      "passed": 635,
+      "failed": 0,
+      "skipped": 2,
+      "skip_reasons": [
+        "Native PostgreSQL concurrency test requires SNUGGLEE_TEST_DATABASE_URL; no real database endpoint configured.",
+        "Generated native iOS entitlements test requires an iOS prebuild directory; not present in this recovered source workspace."
+      ],
+      "duration_ms": 164701.291912,
+      "log": "logs/publish-3.9.7-final-regression.log",
+      "scope": "Final source including room styling, moderation endpoint diagnostic and exact R8 JNI bridge exception."
+    },
+    "android_metro_export": {
+      "status": "passed",
+      "hermes_bundle": "_expo/static/js/android/AppEntry-8713e2a1db5b5aa5445437ebfedc64b1.hbc",
+      "bytes": 11718336,
+      "sha256": "a3d82f0ca520ffd0ac71b8c075a83080e0413ee71330f69866d5b4010e95eaa1",
+      "metadata_sha256": "91d319158ca6740c2f76500e1e983f594c0bd16bb0c292f3231ae74b6b4da7c2",
+      "signed_native_build": false
+    },
+    "ios_metro_export": {
+      "status": "passed",
+      "hermes_bundle": "_expo/static/js/ios/AppEntry-e9b954d9b098f1990e3249abf47d7bcb.hbc",
+      "bytes": 11696899,
+      "sha256": "f7168913d1bccd9fb815dda2ba29168ee47620723dc4864de3d287afcc25a109",
+      "metadata_sha256": "35544f2dcd0577017dd269fe0ed9538923191699d7aa190d6115e333ea69a346",
+      "signed_native_build": false
+    },
+    "source_preview": {
+      "sha256": "a4538f19b7a8ce47ea8d221b1fbe053a90371ad1ea259aae57023be931919904",
+      "source_hashes_verified": 10,
+      "visually_inspected": true,
+      "layouts": [
+        "390x844",
+        "320x690"
+      ],
+      "kind": "source approximation, not a native phone screenshot"
+    },
+    "read_only_final_review": "no blocking issues found",
+    "version_3_9_7_metadata_tests": {
+      "total": 16,
+      "passed": 15,
+      "failed": 0,
+      "skipped": 1,
+      "skip_reason": "Generated native iOS configuration is absent in this recovered workspace."
+    },
+    "local_exports_scope": "Both local exports passed before the metadata-only 3.9.7 bump; the final signed Android cloud build used commit 0a6a76f and completed successfully.",
+    "android_jni_fix": {
+      "focused_tests_passed": 8,
+      "actual_expo_prebuild": {
+        "prebuildExitCode": 0,
+        "prebuildNativeGuard": true,
+        "releaseR8Enabled": true,
+        "releaseResourceShrinking": true,
+        "exactJniBridgeRuleCount": 1,
+        "agoraReflectionKeepPreserved": true,
+        "dependenciesUnchanged": true,
+        "generatedNativeRoot": "/workspace/scratch/a376332485ce/tmp/r8-jni-investigation/prebuild",
+        "actualGradleBuildRun": false
+      },
+      "scope": "Exact missing class only; R8 and resource shrinking remain enabled; no dependency version changes."
+    },
+    "room_audio_endpoint": {
+      "deployed": true,
+      "version": 1,
+      "status": "ACTIVE",
+      "closure_files_match": 5,
+      "focused_tests_passed": 8,
+      "unauthenticated_get": 405,
+      "unauthenticated_post": 503,
+      "provider_credentials_present": false,
+      "missing_variable_names": [
+        "AGORA_CUSTOMER_ID",
+        "AGORA_CUSTOMER_SECRET"
+      ],
+      "background_worker_active": false
+    },
+    "cloud_doctor_build28": {
+      "checks_passed": 20,
+      "checks_total": 21,
+      "finding": "12 pinned Expo SDK57 packages have later patch versions available; recommendation only, not a React/React Native major mismatch. Lockfile retained for this defined release."
+    },
+    "previous_room_only_full_serial_suite": {
+      "total": 630,
+      "passed": 628,
+      "failed": 0,
+      "skipped": 2,
+      "skip_reasons": [
+        "Native PostgreSQL concurrency test requires SNUGGLEE_TEST_DATABASE_URL; no real database endpoint configured.",
+        "Generated native iOS entitlements test requires an iOS prebuild directory; not present in this recovered source workspace."
+      ],
+      "duration_ms": 151418.844368
+    },
+    "cloud_doctor_build29": {
+      "checks_passed": 20,
+      "checks_total": 21,
+      "finding": "12 pinned Expo SDK57 packages have newer recommended patch versions. Existing lockfile retained. Native release build succeeded.",
+      "report": "expo-android-3.9.7-29-release-verification.json"
+    },
+    "signed_android_cloud_build": {
+      "status": "FINISHED",
+      "completed_at_utc": "2026-10-18T11:39:48.688Z",
+      "r8_completed": true,
+      "resource_shrinking_completed": true,
+      "artifact_available": true,
+      "apk_bytes": 201762363,
+      "embedded_bundle_bytes": 9426060,
+      "architectures": [
+        "arm64-v8a",
+        "armeabi-v7a"
+      ],
+      "report": "expo-android-3.9.7-29-release-verification.json"
+    }
+  },
+  "release": {
+    "published": true,
+    "status": "FINISHED",
+    "project_id": "2ae6dba3-70fc-46b1-af67-de0ad6d71d82",
+    "app_identifier": "com.snugglee.app",
+    "runtime_policy": "fingerprint",
+    "compatibility": "Live build27 runtime and actual development environment/profile fingerprint comparison confirmed new native modules; a new signed APK is required. No forced OTA or runtime override.",
+    "last_authorization_check": "Authenticated successfully as the existing project owner; secure device approval completed.",
+    "source_commit": "0a6a76f",
+    "app_version": "3.9.7",
+    "android_version_code": "29",
+    "channel": "friends",
+    "environment": "development",
+    "build_id": "505b1dea-65cd-4af3-b2b5-4fb915ccf2b8",
+    "build_url": "https://expo.dev/accounts/snugglee/projects/snugglee/builds/505b1dea-65cd-4af3-b2b5-4fb915ccf2b8",
+    "credentials": "Existing remote Android keystore reused unchanged; freeze-credentials enabled.",
+    "previous_attempts": [
+      {
+        "build_id": "5a0924e5-29a4-4f2a-bab0-2b33a2dc47af",
+        "app_version": "3.9.7",
+        "android_version_code": "28",
+        "status": "ERRORED",
+        "artifact_created": false,
+        "failure": "R8 missing livekit.org.jni_zero.JniZeroJni; corrected by exact one-class exception after pinned source/AAR analysis."
+      }
+    ],
+    "production_ready": false,
+    "production_readiness_blockers": [
+      "Agora REST customer ID and customer secret missing from Edge configuration.",
+      "Matching background worker Edge/Vault secret and dispatcher not configured.",
+      "Physical-phone acceptance not performed."
+    ],
+    "publication_scope": "Expo internal Android test release only; no Google Play or App Store submission.",
+    "completed_at_utc": "2026-10-18T11:39:48.688Z",
+    "runtime_version": "e78301dabd1d613c808d1bf863bcb80d67fc8356",
+    "artifact_available": true,
+    "automatic_update_of_installed_3_9_6": false
+  },
+  "unchanged": [
+    "dependency versions and installed native module set relative to recovered v7; exact one-class R8 warning exception added for successful Android release",
+    "original and bundled scene artwork bytes",
+    "backend schema and policies",
+    "balances, roles, game rules and server authority",
+    "app identity, project, signing lineage and channels",
+    "default Agora provider and gated LiveKit configuration",
+    "deferred registration rollout remains off"
+  ],
+  "limits": [
+    "No physical Android or iPhone acceptance performed in this workspace.",
+    "Native keyboard layout, live multi-device voice, gestures and performance remain unverified.",
+    "The preview uses a selectable Sakura theme, sample identities and mocked native primitives.",
+    "This evidence does not establish Cuddle parity, large-scale capacity or profit."
+  ],
+  "validated_code_commit": "0a6a76f617eec3cb130b35c5a0655acba92900f3",
+  "room_styling_code_commit": "b3055aec3453f6492430080429b491c938981c7c",
+  "superseded_by": "premium-room-v2-verification.json"
+}

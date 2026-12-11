@@ -1,0 +1,180 @@
+{
+  "checked_at_utc": "2026-10-18T11:15:16.192607+00:00",
+  "project": "fzpokiuqrnqqlrgryfat",
+  "read_only_database_audit": true,
+  "private_user_rows_read": false,
+  "database_or_secret_configuration_changed": false,
+  "required_recent_migrations_recorded": [
+    "20261017215922_profile_showcase_and_visitor_consistency",
+    "20261017220134_device_admission_before_profile",
+    "20261017224819_profile_gift_visibility"
+  ],
+  "matching_current_client_rpcs": [
+    "public_profile_showcase(uuid)",
+    "profile_visitors(text,uuid,integer)",
+    "room_reaction_burst(uuid,integer,uuid)",
+    "edit_room(uuid,text,text)",
+    "live_room(uuid,text,jsonb)",
+    "live_moderation(uuid,text,jsonb)",
+    "room_mic_action(uuid,text,jsonb)",
+    "room_seat_control(uuid,text,integer,uuid)",
+    "room_admin(uuid,uuid,boolean)",
+    "room_session(uuid,text,jsonb)",
+    "room_share(uuid,text,jsonb)",
+    "room_voice_state(uuid)"
+  ],
+  "targeted_configuration": {
+    "showcase_private_definition_md5": "e692972daec513d60d2c826f324dcccc",
+    "gift_visibility_private_definition_md5": "ff33657a6a408cf52a29c477d0a09e23",
+    "gift_supporter_totals_security_invoker": true,
+    "gift_receipts_rls_enabled": true,
+    "gift_preferences_owner_only": true,
+    "private_visitors_no_authenticated_table_read": true,
+    "room_reaction_pulses_rls_member_read": true,
+    "room_reaction_pulses_realtime_publication": true,
+    "rooms_cover_url_text": true,
+    "room_background_bucket_public": true,
+    "room_background_bucket_limit_bytes": 10485760,
+    "room_background_bucket_mime_types": [
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ],
+    "room_background_upload_policy_user_path": true,
+    "defer_profiles": false
+  },
+  "service_only_audio_rpc_grants": {
+    "anon_execute": false,
+    "authenticated_execute": false,
+    "service_role_execute": true,
+    "claim_scope": "actor_id=verified actor or user_id=verified actor; optional server-only user filter",
+    "claim_limit": 5,
+    "lease_seconds": 120,
+    "completion_requires_matching_unexpired_lease": true
+  },
+  "deployment_blocker": {
+    "function": "apply-room-moderation",
+    "present_in_actual_edge_list": true,
+    "current_client_self_mute_waits_for_it": true,
+    "existing_agora_token_version": 7,
+    "existing_agora_token_source_does_not_call_enforcement_helper": true,
+    "resolved_missing_endpoint": true
+  },
+  "prepared_fix": {
+    "source": "source/supabase/functions/apply-room-moderation/index.ts",
+    "startup_log_fields": [
+      "event",
+      "provider",
+      "missing variable names",
+      "ready presence boolean"
+    ],
+    "auth": "POST only; matching configured worker secret or requestUser Auth getUser + active account status; verified identity passed to actor-scoped jobs",
+    "verify_jwt": false,
+    "deployed": true,
+    "closure_manifest": "apply-room-moderation-closure.json",
+    "payload": "apply-room-moderation-deploy-payload.json",
+    "source_commit": "24beefb"
+  },
+  "validation": {
+    "configuration_and_existing_focused": {
+      "tests": 8,
+      "pass": 8,
+      "fail": 0
+    },
+    "earlier_source_auth_and_provider_harness": {
+      "tests": 14,
+      "pass": 14,
+      "fail": 0
+    },
+    "git_diff_check_exit_code": 0,
+    "deno_typecheck": "not run: Deno executable unavailable"
+  },
+  "limits": [
+    "Edge secret-list API unavailable and no existing CLI token; exact required missing variable names verified via private startup log after unauthenticated requests.",
+    "Presence diagnostic does not prove provider credentials valid or cohost authentication configured",
+    "No signed-device audio/mute/moderation, keyboard, real-time delivery or physical-device acceptance performed",
+    "Deferred profile provisioning remains disabled; no registration rollout activation",
+    "No SQL, policy, balance, provider or secret changes made",
+    "Supplied private.dispatch_room_audio_jobs background dispatcher is absent; background queue/expiry enforcement not installed or tested."
+  ],
+  "deployment_metadata": {
+    "id": "f3efc93b-1473-40cd-86ef-a3fdeaa051e1",
+    "name": "apply-room-moderation",
+    "status": "ACTIVE",
+    "version": 1,
+    "verify_jwt": false,
+    "bundle_sha256": "5c95687703a2ca5ca7a01b0af55e5062913a6c98dec6066bd8389b0a60fc7247",
+    "exact_deployed_source_closure_matches": true,
+    "file_count": 5
+  },
+  "unauthenticated_live_http_verification": {
+    "checked_at_utc": "2026-10-18T11:06:45.956992+00:00",
+    "requests": [
+      {
+        "method": "GET",
+        "authenticated": false,
+        "status": 405,
+        "body": {
+          "error": "Method not allowed"
+        }
+      },
+      {
+        "method": "POST",
+        "authenticated": false,
+        "status": 503,
+        "body": {
+          "error": "Room audio enforcement could not be completed"
+        }
+      }
+    ]
+  },
+  "startup_configuration_presence": {
+    "checked_at_utc": "2026-10-18T11:06:45.927000Z",
+    "effective_provider": "agora",
+    "ready": false,
+    "missing_required_variable_names": [
+      "AGORA_CUSTOMER_ID",
+      "AGORA_CUSTOMER_SECRET"
+    ],
+    "secret_values_read_or_logged": false,
+    "scope": "configuration presence only; does not test credential validity or perform provider operations"
+  },
+  "remaining_release_blocker": "Agora REST customer credentials AGORA_CUSTOMER_ID and AGORA_CUSTOMER_SECRET are absent; provider audio enforcement/self-mute synchronization cannot complete.",
+  "background_provider_dispatcher": {
+    "pg_cron_installed": true,
+    "private_dispatch_room_audio_jobs_present": false,
+    "dispatcher_installed_or_invoked_this_task": false,
+    "pg_net_installed": false,
+    "vault_project_url_name_exists": false,
+    "vault_project_url_shape_valid": false,
+    "vault_project_url_matches_actual_project": false,
+    "vault_worker_secret_name_exists": false,
+    "vault_worker_secret_minimum_length_valid": false,
+    "edge_ROOM_AUDIO_WORKER_SECRET_presence": "not verified; not included in prior startup presence diagnostic",
+    "secret_values_returned": false,
+    "activation_performed": false,
+    "named_room_audio_cron_job_present": false,
+    "expected_room_audio_cron_job_active": false,
+    "pg_net_available": true
+  },
+  "worker_activation_plan": {
+    "existing_source": "source/ops/install-room-audio-worker.sql",
+    "prerequisites": [
+      "Existing Agora REST AGORA_CUSTOMER_ID and AGORA_CUSTOMER_SECRET securely configured and presence verified",
+      "A high-entropy >=32-character ROOM_AUDIO_WORKER_SECRET securely stored in Edge secrets and exactly the same value stored in Vault as room_audio_worker_secret",
+      "Vault room_audio_project_url set to the current project public base URL"
+    ],
+    "implementation_after_review": [
+      "Run the existing reviewed transaction: enable pg_net, retain pg_cron, validate Vault variables, install private SECURITY DEFINER dispatcher with empty search_path, revoke public/anon/authenticated execution, schedule snugglee-room-audio every 5 seconds",
+      "Verify exact cron job identity/schedule and dispatcher grants via metadata only",
+      "Test controlled target room/account mute/ban/expiry with explicit testing authorization; verify queue/provider behavior without invoking global jobs as a health probe"
+    ],
+    "can_finish_after_only_two_agora_secrets": false,
+    "additional_configuration_required": [
+      "Vault room_audio_project_url (currently absent)",
+      "Vault room_audio_worker_secret (currently absent)",
+      "Matching Edge ROOM_AUDIO_WORKER_SECRET (presence/match not verified)"
+    ],
+    "scope_limit": "No SQL installation, scheduling, secrets changes, provider changes or worker/global-job invocation performed."
+  }
+}

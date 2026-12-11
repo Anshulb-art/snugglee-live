@@ -1,0 +1,230 @@
+import React, { useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { X } from "lucide-react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+export const ink = {
+  bg: "#130E1E",
+  surface: "#241A30",
+  raised: "#352440",
+  line: "#F4D9E51A",
+  text: "#FFF7FB",
+  muted: "#C9B6CE",
+  gold: "#F0D5A4",
+  teal: "#CEBEFF",
+  danger: "#FFAFC6",
+};
+export const roomStyles = StyleSheet.create({
+  title: { color: ink.text, fontSize: 20, fontWeight: "700" },
+  text: { color: ink.text, fontSize: 14, lineHeight: 21 },
+  muted: { color: ink.muted, fontSize: 13, lineHeight: 20 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12 },
+  section: {
+    color: ink.muted,
+    fontSize: 11,
+    letterSpacing: 1.8,
+    fontWeight: "700",
+    marginTop: 24,
+    marginBottom: 12,
+  },
+  field: {
+    color: ink.text,
+    backgroundColor: ink.bg,
+    borderRadius: 12,
+    padding: 14,
+    minHeight: 48,
+    fontSize: 15,
+    marginVertical: 7,
+  },
+  error: { color: ink.danger, lineHeight: 21, marginVertical: 10 },
+  chip: {
+    backgroundColor: ink.raised,
+    borderRadius: 9,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    color: ink.text,
+    fontSize: 12,
+  },
+  button: {
+    minHeight: 46,
+    borderRadius: 12,
+    backgroundColor: ink.raised,
+    paddingHorizontal: 15,
+    paddingVertical: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  buttonText: { color: ink.text, fontSize: 14, fontWeight: "600" },
+});
+export function IconButton({
+  icon: Icon,
+  label,
+  onPress,
+  disabled = false,
+  color = ink.text,
+}: {
+  icon: any;
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  color?: string;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      hitSlop={2}
+      style={({ pressed }) => ({
+        minHeight: 44,
+        minWidth: 44,
+        alignItems: "center",
+        justifyContent: "center",
+        opacity: disabled ? 0.35 : pressed ? 0.6 : 1,
+      })}
+    >
+      <Icon size={20} color={color} strokeWidth={1.7} />
+    </Pressable>
+  );
+}
+export function Sheet({
+  title,
+  visible,
+  onClose,
+  children,
+  scroll = true,
+}: {
+  title: string;
+  visible: boolean;
+  onClose: () => void;
+  children: React.ReactNode;
+  scroll?: boolean;
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+    >
+      <View style={{ flex: 1, justifyContent: "flex-end" }}>
+        <Pressable
+          accessibilityLabel="Close panel"
+          onPress={onClose}
+          style={[StyleSheet.absoluteFill, { backgroundColor: "#0009" }]}
+        />
+        <View
+          accessibilityViewIsModal
+          style={{
+            backgroundColor: ink.surface,
+            borderTopLeftRadius: 24,
+            borderTopRightRadius: 24,
+            maxHeight: "88%",
+            paddingHorizontal: 20,
+            paddingBottom: Math.max(20, insets.bottom),
+            paddingTop: 8,
+          }}
+        >
+          <View
+            style={{
+              width: 32,
+              height: 4,
+              borderRadius: 2,
+              backgroundColor: "#FFFFFF28",
+              alignSelf: "center",
+              margin: 4,
+            }}
+          />
+          <View
+            style={[
+              roomStyles.row,
+              { justifyContent: "space-between", marginBottom: 10 },
+            ]}
+          >
+            <Text accessibilityRole="header" style={roomStyles.title}>
+              {title}
+            </Text>
+            <IconButton icon={X} label="Close panel" onPress={onClose} />
+          </View>
+          {scroll ? (
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={{ paddingBottom: 12 }}
+            >
+              {children}
+            </ScrollView>
+          ) : (
+            children
+          )}
+        </View>
+      </View>
+    </Modal>
+  );
+}
+export function Action({
+  label,
+  onPress,
+  danger = false,
+  disabled = false,
+}: {
+  label: string;
+  onPress: () => Promise<unknown> | void;
+  danger?: boolean;
+  disabled?: boolean;
+}) {
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    pending = useRef(false);
+  return (
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        disabled={disabled || busy}
+        onPress={async () => {
+          if (pending.current) return;
+          pending.current = true;
+          setBusy(true);
+          setError("");
+          try {
+            await onPress();
+          } catch (e: any) {
+            setError(e.message || "Please try again.");
+          } finally {
+            pending.current = false;
+            setBusy(false);
+          }
+        }}
+        style={[
+          roomStyles.button,
+          { marginVertical: 4, opacity: disabled ? 0.4 : 1 },
+        ]}
+      >
+        {busy ? (
+          <ActivityIndicator color={ink.gold} />
+        ) : (
+          <Text
+            style={[roomStyles.buttonText, danger && { color: ink.danger }]}
+          >
+            {label}
+          </Text>
+        )}
+      </Pressable>
+      {error ? (
+        <Text accessibilityRole="alert" style={roomStyles.error}>
+          {error}
+        </Text>
+      ) : null}
+    </View>
+  );
+}

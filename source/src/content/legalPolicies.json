@@ -1,0 +1,217 @@
+{
+  "version": "2026-10-09.2",
+  "date": "9 October 2026",
+  "operator": "Snugglee Live",
+  "email": "support@snuggleeliveapp.com",
+  "domain": "https://snuggleeliveapp.com",
+  "privacy": {
+    "title": "Privacy Policy",
+    "intro": "How Snugglee handles your information when you visit this website or use the app.",
+    "sections": [
+      [
+        "Who is responsible",
+        "Snugglee Live operates the Snugglee service and is responsible for personal data processed for Snugglee. For privacy questions, access requests or deletion, email support@snuggleeliveapp.com. This policy covers the Snugglee app and snuggleeliveapp.com. It does not replace the policies of Google, your app store or other services you use independently."
+      ],
+      [
+        "Google sign-in",
+        "When you choose Continue with Google, Google authenticates you and shares the account identifier, email address and verification status, name and profile picture made available through the basic openid, email and profile permissions. Supabase processes that information for Snugglee to create or identify your account and manage your login session. We use it for sign-in, account security and profile setup. You can choose a different public display name in Snugglee. Your email is not intended to be your public profile name. Snugglee does not receive your Google password and does not request access to Gmail messages, Google Drive files, Google Contacts or your calendar. We do not sell Google user data, use it for advertising, or use it to train general-purpose AI models. Our use and transfer of information received from Google APIs will adhere to the Google API Services User Data Policy, including its Limited Use requirements. You can remove Snugglee's connection in your Google Account permissions. Removing that connection does not itself erase the Snugglee account; use the deletion process below."
+      ],
+      [
+        "Account and profile information",
+        "We store your internal account identifier, public Snugglee ID, chosen display name, username, account creation and setup status, and profile information you provide. Optional profile fields can include a bio, country, languages, avatar and cover image. We also keep your settings, follows, blocks and participation information needed to operate the community. Existing accounts may contain a phone number supplied for an earlier login method. The current Google-first release does not require a phone number. Use the same sign-in method as before when accessing an existing account; a new Google login does not automatically merge a separate phone account or its wallet. We record your policy version acceptance, its time and your declaration that you are at least 18; this declaration is not independent age verification."
+      ],
+      [
+        "Rooms, messages and uploads",
+        "We process room membership and role information, live-room activity, messages, Moments, reactions, gifts and uploaded photos, videos, audio and room media that you choose to share. Public profiles, room information and public posts are visible to their audience; private messages and private-room content are intended for the relevant participants, subject to safety and support processing described here. Profile and cover images can be delivered through public asset URLs. Do not upload identity documents or other sensitive material as a public photo. Agora processes live audio and connection information to transmit voice to room participants. Snugglee's current room implementation does not record live room audio to its own storage. Audio files you deliberately upload are stored content. Other participants could record or copy what they hear or see using their own devices. Do not assume live rooms or messages are end-to-end encrypted. Authorized owner and super-admin accounts may enter rooms without appearing in the member list for moderation. Such access remains subject to the rules and audit controls; invisible mode does not enable speaking or posting."
+      ],
+      [
+        "Technical information and permissions",
+        "At successful sign-in, Snugglee records your account-linked login time, connection IP, app user agent, device platform, manufacturer/brand, model and model identifier, operating-system name/version, app version/build and app identifier, device type and whether it is a physical device or simulator. These security records are retained for 30 days and are available only to the platform owner through an audited account-security view. Confirmed sign-out times and counts of recorded sign-ins and sign-outs within the last 30 days are also available in this view. Counts describe recorded events, not lifetime totals or whether someone is currently online. An IP reflects the connection and may belong to a VPN or shared network; it is not a precise location. Device details are reported by the app and may be incomplete. Snugglee does not collect your personal device name, hardware serial, IMEI, advertising identifier, contacts or precise location for this record. The app and infrastructure providers process connection and service information such as IP addresses, request times, errors, app or operating-system information, session identifiers and security events as needed to deliver and protect the service. Microphone permission is used for speaking in voice rooms. Camera and photo permissions support the images you choose to add. Notification permission and a push token are used if you enable notifications. You can change permissions in your device settings. This release does not request access to your address book or precise device location. Your chosen profile country is not a GPS reading."
+      ],
+      [
+        "Optional support diagnostics",
+        "If you explicitly choose to share device details with support, Snugglee stores the phone model, operating system, app version, notice version and sharing time for 30 days. You can preview these details and remove them through Settings → Contact support. Expired details stop appearing in support tools, with stored records removed by cleanup. This optional diagnostic record does not contain your IP address, contacts, passwords, login codes or chat history. Optional support diagnostics are separate from the automatic login security records described above. Authorized support administrators can view relevant account and public-profile information for support; this access records the administrator, time and reason."
+      ],
+      [
+        "Safety and optional automated features",
+        "Reports, reported content, blocks, moderation actions and account restrictions are processed to investigate abuse and protect people. Authorized reviewers may examine information relevant to a report. Where the automated moderation service is enabled, queued text content is sent to OpenAI to help flag potentially unsafe content for review. Where message assistance is enabled and you request it, up to eight recent text messages in the selected conversation and your draft are sent to OpenAI to generate a reply, rewrite or summary; the generated text is not sent to another user automatically. Where translation is enabled and you request it, the selected message is sent to DeepL. These features may be unavailable in a release until their providers are configured. The request is made to the relevant provider only when the feature is active. We do not send live room audio to these text assistance or translation features. You may contact support to contest a restriction or request human review."
+      ],
+      [
+        "Purchases and virtual items",
+        "If purchases become available in your build and region, the relevant app store and RevenueCat process billing and purchase validation. Snugglee processes account-linked product identifiers, purchase and entitlement status, transaction references, virtual balances, gift transactions and membership ownership to deliver and protect digital items. Snugglee does not receive your full payment-card details from the app stores. Purchase, payout and membership features can remain unavailable until their separate activation requirements are met. Any additional payout verification will require its own notice before information is collected."
+      ],
+      [
+        "Why we process data",
+        "We process account information, content and service activity to perform our contract with you and provide the functions you request (GDPR Article 6(1)(b)). We rely on legitimate interests for proportionate security, abuse prevention, service diagnostics and defending legal claims (Article 6(1)(f)), balancing those interests against your rights. We rely on consent where required for optional permissions or optional processing, including voluntarily shared device diagnostics (Article 6(1)(a)); you may withdraw that consent. We process data to meet applicable legal obligations when required (Article 6(1)(c)). Reading this policy is not blanket consent to every kind of processing. We do not intentionally request sensitive personal information; avoid including it in public content."
+      ],
+      [
+        "Who receives information",
+        "Information is shared with the users and room participants you choose to interact with and with providers needed for the functions described above: Google for sign-in; Supabase for authentication, database and file storage; Agora for live voice; Expo and the device notification services for enabled push notifications; and, when active, RevenueCat and app stores for purchases, OpenAI for moderation or requested text assistance, and DeepL for requested translation. The website is hosted through OpenAI Sites and Cloudflare, which process web requests and infrastructure logs. Support email is handled through Google Workspace. We may disclose relevant information where required by law, to respond to a valid legal request, or to protect users and investigate serious abuse. We limit such disclosures to what is necessary. We do not sell personal data or provide Google account data to advertising networks."
+      ],
+      [
+        "Processing locations",
+        "Snugglee's current Supabase project is configured in the Ireland region. This does not mean all processing takes place only in Ireland: voice routing, sign-in, support, hosting and other providers may process data internationally, including outside the European Economic Area. International transfers subject to the GDPR require an applicable transfer safeguard, such as an adequacy decision or standard contractual clauses with appropriate protections. Contact support for information about the arrangements applicable to your data and copies or details of relevant safeguards."
+      ],
+      [
+        "Retention and account deletion",
+        "Account, profile and service content is retained while needed to provide your account and the functions you use. You can request deletion through Settings → Delete account, or email support@snuggleeliveapp.com if you cannot access that control. We may ask you to confirm account ownership; do not send your password or login code. Account deletion removes access and triggers removal of the profile and owned media, with erasure or de-identification of other account-linked data as appropriate. Limited transaction, fraud, moderation and legal records may be retained where needed for an applicable legal obligation or a specific unresolved dispute or safety issue. Retention depends on the relevant obligation, investigation or limitation period; such records are restricted from ordinary use. Backup copies may persist until the provider's backup rotation removes them. We cannot erase copies independently made by other users or records another provider controls under its own policy. Cancel any store subscription separately in your store account. The outside-app deletion instructions are at https://snuggleeliveapp.com/delete-account."
+      ],
+      [
+        "Your rights",
+        "Depending on applicable law, you may request access, correction, erasure, restriction or portability of your personal data, object to processing based on legitimate interests, and withdraw consent without affecting earlier lawful processing. Contact support@snuggleeliveapp.com and tell us the request and your account identifier. GDPR requests are normally answered within one month; if a lawful extension is necessary, we will explain it. You may complain to the data-protection supervisory authority where you live or work, or where you believe an infringement occurred. In Berlin this is the Berliner Beauftragte für Datenschutz und Informationsfreiheit. You can also manage your Google connection, app permissions, notifications and blocked users through their respective settings."
+      ],
+      [
+        "Website storage and cookies",
+        "This public information website has no account-registration form, advertising scripts or analytics scripts added by Snugglee. The hosting infrastructure processes requests and may use security or essential delivery mechanisms. Following a link to Google, your app store or another provider opens a service governed by that provider's policy. In the mobile app, local storage holds login-session information and settings so you can stay signed in; signing out clears the active app session."
+      ],
+      [
+        "Age and policy changes",
+        "This initial Snugglee release is intended for adults aged 18 and over. If you believe someone under 18 has provided personal data, contact support so we can investigate and take appropriate action. We will update this policy when data practices change, display a new date and provide additional notice of material changes where required. New processing that requires consent will require that consent before it begins."
+      ]
+    ]
+  },
+  "terms": {
+    "title": "Terms and Conditions",
+    "intro": "The agreement for using Snugglee, its community features and this website.",
+    "sections": [
+      [
+        "1. Operator and agreement",
+        "Snugglee Live operates the Snugglee service. Contact: support@snuggleeliveapp.com. These terms govern your use of the Snugglee app and snuggleeliveapp.com. By choosing to accept them when signing in, you agree to follow these terms and the community rules described below. The Privacy Policy explains how personal data is handled; accepting these terms does not waive your privacy rights."
+      ],
+      [
+        "2. Eligibility and accounts",
+        "The initial release is for people aged 18 or over. Provide accurate account information, use an account you control and choose a display name that does not deceptively impersonate someone else. Keep access to your Google account and your device secure. Tell us promptly if you believe your Snugglee account has been compromised. You are not automatically liable for actions outside your control. A Google account and a separate phone account are not automatically merged, and their virtual balances do not automatically transfer."
+      ],
+      [
+        "3. What the service offers",
+        "Snugglee provides community profiles, live voice rooms, messages, Moments and digital social features as they become available in your build and region. Some features require internet access, microphone permission or separately enabled provider services. APK access is provided separately from this information website. Availability may be affected by maintenance, network conditions, security incidents or provider outages. We do not promise uninterrupted access or a service that never contains errors. Snugglee is not an emergency communication service."
+      ],
+      [
+        "4. Your content and permissions",
+        "You retain ownership of content you create. You give Snugglee a non-exclusive permission to host, transmit, display and technically adapt that content only as reasonably needed to provide, maintain and protect the service and present it to the audience you choose. This does not transfer ownership of your content or authorize unrelated advertising use. The permission ends when the content is deleted, except for limited copies lawfully retained for backups, legal obligations or specific disputes as explained in the Privacy Policy. Share only content you are entitled to share. Obtain any permission needed before posting another person's image, private information or copyrighted material."
+      ],
+      [
+        "5. Community rules",
+        "Do not harass, threaten, stalk, exploit, scam, dox or discriminate against other people. Do not share non-consensual intimate material, child sexual abuse material, illegal sexual content, credible threats, identity documents or private contact details without lawful permission. Sexual solicitation and explicit sexual content are not permitted in this initial release. Do not impersonate staff, spread malware, steal accounts, sell illicit goods, spam, farm accounts, manipulate gifts or rankings, bypass moderation, or interfere with the service. A gift, membership or administrator role never grants an exemption from these rules. The Community Guidelines at https://snuggleeliveapp.com/community and Child Safety Standards at https://snuggleeliveapp.com/child-safety form part of these rules."
+      ],
+      [
+        "6. Rooms and moderation",
+        "Hosts and administrators can use the controls available to their role, including muting, removing or restricting participants. Room rules must be consistent with these terms. Moderators must use their powers proportionately and must not use them to intimidate or exploit users. Snugglee may remove or restrict content, rooms or accounts where reasonably necessary to address violations, protect people, investigate fraud or comply with law. Where appropriate and legally permitted, we provide a reason and a way to contact support. Urgent safety measures may take effect before notice. You can request human review at support@snuggleeliveapp.com."
+      ],
+      [
+        "7. Reporting and privacy",
+        "Use in-app report and block controls, or email support with the relevant public account ID, room or content and a short explanation. Include only information needed to understand the issue. Do not send passwords, login codes or unnecessary identity documents. For immediate danger contact local emergency services. Live participants or message recipients may copy or record content using their own tools; share with that possibility in mind. Any recording or publication must respect applicable law and the rights of those involved."
+      ],
+      [
+        "8. Virtual items and purchases",
+        "Coins, crystals, gifts, frames, entrance effects, VIP and Aristocracy benefits are digital features, not deposits, investments or ownership interests in Snugglee. Their availability, price, duration and requirements must be shown before you obtain them. Receiving an item does not promise cash income. Transfers, resale, withdrawal or conversion are allowed only where an expressly available feature and its additional terms permit them. Purchases and payouts may be disabled in the initial release. Do not arrange unofficial recharges or payments with people claiming to represent Snugglee."
+      ],
+      [
+        "9. Billing and consumer rights",
+        "If a purchase is offered, the checkout identifies the price, currency, applicable taxes, billing period and whether it renews. Manage a store subscription and cancellation through the store account used to purchase it. Account deletion does not cancel a store subscription automatically. Refund, withdrawal and digital-content rights depend on the applicable law and the store's process; contact support if you need help identifying the transaction. Nothing here excludes statutory refund, withdrawal, conformity or other consumer rights. Where a right of withdrawal can lawfully end when digital supply begins, the required express consent and acknowledgement must be obtained separately at purchase; these general terms alone do not provide them."
+      ],
+      [
+        "10. Optional automated tools",
+        "Where available, translation and text assistance may produce errors or inappropriate suggestions. Review any suggestion before relying on or sending it. Do not use the app's suggestions as professional medical, legal or financial advice. Requesting a text tool involves the processing explained in the Privacy Policy. Snugglee does not send a generated draft to another user without your action."
+      ],
+      [
+        "11. Ending your account",
+        "You may stop using Snugglee and request account deletion in Settings or by emailing support. Deletion ends access to the account and may remove remaining virtual items and balances, subject to your statutory rights and any unresolved transaction. Snugglee may suspend or end access for serious or repeated violations, legal requirements or material safety risks. We aim to use proportionate measures and provide a review route where appropriate. Limited records may remain for the purposes set out in the Privacy Policy."
+      ],
+      [
+        "12. Changes and responsibility",
+        "We may make reasonable changes to improve the service, maintain compatibility or address security and legal requirements. Material changes affecting your rights will be communicated with reasonable notice where required. Changes are not accepted merely because you are silent where the law requires active agreement. You remain free to stop using the service. Nothing in these terms limits liability that cannot lawfully be limited, including liability for intentional misconduct, gross negligence, or injury to life, body or health. Mandatory protections for consumers remain in force."
+      ],
+      [
+        "13. Law, disputes and contact",
+        "German law applies to this agreement, without depriving consumers of mandatory protections of the law that applies where they ordinarily reside. These terms do not impose mandatory private arbitration or require consumers to bring claims only in a particular court. Contact support@snuggleeliveapp.com first if you want help with an account, purchase, content report or dispute. These terms take effect for a user when accepted; the version date identifies this published text."
+      ]
+    ]
+  },
+  "community": {
+    "title": "Community Guidelines",
+    "intro": "Standards for every Snugglee account, room, message and Moment.",
+    "sections": [
+      [
+        "Respect and privacy",
+        "No harassment, hate, threats, stalking, doxxing, impersonation, non-consensual images or disclosure of private information."
+      ],
+      [
+        "Adults only",
+        "Snugglee is for people aged 18 or older. Do not misrepresent your age or help a minor access the service. Report suspected underage accounts through Child safety in the report menu."
+      ],
+      [
+        "Child safety",
+        "Child sexual abuse and exploitation (CSAE), child sexual abuse material (CSAM), grooming, sexual solicitation of minors, sextortion and trafficking are strictly prohibited, including links, audio, text, images and videos. Read our Child Safety Standards at https://snuggleeliveapp.com/child-safety."
+      ],
+      [
+        "Content and conduct",
+        "Explicit sexual content, sexual solicitation, illegal goods, violence promotion, scams, malware, spam and evasion of moderation are prohibited. Share content only when you have permission and respect other people’s rights."
+      ],
+      [
+        "Room and staff conduct",
+        "Hosts and administrators must use their powers proportionately. Memberships, gifts and staff roles do not exempt anyone from the rules. Personal blocking and reporting are separate from room moderation permissions."
+      ],
+      [
+        "Virtual items and games",
+        "Do not manipulate games, gifts, rewards or rankings, coerce payments or promise unofficial cash returns. Real-money purchases are not open in the initial release. Existing virtual features remain available where enabled."
+      ],
+      [
+        "Reports and appeals",
+        "Use Report & block on profiles or a room’s member menu. Long-press a room message to report that message, or use the report menu on a Moment. Choose Child safety for suspected exploitation or underage accounts. You can also contact support@snuggleeliveapp.com. Reports are reviewed for appropriate restrictions or removal. Appeal an action by emailing support with your public account ID and relevant context. For immediate danger contact local emergency services."
+      ]
+    ]
+  },
+  "child-safety": {
+    "title": "Child Safety Standards",
+    "intro": "Snugglee Live prohibits child sexual abuse and exploitation across all its services.",
+    "sections": [
+      [
+        "Zero tolerance for CSAE and CSAM",
+        "Child sexual abuse and exploitation (CSAE) and child sexual abuse material (CSAM) are prohibited. This includes grooming, sexual solicitation or sexualization of minors, sextortion, trafficking, and creating, sharing, requesting or linking to abusive material. These rules apply to profiles, live audio, chats, Moments, uploads and all accounts, including staff."
+      ],
+      [
+        "Adults-only service",
+        "Snugglee is intended for adults aged 18 and over. We investigate reports of underage accounts and restrict or remove accounts that do not meet this requirement. An adults-only audience does not remove our child-safety responsibilities."
+      ],
+      [
+        "How to report",
+        "In the app, open Report & block and select Child safety. Include the public account ID, room, content reference and a concise description. Outside the app, email support@snuggleeliveapp.com with the subject Child safety report. Do not download, copy, upload or email suspected CSAM. Provide identifiers or links already available to you without redistributing the material. Contact local emergency services if a child is in immediate danger."
+      ],
+      [
+        "Response and enforcement",
+        "On becoming aware of suspected CSAM or exploitation, we assess the report, restrict access to or remove violating material, and take appropriate action against accounts. We preserve only information needed for lawful reporting, investigation and safety, with restricted access. We report confirmed CSAM to NCMEC or the appropriate regional authority as required by applicable law and cooperate with lawful requests."
+      ],
+      [
+        "Contact and accountability",
+        "Child-safety concerns and requests from authorities can be sent to support@snuggleeliveapp.com, marked Child safety. Snugglee’s operator is responsible for handling these reports and maintaining an accountable child-safety contact. Staff are subject to the same standards; reports must not be dismissed because of rank or payment status."
+      ]
+    ]
+  },
+  "delete-account": {
+    "title": "Delete your Snugglee account",
+    "intro": "Request deletion in the app or by email, including when you cannot sign in.",
+    "sections": [
+      [
+        "Delete in the app",
+        "Open Snugglee → Settings → Delete account. Read the explanation, type DELETE and confirm. You may need to sign in again to verify that you own the account. Deletion is permanent and ends access to your account."
+      ],
+      [
+        "Request deletion without the app",
+        "Email support@snuggleeliveapp.com with the subject Delete my Snugglee account. Send from the email linked to your account if possible and include your public Snugglee ID or account email. Tell us that you want your account and associated data deleted. You do not need to reinstall the app. We may ask for proportionate verification of account ownership. Never send a password, login code or payment-card details."
+      ],
+      [
+        "What is deleted",
+        "Deletion removes account access, the profile and owned uploaded media, and removes or de-identifies account-linked content as described in our Privacy Policy. Followers, messages, virtual items and balances may no longer be available. We cannot erase copies independently saved by other users."
+      ],
+      [
+        "Limited retention and timing",
+        "We process verified requests without undue delay; GDPR requests are normally answered within one month, with notice if a lawful extension is needed. Limited transaction, fraud, moderation and legal records may remain for applicable legal obligations, unresolved disputes or specific safety investigations. Their retention depends on the relevant obligation or case, and they are restricted from ordinary use. Backup copies expire under provider backup rotation. See https://snuggleeliveapp.com/privacy for the full explanation."
+      ],
+      [
+        "Subscriptions, payouts and privileged roles",
+        "Cancel any store subscription through your store account; deletion does not cancel it automatically. Resolve a pending payout and arrange transfer or revocation of an owner or super-admin role before completing self-service deletion. If this prevents deletion, email support for help and review of your request."
+      ]
+    ]
+  }
+}

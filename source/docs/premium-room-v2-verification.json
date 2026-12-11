@@ -1,0 +1,106 @@
+{
+  "observed_at_utc": "2026-10-18T14:55:42.181195+00:00",
+  "scope": "Compact social voice room redesign based on user-shared reference video layout, with original Snugglee artwork.",
+  "changes": [
+    "Single compact header with saved room photo, title, room ID, audience, share and More.",
+    "Centered real host seat and compact 4-column guest grid; plus signs with single seat numbers; unboxed occupied names.",
+    "Integrated composer and microphone, games, heart and gift controls; full-width composer for width below 360dp, font scale >=1.4 or nonblank draft.",
+    "Fixed composer/action subtrees retain native input focus, draft and queued heart state while layout expands.",
+    "Restrained neutral scene scrims, smaller gift control and compact inline chat; existing square equipped-frame openings preserved."
+  ],
+  "validation": {
+    "typescript": "passed on final responsive source",
+    "focused_final": {
+      "total": 67,
+      "passed": 67,
+      "failed": 0,
+      "skipped": 0,
+      "duration_ms": 4890.149764,
+      "log": "logs/premium-room-v2-focused.log"
+    },
+    "broad_regression_before_final_responsive_dock_fix": {
+      "total": 639,
+      "passed": 637,
+      "failed": 0,
+      "skipped": 2,
+      "duration_ms": 163130.273021,
+      "log": "logs/premium-room-v2-regression.log",
+      "scope": "Broad run before the final full-width responsive composer adjustment. Final focused suite and TypeScript validate that later adjustment.",
+      "skip_reasons": [
+        "Live PostgreSQL concurrency needs SNUGGLEE_TEST_DATABASE_URL.",
+        "Generated native iOS entitlements need an iOS prebuild directory."
+      ]
+    },
+    "read_only_review": "Narrow typing risk identified and resolved; no other concrete regression found.",
+    "frame_integration": "28 standard, sovereign and milestone combinations retain square authored portrait openings.",
+    "native_compatibility": {
+      "android_runtime": "e78301dabd1d613c808d1bf863bcb80d67fc8356",
+      "matches_signed_3_9_7_29": true,
+      "compatible_with_3_9_6_27": false,
+      "overrides_used": false
+    },
+    "visual_preview": {
+      "status": "reviewed",
+      "kind": "SOURCE-DERIVED BROWSER APPROXIMATION; NOT A PHONE SCREENSHOT",
+      "sha256": "02f3613922850f38f614595c77bade1b1ff70810c2597c65c03fb0843fbf65f7",
+      "source_and_asset_hashes_verified": 26,
+      "browser_geometry": {
+        "scenarioCount": 5,
+        "allPassed": true,
+        "checks": [
+          "No browser body horizontal overflow",
+          "Header and dock buttons at least44x44px",
+          "No overlapping header or dock buttons",
+          "Composer text region visible",
+          "All image fixtures decoded"
+        ]
+      },
+      "sample_avatars": true,
+      "actual_heart_geometry": true,
+      "native_phone_screenshot": false
+    },
+    "final_android_metro_export": {
+      "status": "passed",
+      "bytes": 9436836,
+      "sha256": "4982180369cf80735f774ce10f17504089253aca00302aa12fe0e95ebd7abc45",
+      "asset_count": 100,
+      "metro_modules": 3764,
+      "scope": "Final UI source compiled and exported by the successful EAS update command."
+    }
+  },
+  "release": {
+    "published": true,
+    "scope": "Expo friends Android test channel; UI-only compatible update for installed 3.9.7 (29).",
+    "version": "3.9.7",
+    "build": 29,
+    "native_runtime": "e78301dabd1d613c808d1bf863bcb80d67fc8356",
+    "new_apk_required_for_installed_3_9_7": false,
+    "new_apk_required_for_installed_3_9_6": true,
+    "production_ready": false,
+    "status": "PUBLISHED",
+    "source_commit": "1b1a45163c1af3e3ab8c84baa5a503e8c9b369c1",
+    "update_group_id": "7466ea3d-06ae-4a0a-8948-90769f7071b7",
+    "android_update_id": "01a14f87-4771-757e-b1ab-eacbacae5346",
+    "branch": "friends",
+    "channel": "friends",
+    "published_at_utc": "2026-10-18T15:00:28.145Z",
+    "eas_command_exit_code": 0,
+    "remote_metadata_confirmation": "Verified by independent EAS update and channel queries; remote launch asset hash equals final local bundle.",
+    "device_delivery": "Compatible installed 3.9.7 (29) checks ON_LOAD, downloads in background and normally applies on a later launch; no forced reload or native runtime override.",
+    "update_url": "https://expo.dev/accounts/snugglee/projects/snugglee/updates/7466ea3d-06ae-4a0a-8948-90769f7071b7",
+    "remote_evidence": "premium-room-v2-ota-release-verification.json"
+  },
+  "unchanged": [
+    "App identifiers, dependency versions, native plugins and signing.",
+    "Server APIs, database schema/policies, balances, roles and game rules.",
+    "Original artwork bytes, saved room cover/background, original entrance and frame assets.",
+    "Voice provider selection and audio/moderation enforcement behavior.",
+    "Existing visit-scoped chat and bounded room-wide heart implementation."
+  ],
+  "limits": [
+    "No physical phone acceptance or native Yoga screenshot.",
+    "Preview uses original artwork plus controlled sample member portraits and messages.",
+    "No Cuddle parity, native animation performance, low-end performance or scale guarantee.",
+    "Existing provider REST credentials and background moderation worker setup remain outstanding; this UI update does not resolve that server configuration."
+  ]
+}

@@ -1,0 +1,132 @@
+{
+  "kind": "SOURCE-DERIVED APPROXIMATION; NOT A PHONE SCREENSHOT",
+  "createdAt": "2026-10-18T10:34:32.249Z",
+  "scenarios": [
+    {
+      "width": 390,
+      "height": 844,
+      "headerHeight": 100,
+      "stageHeight": 329,
+      "toolbarHeight": 78,
+      "chatHeight": 256,
+      "safeArea": {
+        "top": 47,
+        "bottom": 34
+      },
+      "roomViewport": {
+        "width": 390,
+        "height": 763
+      },
+      "heartOrigin": {
+        "x": 354,
+        "y": 661
+      },
+      "heartControl": {
+        "x": 354,
+        "y": 232,
+        "w": 48,
+        "h": 48
+      },
+      "layerOrder": [
+        "background",
+        "hearts",
+        "foreground controls and people"
+      ]
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "headerHeight": 100,
+      "stageHeight": 293,
+      "toolbarHeight": 78,
+      "chatHeight": 171,
+      "safeArea": {
+        "top": 24,
+        "bottom": 24
+      },
+      "roomViewport": {
+        "width": 320,
+        "height": 642
+      },
+      "heartOrigin": {
+        "x": 284,
+        "y": 540
+      },
+      "heartControl": {
+        "x": 284,
+        "y": 147,
+        "w": 48,
+        "h": 48
+      },
+      "layerOrder": [
+        "background",
+        "hearts",
+        "foreground controls and people"
+      ]
+    }
+  ],
+  "sourceFiles": {
+    "src/room/RoomHeader.tsx": "1afbe25c8db78d9e3178f231d6236e134cde0993b1c37d89058a6bd4c5b4f3bf",
+    "src/room/RoomStage.tsx": "72a54171a5fbc1c7c8b124ed6d4b96732dc63d02dedea9afeccdbcafcf875b0b",
+    "src/room/RoomChat.tsx": "2ca30f52184598ecfd60f2965bd5201f106c420b2728e13e08de10fa3277f5c7",
+    "src/room/RoomActionBar.tsx": "f8dbaaa148480013b90bc15915fd326e6825c792b744350f86bf14a917f62028",
+    "src/room/RoomSurface.tsx": "d2879bf1084531b0d979a0d1793f6a5397dc1cf66996d5fabf23c1f5832330a9",
+    "src/room/RoomReactionLayer.tsx": "c3c492c2b45ed9f759dc5ba14ecb6c41483c0b0a24b4430ab697b28ab0bf2530",
+    "src/room/RoomHeartOverlay.tsx": "3130c976c30d3c47f225e9e1bdddacf200159fffb8adadb88e327115ed647afd",
+    "src/room/LiveRoomScreen.tsx": "cad19848b528f02761d27ad90f54e2a778e6698487f35ef06b50b30205569905",
+    "src/components/LiveRoomBackdrop.tsx": "6bf4f5fc63a52570cdaf447986cea0faf558bc2e24da883f98eefe01307e46d9",
+    "src/room/roomThemes.ts": "9cb19b08b53f5dfca94e68624f11d98476dbd587706e2e88de6e583a4cd02ec2"
+  },
+  "sampleTheme": {
+    "key": "sakura",
+    "label": "Sakura Night",
+    "selectableFixture": true,
+    "defaultRoomThemeUnchanged": true
+  },
+  "asset": {
+    "path": "assets/room-scenes/moon-garden.png",
+    "sha256": "e85dc1d85b5f181b52d3128b13a806e67e0a17a379912ababd980451b2f148ed"
+  },
+  "methods": [
+    "React test-renderer executes actual room components with native/service mocks.",
+    "Pressable styles resolved with pressed:false.",
+    "Custom SVG flex approximation; Sharp rasterization.",
+    "Actual makeRoomHeartParticle geometry; two staged sample bursts combined in still.",
+    "Text widths measured using installed Canvas / DejaVu Sans; native system font shaping still differs."
+  ],
+  "mocks": [
+    "Native components, voice/auth/database/translation, navigation and events.",
+    "Avatar uses illustrative sample initial discs; no private photos.",
+    "Icon glyphs use approximate vector equivalents of source lucide names.",
+    "RoomPhoto replaced with same bundled scene crop.",
+    "Two sample messages injected into RoomChat state."
+  ],
+  "limitations": [
+    "No Yoga/native screenshot or latest Cuddle parity claim.",
+    "Text metrics, safe areas and flex may differ from real devices.",
+    "No keyboard, gesture, sound, entrance motion, frame performance or transport validation."
+  ],
+  "artifacts": {
+    "320x690-hearts.png": "6969506ab1c2b31507e499306668f78d6a048fb614cebd635daacd92d2c7c468",
+    "320x690-rest.png": "a30820c479d5778428fdd7fc6bc2da45ccb63ae175b72980d20e56da57cedf4b",
+    "390x844-hearts.png": "eabfc8ac226d84e8f96def963ca4d061bf95bcae50372a5727a92fcb0f93c609",
+    "390x844-rest.png": "1b8b0522153b607426fc70da8d5565480d7bb580e80720aa1134de1184b5870a",
+    "warm-room-source-preview.png": "a4538f19b7a8ce47ea8d221b1fbe053a90371ad1ea259aae57023be931919904"
+  },
+  "generation": {
+    "harness": "preview/render.cjs",
+    "sourceRootEnvironment": "SNUGGLEE_SOURCE_ROOT",
+    "outputEnvironment": "SNUGGLEE_PREVIEW_OUTPUT",
+    "nodeDependencies": [
+      "react",
+      "react-test-renderer",
+      "typescript"
+    ],
+    "renderDependencies": [
+      "sharp",
+      "@napi-rs/canvas"
+    ],
+    "runtimeModules": "CODEX_PRIMARY_RUNTIME_NODE_MODULES or runtimeModules constant in harness",
+    "harnessSha256": "a9700662ba39b47594e3755712be7ecffee6f85af0ee8c669e17e6a77cf74223"
+  }
+}

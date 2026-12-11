@@ -1,0 +1,46 @@
+{
+  "status": "source_changes_tested_native_build_pending_original_assets",
+  "app_version": "3.9.6",
+  "full_regression": {
+    "tests": 507,
+    "pass": 505,
+    "fail": 1,
+    "skipped": 1,
+    "failure": "Missing original celestial-sovereign-v1.png entrance atlas",
+    "skip": "Native PostgreSQL multi-connection matchmaking concurrency"
+  },
+  "client_typecheck": {
+    "exit_code": 0
+  },
+  "server_typecheck": {
+    "exit_code": 0
+  },
+  "migration_filename_alignment_retest": {
+    "tests": 7,
+    "pass": 7,
+    "fail": 0
+  },
+  "production": {
+    "project": "fzpokiuqrnqqlrgryfat",
+    "migration": "20261017224819_profile_gift_visibility.sql",
+    "private_helper_md5": "ff33657a6a408cf52a29c477d0a09e23",
+    "anonymous_execute": false,
+    "authenticated_execute": true,
+    "preferences_remain_owner_only": true,
+    "gift_totals_security_invoker": true,
+    "showcase_unchanged_md5": "e692972daec513d60d2c826f324dcccc",
+    "gift_or_wallet_records_changed": false,
+    "advisor_categories_and_counts_changed": false,
+    "deferred_registration_active": false
+  },
+  "photo_protection": {
+    "module": "expo-screen-capture",
+    "locked_version": "57.0.4",
+    "native_rebuild_required": true,
+    "scope": "Opened profile and cover photo viewer, including zoomable avatar viewing",
+    "ordinary_thumbnails_protected": false,
+    "public_image_url_access_changed": false,
+    "physical_device_acceptance_completed": false
+  },
+  "original_artwork_restored_this_update": false
+}

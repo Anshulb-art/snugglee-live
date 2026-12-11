@@ -1,0 +1,19 @@
+{
+  "generatedWith": "Built-in image_gen tool",
+  "originalAssets": true,
+  "references": "User-provided Cuddle recordings were viewed as UX references only. No video frames or proprietary asset files were copied into the app.",
+  "assets": [
+    {
+      "path": "assets/entrances/motorcycles/motorcycle-v1.png",
+      "prompt": "Use case: stylized-concept. Asset type: production 3D cutout for an original premium social voice-room entrance animation, Snugglee. Primary request: one beautifully engineered luxury motorcycle, a sleek realistic black graphite and brushed silver electric sport motorcycle with subtle warm champagne metal accents and a small ice blue headlight. Riderless. Completely original unbranded design, realistic tires, exposed suspension, visible engine components, two complete wheels, beautiful dimensional metal reflections, side profile facing RIGHT with only slight three-quarter view. Isolated on a genuinely transparent alpha background, no scenery, no road, no card, no frame, no floor, no solid background, no text or logo. Entire vehicle visible, centered with generous transparent margins all around. Wide landscape composition. Refined professional game cinematic product render, not cartoon, not emoji, not a flat icon. No flame, no smoke, no light streaks on this normal Motorcycle edition. Ground shadow may be very subtle and transparent. Vehicle fills 80 percent of image width."
+    },
+    {
+      "path": "assets/entrances/motorcycles/blazing-motorcycle-v1.png",
+      "prompt": "Use case: stylized-concept. Asset type: isolated cinematic 3D motorcycle sprite for an ORIGINAL luxury live voice social app entrance, Snugglee. One Blazing Motorcycle: a photorealistic graphite-black sport superbike with polished titanium panels, copper brake details, glowing ember-orange wheel rims and a restrained flowing orange/gold fire trail behind rear wheel. Riderless. Two realistic complete wheels, believable machinery, premium dimensional automotive render. Side profile facing RIGHT with slight three-quarter angle, entire motorcycle visible with margins. Flame is a long low elegant warm ribbon extending LEFT behind the motorcycle, no giant explosion, no full-screen fire, no smoke that hides vehicle. Extremely high material quality with beautiful warm highlights and strong silhouette at phone size. GENUINELY TRANSPARENT alpha background, no scene, no floor, no rectangular backdrop, no text, no brand, no badge, no frame. Wide landscape image. Orange on dark titanium with tiny icy-white headlight. Original product design, not a known motorcycle brand, not cartoon, not flat vector, not emoji. Isolate the motorcycle and its flame as one clean transparent object."
+    },
+    {
+      "path": "assets/games/pool-cover-v1.png",
+      "prompt": "Use case: stylized-concept. Asset type: square cover illustration for Pool game in original Snugglee social gaming catalogue. A premium photorealistic 3D billiards scene: beautiful emerald green felt pool table from low three-quarter overhead angle, polished dark walnut rail and brushed brass corner, glossy black 8-ball prominently in foreground with clearly printed white number 8 circle, a rich burgundy 3-ball and golden-yellow 1-ball behind, ivory cue ball and a wooden cue angled from upper-left. Authentic pool balls, physically believable reflections, subtle depth of field, cinematic studio lighting, deep teal shadows and warm amber highlights. Elegant mature game artwork, sophisticated materials, no cartoon figures, no casino chips, no money, no cards, no text overlays, no title, no logos. Composition readable at small phone thumbnail, main billiards balls centred, richly rendered textured green felt, refined high quality. Square image with full background."
+    }
+  ]
+}

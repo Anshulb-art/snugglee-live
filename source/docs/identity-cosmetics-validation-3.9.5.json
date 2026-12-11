@@ -1,0 +1,137 @@
+{
+  "results": [
+    {
+      "surface": "own-profile-390",
+      "overflow": false
+    },
+    {
+      "surface": "own-profile-collection-390",
+      "overflow": false
+    },
+    {
+      "surface": "cosmetics-owned-390",
+      "overflow": false
+    },
+    {
+      "surface": "cosmetics-shop-390",
+      "overflow": false
+    },
+    {
+      "surface": "cosmetic-frame-preview-390",
+      "overflow": false
+    },
+    {
+      "surface": "badges-390",
+      "overflow": false
+    },
+    {
+      "surface": "badges-all-390",
+      "overflow": false
+    },
+    {
+      "surface": "own-profile-320",
+      "overflow": false
+    },
+    {
+      "surface": "own-profile-collection-320",
+      "overflow": false
+    },
+    {
+      "surface": "cosmetics-owned-320",
+      "overflow": false
+    },
+    {
+      "surface": "cosmetics-shop-320",
+      "overflow": false
+    },
+    {
+      "surface": "cosmetic-frame-preview-320",
+      "overflow": false
+    },
+    {
+      "surface": "badges-320",
+      "overflow": false
+    },
+    {
+      "surface": "badges-all-320",
+      "overflow": false
+    },
+    {
+      "surface": "own-profile-768",
+      "overflow": false
+    },
+    {
+      "surface": "own-profile-collection-768",
+      "overflow": false
+    },
+    {
+      "surface": "cosmetics-owned-768",
+      "overflow": false
+    },
+    {
+      "surface": "cosmetics-shop-768",
+      "overflow": false
+    },
+    {
+      "surface": "cosmetic-frame-preview-768",
+      "overflow": false
+    },
+    {
+      "surface": "badges-768",
+      "overflow": false
+    },
+    {
+      "surface": "badges-all-768",
+      "overflow": false
+    },
+    {
+      "surface": "own-profile-long-320",
+      "overflow": false
+    },
+    {
+      "surface": "cosmetic-entrances-320",
+      "overflow": false
+    }
+  ],
+  "errors": [],
+  "interactions": [
+    "Own profile opens My Bag",
+    "Collection and shop tabs",
+    "Frame preview opens and closes",
+    "Owned badge and all-achievement filters",
+    "Equip and unequip Crystal Frost through existing RPC adapter",
+    "Public profile navigation"
+  ],
+  "safeArea": {
+    "top": 47,
+    "bottom": 34
+  },
+  "limitations": [
+    "Actual React Native components rendered in RNWeb with explicit test data and mocked backend.",
+    "Does not verify a deployed account or physical-device appearance."
+  ],
+  "nativeTests": {
+    "file": "tests/identity-cosmetics-native.test.cjs",
+    "passed": 6,
+    "failed": 0
+  },
+  "visualReview": {
+    "inspected": [
+      "own-profile-390",
+      "own-profile-long-320",
+      "own-profile-collection-390",
+      "cosmetics-owned-390",
+      "cosmetics-shop-320",
+      "cosmetic-frame-preview-320",
+      "badges-390",
+      "cosmetics-owned-768",
+      "cosmetic-entrances-320"
+    ],
+    "fixesAfterReview": [
+      "Waited for image decoding and modal fade before capture",
+      "Three columns on tablets, two on phones",
+      "Motorcycle thumbnails have bounded dimensions",
+      "Static thumbnail artwork comes from real entrance assets"
+    ]
+  }
+}

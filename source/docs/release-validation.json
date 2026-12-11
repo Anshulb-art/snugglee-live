@@ -1,0 +1,63 @@
+{
+  "version": "3.9.3",
+  "date": "2026-09-18",
+  "previous_release_checks": "release-validation-3.9.2.json",
+  "game_suite": {
+    "passed": 83,
+    "failed": 0,
+    "skipped": 0
+  },
+  "final_native_game_tests": {
+    "passed": 31,
+    "failed": 0,
+    "note": "Subset of the 83 game tests, rerun after the final board material changes."
+  },
+  "typecheck": "passed",
+  "browser": {
+    "catalogue_widths": [
+      320,
+      390,
+      768
+    ],
+    "all_24_board_widths": [
+      320,
+      390
+    ],
+    "overflow": false,
+    "page_errors": 0,
+    "controls": [
+      "Home Rooms/Games switch",
+      "game filtering and search reset",
+      "wallet navigation",
+      "room selection preserving game",
+      "create room preserving game",
+      "Carrom shot replay",
+      "complete tic-tac-toe match",
+      "Jackaroo select Ace, select marble, launch"
+    ],
+    "actual_hub_screens": [
+      "jackaroo",
+      "chess",
+      "carrom"
+    ],
+    "method": "Actual React Native components through React Native Web; fixture data and mocked native/network boundaries; Playwright Chromium (agent-browser daemon unavailable)"
+  },
+  "assets": {
+    "individual_covers": 24,
+    "new_original_covers": 20,
+    "reused_original_covers": 4,
+    "new_board_texture": 1,
+    "total_bytes": 3590630
+  },
+  "android_export": {
+    "status": "passed",
+    "file": "AppEntry-f20989633b3534ca2a938b192e6c1034.hbc",
+    "bytes": 8398651,
+    "sha256": "b14389758d7c254778fc2a5f9ee2c6a7d240468072eb29b726882bc34062a589"
+  },
+  "signed_apk": "not built",
+  "physical_multiplayer_device_test": "not performed",
+  "production_deployment": "not performed",
+  "native_background_voice_verification": "not performed; see prior release gates",
+  "new_database_migrations": 0
+}

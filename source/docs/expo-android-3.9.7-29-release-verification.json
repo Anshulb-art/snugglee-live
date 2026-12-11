@@ -1,0 +1,162 @@
+{
+  "id": "505b1dea-65cd-4af3-b2b5-4fb915ccf2b8",
+  "status": "FINISHED",
+  "platform": "ANDROID",
+  "buildProfile": "friends",
+  "distribution": "INTERNAL",
+  "appIdentifier": "com.snugglee.app",
+  "sdkVersion": "57.0.0",
+  "appVersion": "3.9.7",
+  "appBuildVersion": "29",
+  "createdAt": "2026-10-18T11:20:50.110Z",
+  "fingerprint": {
+    "id": "01a14ebe-32fa-70cd-bb7b-8031aeb4fb55",
+    "hash": "e78301dabd1d613c808d1bf863bcb80d67fc8356"
+  },
+  "updateChannel": {
+    "id": "01a0ab26-b073-7238-9e2a-d9d45746b3b4",
+    "name": "friends"
+  },
+  "runtime": {
+    "id": "01a14ebe-32e9-772b-ba11-a61248a3d061",
+    "version": "e78301dabd1d613c808d1bf863bcb80d67fc8356"
+  },
+  "app": {
+    "id": "2ae6dba3-70fc-46b1-af67-de0ad6d71d82",
+    "name": "snugglee",
+    "slug": "snugglee",
+    "ownerAccount": {
+      "id": "bb53afc1-e115-4625-9d37-a3db97423d34",
+      "name": "snugglee"
+    }
+  },
+  "artifact_available": true,
+  "install_page": "https://expo.dev/accounts/snugglee/projects/snugglee/builds/505b1dea-65cd-4af3-b2b5-4fb915ccf2b8",
+  "last_event": {
+    "time": "2026-10-18T11:39:48.299Z",
+    "phase": "UPLOAD_BUILD_ARTIFACTS",
+    "level": 30
+  },
+  "phase_sequence": [
+    "SPIN_UP_BUILDER",
+    "INSTALL_CUSTOM_TOOLS",
+    "PREPARE_PROJECT",
+    "PRE_INSTALL_HOOK",
+    "READ_EAS_JSON",
+    "READ_PACKAGE_JSON",
+    "INSTALL_DEPENDENCIES",
+    "READ_APP_CONFIG",
+    "RUN_EXPO_DOCTOR",
+    "PREBUILD",
+    "RESTORE_CACHE",
+    "POST_INSTALL_HOOK",
+    "CALCULATE_EXPO_UPDATES_RUNTIME_VERSION",
+    "PREPARE_CREDENTIALS",
+    "CONFIGURE_ANDROID_VERSION",
+    "CONFIGURE_EXPO_UPDATES",
+    "EAGER_BUNDLE",
+    "RUN_GRADLEW",
+    "GRADLE_BUILD_PROFILE",
+    "PRE_UPLOAD_ARTIFACTS_HOOK",
+    "UPLOAD_APPLICATION_ARCHIVE",
+    "SAVE_CACHE",
+    "CACHE_STATS",
+    "ON_BUILD_SUCCESS_HOOK",
+    "ON_BUILD_COMPLETE_HOOK",
+    "UPLOAD_BUILD_ARTIFACTS"
+  ],
+  "success_messages": [
+    {
+      "phase": "POST_INSTALL_HOOK",
+      "message": "Android native configuration verified."
+    },
+    {
+      "phase": "RUN_GRADLEW",
+      "message": "BUILD SUCCESSFUL in 17m 46s"
+    }
+  ],
+  "error_messages": [
+    {
+      "phase": "RUN_EXPO_DOCTOR",
+      "message": "Command \"expo doctor\" failed."
+    }
+  ],
+  "artifact_inspection_reports": [
+    {
+      "phase": "ON_BUILD_SUCCESS_HOOK",
+      "file": "app-release.apk",
+      "fileBytes": 201762363,
+      "embeddedBundleBytes": 9426060,
+      "architectures": [
+        "arm64-v8a",
+        "armeabi-v7a"
+      ],
+      "storedNativeBytes": 101933705,
+      "storedAssetBytes": 9439433,
+      "storedDexBytes": 8462597
+    }
+  ],
+  "doctor_messages": [
+    "Start phase: RUN_EXPO_DOCTOR",
+    "Running \"expo doctor\"",
+    "Running 21 checks on your project...",
+    "20/21 checks passed. 1 checks failed. Possible issues detected:",
+    "Use the --verbose flag to see more details about passed checks.",
+    "",
+    "\u2716 Check that packages match versions required by installed Expo SDK",
+    "",
+    "\ud83d\udd27 Patch version mismatches",
+    "package               expected  found    ",
+    "expo                  ~57.0.30  57.0.22  ",
+    "expo-asset            ~57.0.20  57.0.17  ",
+    "expo-constants        ~57.0.22  57.0.18  ",
+    "expo-crypto           ~57.0.4   57.0.3   ",
+    "expo-dev-client       ~57.0.20  57.0.19  ",
+    "expo-document-picker  ~57.0.3   57.0.2   ",
+    "expo-image-picker     ~57.0.20  57.0.17  ",
+    "expo-notifications    ~57.0.23  57.0.18  ",
+    "expo-splash-screen    ~57.0.10  57.0.9   ",
+    "expo-sqlite           ~57.0.4   57.0.3   ",
+    "expo-updates          ~57.0.26  57.0.22  ",
+    "expo-video            ~57.0.5   57.0.4   ",
+    "",
+    "Changelogs:",
+    "- expo-asset \u2192 https://github.com/expo/expo/blob/sdk-57/packages/expo-asset/CHANGELOG.md",
+    "- expo-constants \u2192 https://github.com/expo/expo/blob/sdk-57/packages/expo-constants/CHANGELOG.md",
+    "- expo-crypto \u2192 https://github.com/expo/expo/blob/sdk-57/packages/expo-crypto/CHANGELOG.md",
+    "- expo-dev-client \u2192 https://github.com/expo/expo/blob/sdk-57/packages/expo-dev-client/CHANGELOG.md",
+    "- expo-document-picker \u2192 https://github.com/expo/expo/blob/sdk-57/packages/expo-document-picker/CHANGELOG.md",
+    "- expo-image-picker \u2192 https://github.com/expo/expo/blob/sdk-57/packages/expo-image-picker/CHANGELOG.md",
+    "- expo-notifications \u2192 https://github.com/expo/expo/blob/sdk-57/packages/expo-notifications/CHANGELOG.md",
+    "- expo-splash-screen \u2192 https://github.com/expo/expo/blob/sdk-57/packages/expo-splash-screen/CHANGELOG.md",
+    "- expo-sqlite \u2192 https://github.com/expo/expo/blob/sdk-57/packages/expo-sqlite/CHANGELOG.md",
+    "- expo-updates \u2192 https://github.com/expo/expo/blob/sdk-57/packages/expo-updates/CHANGELOG.md",
+    "- expo-video \u2192 https://github.com/expo/expo/blob/sdk-57/packages/expo-video/CHANGELOG.md",
+    "",
+    "12 packages out of date.",
+    "Advice:",
+    "Use 'npx expo install --check' to review and upgrade your dependencies.",
+    "To ignore specific packages, add them to \"expo.install.exclude\" in package.json. Learn more: https://expo.fyi/dependency-validation",
+    "1 check failed, indicating possible issues with the project.",
+    "Command \"expo doctor\" failed.",
+    "End phase: RUN_EXPO_DOCTOR"
+  ],
+  "latest_gradle_tasks": [
+    "> Task :app:lintVitalRelease",
+    "> Task :app:minifyReleaseWithR8",
+    "> Task :app:compileReleaseArtProfile",
+    "> Task :app:convertShrunkResourcesToBinaryRelease",
+    "> Task :app:optimizeReleaseResources",
+    "> Task :app:packageRelease",
+    "> Task :app:createReleaseApkListingFileRedirect",
+    "> Task :app:assembleRelease"
+  ],
+  "completedAt": "2026-10-18T11:39:48.688Z",
+  "gitCommitHash": "0a6a76f617eec3cb130b35c5a0655acba92900f3",
+  "gitCommitMessage": "Handle the omitted WebRTC M150 late JNI loader bridge in release R8",
+  "eas_build_command_exit_code": 0,
+  "apk_downloaded_locally": false,
+  "physical_device_acceptance_performed": false,
+  "existing_signing_configuration_reused": true,
+  "user_phone_installed_version_changed_by_this_build": false
+}

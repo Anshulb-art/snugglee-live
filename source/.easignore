@@ -1,0 +1,42 @@
+# Keep cloud uploads scoped to build inputs. Public config is provided by EAS.
+.git/
+.expo/
+node_modules/
+.env
+.env.*
+ops/server.env
+google-services.json
+android/
+ios/
+dist/
+build/
+diagnostics/
+tests/
+docs/
+ops/
+supabase/
+*.keystore
+*.jks
+*.p12
+*.p8
+*.mobileprovision
+*.apk
+*.aab
+*.zip
+*.log
+*.cmd
+RELEASE-CONTENTS.json
+
+UPDATE-BACKEND-*.sql
+
+FRIENDS-APK/
+friends-build.json
+
+# Separate historical migration project is not an Expo build input.
+flutter/
+
+# iOS downloaded artifacts and local build results
+IOS-BUILDS/
+ios-*-build.json
+*.ipa
+*.tar.gz

@@ -1,0 +1,64 @@
+{
+  "results": [
+    {
+      "view": "room",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "view": "gifts",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "view": "motorcycle",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "entrance": "blazing_motorcycle",
+      "boundsStable": true,
+      "before": {
+        "stage": {
+          "x": 0,
+          "y": 127,
+          "width": 390,
+          "height": 222
+        },
+        "controls": {
+          "x": 0,
+          "y": 784,
+          "width": 390,
+          "height": 60
+        }
+      },
+      "during": {
+        "stage": {
+          "x": 0,
+          "y": 127,
+          "width": 390,
+          "height": 222
+        },
+        "controls": {
+          "x": 0,
+          "y": 784,
+          "width": 390,
+          "height": 60
+        }
+      },
+      "presentDuring": 1,
+      "presentAfter": 0
+    },
+    {
+      "view": "room",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "view": "gifts",
+      "width": 320,
+      "overflow": false
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,146 @@
+{
+  "status": "game_materials_and_original_covers_updated_bundles_verified_not_published",
+  "checked_at_utc": "2026-10-17T23:54:05.759079+00:00",
+  "source_parent_commit": "70f26c1",
+  "game_count": 25,
+  "original_local_cover_bindings": 25,
+  "client_changes_only": true,
+  "full_regression": {
+    "command": "node --test --test-concurrency=1 tests/*.test.cjs",
+    "counts": {
+      "tests": 565,
+      "pass": 564,
+      "fail": 0,
+      "skipped": 1,
+      "cancelled": 0
+    },
+    "skipped_check": "Real PostgreSQL concurrent matchmaking; test database unavailable"
+  },
+  "supplemental_final_native": {
+    "command": "node --test --test-concurrency=1 tests/game-presentation-native.test.cjs tests/game-classic-materials-native.test.cjs tests/game-hub-native.test.cjs",
+    "counts": {
+      "tests": 42,
+      "pass": 42,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0
+    },
+    "new_tests_not_in_full_suite_file_list": 4,
+    "overlap_with_full_suite": 38,
+    "includes_final_score_label_contrast_and_reversi_stone_material": true
+  },
+  "unique_checks_across_runs": {
+    "tests": 569,
+    "pass": 568,
+    "fail": 0,
+    "skipped": 1
+  },
+  "client_typecheck": {
+    "command": "npm run typecheck",
+    "exit_code": 0,
+    "includes_final_source": true
+  },
+  "server_typecheck": {
+    "command": "npm run check:server",
+    "exit_code": 0,
+    "source_unchanged": true,
+    "previous_passing_commit": "b73e5af",
+    "rerun_for_this_client_only_update": false
+  },
+  "bundle_exports": {
+    "android": {
+      "exit_code": 0,
+      "hermes_bundle_bytes": 11684084,
+      "hermes_bundle_sha256": "4866b16cc29a1982cb6de6cf0b560a39bf5c130e3ac9fd148af606dac1378ae3",
+      "exported_asset_count": 96,
+      "is_signed_native_build": false,
+      "published": false
+    },
+    "ios": {
+      "exit_code": 0,
+      "hermes_bundle_bytes": 11661480,
+      "hermes_bundle_sha256": "6afd8cee730454a1d990125f5d1754398cfeeb16def6e82b30826965e7bdb22c",
+      "exported_asset_count": 95,
+      "is_signed_native_build": false,
+      "published": false
+    }
+  },
+  "visual_inspection": {
+    "source_component_proofs": [
+      "game-arcade-source-art-review.png",
+      "game-classic-materials-source-qa.png",
+      "game-table-materials-source-qa.png",
+      "game-pool-carrom-proof.png",
+      "game-social-materials.png"
+    ],
+    "source_proofs_inspected": true,
+    "native_device_rendering_verified": false,
+    "pixel_identical_3d_cover_quality_verified": false,
+    "low_end_phone_performance_verified": false
+  },
+  "preserved_contracts": [
+    "server outcomes and legal moves",
+    "native board hit coordinates",
+    "physics frame and shot payloads",
+    "private hands, memory identities, fleets and roles",
+    "entry prices and consent",
+    "existing reduced-motion and wheel result logic"
+  ],
+  "expo": {
+    "app_update_published": false,
+    "new_signed_native_build_created": false,
+    "cli_signed_in": false,
+    "fingerprint_policy_preserved": true,
+    "phone_version_updated": false
+  },
+  "code_sha256": {
+    "src/gaming/ArcadeBoards.tsx": "cb73b32d8469b102ccf6ff267798ee5a2e2470e83eb2ac9f821c3cf3ba57cc84",
+    "src/gaming/ArcadeGameArt.tsx": "50cb91aeb209a9f18a1c6e00a9a9bbae062180963059514552830e610d701dd2",
+    "src/gaming/BoardGameHub.tsx": "f3ba133f1ab26dec243d618b02a545005b5ee87d5973ee56872715c250499258",
+    "src/gaming/BoardPrimitives.tsx": "94239375df61938af4aca07bef088f24a6ae1d8a19a17a64e8e99e5dafce20c5",
+    "src/gaming/CarromBoard.tsx": "806dde2bab0bd34b345a8ea5b1bddd40922a6000b388074423ac7d6d49a9cc29",
+    "src/gaming/ChessPiece.tsx": "fead532a45c9d63be3d21cabe101435f15fcd0444ab32abd8482158ca579b6d1",
+    "src/gaming/ClassicBoardMaterial.tsx": "3f58eb81ca8ec87faba91439ca0701f39444caacc02c5d22449d8133dc3c1aa3",
+    "src/gaming/ExpandedBoard.tsx": "870110128246aa10c9bb4246f24fed511c6fc07be948d11ac30a49d2802b923f",
+    "src/gaming/GameArtwork.tsx": "1ce6163b98e650475d1ebf568111676b14da13b08089dabd2649b830c818c6e9",
+    "src/gaming/GameBoard.tsx": "073d2acfc82a64b8ec054a78525aa5b96fd8ce4154978f7951ed15c1940f9098",
+    "src/gaming/GameLobby.tsx": "2955c6881b3f3d68174bb15cf6d12d87be295d45930cef01582c8ffe12d8276a",
+    "src/gaming/GameVoiceControls.tsx": "0cbdd586d371233bc989502d12d4b2be91633c12ec48a348195e3534c2324917",
+    "src/gaming/GamingLounge.tsx": "c6d46e03651aa9cc40d9247ce638a2e8efb9981fe3d68b52ec16b8a1bf3ab357",
+    "src/gaming/JackarooTable.tsx": "8938ebd7316e9a2ba9d36ceb13a5368a881d29e97ec934e2823ca4a783d678fa",
+    "src/gaming/MatchChat.tsx": "aa3d5c305fd9c356b36184d53f143655fe0cbab112ce7595befb855756b5859c",
+    "src/gaming/PlayingCard.tsx": "6f1daa296e2b3ca27bc6e7187be78e418d13fa072e6362347c8d2e756ba1d887",
+    "src/gaming/PoolBoard.tsx": "b56ad6da3a13d6ce666417dc09677263a637999d8f36399859e8cdce25c19487",
+    "src/gaming/SocialBoardArt.tsx": "ffad784af2b7fda0b40848a815b1cdefc6c6de9b189c80baf09f1b381e8d9d08",
+    "src/gaming/SocialBoards.tsx": "dbc271aa9185dbe2d89f0eadb5dd6bed180482d2c5cd701d612cc1e0126aa2eb",
+    "src/gaming/TableBoards.tsx": "ac0a8fded217ac074d2f72ea774a319c345e7115fb9b3b289d50930f24489d19",
+    "src/gaming/TablePieces.tsx": "abfa34705f30bd0d0cc33b34649e9f9eb208862edf2f3d33594af389c244b86c",
+    "src/gaming/TableSurfaces.tsx": "e1858ec423c380031f832e2962b010f7e258c30a635fa60da26d92e9d96297d9",
+    "src/gaming/catalog.ts": "bab12f79d588f7fb08756911800353141bac75e9098af973a3547cf9bd488200",
+    "src/gaming/discovery.ts": "a175f07de8eb0b80c2da9a78d4a75e9f0602516688aecb16803c98743526d0e7",
+    "src/gaming/drawingPaths.ts": "dc47a27b94e0db0951e0e38f44969e43c76391a7942a8df99a4a81a51f26a65c",
+    "src/gaming/gamePresentation.ts": "5b9bef9830004bbdaa9376ed0bbbfcda5683a39095f490dda73e65e4aab6efb5",
+    "src/gaming/useGameMotion.ts": "9a2b9b639cb9f97a1aab3dfa4e1f31e8e89a32e2c2d66aa30a3f53e20cd5d114",
+    "src/gaming/useGameMusic.ts": "434e25236be60dbd7faa1909e7963ed54e41e59be9e8210bc2dab084b59160e3",
+    "src/gaming/useGameVoice.ts": "97c3eb38805b4869c3f27744f20135487ec940e4550d14662fbc93e986af7fd5",
+    "tests/database-game-hub.test.cjs": "05d39b1c4204b60bc414b7064c8be0a005a4a12f8ae3e1066b1713ca7bc8b1d4",
+    "tests/database-games-billing.test.cjs": "9b3011e8578bcd1d28b046d0c4339b33934cf190c2489c6b31bcc5c3708c2904",
+    "tests/game-arcade-presentation-native.test.cjs": "5c042f113e0ad844bd2320e3370127a2a4bdb3ae726d51595e331f5fb2b34f54",
+    "tests/game-artwork.test.cjs": "673759d8db0b7a71030abea534500c5a8b8bf1ec3e0f8d9a2e7dc1f271ce3ad2",
+    "tests/game-classic-materials-native.test.cjs": "ce1ccab2f4784dd0759e8f9adbf2a564b7f5c18da2aa958e805a5ea24b4babb3",
+    "tests/game-expanded.test.cjs": "c8c18f757d7db78341f82414df92afc28b329477b39cd895b634a38a78f996ef",
+    "tests/game-hub-http.test.cjs": "d5ef77b76befe439d33fc9fef64d71fa228ee17666dc78a6b9aec5935adb12da",
+    "tests/game-hub-native.test.cjs": "118704fcc42931bc936172a29e158f17e04e246804ebef38c29bab40d68b1e8e",
+    "tests/game-hub-rules.test.cjs": "ae89de90957d713c3045be75e2ef6ffdbc7ebacb2fe7acaf5ba24a0923697815",
+    "tests/game-matchmaking-native.test.cjs": "a846fb0d384b113eceef114a111ca8591632ebdaa02ef10a2edf5a44991f2cfe",
+    "tests/game-music.test.cjs": "10fee78922881ddc221017a705e72aa6826c5b057a55508d52264f67dde5ecd6",
+    "tests/game-physics-presentation-native.test.cjs": "383b53415b36265311c3fe3cf2fba5513d9e8216d07c8e75e1fca9b75695102f",
+    "tests/game-pool-native.test.cjs": "49c49cd141199be25f81684fdb4dcc429dfaf4b3744677266346486212c78a31",
+    "tests/game-pool.test.cjs": "2c0ee3606d56a16741b012ff670229fe8c7b46746e03c0c637cf12e5b5f6de41",
+    "tests/game-presentation-native.test.cjs": "063fe10bf45b8d99102987c6a912de5020d2c1fd4e1bb750b92f647cc073af02",
+    "tests/game-social-native.test.cjs": "87f0e37fade4c700b34a328f6bf95979aa35085d1f7526c9d8bcbb67fea609cd",
+    "tests/game-voice.test.cjs": "1074f14ff3c37227eb32df5d5b532fc35a89b78cc76341e4f55686c29bc1a424",
+    "tests/party-game-music.test.cjs": "162756dedc10aac30b135203006f3a57e4f57d739352f9f48fef3a321c2ae845",
+    "tests/table-materials-native.test.cjs": "d11987f750220638bdfa680606b7903d696cd43c93b149b618a55d054f422ced"
+  }
+}

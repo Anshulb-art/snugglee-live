@@ -1,0 +1,71 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),ts=require('typescript');
+const React=require('react'),{create,act}=require('react-test-renderer');global.IS_REACT_ACT_ENVIRONMENT=true;
+function deferred(){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return{promise,resolve,reject};}
+const frame=(id,extra={})=>({id,sku:'frame_'+id,type:'frame',name:id==='frost'?'Crystal Frost':'Royal Orbit',description:'An original frame',rarity:'royal',coin_price:100,crystal_price:null,duration_days:null,vip_required:null,active:true,...extra});
+function runtime(options={}){
+ const calls=[],alerts=[],cache=new Map(),animations=[],listeners={};
+ const cosmetics=options.cosmetics||[frame('royal'),frame('frost',{coin_price:0,crystal_price:9})];
+ const ownership=options.ownership||[{cosmetic_id:'royal',equipped:true,expires_at:null,source:'purchase'}];
+ const badgeOwnership=[{badge_id:'founder',equipped:true,source:'achievement',acquired_at:'2026-09-01T00:00:00Z'}];
+ const badgeCatalog=[{id:'founder',name:'Founder',artwork_key:'founder',rarity:'royal',description:'A founding member'},{id:'champion',name:'Champion',artwork_key:'champion',rarity:'epic',description:'Win a tournament'}];
+ const rn={useWindowDimensions:()=>({width:390,height:844}),View:'View',Text:'Text',Image:'Image',Pressable:'Button',ScrollView:'Scroll',ActivityIndicator:'Spinner',Modal:({visible,children})=>visible?children:null,StyleSheet:{create:x=>x,absoluteFill:{position:'absolute',inset:0}},Alert:{alert:(...args)=>alerts.push(args)},AccessibilityInfo:{isReduceMotionEnabled:async()=>Boolean(options.reducedMotion),addEventListener:(_,cb)=>{listeners.reduce=cb;return{remove:()=>delete listeners.reduce};}},Animated:{View:'AnimatedView',Value:class{constructor(v){this.v=v;}setValue(v){this.v=v;}stopAnimation(){}interpolate(v){return v;}},timing:(v,c)=>({v,c,start(){},stop(){}}),sequence:steps=>({steps}),loop:sequence=>{const a={sequence,started:false,stopped:false,start(){this.started=true;},stop(){this.stopped=true;}};animations.push(a);return a;}}};
+ const icon=new Proxy({}, {get:(_,k)=>String(k)});
+ const profile={id:'viewer',display_name:'Alex',role:'user',verified:false};
+ const auth={profile,wallet:{coins:500,crystals:50},vip:null,aristocracy:null,refreshAccount:async()=>{calls.push(['refresh']);}};
+ const supabase={rpc:async(name)=>{calls.push([name]);return{data:{},error:null};},from:table=>{let rows=table==='cosmetics'?cosmetics:table==='user_cosmetics'?ownership:table==='badge_catalog'?badgeCatalog:table==='user_badges'?badgeOwnership:[];const q={};for(const k of ['select','eq','in','order'])q[k]=()=>q;q.then=(a,b)=>Promise.resolve({data:rows.map(v=>({...v})),error:null}).then(a,b);return q;}};
+ const customization={setEquippedStyle:async(kind,id,action)=>{calls.push(['equip',kind,id,action]);if(options.equipGate)await options.equipGate.promise;if(options.failEquip)throw new Error('Connection interrupted');const rows=kind==='badge'?badgeOwnership:ownership,key=kind==='badge'?'badge_id':'cosmetic_id';for(const row of rows)row.equipped=action==='equip'&&row[key]===id;},acquireCosmetic:async id=>{calls.push(['acquire',id]);if(!ownership.find(r=>r.cosmetic_id===id))ownership.push({cosmetic_id:id,equipped:false,expires_at:null,source:'purchase'});else ownership.find(r=>r.cosmetic_id===id).expires_at=null;return{ok:true};}};
+ function load(file){file=path.resolve(file);if(cache.has(file))return cache.get(file).exports;const m={exports:{}};cache.set(file,m);let text=fs.readFileSync(file,'utf8');const code=ts.transpileModule(text,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true,target:ts.ScriptTarget.ES2022}}).outputText;const req=id=>{
+  if(id==='react-native')return rn;if(id==='react-native-svg')return{...icon,default:'Svg'};if(id==='expo-linear-gradient')return{LinearGradient:'Gradient'};if(id==='lucide-react-native')return icon;
+  if(id==='@react-navigation/native')return{useFocusEffect:fn=>React.useEffect(fn,[fn])};if(id==='react-native-safe-area-context')return{useSafeAreaInsets:()=>({top:47,bottom:34,left:0,right:0})};
+  if(id.endsWith('/AuthContext'))return{useAuth:()=>auth};if(id.endsWith('/supabase'))return{supabase};if(id.endsWith('/customization'))return customization;
+  if(id.endsWith('/MembershipDecorations'))return{MembershipDecorations:()=>null};if(id.endsWith('/CosmeticPreview'))return{CosmeticPreview:()=>null};if(id.endsWith('/PremiumArt'))return{BadgeArtwork:()=>null};
+  if(id==='./PhotoLightbox')return{PhotoLightbox:props=>React.createElement('Lightbox',props)};if(id==='./SovereignArtwork')return{SOVEREIGN_FRAME:'sovereign.png'};if(id==='./PremiumFrameArt')return{PremiumFrameArt:()=>null};if(id.endsWith('.png'))return id;
+  if(id.startsWith('.')){let f=path.resolve(path.dirname(file),id);if(!path.extname(f))f=['.tsx','.ts','.js'].map(ext=>f+ext).find(fs.existsSync);if(!f)throw new Error(`Cannot resolve ${id} from ${file}`);return load(f);}return require(id);
+ };new Function('require','module','exports',code)(req,m,m.exports);return m.exports;}
+ return{load,alerts,calls,ownership,badgeOwnership,animations,listeners};
+}
+function text(node){return typeof node==='string'?node:Array.isArray(node)?node.map(text).join(''):node&&node.children?text(node.children):'';}
+function button(tree,label){return tree.root.findAllByType('Button').find(b=>b.props.accessibilityLabel===label||text(b)===label);}
+const base=path.resolve(__dirname,'../src');
+
+test('My Bag defaults to actual ownership, shop currency labels reflect the charged currency, and previews do not equip',async()=>{
+ const r=runtime();let tree;const C=r.load(base+'/screens/CosmeticsScreen.tsx').CosmeticsScreen;await act(async()=>{tree=create(React.createElement(C,{navigation:{goBack(){},navigate(){}}}));});
+ assert.ok(button(tree,'Unequip Royal Orbit'));assert.equal(button(tree,'Get item Crystal Frost'),undefined);
+ await act(()=>button(tree,'Style shop').props.onPress());await act(()=>button(tree,'Crystals').props.onPress());
+ assert.ok(button(tree,'Get item Crystal Frost'));assert.match(text(tree.toJSON()),/9 crystals/);assert.equal(button(tree,'Unequip Royal Orbit'),undefined);
+ await act(()=>button(tree,'Preview Crystal Frost').props.onPress());assert.ok(button(tree,'Close preview'));assert.equal(r.calls.filter(c=>c[0]==='equip').length,0);
+ await act(()=>button(tree,'Close preview').props.onPress());await act(()=>tree.unmount());
+});
+
+test('equip waits for server acknowledgement and blocks duplicate mutations',async()=>{
+ const gate=deferred(),r=runtime({equipGate:gate});let tree;const C=r.load(base+'/screens/CosmeticsScreen.tsx').CosmeticsScreen;await act(async()=>{tree=create(React.createElement(C,{navigation:{goBack(){},navigate(){}}}));});
+ const b=button(tree,'Unequip Royal Orbit');await act(async()=>{b.props.onPress();b.props.onPress();});assert.equal(r.calls.filter(c=>c[0]==='equip').length,1);assert.equal(r.ownership[0].equipped,true);
+ await act(async()=>{gate.resolve();});assert.equal(r.ownership[0].equipped,false);assert.ok(button(tree,'Equip Royal Orbit'));await act(()=>tree.unmount());
+});
+
+test('expired cosmetics require renewal and successful acquisition survives a later equip failure',async()=>{
+ const r=runtime({failEquip:true,ownership:[{cosmetic_id:'royal',equipped:true,expires_at:'2020-01-01T00:00:00Z',source:'purchase'}]});let tree;const C=r.load(base+'/screens/CosmeticsScreen.tsx').CosmeticsScreen;await act(async()=>{tree=create(React.createElement(C,{navigation:{goBack(){},navigate(){}}}));});
+ assert.ok(button(tree,'Renew Royal Orbit'));await act(()=>button(tree,'Renew Royal Orbit').props.onPress());assert.equal(r.calls.filter(c=>c[0]==='equip').length,0);
+ const confirm=r.alerts.find(a=>a[0]==='Get Royal Orbit?');assert.match(confirm[1],/100 coins/);
+ await act(async()=>confirm[2].find(b=>b.text==='Buy & equip').onPress());assert.ok(r.alerts.find(a=>a[0]==='Item added to your bag'));assert.equal(r.ownership[0].expires_at,null);assert.ok(r.calls.find(c=>c[0]==='refresh'));
+ await act(()=>tree.unmount());
+});
+
+test('badge controls use ownership and serialize equipment requests',async()=>{
+ const gate=deferred(),r=runtime({equipGate:gate});let tree;const C=r.load(base+'/screens/BadgesScreen.tsx').BadgesScreen;await act(async()=>{tree=create(React.createElement(C,{navigation:{goBack(){}}}));});
+ assert.ok(button(tree,'Unequip Founder'));assert.doesNotMatch(text(tree.toJSON()),/Champion/);await act(()=>button(tree,'All achievements').props.onPress());assert.match(text(tree.toJSON()),/Champion/);assert.equal(button(tree,'Equip Champion'),undefined);
+ const b=button(tree,'Unequip Founder');await act(async()=>{b.props.onPress();b.props.onPress();});assert.equal(r.calls.filter(c=>c[0]==='equip').length,1);await act(async()=>gate.resolve());assert.ok(button(tree,'Equip Founder'));await act(()=>tree.unmount());
+});
+
+test('avatar falls back after image failure, accepts a replacement image, and opens the real lightbox',async()=>{
+ const r=runtime();let tree;const C=r.load(base+'/components/Avatar.tsx').Avatar;await act(()=>{tree=create(React.createElement(C,{name:'Alex Morgan',uri:'bad.jpg',zoomable:true}));});
+ await act(()=>tree.root.findByType('Image').props.onError());assert.equal(tree.root.findAllByType('Image').length,0);assert.match(text(tree.toJSON()),/AM/);assert.equal(button(tree,'View Alex Morgan profile photo'),undefined);
+ await act(()=>tree.update(React.createElement(C,{name:'Alex Morgan',uri:'good.jpg',zoomable:true})));await act(()=>button(tree,'View Alex Morgan profile photo').props.onPress());assert.equal(tree.root.findByType('Lightbox').props.uri,'good.jpg');await act(()=>tree.unmount());
+});
+
+test('frame motion follows speaking and immediately honors reduced-motion changes',async()=>{
+ const r=runtime();let tree;const C=r.load(base+'/components/AvatarFrame.tsx').AnimatedSeatFrame;await act(async()=>{tree=create(React.createElement(C,{variant:'level80',speaking:false},React.createElement('Portrait')));});
+ assert.equal(r.animations.length,0,'no perpetual milestone spin');await act(()=>tree.update(React.createElement(C,{variant:'level80',speaking:true},React.createElement('Portrait'))));assert.equal(r.animations.length,1);assert.equal(r.animations[0].started,true);
+ await act(()=>r.listeners.reduce(true));assert.equal(r.animations[0].stopped,true);assert.equal(r.animations.length,1);await act(()=>tree.unmount());assert.equal(r.listeners.reduce,undefined);
+ const reduced=runtime({reducedMotion:true});const D=reduced.load(base+'/components/AvatarFrame.tsx').AnimatedSeatFrame;await act(async()=>{tree=create(React.createElement(D,{speaking:true}));});assert.equal(reduced.animations.length,0);await act(()=>tree.unmount());
+});

@@ -1,0 +1,2 @@
+type CaptureModule = Pick<typeof import('expo-screen-capture'), 'isAvailableAsync' | 'preventScreenCaptureAsync' | 'allowScreenCaptureAsync' | 'enableAppSwitcherProtectionAsync' | 'disableAppSwitcherProtectionAsync'>;
+export function createPhotoCaptureGuard(options: { loadModule: () => CaptureModule; platform: string; afterHidden?: () => Promise<void> }): { acquire(): { ready: Promise<void>; release(): Promise<void> } };

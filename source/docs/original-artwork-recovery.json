@@ -1,0 +1,315 @@
+{
+  "status": "all_missing_original_artwork_restored",
+  "source_file": "Snugglee-3.9.6-iOS-Android-Source.zip",
+  "source_archive_bytes": 89785351,
+  "source_archive_sha256": "69f77a4266565294c3da1d357fc13db61dc4d5ff58b15ff2460cf2d958909791",
+  "all_773_archive_entries_crc_verified": true,
+  "all_91_original_assets_matched_in_archive": true,
+  "restored_missing_original_count": 60,
+  "restored_referenced_asset_count": 30,
+  "overwritten_existing_files": 0,
+  "source_code_restored_from_old_backup": false,
+  "remaining_missing_original_count": 0,
+  "restored_assets": [
+    {
+      "path": "source/assets/app-icon.png",
+      "bytes": 578555,
+      "sha256": "6cd553492a846ad4ea46af3e2d0130241e18dca7738b28cf6e83507951d03dd7"
+    },
+    {
+      "path": "source/assets/badges/snugglee-identity-crests-v1.png",
+      "bytes": 2101567,
+      "sha256": "329bec990da2d73aa6c2ac370ab4a96364e2035d2f77550f82fb62657a6e6edf"
+    },
+    {
+      "path": "source/assets/badges/snugglee-level-crests-v1.png",
+      "bytes": 2665974,
+      "sha256": "63c159adec511a1373f88c38d6043edc49a5ec1535ff3d23e960c8adbcc4c798"
+    },
+    {
+      "path": "source/assets/badges/snugglee-milestone-frames-v1.png",
+      "bytes": 1669043,
+      "sha256": "a1e407ef2dfc6794fb52f08a8e672a5df8335bf4d7ee3e52cbec37ca82b1d499"
+    },
+    {
+      "path": "source/assets/collections/sovereign/crest-v1.png",
+      "bytes": 1756217,
+      "sha256": "11d5e8c2f7ae6a94497bda027947e8a82e702dc6e75ca95d14c16b4f1a7cbace"
+    },
+    {
+      "path": "source/assets/collections/sovereign/frame-v1.png",
+      "bytes": 1216850,
+      "sha256": "c3a3f33e8a3551e2880b94a0e0c263f4572e0f98c4f52fd2a59c5a04fedbdfaf"
+    },
+    {
+      "path": "source/assets/entrances/atlases/angelic_ascension-v6.png",
+      "bytes": 2148725,
+      "sha256": "d7cd0b425239486b46c7e2af58faad459648328fd0c6a616943981dfe1694373"
+    },
+    {
+      "path": "source/assets/entrances/atlases/blossom_love-v6.png",
+      "bytes": 2134387,
+      "sha256": "a4480d47d16415b4a9bd961c20dca699dd016aad8cfed770bb782566ca84244a"
+    },
+    {
+      "path": "source/assets/entrances/atlases/celestial-sovereign-v1.png",
+      "bytes": 3073079,
+      "sha256": "5b367d9c85a22e6cc71c2b9bf0f4e09318693eb94cfadde9f01aed0928311afd"
+    },
+    {
+      "path": "source/assets/entrances/atlases/cruiser-v3.png",
+      "bytes": 1011853,
+      "sha256": "6c602cd1cf33a42d505de9ebf1018f876827a0bdd3c2cb59feef2c4c9c9e2275"
+    },
+    {
+      "path": "source/assets/entrances/atlases/dragon-v3.png",
+      "bytes": 1378875,
+      "sha256": "e00b18f6791f49e688b4551f9074568c5c26bb4675141951c3e6e9739707c428"
+    },
+    {
+      "path": "source/assets/entrances/atlases/galaxy_portal-v6.png",
+      "bytes": 2538312,
+      "sha256": "4decc75641536e665deda6a3c07a4240b8186b5733e2c70a2ace4b1af2e31109"
+    },
+    {
+      "path": "source/assets/entrances/atlases/heavenly_pegasus-v6.png",
+      "bytes": 1994427,
+      "sha256": "c7cbf522dc08512b61ca6130a8dda124295179ad943bd0cca8fddef56e2345fc"
+    },
+    {
+      "path": "source/assets/entrances/atlases/hypercar-v3.png",
+      "bytes": 1263218,
+      "sha256": "91bd246e652558d9e734b64ac7e9c40e12814721d3584ee164bb26bb855a61e6"
+    },
+    {
+      "path": "source/assets/entrances/atlases/infernal-v2.png",
+      "bytes": 1934772,
+      "sha256": "0d1a9e9c5be3bbd1b820910e1a8529994f517182b9f0fff535d21c77e3f39b3f"
+    },
+    {
+      "path": "source/assets/entrances/atlases/jet-v2.png",
+      "bytes": 1213276,
+      "sha256": "d96e71aec535dd3671619ebb86563159757eb7eb4996842a2da35abc3c35dbaa"
+    },
+    {
+      "path": "source/assets/entrances/atlases/kings_arrival-v6.png",
+      "bytes": 2166459,
+      "sha256": "493dca4eb747309d7989c83d4e1437cf9e9b7ae91358f88886db30bf1440bd19"
+    },
+    {
+      "path": "source/assets/entrances/atlases/limo-v3.png",
+      "bytes": 955952,
+      "sha256": "155236daebb354691592f5ce28be2ed654cd78813ae8cc64afd6a5004bf0a56f"
+    },
+    {
+      "path": "source/assets/entrances/atlases/phoenix_rebirth-v6.png",
+      "bytes": 2434380,
+      "sha256": "6b47425f1676060ba30ddfc65575a6640c567611a4571500ff3e808478911c2e"
+    },
+    {
+      "path": "source/assets/entrances/atlases/royal_yacht-v6.png",
+      "bytes": 1205834,
+      "sha256": "43f618f8c2e04a5a8bfcbe290360736f5293d204532f5aa7811ea5699e4036cd"
+    },
+    {
+      "path": "source/assets/entrances/atlases/shadow_reaper-v6.png",
+      "bytes": 2272000,
+      "sha256": "383d48ddf1bb03b6ba88b3f93960e835ac447bedd9e2bc16b87858462d200e8f"
+    },
+    {
+      "path": "source/assets/entrances/atlases/storm_titan-v6.png",
+      "bytes": 2676625,
+      "sha256": "e87dafe95e5a1b8ef7c1beb78b02b7e2427fed8a180a7ee9614ba94665cf09f8"
+    },
+    {
+      "path": "source/assets/entrances/atlases/thunder-v3.png",
+      "bytes": 1369352,
+      "sha256": "56a2502f0a81098321d032061dec6038ebc1ee772cd1cab22c0ea644e384a54b"
+    },
+    {
+      "path": "source/assets/entrances/motorcycles/blazing-motorcycle-v1.png",
+      "bytes": 1721408,
+      "sha256": "554c6dbf295927ca0934a75bc51e9ea075ab50cb997c2557963055db23758a3e"
+    },
+    {
+      "path": "source/assets/entrances/motorcycles/motorcycle-v1.png",
+      "bytes": 2658767,
+      "sha256": "b950e9553e0d5d47d6eb4952214e0da865c5061338d4c6c26307903082abd3d5"
+    },
+    {
+      "path": "source/assets/favicon.png",
+      "bytes": 6071,
+      "sha256": "c5ef1b19bff610eb41c9159553f67e386b942ab867de3b87abe63d829ff3fe0b"
+    },
+    {
+      "path": "source/assets/games/carrom-clash-v1.png",
+      "bytes": 758307,
+      "sha256": "3153dd7477a65487ce59788b60b86ac80f4b71222be5217233095c82d6ba5ab4"
+    },
+    {
+      "path": "source/assets/games/covers/carrom.jpg",
+      "bytes": 109047,
+      "sha256": "c9e1d1fbdae98f873f45fecdb45eff9acfc4d6b939ce8dc4b4b7a30d23cfdbce"
+    },
+    {
+      "path": "source/assets/games/covers/checkers.jpg",
+      "bytes": 121513,
+      "sha256": "e0b9a2cd69ba7b62e25558fbaec1a1c05b204b3596874b531550b0e73dd1792d"
+    },
+    {
+      "path": "source/assets/games/covers/chess.jpg",
+      "bytes": 133942,
+      "sha256": "9a52f6f50506accec0323db96f1182a3f93846be4868edd5862a64196457604f"
+    },
+    {
+      "path": "source/assets/games/covers/connect4.jpg",
+      "bytes": 101966,
+      "sha256": "04f1b2bd953af84e71912a568c078acdf7a131fe88836d453a2095a09ce9bdeb"
+    },
+    {
+      "path": "source/assets/games/covers/crazy8.jpg",
+      "bytes": 141609,
+      "sha256": "621060feaa41e5667628a37dd4d1fe8b1cc2f7895a62b6b56ae361f9b7081a8f"
+    },
+    {
+      "path": "source/assets/games/covers/dice.jpg",
+      "bytes": 121047,
+      "sha256": "bfab6aa94205bfdbfbe29ef34023170e204ffedd4a430181686d6adfbafa004f"
+    },
+    {
+      "path": "source/assets/games/covers/dominoes.jpg",
+      "bytes": 120587,
+      "sha256": "710fcc620f178c08eedf470ff770821f0cb737167ccc5ea52b94cc5143a3077e"
+    },
+    {
+      "path": "source/assets/games/covers/dots.jpg",
+      "bytes": 149494,
+      "sha256": "4832fc2d21f4a64cb3dfe2039598a8dec3e37823e638280f5a356b812d072dc7"
+    },
+    {
+      "path": "source/assets/games/covers/draw.jpg",
+      "bytes": 192644,
+      "sha256": "efa5c81e9c17757641663f3d049d59f3fb82b498e8217d41a96c4a0a8fc4dae1"
+    },
+    {
+      "path": "source/assets/games/covers/fruit.jpg",
+      "bytes": 136236,
+      "sha256": "146115c938183623884ec179cd54862cc15ce0983969146d9414cfdd6adfd666"
+    },
+    {
+      "path": "source/assets/games/covers/greedy.jpg",
+      "bytes": 128096,
+      "sha256": "6826a1decdf11ac5cb528e8ac0d883e3bc65acdeb66bba83b60b3aad73e3db4a"
+    },
+    {
+      "path": "source/assets/games/covers/hearts.jpg",
+      "bytes": 137692,
+      "sha256": "a9601dd7277bfdbd6a5a6ac81eec2f59b9566fd879a70e85c4e1003ede9383c3"
+    },
+    {
+      "path": "source/assets/games/covers/jackaroo.jpg",
+      "bytes": 186084,
+      "sha256": "8a098af09d0b06f55952c6fedd5dd65b212d61121635fc485345c96a15c9bd85"
+    },
+    {
+      "path": "source/assets/games/covers/ludo.jpg",
+      "bytes": 187221,
+      "sha256": "a0ee6b1343f91d3f96762d04185fe909036820fe5a6060a60f83641676e51f4e"
+    },
+    {
+      "path": "source/assets/games/covers/mancala.jpg",
+      "bytes": 169022,
+      "sha256": "83f0e203776b4f0b329bddb17f369d821bb38b73aa744609ca88188007c6b0b9"
+    },
+    {
+      "path": "source/assets/games/covers/memory.jpg",
+      "bytes": 122535,
+      "sha256": "09fd4d175e2dbe2a823bbb8622386b3071793787a9e95c9c470cffb76e37c6e7"
+    },
+    {
+      "path": "source/assets/games/covers/mines.jpg",
+      "bytes": 163909,
+      "sha256": "bd63b9efa95e6d7ce11c95c53688da114c97a0f75e0709d0435d0ed556121992"
+    },
+    {
+      "path": "source/assets/games/covers/reversi.jpg",
+      "bytes": 139692,
+      "sha256": "1ca310a2a4cba8435771474d64fb924c41edccab016170f27357056bb43c2934"
+    },
+    {
+      "path": "source/assets/games/covers/roulette.jpg",
+      "bytes": 123321,
+      "sha256": "e47571a22f5604e4af3c2ff2cd3d8c444bb007eaa03fc6c541c16f302ee295c2"
+    },
+    {
+      "path": "source/assets/games/covers/seabattle.jpg",
+      "bytes": 190464,
+      "sha256": "62147fdc5700975ae737f75eac454f5be89cbc91c49b1c30cba7d5db212240fa"
+    },
+    {
+      "path": "source/assets/games/covers/snakes.jpg",
+      "bytes": 176183,
+      "sha256": "7109b561bbb68daa8d1fd5065f22ccdcf9d62fbc4d8337ba52c2936ec90ac2b2"
+    },
+    {
+      "path": "source/assets/games/covers/spades.jpg",
+      "bytes": 150681,
+      "sha256": "95dc94fc33d84a5b8d6525b407ea11122ce9f1fca4583b0d099946fca5102800"
+    },
+    {
+      "path": "source/assets/games/covers/spy.jpg",
+      "bytes": 164706,
+      "sha256": "50b1b1d673ada2a9989bf146a64edcb2cd57bb7af6bea130898585c51d6bb874"
+    },
+    {
+      "path": "source/assets/games/covers/tictactoe.jpg",
+      "bytes": 123113,
+      "sha256": "31e43ed2b028a81c202c21cd4df18ab12b555961ded6ff45f79dfbbc101bd730"
+    },
+    {
+      "path": "source/assets/games/fruit-party-v1.png",
+      "bytes": 835169,
+      "sha256": "ffb1f12914b16abae803caaedbbad901e5cc5f2f5f90e66314312a7446b4f5c6"
+    },
+    {
+      "path": "source/assets/games/greedy-wheel-v1.png",
+      "bytes": 804206,
+      "sha256": "e3194af4002ea3dde1211b43be75c8b5e89bba894ab32dc4801dbfac08931f29"
+    },
+    {
+      "path": "source/assets/games/maple-surface.jpg",
+      "bytes": 99826,
+      "sha256": "7d28b1750dbeabf44b98f5d37e97bedf622e835d86444ad037f40e2a502b37c7"
+    },
+    {
+      "path": "source/assets/games/pool-cover-v1.png",
+      "bytes": 2091452,
+      "sha256": "2095c1c751bf430ec7fa8a97eaa41d77b410dc2d8b708fc4afe53b02f848f2cf"
+    },
+    {
+      "path": "source/assets/games/snugglee-arcade-atlas-v1.png",
+      "bytes": 3271056,
+      "sha256": "1d2939c1c8733a098186f3ada59c59bbedafffe90f87b86f32b6e2e7cf820148"
+    },
+    {
+      "path": "source/assets/games/snugglee-roulette-v1.png",
+      "bytes": 798928,
+      "sha256": "4d3f461ef3dc3bfb93cb60279908443b79fc88c1f0d33a86d052146abfe1a30c"
+    },
+    {
+      "path": "source/assets/gifts-premium-atlas.png",
+      "bytes": 3376989,
+      "sha256": "bc9afdc13e59273c41e678fd0232e0765f527cb68abff4e3ccff0b4f4654b693"
+    },
+    {
+      "path": "source/assets/snugglee-logo.png",
+      "bytes": 1581962,
+      "sha256": "a8b37ca35492660e47d952a107a8f17338252b6b22bf82e78174ffdcdace15e6"
+    },
+    {
+      "path": "source/assets/splash-icon.png",
+      "bytes": 593272,
+      "sha256": "9dfc8837b901f6037d3e5d061c1a996116cd30966849ac25cbe10f712844c5da"
+    }
+  ]
+}

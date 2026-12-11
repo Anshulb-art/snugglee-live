@@ -1,0 +1,15 @@
+{
+  "name": "snugglee-edge-functions",
+  "private": true,
+  "version": "3.8.4",
+  "dependencies": {
+    "@supabase/supabase-js": "2.116.0",
+    "agora-token": "2.0.6",
+    "chess.js": "1.4.0",
+    "jose": "6.2.12",
+    "livekit-server-sdk": "2.19.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.5.1"
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "created_at_utc": "2026-10-18",
+  "asset_purpose": "Original portrait room background artwork for the Snugglee mobile app.",
+  "generation_mode": "Built-in image_gen.imagegen tool, one distinct prompt and call per asset.",
+  "source_references": "No image inputs or copied app artwork. The reference request supplied a premium voice-room quality direction; these original environments were generated from text.",
+  "composition": "Approximately 9:19 portrait; low-detail dark upper-centre for the room header and microphone seats, with scene detail concentrated at the edges and lower third.",
+  "verification": {
+    "image_files_decoded": true,
+    "visually_inspected_with_view_image": true,
+    "findings": "Four separate complete environments, no visible interface, people, text or branding. Warm low-side lighting; dark upper-centre and rich lower-third furnishings. Room and text contrast still require acceptance in the consuming native layout.",
+    "edits": "No resizing, cropping, compositing, or image editing was performed. Generated originals were copied byte-for-byte into the project."
+  },
+  "assets": [
+    {
+      "filename": "night-lounge.png",
+      "path": "assets/room-scenes/night-lounge.png",
+      "generation_source": "/workspace/scratch/a376332485ce/generated_images/exec-1e52128d-e762-44f2-960b-acb93011fef2.png",
+      "width": 863,
+      "height": 1822,
+      "mode": "RGB",
+      "bytes": 1999651,
+      "sha256": "bef871140a03d086d573aee895841242cb936068d55081c64956fd29dafeb58f",
+      "prompt": "Use case: stylized-concept\nAsset type: original premium background artwork for a mobile voice chat room; background only.\nStyle/medium: sophisticated cinematic architectural visualization, richly realistic materials, elegant high fidelity 3D environmental art.\nComposition/framing: tall portrait image, approximately 9:19 aspect ratio, full bleed. The top 55 percent and central 65 percent must be intentionally quiet, dark negative space for a compact room header, host avatar and eight circular guest seats. Do not depict any interface. Put the furnishing and scene storytelling mainly at the far edges and lower third. A welcoming lived-in home feeling, intimate rather than an empty hotel. Calm, softly layered depth without exaggerated spectacle.\nLighting/mood: comforting evening ambience, low contrast in the upper half, subtle pools of warm light near the sides and lower third; dark enough for white interface text to remain readable.\nConstraints: no people, faces, silhouettes, text, typography, watermarks, logos, borders, UI, buttons, avatar circles or icons. Do not imitate or copy the artwork of any existing app. One complete environment, not a collage or contact sheet. Crisp textured materials with coherent perspective, no busy particles or central ornaments.\nPrimary request: an original cozy evening luxury apartment lounge. Indigo and muted teal night through tall windows at the far edges, very subtle distant city bokeh, plush curved sofa visible in the lower third, warm amber side lamp, tactile wool throw and restrained walnut details. The broad upper wall and central seat area are dark indigo, uncluttered and peaceful. Rich but tasteful, a relaxed room people would enjoy visiting with friends."
+    },
+    {
+      "filename": "moon-garden.png",
+      "path": "assets/room-scenes/moon-garden.png",
+      "generation_source": "/workspace/scratch/a376332485ce/generated_images/exec-fa26a1bf-ecbf-4bda-98b1-e6ce29cc4b12.png",
+      "width": 863,
+      "height": 1823,
+      "mode": "RGB",
+      "bytes": 2150843,
+      "sha256": "e85dc1d85b5f181b52d3128b13a806e67e0a17a379912ababd980451b2f148ed",
+      "prompt": "Use case: stylized-concept\nAsset type: original premium background artwork for a mobile voice chat room; background only.\nStyle/medium: sophisticated cinematic architectural visualization, richly realistic materials, elegant high fidelity 3D environmental art.\nComposition/framing: tall portrait image, approximately 9:19 aspect ratio, full bleed. The top 55 percent and central 65 percent must be intentionally quiet, dark negative space for a compact room header, host avatar and eight circular guest seats. Do not depict any interface. Put the furnishing and scene storytelling mainly at the far edges and lower third. A welcoming lived-in home feeling, intimate rather than an empty hotel. Calm, softly layered depth without exaggerated spectacle.\nLighting/mood: comforting evening ambience, low contrast in the upper half, subtle pools of warm light near the sides and lower third; dark enough for white interface text to remain readable.\nConstraints: no people, faces, silhouettes, text, typography, watermarks, logos, borders, UI, buttons, avatar circles or icons. Do not imitate or copy the artwork of any existing app. One complete environment, not a collage or contact sheet. Crisp textured materials with coherent perspective, no busy particles or central ornaments.\nPrimary request: an original moonlit blossom garden pavilion with restrained lilac and muted teal ambience. Delicate blossom branches lightly frame the far upper corners, small gentle lanterns at the sides, a dark pavilion roof edge, lower-third stone terrace and a comfortable low bench with soft cushions. The broad upper-centre field is quiet midnight blue rather than branches or bright moonlight. Serene, intimate, welcoming and sophisticated, not fantasy spectacle."
+    },
+    {
+      "filename": "ocean-loft.png",
+      "path": "assets/room-scenes/ocean-loft.png",
+      "generation_source": "/workspace/scratch/a376332485ce/generated_images/exec-1abca67b-1a33-4d43-a484-525ce01abeac.png",
+      "width": 863,
+      "height": 1823,
+      "mode": "RGB",
+      "bytes": 2272192,
+      "sha256": "645bd818a1324f7a2f40936964756dc2b75b20b792a3e73346d4f7cddd013cc2",
+      "prompt": "Use case: stylized-concept\nAsset type: original premium background artwork for a mobile voice chat room; background only.\nStyle/medium: sophisticated cinematic architectural visualization, richly realistic materials, elegant high fidelity 3D environmental art.\nComposition/framing: tall portrait image, approximately 9:19 aspect ratio, full bleed. The top 55 percent and central 65 percent must be intentionally quiet, dark negative space for a compact room header, host avatar and eight circular guest seats. Do not depict any interface. Put the furnishing and scene storytelling mainly at the far edges and lower third. A welcoming lived-in home feeling, intimate rather than an empty hotel. Calm, softly layered depth without exaggerated spectacle.\nLighting/mood: comforting evening ambience, low contrast in the upper half, subtle pools of warm light near the sides and lower third; dark enough for white interface text to remain readable.\nConstraints: no people, faces, silhouettes, text, typography, watermarks, logos, borders, UI, buttons, avatar circles or icons. Do not imitate or copy the artwork of any existing app. One complete environment, not a collage or contact sheet. Crisp textured materials with coherent perspective, no busy particles or central ornaments.\nPrimary request: an original premium ocean-view home loft at dusk, deep turquoise and midnight blue. A distant subtle water horizon appears through side windows, with a faint coast at one side, warm concealed lighting and cream woven textiles near the lower third. Soft curved sofa, natural timber, quiet ocean atmosphere. The upper half and centre are a dim uncluttered blue interior wall or soft shadow, with the architectural view confined to the sides, not a bright white horizon across the avatar area."
+    },
+    {
+      "filename": "golden-lounge.png",
+      "path": "assets/room-scenes/golden-lounge.png",
+      "generation_source": "/workspace/scratch/a376332485ce/generated_images/exec-fa13be9e-0e05-4749-9337-1ca7a494abb4.png",
+      "width": 863,
+      "height": 1823,
+      "mode": "RGB",
+      "bytes": 2104727,
+      "sha256": "a936662c0af27ef3e2d3f895ea9562854fc4b4d06b685e5df7c5c3cbe6bb89b4",
+      "prompt": "Use case: stylized-concept\nAsset type: original premium background artwork for a mobile voice chat room; background only.\nStyle/medium: sophisticated cinematic architectural visualization, richly realistic materials, elegant high fidelity 3D environmental art.\nComposition/framing: tall portrait image, approximately 9:19 aspect ratio, full bleed. The top 55 percent and central 65 percent must be intentionally quiet, dark negative space for a compact room header, host avatar and eight circular guest seats. Do not depict any interface. Put the furnishing and scene storytelling mainly at the far edges and lower third. A welcoming lived-in home feeling, intimate rather than an empty hotel. Calm, softly layered depth without exaggerated spectacle.\nLighting/mood: comforting evening ambience, low contrast in the upper half, subtle pools of warm light near the sides and lower third; dark enough for white interface text to remain readable.\nConstraints: no people, faces, silhouettes, text, typography, watermarks, logos, borders, UI, buttons, avatar circles or icons. Do not imitate or copy the artwork of any existing app. One complete environment, not a collage or contact sheet. Crisp textured materials with coherent perspective, no busy particles or central ornaments.\nPrimary request: an original refined home lounge in warm walnut and onyx, restrained gold lamps at the edges, soft cream textiles and a plush curved sofa in the lower third, low walnut coffee table with a single ceramic cup, calm soft shadows. Understated luxury and home relaxation, not a casino, palace or hotel lobby. Keep the upper half and centre as a broad quiet dark charcoal wall with subtle warm texture; small amber glows stay at the edges."
+    }
+  ]
+}
+

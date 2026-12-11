@@ -1,0 +1,200 @@
+[
+  {
+    "action": "shoot",
+    "position": 770,
+    "angle": -30,
+    "power": 0.7
+  },
+  {
+    "action": "shoot",
+    "position": 658.2744552567601,
+    "angle": -22.904479019343853,
+    "power": 0.9991032623685896
+  },
+  {
+    "action": "shoot",
+    "position": 770,
+    "angle": -55,
+    "power": 0.7
+  },
+  {
+    "action": "shoot",
+    "position": 709.8526289127767,
+    "angle": 11.239744126796722,
+    "power": 0.9620875135879032
+  },
+  {
+    "action": "shoot",
+    "position": 687.3525597155094,
+    "angle": -59.5261362567544,
+    "power": 0.6590336644323542
+  },
+  {
+    "action": "shoot",
+    "position": 631.4990510419011,
+    "angle": -71.39040421694517,
+    "power": 0.3900807202793658
+  },
+  {
+    "action": "shoot",
+    "position": 477.98560406146885,
+    "angle": -29.422163913086372,
+    "power": 0.65
+  },
+  {
+    "action": "shoot",
+    "position": 245.3843635789097,
+    "angle": -14.243442501529714,
+    "power": 0.9
+  },
+  {
+    "action": "shoot",
+    "position": 770,
+    "angle": -55,
+    "power": 0.7
+  },
+  {
+    "action": "shoot",
+    "position": 770,
+    "angle": 55,
+    "power": 0.7
+  },
+  {
+    "action": "shoot",
+    "position": 709.783789459616,
+    "angle": 72.67095200717449,
+    "power": 0.22522828193614258
+  },
+  {
+    "action": "shoot",
+    "position": 770,
+    "angle": 55,
+    "power": 0.7
+  },
+  {
+    "action": "shoot",
+    "position": 692.7216354757547,
+    "angle": 77.8538129851222,
+    "power": 0.871596536017023
+  },
+  {
+    "action": "shoot",
+    "position": 778.1253995594069,
+    "angle": -50.00491972112015,
+    "power": 0.45
+  },
+  {
+    "action": "shoot",
+    "position": 732.9754142463207,
+    "angle": 72.45612051337957,
+    "power": 0.26564467169810085
+  },
+  {
+    "action": "shoot",
+    "position": 307.0748005621135,
+    "angle": -12.97036662697792,
+    "power": 0.45951212154468524
+  },
+  {
+    "action": "shoot",
+    "position": 770,
+    "angle": 30,
+    "power": 0.7
+  },
+  {
+    "action": "shoot",
+    "position": 453.9344059675932,
+    "angle": 68.36893510073423,
+    "power": 0.9971813219366595
+  },
+  {
+    "action": "shoot",
+    "position": 484.05003915755736,
+    "angle": -29.772436714127,
+    "power": 0.28
+  },
+  {
+    "action": "shoot",
+    "position": 524.2221936583519,
+    "angle": 74.02778085321188,
+    "power": 0.62650770584587
+  },
+  {
+    "action": "shoot",
+    "position": 770,
+    "angle": 55,
+    "power": 0.7
+  },
+  {
+    "action": "shoot",
+    "position": 640,
+    "angle": -30,
+    "power": 0.7
+  },
+  {
+    "action": "shoot",
+    "position": 651.3789798505604,
+    "angle": -3.2474803179502487,
+    "power": 0.3922215224360116
+  },
+  {
+    "action": "shoot",
+    "position": 734.3291200511158,
+    "angle": 25.928899496793747,
+    "power": 0.4645306864171289
+  },
+  {
+    "action": "shoot",
+    "position": 500,
+    "angle": 0,
+    "power": 0.7
+  },
+  {
+    "action": "shoot",
+    "position": 363.4433972589006,
+    "angle": 37.79031489604006,
+    "power": 0.65
+  },
+  {
+    "action": "shoot",
+    "position": 321.19960088282824,
+    "angle": -0.6121272966265678,
+    "power": 0.6630943098105491
+  },
+  {
+    "action": "shoot",
+    "position": 510.53006410598755,
+    "angle": 70.61545249074697,
+    "power": 0.27658644265029575
+  },
+  {
+    "action": "shoot",
+    "position": 606.664369571954,
+    "angle": -33.72576527297497,
+    "power": 0.24737747154431416
+  },
+  {
+    "action": "shoot",
+    "position": 424.18871918693185,
+    "angle": 57.14362643659115,
+    "power": 0.9605028509744443
+  },
+  {
+    "action": "shoot",
+    "position": 640,
+    "angle": 55,
+    "power": 0.7
+  },
+  {
+    "action": "shoot",
+    "position": 742.2786067984998,
+    "angle": -8.520189225673676,
+    "power": 0.8395625593955629
+  },
+  {
+    "action": "shoot",
+    "position": 265.8122101612389,
+    "angle": 63.23334313929081,
+    "power": 0.9907552071032114
+  }
+]

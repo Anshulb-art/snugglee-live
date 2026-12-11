@@ -1,0 +1,624 @@
+✔ standalone build uses embedded-release mode and existing configured environment (3.295686ms)
+✔ cloud upload excludes private configuration and generated files while keeping entry and build hooks (11.134134ms)
+✔ cloud config fails early when required public service settings are absent (5.414751ms)
+✔ artifact check rejects absent JavaScript and wrong CPUs and reports stored size (7.975276ms)
+✔ friends downloader rejects old, failed or development builds before downloading (1.976026ms)
+✔ Apple deletion preflights without DELETE, obtains a fresh code, and submits it under the original session (144.598123ms)
+✔ unconfigured Apple deletion and cancellation never submit a deletion request (61.764277ms)
+✔ Google/phone deletion keeps the existing request shape; missing confirmation/session and unfinished deletion cannot succeed (114.258595ms)
+✔ native deletion requests no profile scopes and never exchanges a Supabase login token (31.145022ms)
+✔ native cancellation, wrong Apple account/state, unavailable device, and absent code cannot authorize erasure (111.874587ms)
+✔ server verifies actual Apple JWT cryptography and uses a short-lived signed client secret before revocation (238.273719ms)
+✔ wrong identity, audience, issuer, nonce, stale/expired tokens, and invalid signatures never reach Apple revocation (1169.320645ms)
+✔ missing configuration, untrusted/missing identity, invalid code, and revocation errors fail closed (933.436502ms)
+✔ Edge revokes Apple before deletion status, media erasure, auth sign-out and deleting the current auth user (53.180664ms)
+✔ Edge preflight is read-only; protected owners/admins, pending payouts, and Apple failures cannot start data erasure (109.434228ms)
+✔ Edge keeps Google recent-login deletion and blocks old sessions; missing Apple proof cannot bypass revocation (111.849324ms)
+✔ Edge sanitizes internal storage/database errors and never claims that an incomplete erasure succeeded (16.481511ms)
+✔ changing the signed-in account during Apple confirmation cannot delete the newly active Apple or Google account (39.455242ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ native Apple control respects consent and blocks both providers until the sign-in attempt finishes (297.832318ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Apple backend failures remain visible and recoverable; unsupported devices retain Google only (178.597415ms)
+✔ native Apple uses independent cryptographic state and SHA-256 nonce and a real server token exchange (145.073601ms)
+✔ duplicate Apple sign-in requests share one native sheet and one session exchange (28.785709ms)
+✔ canceling Apple does not create a session and allows another attempt (23.448549ms)
+✔ unsupported devices and unavailable provider never start Apple authorization (278.586636ms)
+✔ RNG failure, a missing identity token, or mismatched state cannot reach session exchange (140.206985ms)
+✔ a rejected token or missing backend session never reports successful login or leaks details (70.577013ms)
+✔ first authorization stores optional name only in auth metadata; private relay email is not copied (18.317838ms)
+✔ repeat authorizations need no email/name; existing names are retained; optional metadata failure preserves the verified session (72.077932ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ turning game music off, backgrounding and releasing its player preserve the shared voice session (405.807771ms)
+✔ voice-note pause, natural completion and screen blur preserve ongoing room audio (158.012852ms)
+(node:56) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ all reported names have their own visual and opaque SKUs use the name (9.986585ms)
+✔ auth listener returns before refresh calls back into Supabase; cleanup cancels work (319.453004ms)
+✔ Sovereign Gate has its own player without rerouting the limousine or dragon (0.586716ms)
+✔ support details require authorization, audit reason and an explicit output allowlist (7357.886376ms)
+✔ device sharing is opt-in, scoped to the user, removable and expires before scheduled deletion (3863.033346ms)
+✔ Moment crystal gifts use the same server price and retries debit once (7094.580666ms)
+✔ crystal gifts debit only crystals, retry once, animate in room and never create paid earnings (3707.021211ms)
+✔ crystal frame acquisition is atomic, retry-safe and separate from coin frames (3836.543393ms)
+✔ new sign-ups allocate 10501 onward, ignore privileged metadata and preserve existing IDs (3694.372595ms)
+✔ device account policy permits three distinct users, rejects a fourth, preserves returning access and isolates devices (4696.452961ms)
+✔ event scheduling: host permissions, versions, reminder deduplication, edits and cancellation (5724.056424ms)
+✔ friendship consent rejects self-accept, spoofed insert, blocked requests and disabled requests (5980.139597ms)
+✔ Game hub: private tables and service-only RPCs reject client access; banned/inactive members denied (5208.286991ms)
+✔ Game hub: free round is playable, reconnects exactly, stale moves rejected and duplicate move deduplicated (4350.244522ms)
+✔ Game hub: paid modes gated, atomic capture, retry-safe start and cancellation refunds (3738.220228ms)
+✔ Game hub: Crystals captured for four-player Jackaroo; hands private; room ending refunds (3832.798895ms)
+✔ Game hub: start rechecks membership; timed-out entries automatically refunded once (3421.536787ms)
+✔ Game hub: price changes between load and commit require renewed consent (3867.728445ms)
+✔ Game hub: disabling room games refunds without needing a connected client (3350.438241ms)
+✔ Game hub: deleting a participant cancels, refunds survivors and redacts game identity (4316.643927ms)
+✔ Every game starts in Free, Coins and Crystals with atomic entry and one cancellation refund (8490.417733ms)
+✔ multiplayer: members, turns, stale versions, winning board and private quiz answers (5574.917193ms)
+✔ store events: no client minting, deduplication, refund-before-purchase and refund debt (3450.39523ms)
+✔ Global matchmaking: actual opponents, no room required, exact reconnect, hidden state and client isolation (4401.8572ms)
+✔ Global matchmaking: idempotent paid capture, waiting cancellation, insufficient funds and expiry refunds (4183.832395ms)
+✔ Global matchmaking: mode separation, four-player matching, stale queue and server price consent (3835.0949ms)
+✔ Global matchmaking: blocks, suspensions, chat restriction, voice consent and chat idempotence (3764.725474ms)
+✔ Global matchmaking: same request race is one ticket and stale commits cannot overwrite (3964.91803ms)
+✔ Global matchmaking: real Edge handler to database starts a game, plays to result and sends private table chat (4891.354813ms)
+✔ Global matchmaking: account deletion refunds global survivors and prevents stale-ticket resurrection (4392.012817ms)
+﹣ Global matchmaking: native PostgreSQL concurrent joins create one table and charge each account once (0.643078ms) # SKIP
+✔ Global matchmaking: queued price changes expire consent; closing a room leaves global tables alive (3536.721897ms)
+✔ Global matchmaking: a blocked older queue cannot starve mutually eligible newer players (3578.822088ms)
+✔ launch safety records consent privately and reports exact content without trusting the target (4700.909029ms)
+✔ all 16 tiers have frames; all 64 decorative rewards use protected, expiring claims (4438.318619ms)
+✔ custom IDs enforce uniqueness, reserved names, expiry and slot switching (3659.323149ms)
+✔ theme customization rejects foreign paths and invalid colours; one active style per category (3483.466925ms)
+✔ motorcycle ownership charges once, equips exclusively, and does not give Officials free vehicles (4602.225615ms)
+✔ owner security protects sign-in/device data and owner mutations at the database (4774.740474ms)
+✔ withdrawal quotes: exact server amounts, consent, expiry, ownership, retries and changed rates (4877.613854ms)
+✔ visitor identities require active tier three and cannot read another profile (4989.671141ms)
+✔ release migration: permissions, support, verification and atomic payout lifecycle (4763.946365ms)
+✔ room admission: invitations, locks, bans, role spoofing and stale-device cleanup (4843.166987ms)
+✔ expired presence loses content/game access, caps time, and cannot renew a kicked visit (3494.811249ms)
+✔ denied admission attempts persist across calls and enforce the fixed window (3368.410972ms)
+✔ password admission keeps hashes private and uses the configured pgcrypto boundary (3542.935708ms)
+✔ room hierarchy: host beats room admins, admins moderate regular members, peers/host/platform owner protected (4631.923643ms)
+✔ durable mute blocks self-unmute, mic requests and acceptance; expiry permits consent-based unmute (3677.851149ms)
+✔ timed kick rejects rejoin until expiry; permanent block requires explicit host release (3445.028721ms)
+✔ invalid timers, stale targets, direct writes and mic hierarchy bypasses fail closed (4301.754759ms)
+✔ personal blocks are account scoped and do not grant room moderation privileges (3453.276898ms)
+✔ individual mic controls enforce hierarchy, lock capture, preserve consent and detect changed occupants (3200.610181ms)
+✔ host remains able to unmute while guests are muted; admin changes are checked and announced; 30-day timers persist (3415.130058ms)
+✔ only owner assigns two revocable staff positions; direct roles and payouts remain protected (4531.604779ms)
+✔ invisible staff are hidden from presence and social snapshots and cannot publish or request a mic (3806.161359ms)
+✔ host edits room identity; room admins and peers cannot alter privileged creators (3290.593869ms)
+✔ room links target the host room; audience shares, notification dedup and successful-join analytics (5399.943366ms)
+✔ public previews reveal no internal IDs; private sharing and bans remain server enforced (3807.841162ms)
+✔ mic invitation consent, self mute, protected hierarchy and expiring scoped restrictions (3536.840494ms)
+✔ capacity, age/region policies, suspension, room ban expiry and restricted microphone requests (4340.739846ms)
+✔ old entry points cannot bypass protected accounts; admins persist; hearts are bounded and idempotent (4157.305733ms)
+✔ moderation release preserves consent, blocks direct writes, and creates durable RTC work (4112.349948ms)
+✔ RTC leases fence stale workers, retain newer changes, and re-evaluate expiry (3737.063361ms)
+✔ offline administrators can be removed before rejoining (3679.475125ms)
+✔ complete post-baseline upgrade and gender privacy (4023.30832ms)
+✔ mic request approval skips an invited seat and leaves consent intact (3374.723979ms)
+✔ free hearts: host and listener, shared totals, retry idempotency and server limits (4655.237578ms)
+✔ room reactions reject outsiders, stale members, paused reactions and closed rooms (3385.514106ms)
+✔ confirmed gifts reach room participants once per receipt and preserve the economy (3381.804231ms)
+✔ VIP and aristocracy claims enforce tiers, preserve balances, cap expiry and equip separately (3444.53914ms)
+✔ social access and gifts: private/friends posts, blocking, message privacy and one-time charging (5021.777402ms)
+✔ worker permissions, push leases, stale moderation results, audited review and account erasure (4102.505387ms)
+✔ staff awards enforce authority, duration, idempotency and owner-only analytics (5282.858545ms)
+✔ one-file backend upgrade works from the old schema and can safely be run twice (4801.727454ms)
+✔ a partially applied stage rolls back preceding work instead of skipping it (3556.008992ms)
+✔ patched decoder preserves navigation query round trips and handles malformed input promptly (393.076199ms)
+✔ patched UUID package retains the Xcode project identifier API (138.113086ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+An update to DeviceAccountGate inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ fourth account never mounts the app; stale device checks cannot admit a switched user; retry recovers (264.156453ms)
+✔ Google control is visible before consent, activates after consent, and legacy phone routes use Google (99.500988ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ atlas waits for load, updates locally, and watchdog completes once if animation frames stop (229.798343ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ repeated artwork errors cannot advance the entrance queue more than once (77.862945ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ reduced-motion previews are static with no animation frame loop (75.013974ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ reduced-motion room entrance completes on its deadline without frame rendering (39.211812ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ minimizing ends an ephemeral room entrance and never replays it on return (74.800246ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ store preview pauses in background and resumes only while visible (62.659989ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ changing layout preserves the original deadline and latest completion callback (51.014831ms)
+✔ sovereign native completion fallback is bounded and background never replays it (36.246465ms)
+✔ 24 fps atlas advances, wraps, and recovers after dropped frames (3.262243ms)
+✔ optional legacy frame-list adapter still supports six-frame loops (0.554785ms)
+✔ all entrances share a four-second playback duration (1.221304ms)
+✔ all seventeen variants point to distinct bundled 16-frame RGBA PNG atlases (205.010533ms)
+✔ no entrance is routed to the old opaque vector scene (1.286153ms)
+✔ frame updates remain local and cleanup cancels playback (0.810491ms)
+✔ invalid timing is safe (0.593954ms)
+✔ room overlay remains absolute and non-interactive, outside ScrollView (3.832053ms)
+✔ simultaneous entrants play in order and stale completions cannot skip the next actor (2.577794ms)
+✔ queue is bounded and leaving a room clears queued and deduplicated entries (0.692823ms)
+✔ all 25 released table initialisations project without server secrets (76.457665ms)
+✔ Checkers enforces captures, multi-jumps and crowning ends the turn (3.063544ms)
+✔ Mancala conserves stones and resolves a full game (8.656058ms)
+✔ Ludo launches, captures, protects safe squares and rejects overshoot (1.653175ms)
+✔ checkers: legal actions complete an actual match (24.344414ms)
+✔ ludo: legal actions complete an actual match (87.081169ms)
+✔ snakes: legal actions complete an actual match (2.545333ms)
+✔ dominoes: legal actions complete an actual match (4.084731ms)
+✔ crazy8: legal actions complete an actual match (4.177239ms)
+✔ hearts: legal actions complete an actual match (6.955148ms)
+✔ spades: legal actions complete an actual match (13.025981ms)
+✔ fruit: legal actions complete an actual match (17.457696ms)
+✔ mines: legal actions complete an actual match (10.28417ms)
+✔ Dominoes keeps the visible chain connected as both ends grow (3.178173ms)
+✔ Sea Battle validates private placement and wins only after eleven hits (2.858264ms)
+✔ Memory never exposes hidden faces and completes twelve pairs (2.841633ms)
+✔ Drawing: private word, real strokes, guesses, expiry and eight rounds (5.265061ms)
+✔ Spy roles and sealed votes stay private, majority and ties resolve (1.564338ms)
+✔ Dice Party validates holds, scores full house and completes all categories (4.643934ms)
+✔ Greedy Wheel and Roulette finish with score points and private predictions (4.102954ms)
+✔ Carrom completes a full board from the initial rack using physical shots (261.61726ms)
+✔ Carrom requires the next shot to cover the queen and returns an uncovered queen (30.103529ms)
+✔ Carrom uses deterministic physics, rejects forged inputs and bounds replay size (25.710444ms)
+✔ same-round drawing actions can rebase, stale rounds and board moves cannot (5.424075ms)
+✔ Edge handler rebases a simultaneous drawing guess without dropping the other guess or revealing the word (59.606936ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Native Chess board submits selected legal destination and blocks spectators (639.74466ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Native connect4 board emits a valid playable move (510.169443ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Native reversi board emits a valid playable move (343.678696ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Native tictactoe board emits a valid playable move (475.743548ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Native dots board emits a valid playable move (424.308858ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Native Jackaroo hand selects a real server-provided launch move (217.324939ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Music is opt-in, persisted, quiet, and pauses when backgrounded or game closes (21.699267ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Two mounted room hubs create, join, start and execute a legal Chess move (808.975079ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Home Games is separate from room filters and opens the selected playable game (523.734854ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Game centre filters, clears empty searches, opens wallets and preserves the game for friends (397.156261ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Game lobby status errors can be retried without querying or navigating to voice rooms (391.13264ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Creating a game room opens its board and prevents repeated submit while pending (116.273323ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Game catalogue passes the selected game and free mode into random matchmaking (445.788449ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Native carrom: controls submit an accepted authoritative move (245.950768ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Native draw: controls submit an accepted authoritative move (245.254309ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Native spy: controls submit an accepted authoritative move (242.216556ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Native ludo: controls submit an accepted authoritative move (203.004415ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Native snakes: controls submit an accepted authoritative move (247.960045ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Native dominoes: controls submit an accepted authoritative move (239.095368ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Native checkers: controls submit an accepted authoritative move (230.517305ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Native mancala: controls submit an accepted authoritative move (285.760501ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Native memory: controls submit an accepted authoritative move (204.150861ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Native seabattle: controls submit an accepted authoritative move (201.361159ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Native crazy8: controls submit an accepted authoritative move (197.009879ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Native hearts: controls submit an accepted authoritative move (232.256192ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Native spades: controls submit an accepted authoritative move (233.392617ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Native dice: controls submit an accepted authoritative move (197.52765ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Native fruit: controls submit an accepted authoritative move (245.889069ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Native greedy: controls submit an accepted authoritative move (187.876239ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Native roulette: controls submit an accepted authoritative move (188.721435ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Native mines: controls submit an accepted authoritative move (241.850083ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Drawing keeps the end of a long gesture and waits for the authoritative stroke (524.987981ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Ludo offers board taps only for legal tokens and submits the authoritative move (274.50391ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Wheel animates only a new server shot and lands before re-enabling spin (219.147745ms)
+✔ Carrom sliders and baseline drag submit legal bounded shot controls (279.899016ms)
+✔ Chess: Fool’s mate, illegal moves, out-of-turn and finished state (34.394599ms)
+✔ Chess: en passant and castling preserve replay history (42.89554ms)
+✔ Chess: repetition draw (20.833319ms)
+✔ Tic-tac-toe: winning, draw, occupied and malformed moves (2.907365ms)
+✔ Four in a Row: gravity, full columns and horizontal/vertical/diagonal wins (2.449609ms)
+✔ Reversi: legal flips, auto-pass and a complete deterministic game (11.295842ms)
+✔ Dots: claiming a box retains the turn, all nine boxes yield a winner (1.428448ms)
+✔ Jackaroo: secure projection never exposes opponents’ hands or deck (7.588323ms)
+✔ Jackaroo: Ace launch, protected starts, exact safe entry, backward four (1.785219ms)
+✔ Jackaroo: landing capture and own-marble obstruction (0.741344ms)
+✔ Jackaroo: seven split, Jack swap and no card reuse (0.412015ms)
+✔ Jackaroo: teammate control and team victory (0.434698ms)
+✔ Jackaroo: cannot discard playable cards; empty hands are redealt (1.355192ms)
+✔ Jackaroo: legal-move enumeration agrees with reducer; inputs stay immutable (14.535991ms)
+✔ Every released game completes a deterministic legal match (1717.063341ms)
+✔ Match lifecycle: host policy, price consent, join, start, stale/out-of-turn, resignation (9.838242ms)
+✔ No client-supplied state, prize, balance or turn overrides (0.469435ms)
+✔ Timeout cancels with refund status and cannot be claimed early (1.948205ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ random match progresses from status to waiting to exact playable table (340.614221ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ server prices and crystal entry choice are sent to matchmaking (102.667543ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ unavailable paid mode and insufficient balance never enqueue a paid table (219.352453ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ cancellation racing with a match opens the assigned table without closing it (85.941663ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ confirmed cancellation closes the lobby once without inventing a match (65.86959ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ an older in-flight status cannot replace a newer matched join response (107.808061ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ switching games discards a stale status from the previous lobby (95.108469ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ returning from a table does not auto-reopen it on the next status poll (51.566612ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ a stale cancellation must not close a newly selected game (48.495982ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ join failures show the server message and leave the lobby actionable (101.872165ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ a failed old join does not attach an error to a newly selected game (100.823153ms)
+✔ repeated matched polls notify the parent only once (40.336639ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ each game remembers its own choice and returning restores it (196.024799ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ a late preference read cannot undo a quick user selection (36.123698ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ two rapid taps return to off and persist in order (42.665591ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ stale reads from a previous game cannot select the current game music (24.526179ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ music ducks for voice, pauses in background/closed table and leaves microphone alone (20.834949ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ native player failures are exposed without crashing the game (15.896727ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ storage failures do not prevent music controls from working (17.933679ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ native error events are surfaced and cleared after recovery (26.127011ms)
+✔ legacy preference survives upgrade but per-game setting takes precedence (30.694438ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Pool native controls submit actual aim/power and replay authoritative frames without enabling the next shot (298.251507ms)
+✔ Pool native ball in hand and called-pocket controls each reach the engine (171.135926ms)
+✔ Pool initial state has a legal two-player eight-ball rack (6.799047ms)
+✔ Authoritative break is deterministic, bounded and leaves the input unchanged (162.258456ms)
+✔ Ball collision transfers motion and produces an actual pocket with retained turn (2.289308ms)
+✔ First legal non-break pocket assigns groups, while a foul cannot (8.022661ms)
+✔ The cushion bounces balls back, then rolling resistance brings them to rest (6.403781ms)
+✔ Miss and illegal soft break grant ball in hand instead of free continued shooting (3.25846ms)
+✔ A shot must contact own group first and then reach a cushion or pocket (1.700284ms)
+✔ Cue ball scratch is detected by physics and respotted clear of live balls (0.740513ms)
+✔ Ball-in-hand placement validates boundaries, pocket clearance and occupied positions (4.48617ms)
+✔ Cleared player must call a pocket and wins only after an actual eight-ball pocket (1.224023ms)
+✔ Early eight-ball, wrong called pocket and eight-ball scratch all lose (1.367157ms)
+✔ Pocketing the last group ball and eight on the same stroke is an early-eight loss (0.274028ms)
+✔ Eight on break is respotted and never immediately wins or loses (0.536467ms)
+✔ Pool refuses malformed moves, wrong turns and spectator actions (11.512422ms)
+✔ Varied legal shots remain finite and on the table or pocketed (112.661375ms)
+✔ Public projection and match transition support Pool without leaking secrets (33.421055ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ game voice is opt-in, joins listening without permission, and separately authorizes microphone (211.712392ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ global restriction closes capture before reauthorization and prevents self-unmute (122.528363ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ game voice releases on background, resumes muted, and never competes with an active room (57.186794ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ iOS permission-dialog inactive state keeps game voice alive and respects headphone default routing (50.080318ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ turning voice off during token fetch never creates a late native engine (38.291452ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ expired voice authorization releases audio, and web never opens native voice (104.377284ms)
+✔ voice tokens bind the authenticated match member and use subscriber privileges by default (26.784622ms)
+✔ restricted players cannot mint publishing tokens; nonmembers cannot mint any token (34.178856ms)
+✔ room voice off self-mutes through existing room authority before deafening without leaving (47.950461ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ selecting or previewing a gift never purchases; send uses the selected recipient and quantity (424.958873ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ insufficient funds, paused gifting and missing recipients prevent sending (133.058127ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ double taps make one request and preserve the picker after a failed send (150.283134ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ crystal tab uses crystal balance and exact currency, never the coin balance (100.845405ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ Moment gifting only offers quantity one, matching the atomic server endpoint (89.981029ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ a pending gift freezes currency, category, preview and dismissal until the server finishes (115.984154ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ a late send result does not attach a notice to a reopened gift picker (63.923606ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ malformed prices, catalogue loading and hidden sheets cannot submit gifts (75.122069ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ switching a reusable tray to Moment gifting enforces one even after quantity ten (64.087495ms)
+✔ a requested recipient is retained when the audience list arrives after opening (121.214343ms)
+✔ device picker exchanges the Google token with Supabase without editing profiles or roles (139.531795ms)
+✔ cancellation does not create a session (25.342387ms)
+✔ missing token and failed verification cannot be treated as login success (20.876124ms)
+✔ unavailable Play services offers browser fallback (10.732742ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ My Bag defaults to actual ownership, shop currency labels reflect the charged currency, and previews do not equip (416.596833ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ equip waits for server acknowledgement and blocks duplicate mutations (100.346764ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ expired cosmetics require renewal and successful acquisition survives a later equip failure (132.490237ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ badge controls use ownership and serialize equipment requests (52.027461ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ avatar falls back after image failure, accepts a replacement image, and opens the real lightbox (51.384476ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ frame motion follows speaking and immediately honors reduced-motion changes (82.908283ms)
+✔ iOS artifact verification rejects wrong app, missing runtime and incomplete signing files (45.840607ms)
+✔ simulator archive contains a runnable embedded app and cannot substitute for a device IPA (206.342692ms)
+✔ completed iOS build selection is pinned to identity, version, profile and simulator status (4.248276ms)
+✔ iOS profiles preserve Android and configure standalone simulator, ad hoc and store builds (12.619093ms)
+✔ native iOS prebuild contains actual voice, sign-in, push and room link entitlements (8.870482ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ iOS denied microphone never reports granted or opens capture, and permanent denial does not re-prompt (165.546084ms)
+✔ simultaneous iOS mic requests share one system prompt and recheck later Settings changes (7.87342ms)
+✔ iOS keyboard state moves before the keyboard animation and unregisters listeners (33.569375ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ navigation unmounts the screen without leaving; explicit leave ends membership and audio (253.04252ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ display permissions protect host, peer admin and platform owner (1.681328ms)
+An update to RoomMemberActions inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to RoomMemberActions inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+✔ timer selection requires confirmation, guards repeated taps, and exposes server failures for retry (46.044682ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ public profile preserves gender privacy and opens real supporter and gift details (518.514823ms)
+✔ profile overflow and message controls retain concrete navigation and friend confirmation (242.226948ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ signature reward UI enforces locks and performs claim, configure and equip in order (370.821282ms)
+✔ customization failures remain visible without success state; duplicate taps submit once (122.548852ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ iOS room and match voice defer video before native construction without leaving voice (259.120728ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ an existing iOS video releases when voice activates and requires another deliberate play (60.589859ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ iOS blur releases video resources and foreground return does not autoplay (39.55245ms)
+✔ Android retains normal video playback during voice and pauses on blur (18.320784ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ normal and blazing SKUs select their own artwork without stealing infernal or other entrances (2.535393ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ motorcycle waits for asset, animates natively, completes once and releases listeners (230.741785ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ reduced motion preview is static and broken assets complete once instead of wedging the queue (84.134577ms)
+✔ backgrounding completes a motorcycle entrance once and suppresses late native callbacks (52.098173ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ missing ExpoCrypto stops before feature imports; no replacement UUID is synthesized (3.860215ms)
+✔ all missing media, notification and date picker modules are reported together (0.627373ms)
+✔ ExpoCrypto must expose the native UUID API and iOS does not require Android pickers (0.603332ms)
+✔ late missing-module imports produce rebuild instructions; other errors stay distinct (1.49593ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ actual root renders recovery before loading AppContent on an old APK (182.061934ms)
+✔ actual root loads the unchanged application when native dependencies are present (26.09678ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ installed RN has absoluteFill but has removed absoluteFillObject (2.30048ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+An update to FramePlayer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+✔ cover photo renders inside a positioned full-size container (160.446225ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ room entrance fills its parent and advances real atlas image frames (138.329482ms)
+✔ saved photo updates the mounted profile and survives an older refresh response (87.605588ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+An update to PolicyGate inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PolicyGate inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PolicyGate inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PolicyGate inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PolicyGate inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+✔ policy gate blocks entry until successful server acceptance and guards repeated taps (210.706071ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ profile highlights aggregate only the latest12 recipient receipts and preserve actual top-supporter ranking (318.635009ms)
+✔ partial receipt, totals, or supporter-profile failures reject rather than returning fake empty highlights (230.382361ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ real rendered gift wall and supporter controls open their correct destinations (158.373496ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ account switch clears old data, and late former-account results cannot overwrite the new profile (63.192479ms)
+✔ retry shows a loading state and ignores an older retry completion after the latest request succeeds (54.535841ms)
+(node:582) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ inline picker bytes round-trip without corruption and detect JPEG (4.630827ms)
+✔ PNG and WebP use their actual byte types (0.589209ms)
+✔ invalid, unsupported and oversized photos are rejected (62.798297ms)
+✔ avatar and cover upload correct binary data to own unique paths (242.389798ms)
+✔ cancel, picker exception and storage denial release upload lock (25.810307ms)
+✔ save cannot run while a photo is uploading; server update must return a row (10.367496ms)
+✔ unreadable public image never reaches the profile write (5.157685ms)
+✔ profile displays cover, removes duplicate badge and provides edit entry points (1.828855ms)
+✔ Live icon fits its slot with no negative margin over its label (1.28289ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ host sees the right room mic entry, real seats and wallet coins (872.671138ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ admin sees the right room mic entry, real seats and wallet coins (447.465001ms)
+✔ listener sees the right room mic entry, real seats and wallet coins (485.72594ms)
+(node:598) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ slow cosmetics do not consume entrance; voice-offline ready snapshot plays once (252.97064ms)
+✔ cosmetic query errors never publish a ready snapshot (4.695464ms)
+✔ membership failure prevents cosmetic lookup and entrance (4.571722ms)
+✔ late cosmetic response after blur is ignored (8.348603ms)
+✔ new visit rejects old snapshot, then fresh response can play again (6.45246ms)
+✔ no equipped or prestige effect does not consume a future valid attempt (5.534842ms)
+✔ gate only latches after start accepts playback (0.738855ms)
+✔ wrong room or viewer cannot trigger from a cached snapshot (5.2242ms)
+✔ music can remain pending while the equipped entrance starts (5.531225ms)
+✔ opaque backend SKU resolves by catalog name in the room (5.572968ms)
+✔ a closed room exits without admitting or starting an entrance (11.702839ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ room join events use a fixed compact event row, resolve people, and play each entrance once (260.811253ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ a burst is bounded to eight one-shot notices without replaying dropped or previously seen joins (56.439234ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ fresh joins do not restart the active entrance or reset its deadline (113.139378ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ stale cosmetics responses cannot animate the next user after a stalled lookup expires (33.182487ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ a duplicate old completion never removes or skips the new entrance (21.849729ms)
+✔ old history is ignored, ordinary events skip cosmetics, and missing art fades without blocking the queue (16.340123ms)
+✔ room URLs accept only stable public IDs on owned origins (3.816698ms)
+✔ pending link survives cold restore and login, with the most recent destination winning (11.309666ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ host/admin per-person controls wait for confirmation from server and display failures without pretending success (43.399147ms)
+✔ own host mic, protected peers and empty seats expose the appropriate controls (9.539426ms)
+✔ room lifecycle serializes joins and closes a join that finishes after unmount (4.043545ms)
+✔ private entry denial is not retried by polling; explicit password retry is admitted (0.652157ms)
+✔ expired lease reconnects with a new visit; removal never silently rejoins (0.888585ms)
+✔ network outage stops presenting the session as admitted after its lease expires (0.892337ms)
+✔ network recovery probes the existing visit and never rejoins a kicked account (0.784991ms)
+✔ 24 hours of simulated heartbeats keep one stable visit and dispose once (425.583784ms)
+✔ missing server function preserves its code and never admits or requests a password automatically (0.766602ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ room snapshots do not reduce a newly confirmed heart; repeated gift receipts are deduplicated (189.890461ms)
+✔ room changes discard old responses and retries reuse an unconfirmed heart key (49.049216ms)
+✔ public landing returns live/offline/deleted states, escaped previews, and never leaks raw backend data (18.316021ms)
+✔ landing fails explicitly and protects methods/invalid IDs and association configuration (3.190374ms)
+✔ Google PKCE flow returns to the original Supabase account and exchanges duplicate callbacks once (242.175166ms)
+✔ Google cancellation, provider failure and exchange failure recover for another attempt (107.317062ms)
+✔ auth callbacks reject wrong origins, token fragments, malformed flow IDs and unsolicited codes (29.211394ms)
+✔ cold-start callback requires an unexpired matching PKCE flow (45.087468ms)
+✔ Google-only release never requests an SMS even if a phone provider is configured (159.690355ms)
+✔ auth configuration preserves redirects, keeps verification on and clears Twilio/test OTP (2.062429ms)
+✔ restored session opens Home stack, not member profile with absent params (258.112233ms)
+✔ signed-out user still opens login (68.818618ms)
+✔ missing profile ID makes no backend query and renders a recovery message (167.569735ms)
+✔ public credential guard rejects private keys without printing values (2.794343ms)
+✔ technical details are removed from user-facing errors (7.531021ms)
+✔ automatic updates download once without reloading an active session (21.389234ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ device preview is local; sharing requires an unchecked opt-in and removal clears it (236.383782ms)
+✔ device sharing cannot start without a support request; consent resets after account change (63.445268ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ voice renewal applies server demotion, stops music/capture, and recovers safely (258.654735ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ renewal is single-flight and a late response cannot touch a released engine (90.634997ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ unmute uses the freshly authorized publisher role even when the UI callback came from subscriber state (91.773509ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ iOS muted room join preserves headphones, tracks actual route, and stays muted after a system call interruption (58.751285ms)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+✔ a delayed iOS permission answer cannot touch a left room or bypass a new moderation restriction (79.805564ms)
+ℹ tests 375
+ℹ suites 0
+ℹ pass 374
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 204036.169227

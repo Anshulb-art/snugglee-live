@@ -1,0 +1,239 @@
+{
+  "baseline": "3.8.19",
+  "target": "4.0.0",
+  "releaseReady": false,
+  "features": [
+    {
+      "name": "Achievements",
+      "status": "implemented_unverified"
+    },
+    {
+      "name": "Admin",
+      "status": "partial"
+    },
+    {
+      "name": "AdminAccount",
+      "status": "implemented_unverified"
+    },
+    {
+      "name": "Analytics",
+      "status": "implemented_unverified"
+    },
+    {
+      "name": "Aristocracy",
+      "status": "partial"
+    },
+    {
+      "name": "Badges",
+      "status": "implemented_unverified"
+    },
+    {
+      "name": "CommunityGuidelines",
+      "status": "partial"
+    },
+    {
+      "name": "Conversation",
+      "status": "implemented_unverified"
+    },
+    {
+      "name": "Cosmetics",
+      "status": "partial"
+    },
+    {
+      "name": "CreateRoom",
+      "status": "implemented_unverified"
+    },
+    {
+      "name": "CrystalCenter",
+      "status": "pending"
+    },
+    {
+      "name": "DeleteAccount",
+      "status": "implemented_unverified"
+    },
+    {
+      "name": "EditProfile",
+      "status": "implemented_unverified"
+    },
+    {
+      "name": "Events",
+      "status": "implemented_unverified"
+    },
+    {
+      "name": "Games",
+      "status": "implemented_unverified"
+    },
+    {
+      "name": "GiftsReceived",
+      "status": "partial"
+    },
+    {
+      "name": "HelpCenter",
+      "status": "partial"
+    },
+    {
+      "name": "JoinRoom",
+      "status": "pending"
+    },
+    {
+      "name": "Login",
+      "status": "implemented_unverified"
+    },
+    {
+      "name": "Main",
+      "status": "implemented_unverified"
+    },
+    {
+      "name": "MemberProfile",
+      "status": "implemented_unverified"
+    },
+    {
+      "name": "Moments",
+      "status": "partial"
+    },
+    {
+      "name": "NewMessage",
+      "status": "implemented_unverified"
+    },
+    {
+      "name": "Notifications",
+      "status": "implemented_unverified"
+    },
+    {
+      "name": "OTP",
+      "status": "pending"
+    },
+    {
+      "name": "Payout",
+      "status": "pending"
+    },
+    {
+      "name": "PhoneLogin",
+      "status": "pending"
+    },
+    {
+      "name": "Privacy",
+      "status": "partial"
+    },
+    {
+      "name": "Progression",
+      "status": "pending"
+    },
+    {
+      "name": "Rankings",
+      "status": "implemented_unverified"
+    },
+    {
+      "name": "Recharge",
+      "status": "implemented_unverified"
+    },
+    {
+      "name": "Referral",
+      "status": "implemented_unverified"
+    },
+    {
+      "name": "RestrictedAccount",
+      "status": "partial"
+    },
+    {
+      "name": "Room",
+      "status": "partial"
+    },
+    {
+      "name": "Safety",
+      "status": "partial"
+    },
+    {
+      "name": "Settings",
+      "status": "partial"
+    },
+    {
+      "name": "SetupProfile",
+      "status": "implemented_unverified"
+    },
+    {
+      "name": "StaffAward",
+      "status": "implemented_unverified"
+    },
+    {
+      "name": "StaffHelp",
+      "status": "implemented_unverified"
+    },
+    {
+      "name": "Support",
+      "status": "partial"
+    },
+    {
+      "name": "Terms",
+      "status": "partial"
+    },
+    {
+      "name": "TopGifters",
+      "status": "pending"
+    },
+    {
+      "name": "Transactions",
+      "status": "implemented_unverified"
+    },
+    {
+      "name": "VIP",
+      "status": "partial"
+    },
+    {
+      "name": "Verification",
+      "status": "pending"
+    },
+    {
+      "name": "Wallet",
+      "status": "implemented_unverified"
+    },
+    {
+      "name": "Phone voice lifecycle and Bluetooth",
+      "status": "pending"
+    },
+    {
+      "name": "Realtime room entrance entitlement queue",
+      "status": "implemented_unverified"
+    },
+    {
+      "name": "Push delivery and notification navigation",
+      "status": "partial"
+    },
+    {
+      "name": "Store billing and receipt reconciliation",
+      "status": "partial"
+    },
+    {
+      "name": "Flutter update delivery and rollback",
+      "status": "pending"
+    },
+    {
+      "name": "Signed APK upgrade with existing keystore",
+      "status": "pending"
+    },
+    {
+      "name": "Android 32-bit and 64-bit device QA",
+      "status": "pending"
+    },
+    {
+      "name": "Owner super-admin assignment",
+      "status": "implemented_unverified"
+    },
+    {
+      "name": "Staff room invisibility",
+      "status": "implemented_unverified"
+    },
+    {
+      "name": "Room gift sending",
+      "status": "implemented_unverified"
+    },
+    {
+      "name": "Friend requests and acceptance",
+      "status": "implemented_unverified"
+    },
+    {
+      "name": "IP geolocation provider",
+      "status": "pending"
+    }
+  ]
+}

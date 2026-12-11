@@ -1,0 +1,53 @@
+const{test}=require('node:test'),assert=require('node:assert/strict');
+const{makeDatabase,asUser}=require('./database-harness.cjs');
+const A='10000000-0000-4000-8000-000000000011',B='10000000-0000-4000-8000-000000000012',C='10000000-0000-4000-8000-000000000013',ROOM='30000000-0000-4000-8000-000000000001';
+test('multiplayer: members, turns, stale versions, winning board and private quiz answers',{timeout:60000},async t=>{
+ const db=await makeDatabase();t.after(()=>db.close());
+ for(const[id,num]of[[A,100011],[B,100012],[C,100013]]){
+  await db.query('insert into auth.users(id)values($1)',[id]);
+  await db.query('insert into public.profiles(id,public_id,display_name,username)values($1,$2,$3,$3)',[id,num,'player'+num]);
+ }
+ await db.query("insert into public.rooms(id,created_by,name,is_live)values($1,$2,'Test game room',true)",[ROOM,A]);
+ await db.query("insert into public.room_members(room_id,user_id,room_role)values($1,$2,'listener')",[ROOM,B]);
+ const call=(user,action,p={})=>asUser(db,user,async()=>(await db.query('select public.room_game_action($1,$2,$3) as g',[ROOM,action,p])).rows[0].g);
+ await assert.rejects(()=>call(C,'get'),/Join a live room/);
+ let g=await call(A,'create',{game:'tictactoe'});
+ g=await call(B,'join',{sessionId:g.id});assert.equal(g.state.players.length,2);
+ g=await call(A,'start',{sessionId:g.id,version:g.version});
+ await assert.rejects(()=>call(B,'move',{sessionId:g.id,version:g.version,cell:4}),/not your turn/);
+ const stale=g.version;
+ g=await call(A,'move',{sessionId:g.id,version:g.version,cell:0});
+ await assert.rejects(()=>call(B,'move',{sessionId:g.id,version:stale,cell:4}),/Game updated/);
+ for(const[user,cell]of[[B,3],[A,1],[B,4],[A,2]])g=await call(user,'move',{sessionId:g.id,version:g.version,cell});
+ assert.equal(g.status,'finished');assert.match(g.state.result,/wins/);
+ g=await call(A,'create',{game:'quiz'});g=await call(B,'join',{sessionId:g.id});g=await call(A,'start',{sessionId:g.id,version:g.version});
+ assert.equal(g.state.options.length,4);assert.equal(g.state.answer,undefined);
+ await asUser(db,B,()=>assert.rejects(()=>db.query('select answer from private.quiz_questions'),/permission denied/));
+ g=await call(A,'answer',{sessionId:g.id,version:g.version,answer:0});
+ await assert.rejects(()=>call(A,'answer',{sessionId:g.id,version:g.version,answer:1}),/already answered/);
+ g=await call(B,'answer',{sessionId:g.id,version:g.version,answer:1});assert.equal(g.state.round,2);
+ await db.query('delete from public.room_members where user_id=$1',[B]);
+ await assert.rejects(()=>call(B,'get'),/Join a live room/);
+});
+test('store events: no client minting, deduplication, refund-before-purchase and refund debt',{timeout:60000},async t=>{
+ const db=await makeDatabase();t.after(()=>db.close());
+ await db.query('insert into auth.users(id)values($1)',[A]);
+ await db.query("insert into public.profiles(id,public_id,display_name,username)values($1,100011,'Buyer','buyer100011')",[A]);
+ await db.query('insert into public.wallets(user_id)values($1)',[A]);
+ await db.exec("insert into public.billing_products(product_id,store,kind,coins,bonus_coins,active)values('coins.100','PLAY_STORE','coins',100,20,true)");
+ const event={id:'event1',kind:'purchase',userId:A,store:'PLAY_STORE',environment:'SANDBOX',transactionId:'tx1',productId:'coins.100'};
+ const apply=async e=>(await db.query('select public.apply_store_event($1) as r',[e])).rows[0].r;
+ await asUser(db,A,()=>assert.rejects(()=>apply(event),/permission denied/));
+ await apply(event);await apply(event);await apply({...event,id:'different-event-same-transaction'});
+ assert.equal((await db.query('select coins from public.wallets where user_id=$1',[A])).rows[0].coins,120);
+ assert.equal((await db.query('select lifetime_points from public.vip_memberships where user_id=$1',[A])).rows[0].lifetime_points,100);
+ await apply({...event,id:'refund-first',transactionId:'tx2',kind:'refund'});
+ await apply({...event,id:'purchase-late',transactionId:'tx2'});
+ assert.equal((await db.query('select coins from public.wallets where user_id=$1',[A])).rows[0].coins,120);
+ await db.query('update public.wallets set coins=30 where user_id=$1',[A]);
+ await apply({...event,id:'refund-spent',kind:'refund'});
+ assert.equal((await db.query('select coins from public.wallets where user_id=$1',[A])).rows[0].coins,0);
+ assert.equal((await db.query('select coins from private.billing_debts where user_id=$1',[A])).rows[0].coins,90);
+ assert.equal((await db.query('select status from public.account_controls where user_id=$1',[A])).rows[0].status,'suspended');
+ await assert.rejects(()=>apply({...event,id:'production',transactionId:'tx3',environment:'PRODUCTION'}),/Wrong billing environment/);
+});

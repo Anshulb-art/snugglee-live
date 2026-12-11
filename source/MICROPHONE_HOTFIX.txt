@@ -1,0 +1,3 @@
+Snugglee Milestone 3.0.1 — Microphone Permission Hotfix
+
+Fixes Android RECORD_AUDIO being blocked by expo-image-picker config. Requires a new native development build; Metro reload alone cannot change AndroidManifest permissions.

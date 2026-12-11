@@ -1,0 +1,79 @@
+{
+  "observed_at_utc": "2026-10-18T15:02:07.884884+00:00",
+  "platform": "android",
+  "compiled_bundle": {
+    "path": "_expo/static/js/android/AppEntry-a7d7e42e07d0e88dba05bd4cb4101c97.hbc",
+    "exists": true,
+    "bytes": 9436836,
+    "sha256": "4982180369cf80735f774ce10f17504089253aca00302aa12fe0e95ebd7abc45"
+  },
+  "asset_count": 100,
+  "missing_assets": [],
+  "metro_modules": 3764,
+  "metro_bundle_ms": 53314,
+  "export_completed": true,
+  "publication_completed": true,
+  "verification_scope": "Independently queried EAS update:view and channel:view after parent publication; compiled local Hermes bundle matches remote manifest launch asset SHA256.",
+  "publish_command_exit_code": 0,
+  "publish_command_exit_evidence": "Parent confirmed PTY53419 exited0.",
+  "remote_update": {
+    "id": "01a14f87-4771-757e-b1ab-eacbacae5346",
+    "createdAt": "2026-10-18T15:00:28.145Z",
+    "group": "7466ea3d-06ae-4a0a-8948-90769f7071b7",
+    "branch": "friends",
+    "message": "Premium room redesign and full-room hearts",
+    "runtimeVersion": "e78301dabd1d613c808d1bf863bcb80d67fc8356",
+    "platform": "android",
+    "isRollBackToEmbedded": false,
+    "gitCommitHash": "1b1a45163c1af3e3ab8c84baa5a503e8c9b369c1"
+  },
+  "remote_update_url": "https://expo.dev/accounts/snugglee/projects/snugglee/updates/7466ea3d-06ae-4a0a-8948-90769f7071b7",
+  "channel": {
+    "name": "friends",
+    "id": "01a0ab26-b073-7238-9e2a-d9d45746b3b4",
+    "paused": false,
+    "protected": false,
+    "branches": [
+      {
+        "name": "friends",
+        "id": "01a0ab26-ae60-7774-a20c-c76205425b38"
+      }
+    ],
+    "branch_mapping": {
+      "data": [
+        {
+          "branchId": "01a0ab26-ae60-7774-a20c-c76205425b38",
+          "branchMappingLogic": "true"
+        }
+      ],
+      "version": 0
+    },
+    "contains_published_android_update": true
+  },
+  "runtime_matches_signed_3_9_7_29": true,
+  "remote_fingerprint_hash": "e78301dabd1d613c808d1bf863bcb80d67fc8356",
+  "environment": "development",
+  "git_working_tree_dirty": true,
+  "git_working_tree_dirty_scope": "Parent reported UI commit1b1a451 followed only by documentation changes before publication.",
+  "remote_bundle_sha256_matches_local_export": true,
+  "remote_asset_count_excluding_launch_bundle": 100,
+  "remote_asset_count_including_launch_bundle": 101,
+  "asset_upload_summary": {
+    "new_assets_uploaded": 83,
+    "assets_reused": 18,
+    "app_bundles_uploaded": 1
+  },
+  "compatible_installed_version": "3.9.7 (29)",
+  "incompatible_installed_version": "3.9.6 (27)",
+  "native_or_identity_mutations_by_verifier": false,
+  "private_values_included": false,
+  "limitations": [
+    "Remote publication and native-runtime compatibility do not prove physical phone visual acceptance, voice performance or moderation readiness.",
+    "ON_LOAD/fallbackToCacheTimeout0 may require a full close and second reopen after the background download."
+  ],
+  "remote_read_query_exit_codes": {
+    "update_view": 0,
+    "channel_view": 0,
+    "update_list": 0
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "release": "3.9.4",
+  "tests": {
+    "passed": 307,
+    "failed": 0,
+    "skipped": 1,
+    "skipReason": "Native PostgreSQL multi-connection concurrency requires a local PostgreSQL server."
+  },
+  "typescript": "passed",
+  "androidJavaScriptExport": {
+    "status": "passed",
+    "modules": 3490,
+    "assets": 96,
+    "signedApk": false
+  },
+  "production": {
+    "project": "snugglee-production",
+    "functions": {
+      "game-hub": 1,
+      "game-voice-token": 1,
+      "presence-worker": 6
+    },
+    "migrations": [
+      "multiplayer_game_hub",
+      "expanded_game_catalog",
+      "global_game_matchmaking",
+      "motorcycle_entrances",
+      "room_account_erasure_guard"
+    ],
+    "unauthenticatedGameRequest": 400,
+    "unauthenticatedVoiceRequest": 401,
+    "serviceOnlyGameRpcs": true
+  },
+  "nativeDeviceChecks": "Not executed; no signed APK and no physical device connected.",
+  "edgeTypecheck": {
+    "status": "passed",
+    "runtime": "Deno 2.9.6",
+    "functions": [
+      "game-hub",
+      "game-voice-token",
+      "presence-worker"
+    ]
+  },
+  "browser": {
+    "status": "passed",
+    "widths": [
+      320,
+      390
+    ],
+    "realNativeComponents": true,
+    "lobbyNetworking": "mocked",
+    "overflow": 0,
+    "pageErrors": 0,
+    "evidence": [
+      "docs/game-interaction-validation-3.9.4.json",
+      "docs/previews/3.9.4/room-visual-results.json"
+    ]
+  }
+}

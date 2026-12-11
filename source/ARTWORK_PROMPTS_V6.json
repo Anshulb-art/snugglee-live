@@ -1,0 +1,45 @@
+{
+  "mode": "built-in image_gen",
+  "assets": [
+    {
+      "id": "blossom_love",
+      "path": "assets/entrances/atlases/blossom_love-v6.png",
+      "prompt": "Use case: stylized-concept. Create one production sprite atlas PNG for blossom_love entrance animation. EXACT 4 columns by 4 rows equal cells, 16 sequential frames read left to right top to bottom of a heart shaped wreath of realistic pink cherry blossoms, petals orbit and flutter gently. Realistic cinematic CGI materials and lighting, not emoji or cartoon. Consistent character design, same fixed camera, size and center in every cell; motion changes incrementally across all 16 frames and loops seamlessly. Entire subject and glow contained inside each cell with 12 percent clear margins. Actual transparent alpha background throughout all empty space, no checkerboard drawn, no scenery, no floor, no cars, no text, no borders or grid lines. Square canvas."
+    },
+    {
+      "id": "storm_titan",
+      "path": "assets/entrances/atlases/storm_titan-v6.png",
+      "prompt": "Use case: stylized-concept. Create one production sprite atlas PNG for storm_titan entrance animation. EXACT 4 columns by 4 rows equal cells, 16 sequential frames read left to right top to bottom of a gigantic armored stone titan torso with arms, glowing blue eyes and crackling lightning, shoulders and arms slowly flex as lightning changes. Realistic cinematic CGI materials and lighting, not emoji or cartoon. Consistent character design, same fixed camera, size and center in every cell; motion changes incrementally across all 16 frames and loops seamlessly. Entire subject and glow contained inside each cell with 12 percent clear margins. Actual transparent alpha background throughout all empty space, no checkerboard drawn, no scenery, no floor, no cars, no text, no borders or grid lines. Square canvas."
+    },
+    {
+      "id": "shadow_reaper",
+      "path": "assets/entrances/atlases/shadow_reaper-v6.png",
+      "prompt": "Use case: stylized-concept. Create one production sprite atlas PNG for shadow_reaper entrance animation. EXACT 4 columns by 4 rows equal cells, 16 sequential frames read left to right top to bottom of a hooded dark spectral reaper holding a curved scythe, violet smoke and torn cloak billow continuously. Realistic cinematic CGI materials and lighting, not emoji or cartoon. Consistent character design, same fixed camera, size and center in every cell; motion changes incrementally across all 16 frames and loops seamlessly. Entire subject and glow contained inside each cell with 12 percent clear margins. Actual transparent alpha background throughout all empty space, no checkerboard drawn, no scenery, no floor, no cars, no text, no borders or grid lines. Square canvas."
+    },
+    {
+      "id": "heavenly_pegasus",
+      "path": "assets/entrances/atlases/heavenly_pegasus-v6.png",
+      "prompt": "Use case: stylized-concept. Create one production sprite atlas PNG for heavenly_pegasus entrance animation. EXACT 4 columns by 4 rows equal cells, 16 sequential frames read left to right top to bottom of a realistic white winged horse flying in side three-quarter view, feathers and mane detailed, wings flap through a complete smooth flight cycle. Realistic cinematic CGI materials and lighting, not emoji or cartoon. Consistent character design, same fixed camera, size and center in every cell; motion changes incrementally across all 16 frames and loops seamlessly. Entire subject and glow contained inside each cell with 12 percent clear margins. Actual transparent alpha background throughout all empty space, no checkerboard drawn, no scenery, no floor, no cars, no text, no borders or grid lines. Square canvas."
+    },
+    {
+      "id": "galaxy_portal",
+      "path": "assets/entrances/atlases/galaxy_portal-v6.png",
+      "prompt": "Use case: stylized-concept. Create one production sprite atlas PNG for galaxy_portal entrance animation. EXACT 4 columns by 4 rows equal cells, 16 sequential frames read left to right top to bottom of an upright luminous purple and cyan cosmic portal ring with a swirling galaxy inside, particles rotate continuously. Realistic cinematic CGI materials and lighting, not emoji or cartoon. Consistent character design, same fixed camera, size and center in every cell; motion changes incrementally across all 16 frames and loops seamlessly. Entire subject and glow contained inside each cell with 12 percent clear margins. Actual transparent alpha background throughout all empty space, no checkerboard drawn, no scenery, no floor, no cars, no text, no borders or grid lines. Square canvas."
+    },
+    {
+      "id": "angelic_ascension",
+      "path": "assets/entrances/atlases/angelic_ascension-v6.png",
+      "prompt": "Use case: stylized-concept. Create one production sprite atlas PNG for angelic_ascension entrance animation. EXACT 4 columns by 4 rows equal cells, 16 sequential frames read left to right top to bottom of a majestic gold and white angel with large feathered wings and halo, wings slowly beat and golden feather particles rise. Realistic cinematic CGI materials and lighting, not emoji or cartoon. Consistent character design, same fixed camera, size and center in every cell; motion changes incrementally across all 16 frames and loops seamlessly. Entire subject and glow contained inside each cell with 12 percent clear margins. Actual transparent alpha background throughout all empty space, no checkerboard drawn, no scenery, no floor, no cars, no text, no borders or grid lines. Square canvas."
+    },
+    {
+      "id": "kings_arrival",
+      "path": "assets/entrances/atlases/kings_arrival-v6.png",
+      "prompt": "Use case: stylized-concept. Create one production sprite atlas PNG for kings_arrival entrance animation. EXACT 4 columns by 4 rows equal cells, 16 sequential frames read left to right top to bottom of a majestic gold jeweled crown floating above an ornate royal throne with red velvet, ribbons billow and gold sparks orbit. Realistic cinematic CGI materials and lighting, not emoji or cartoon. Consistent character design, same fixed camera, size and center in every cell; motion changes incrementally across all 16 frames and loops seamlessly. Entire subject and glow contained inside each cell with 12 percent clear margins. Actual transparent alpha background throughout all empty space, no checkerboard drawn, no scenery, no floor, no cars, no text, no borders or grid lines. Square canvas."
+    },
+    {
+      "id": "phoenix_rebirth",
+      "path": "assets/entrances/atlases/phoenix_rebirth-v6.png",
+      "prompt": "Use case: stylized-concept. Create one production sprite atlas PNG for phoenix_rebirth entrance animation. EXACT 4 columns by 4 rows equal cells, 16 sequential frames read left to right top to bottom of a realistic mythical orange and gold fiery phoenix with feathered wings spread, wings flap and flame tail flows. Realistic cinematic CGI materials and lighting, not emoji or cartoon. Consistent character design, same fixed camera, size and center in every cell; motion changes incrementally across all 16 frames and loops seamlessly. Entire subject and glow contained inside each cell with 12 percent clear margins. Actual transparent alpha background throughout all empty space, no checkerboard drawn, no scenery, no floor, no cars, no text, no borders or grid lines. Square canvas."
+    }
+  ]
+}

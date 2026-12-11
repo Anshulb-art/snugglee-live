@@ -1,0 +1,74 @@
+{
+  "status": "room_plus_icons_and_shared_saved_room_photos_verified_in_source_not_published",
+  "checked_at_utc": "2026-10-18T09:47:45.683324+00:00",
+  "recovered_saved_update_commit": "97d720a1c0998fcc099a0b7550e8f0057e79cabc",
+  "recovered_source_parent_commit": "2c466d55879b21fa9ad28912ece3b9db0ee8350e",
+  "scope": [
+    "plus icons on empty microphones",
+    "shared room photo in live room header and Home/Explore/Live cards",
+    "discovery selects existing cover_url",
+    "photo fallback and replacement error isolation",
+    "retain uploaded cover after uncertain save outcome"
+  ],
+  "source_recovery": {
+    "baseline_utf8_files_hash_verified": 726,
+    "saved_cumulative_files_hash_verified": 268,
+    "saved_cumulative_text_patch_applies_to_original_handover": true
+  },
+  "full_regression": {
+    "command": "node --test --test-concurrency=1 tests/*.test.cjs",
+    "counts": {
+      "tests": 620,
+      "pass": 619,
+      "fail": 0,
+      "skipped": 1,
+      "cancelled": 0
+    },
+    "skip": "Real PostgreSQL concurrent matchmaking; database not supplied"
+  },
+  "root_focused": {
+    "counts": {
+      "tests": 27,
+      "pass": 27,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0
+    },
+    "overlaps_full_regression": true
+  },
+  "client_typecheck": {
+    "command": "npm run typecheck",
+    "exit_code": 0
+  },
+  "bundle_exports": {
+    "android": {
+      "exit_code": 0,
+      "bundle_bytes": 11712420,
+      "bundle_sha256": "bca6208aeb7a25aa5678b8dbbc7c6724b9aa9baca9f96955e3c6a96d1e67959f",
+      "asset_count": 100,
+      "signed_native_binary": false,
+      "published": false
+    },
+    "ios": {
+      "exit_code": 0,
+      "bundle_bytes": 11690835,
+      "bundle_sha256": "f04c2dc43c5c35690fefa68372a4f8fa27db0146024f67d7b6d61a9de66a2f4f",
+      "asset_count": 99,
+      "signed_native_binary": false,
+      "published": false
+    }
+  },
+  "read_only_schema_check": {
+    "query": "select cover_url from public.rooms where false;",
+    "result": "succeeded; zero rows",
+    "performed_by": "room_cover_consistency review"
+  },
+  "server_schema_policy_or_deployment_changed": false,
+  "release": {
+    "published_update": false,
+    "new_signed_apk_or_ipa": false,
+    "phone_installation_updated": false,
+    "native_device_acceptance_verified": false,
+    "current_source_preview_created": false
+  }
+}

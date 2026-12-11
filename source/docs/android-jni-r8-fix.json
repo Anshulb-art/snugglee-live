@@ -1,0 +1,54 @@
+{
+  "scope": "Exact locked WebRTC AAR audit and generated native configuration; no EAS retry or device acceptance.",
+  "failedEasBuildId": "5a0924e5-29a4-4f2a-bab0-2b33a2dc47af",
+  "dependency": "io.github.webrtc-sdk:android-prefixed:150.7871.01",
+  "artifactUrl": "https://repo.maven.apache.org/maven2/io/github/webrtc-sdk/android-prefixed/150.7871.01/android-prefixed-150.7871.01.aar",
+  "artifactSha256": "192084427b6f8665c7b3b08fbf4383a8015a8dae59678f2068c967260e63ed35",
+  "artifactBytes": 23166010,
+  "classJar": "libs/shadow-all.jar",
+  "classCount": 433,
+  "missingClassAbsent": true,
+  "jniZeroMethodReferences": [
+    {
+      "from": "livekit/org/jni_zero/JniZero.class",
+      "owner": "livekit/org/jni_zero/JniZeroJni",
+      "method": "get",
+      "descriptor": "()Llivekit/org/jni_zero/JniZero$Natives;"
+    },
+    {
+      "from": "livekit/org/jni_zero/JniZero.class",
+      "owner": "livekit/org/jni_zero/JniZero$Natives",
+      "method": "setJniClassLoader",
+      "descriptor": "(Ljava/lang/ClassLoader;)V"
+    }
+  ],
+  "pinnedChromiumSource": "https://github.com/chromium/chromium/blob/36ff404216656d0a28613012d6a6920c575e9832/third_party/jni_zero/java/src/org/jni_zero/JniZero.java",
+  "pinnedChromiumSourceSha256": "f8a915b1c7bef9cea40cea2e468aeb13232a8047aeec7db8fba4f350f9b93234",
+  "officialR8Guidance": "https://developer.android.com/build/releases/agp-7-0-0-release-notes#missing-class-warnings-in-r8-shrinker",
+  "inference": "The omitted generated bridge serves the unused late class-loader replacement setter; no other AAR class invokes it, and JNI init receives the loader directly. Therefore an exact missing-class exception is appropriate for this pinned artifact. This is our targeted workaround, not a published LiveKit-specific recommendation.",
+  "rule": "-dontwarn livekit.org.jni_zero.JniZeroJni",
+  "r8Disabled": false,
+  "broadWarningsSuppressed": false,
+  "dependencyVersionsChanged": false,
+  "tests": {
+    "command": "node --test --test-concurrency=1 tests/android-release-hardening.test.cjs tests/android-release.test.cjs",
+    "passed": 8,
+    "failed": 0
+  },
+  "nativePrebuild": {
+    "prebuildExitCode": 0,
+    "prebuildNativeGuard": true,
+    "releaseR8Enabled": true,
+    "releaseResourceShrinking": true,
+    "exactJniBridgeRuleCount": 1,
+    "agoraReflectionKeepPreserved": true,
+    "dependenciesUnchanged": true,
+    "generatedNativeRoot": "/workspace/scratch/a376332485ce/tmp/r8-jni-investigation/prebuild",
+    "actualGradleBuildRun": false
+  },
+  "limits": [
+    "Actual release Gradle/R8 retry remains required.",
+    "Physical Android launch, audio and reconnect acceptance remain required.",
+    "Late JNI class-loader replacement must not be introduced without supplying the omitted bridge or revisiting the dependency."
+  ]
+}

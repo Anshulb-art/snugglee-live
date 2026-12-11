@@ -1,0 +1,9 @@
+Snugglee 3.9.6 authentication activity patch
+
+For your existing complete Snugglee source folder (3.9.5, or the earlier 3.9.6 login-only patch). Back up that folder, then extract this ZIP directly into it, replacing matching files. Keep your environment settings, signing credentials and complete project files.
+
+The production backend is already updated with sign-in timestamps, confirmed sign-out recording, and 30-day counts. Do not reapply the included migrations to production. Read LOGIN-RECORDING-3.9.6.md and LOGIN-RECORDING-VERIFICATION.md. Use AUTH-ACTIVITY-QUERIES.sql in the Supabase SQL Editor to inspect the recorded totals and details.
+
+To activate new sign-out recording for users, rebuild and install the updated app. Use BUILD-FRIENDS-APK.cmd for Android and BUILD-IOS-FRIENDS.cmd or BUILD-IOS-TESTFLIGHT.cmd for iPhone, from your complete source project. This ZIP is a source patch, not an APK or IPA.
+
+Counts cover recorded events in the last 30 days. The six retained Auth sessions were backfilled. Earlier sign-outs and lifetime totals cannot be recovered from absent records.

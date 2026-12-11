@@ -1,0 +1,54 @@
+# Request authentication is checked explicitly with auth.getUser in every user function.
+# Service workers/webhooks validate their own secret Authorization header.
+[functions.agora-token]
+verify_jwt = false
+[functions.livekit-token]
+# requestUser verifies the bearer session and account restrictions in the handler.
+verify_jwt = false
+[functions.room-mic-control]
+verify_jwt = false
+[functions.equip-style]
+verify_jwt = false
+[functions.send-room-gift]
+verify_jwt = false
+[functions.redeem-crystal-item]
+verify_jwt = false
+[functions.billing-status]
+verify_jwt = false
+[functions.billing-webhook]
+verify_jwt = false
+[functions.push-worker]
+verify_jwt = false
+[functions.moderation-worker]
+verify_jwt = false
+[functions.translate-message]
+verify_jwt = false
+[functions.assist-message]
+verify_jwt = false
+[functions.delete-account]
+verify_jwt = false
+
+[functions.presence-worker]
+verify_jwt = false
+
+[functions.event-reminders]
+verify_jwt = false
+
+[functions.game-hub]
+verify_jwt = false
+import_map = "./functions/game-hub/deno.json"
+
+[functions.apply-room-moderation]
+verify_jwt = false
+
+[functions.game-voice-token]
+# requestUser validates the bearer session and account status in the handler.
+verify_jwt = false
+
+# The record-login handler verifies the bearer token with auth.getUser and checks its live session.
+[functions.record-login]
+verify_jwt = false
+
+# record-logout verifies auth.getUser and the live session before Auth revocation.
+[functions.record-logout]
+verify_jwt = false

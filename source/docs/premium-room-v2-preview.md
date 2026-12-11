@@ -1,0 +1,11 @@
+# Compact social voice room preview
+
+This preview reflects the current compact header, centered host and guest microphones, plus-sign empty positions, inline chat and responsive integrated dock. A normal 390dp room has one dock row. At widths below 360dp, text scales of 1.4 or above, or with a nonblank draft, the composer takes its own full-width row. Its native input and reaction-session subtrees stay mounted.
+
+The composite shows the default midnight scene, selectable Sakura theme with sampled heart bursts, and a 320dp compact phone. Original scene, mascot and equipped-frame artwork is used unchanged. Member illustrations and five messages are controlled fixtures, not real users. Room cover is the saved sample photo independently of the background.
+
+The harness executes actual room component code, maps mocked native primitives into DOM/CSS, and renders Chromium screenshots. It runs real Avatar/AvatarFrame and installed Lucide path code. The wrapper mirrors safe areas, stage cap, the reserved 27dp join-status row and dock responsive conditions from LiveRoomScreen. It does not execute the full navigation or transport stack. All 26 source/asset hashes were verified after rendering.
+
+Five browser scenarios passed checks for horizontal overflow, 44px header/dock targets, overlapping controls, visible composer and decoded images. These include 320dp typing and fontScale 1.7 typing. The source preview remains a browser approximation: native Yoga/font metrics, keyboard, accessibility, audio, gestures, entrance/frame motion and performance need physical-phone acceptance. The older warm-room preview is historical and does not represent the current layout.
+
+The archive includes the renderer, fixture file, browser capture and composite scripts plus the current scenario PNG and geometry files. The scripts regenerate intermediate HTML and component trees from the complete source snapshot in preview/premium-room/. Browser/runtime binaries and failed renderer experiments are excluded. Set SNUGGLEE_SOURCE_ROOT to the extracted app source, SNUGGLEE_PREVIEW_BROWSER to a local Chromium executable and CODEX_PRIMARY_RUNTIME_NODE_MODULES to a dependency directory containing Playwright and Sharp; then run render.cjs, capture-browser.cjs and make-composite.cjs in that order.

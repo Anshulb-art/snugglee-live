@@ -1,0 +1,314 @@
+[
+  {
+    "function": "send-room-gift",
+    "provider_path": "functions/send-room-gift/index.ts",
+    "export_path": "supabase/functions/send-room-gift/index.ts",
+    "sha256": "765f2a69595b28a163c91fb63834d1319d27484c30b1d982ba75b3da74d27f90"
+  },
+  {
+    "function": "send-room-gift",
+    "provider_path": "functions/_shared/http.ts",
+    "export_path": "supabase/functions/_shared/http.ts",
+    "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+  },
+  {
+    "function": "assist-message",
+    "provider_path": "functions/assist-message/index.ts",
+    "export_path": "supabase/functions/assist-message/index.ts",
+    "sha256": "e834d2ba9c32ee501021733581eb186d1f0da733c497690cda7548a708ef772b"
+  },
+  {
+    "function": "assist-message",
+    "provider_path": "functions/_shared/http.ts",
+    "export_path": "supabase/functions/_shared/http.ts",
+    "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+  },
+  {
+    "function": "game-hub",
+    "provider_path": "functions/game-hub/index.ts",
+    "export_path": "supabase/functions/game-hub/index.ts",
+    "sha256": "446299351fecd32fab666b34f4ede93728f75dce978113d29ae531456043a32d"
+  },
+  {
+    "function": "game-hub",
+    "provider_path": "functions/game-hub/deno.json",
+    "export_path": "supabase/functions/game-hub/deno.json",
+    "sha256": "5968199e8ff785679e86c8391d7a44834f1f28f15e56e75afdec655439a8cd8b"
+  },
+  {
+    "function": "game-hub",
+    "provider_path": "functions/_shared/game-pool.ts",
+    "export_path": "supabase/functions/_shared/game-pool.ts",
+    "sha256": "2d73cb66f14bd49f824aea81c52e3249f39192aae05109419c334026a67fd517"
+  },
+  {
+    "function": "game-hub",
+    "provider_path": "functions/_shared/game-rules.ts",
+    "export_path": "supabase/functions/_shared/game-rules.ts",
+    "sha256": "54552190ee68c92bf7a2cb8745751079d6c5708134fac0a2c376c35115957f3b"
+  },
+  {
+    "function": "game-hub",
+    "provider_path": "functions/_shared/game-match.ts",
+    "export_path": "supabase/functions/_shared/game-match.ts",
+    "sha256": "760a6ea3cbca5b19eb0edb1063b1d10a08e85ae757b228028ddc0f730931d8ae"
+  },
+  {
+    "function": "game-hub",
+    "provider_path": "functions/_shared/game-expanded.ts",
+    "export_path": "supabase/functions/_shared/game-expanded.ts",
+    "sha256": "45a72dcc58d590a9cd8a998d717b65c979fa5a42f4e83a394c679bf73f8c2cad"
+  },
+  {
+    "function": "game-hub",
+    "provider_path": "functions/_shared/http.ts",
+    "export_path": "supabase/functions/_shared/http.ts",
+    "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+  },
+  {
+    "function": "game-hub",
+    "provider_path": "functions/_shared/game-carrom.ts",
+    "export_path": "supabase/functions/_shared/game-carrom.ts",
+    "sha256": "7e7a9807324e27f42c234e00fc40a752ab78b403ab024e4bc674f6c54dd1edc3"
+  },
+  {
+    "function": "game-hub",
+    "provider_path": "functions/_shared/game-common.ts",
+    "export_path": "supabase/functions/_shared/game-common.ts",
+    "sha256": "f7bd3371a0d9dc9779e001ab9e9353ce076a6baa9d37c89ac2b015c11584a4ac"
+  },
+  {
+    "function": "game-hub",
+    "provider_path": "functions/_shared/game-party.ts",
+    "export_path": "supabase/functions/_shared/game-party.ts",
+    "sha256": "c53535274c42ebd04efd06630dd6de9ce36985305a7f454c78c83a8732f0a8c8"
+  },
+  {
+    "function": "game-hub",
+    "provider_path": "functions/_shared/game-tables.ts",
+    "export_path": "supabase/functions/_shared/game-tables.ts",
+    "sha256": "12d2c13b315fe1d274139a46ec64c31f63cb46083f6d49ae373aa6d64a56bbb4"
+  },
+  {
+    "function": "billing-webhook",
+    "provider_path": "functions/billing-webhook/index.ts",
+    "export_path": "supabase/functions/billing-webhook/index.ts",
+    "sha256": "f377ac32f88af21e32081c923be8d6f88e7a08bb6d0e63ec6adc02c07de563cd"
+  },
+  {
+    "function": "billing-webhook",
+    "provider_path": "functions/_shared/billing.ts",
+    "export_path": "supabase/functions/_shared/billing.ts",
+    "sha256": "6d487058d85240676a3e112d076c09d9ca9882153dad9314f9f672d41c4b4f5c"
+  },
+  {
+    "function": "billing-webhook",
+    "provider_path": "functions/_shared/http.ts",
+    "export_path": "supabase/functions/_shared/http.ts",
+    "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+  },
+  {
+    "function": "room-mic-control",
+    "provider_path": "functions/room-mic-control/index.ts",
+    "export_path": "supabase/functions/room-mic-control/index.ts",
+    "sha256": "aa0777b17832e67be907c556e3e858ddf244f004ded63bdb881b66250b39e483"
+  },
+  {
+    "function": "room-mic-control",
+    "provider_path": "functions/room-mic-control/deno.json",
+    "export_path": "supabase/functions/room-mic-control/deno.json",
+    "sha256": "194fc42f477469cb4e72f3373a06b125cf374d9b733f74fea3d680afef697dec"
+  },
+  {
+    "function": "room-mic-control",
+    "provider_path": "functions/_shared/http.ts",
+    "export_path": "supabase/functions/_shared/http.ts",
+    "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+  },
+  {
+    "function": "moderation-worker",
+    "provider_path": "functions/moderation-worker/index.ts",
+    "export_path": "supabase/functions/moderation-worker/index.ts",
+    "sha256": "e47d70d11807dac70c5b21e9302f60cbf89e01cd97305a939f2e8df30ec818a0"
+  },
+  {
+    "function": "moderation-worker",
+    "provider_path": "functions/_shared/http.ts",
+    "export_path": "supabase/functions/_shared/http.ts",
+    "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+  },
+  {
+    "function": "presence-worker",
+    "provider_path": "functions/_shared/http.ts",
+    "export_path": "supabase/functions/_shared/http.ts",
+    "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+  },
+  {
+    "function": "presence-worker",
+    "provider_path": "functions/presence-worker/index.ts",
+    "export_path": "supabase/functions/presence-worker/index.ts",
+    "sha256": "abcbf4f288e6ee444a2cf7488de063a0a44a022522983eb35be702cd3005fa85"
+  },
+  {
+    "function": "delete-account",
+    "provider_path": "functions/_shared/http.ts",
+    "export_path": "supabase/functions/_shared/http.ts",
+    "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+  },
+  {
+    "function": "delete-account",
+    "provider_path": "functions/_shared/apple-revocation.ts",
+    "export_path": "supabase/functions/_shared/apple-revocation.ts",
+    "sha256": "2cf94dc33c780cc00e9613065124c5251df92cfc02004434842c162043f60aef"
+  },
+  {
+    "function": "delete-account",
+    "provider_path": "functions/delete-account/index.ts",
+    "export_path": "supabase/functions/delete-account/index.ts",
+    "sha256": "db51847e1f19dd616420f5a9b00ee974a648bf6dc828802c06fad8f1ba810af9"
+  },
+  {
+    "function": "translate-message",
+    "provider_path": "functions/_shared/http.ts",
+    "export_path": "supabase/functions/_shared/http.ts",
+    "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+  },
+  {
+    "function": "translate-message",
+    "provider_path": "functions/translate-message/index.ts",
+    "export_path": "supabase/functions/translate-message/index.ts",
+    "sha256": "0fdee3c8bfeab285225864e351e47fd1021ece6d71ab8910cfd5082eb66685a9"
+  },
+  {
+    "function": "game-voice-token",
+    "provider_path": "functions/_shared/http.ts",
+    "export_path": "supabase/functions/_shared/http.ts",
+    "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+  },
+  {
+    "function": "game-voice-token",
+    "provider_path": "functions/game-voice-token/index.ts",
+    "export_path": "supabase/functions/game-voice-token/index.ts",
+    "sha256": "950cfe578c20121fbd32070bf662c3507ef2f3f06888f22564f6af377b22b5f5"
+  },
+  {
+    "function": "event-reminders",
+    "provider_path": "functions/_shared/http.ts",
+    "export_path": "supabase/functions/_shared/http.ts",
+    "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+  },
+  {
+    "function": "event-reminders",
+    "provider_path": "functions/event-reminders/index.ts",
+    "export_path": "supabase/functions/event-reminders/index.ts",
+    "sha256": "d8ac3266677f1a2523ae369e43dcf90b2547bfa19afcf2d42eaef72ed953abfe"
+  },
+  {
+    "function": "equip-style",
+    "provider_path": "functions/_shared/http.ts",
+    "export_path": "supabase/functions/_shared/http.ts",
+    "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+  },
+  {
+    "function": "equip-style",
+    "provider_path": "functions/equip-style/index.ts",
+    "export_path": "supabase/functions/equip-style/index.ts",
+    "sha256": "f01d14210b7f2ee44396bb7fd7504fbbd6e24edc1d3aa8dab495e08d572d8918"
+  },
+  {
+    "function": "equip-style",
+    "provider_path": "functions/equip-style/deno.json",
+    "export_path": "supabase/functions/equip-style/deno.json",
+    "sha256": "194fc42f477469cb4e72f3373a06b125cf374d9b733f74fea3d680afef697dec"
+  },
+  {
+    "function": "agora-token",
+    "provider_path": "functions/_shared/http.ts",
+    "export_path": "supabase/functions/_shared/http.ts",
+    "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+  },
+  {
+    "function": "agora-token",
+    "provider_path": "functions/agora-token/index.ts",
+    "export_path": "supabase/functions/agora-token/index.ts",
+    "sha256": "7ece6552812606fc9db9249a6dd5388c754eb371c5f1fcef57f4c93312675ae5"
+  },
+  {
+    "function": "agora-token",
+    "provider_path": "functions/agora-token/deno.json",
+    "export_path": "supabase/functions/agora-token/deno.json",
+    "sha256": "194fc42f477469cb4e72f3373a06b125cf374d9b733f74fea3d680afef697dec"
+  },
+  {
+    "function": "redeem-crystal-item",
+    "provider_path": "functions/_shared/http.ts",
+    "export_path": "supabase/functions/_shared/http.ts",
+    "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+  },
+  {
+    "function": "redeem-crystal-item",
+    "provider_path": "functions/redeem-crystal-item/index.ts",
+    "export_path": "supabase/functions/redeem-crystal-item/index.ts",
+    "sha256": "b1aa87f601e1100c858a89cf3ba7e74cd258e823af1c6ca2aacfe0d0f48910cc"
+  },
+  {
+    "function": "billing-status",
+    "provider_path": "functions/_shared/billing.ts",
+    "export_path": "supabase/functions/_shared/billing.ts",
+    "sha256": "6d487058d85240676a3e112d076c09d9ca9882153dad9314f9f672d41c4b4f5c"
+  },
+  {
+    "function": "billing-status",
+    "provider_path": "functions/_shared/http.ts",
+    "export_path": "supabase/functions/_shared/http.ts",
+    "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+  },
+  {
+    "function": "billing-status",
+    "provider_path": "functions/billing-status/index.ts",
+    "export_path": "supabase/functions/billing-status/index.ts",
+    "sha256": "9591ffa547844339601a536dd26e0ceec0cc8cf9b6f48e774564d7d0fcb5adb9"
+  },
+  {
+    "function": "push-worker",
+    "provider_path": "functions/_shared/http.ts",
+    "export_path": "supabase/functions/_shared/http.ts",
+    "sha256": "5396bd18fb2871cfe726254bee06c315c1ff142a4d22f62012d875e075f363cb"
+  },
+  {
+    "function": "push-worker",
+    "provider_path": "functions/push-worker/index.ts",
+    "export_path": "supabase/functions/push-worker/index.ts",
+    "sha256": "32d6a72d0f180dfdd9ae2f62842a8f2a9a772798ba803d50d991016530bc89d0"
+  },
+  {
+    "function": "record-login",
+    "provider_path": "record-login/index.ts",
+    "export_path": "supabase/functions/record-login/index.ts",
+    "sha256": "04a8c306a844e0d04d3517062a2bd58abad7ad8a78ef2551821c8134e05797b6"
+  },
+  {
+    "function": "record-login",
+    "provider_path": "record-login/handler.ts",
+    "export_path": "supabase/functions/record-login/handler.ts",
+    "sha256": "eaa88d76e1ceec23fe5bebdc3f36c9e5a35c39c517f2a97af3ee3105e217993f"
+  },
+  {
+    "function": "record-logout",
+    "provider_path": "functions/record-login/handler.ts",
+    "export_path": "supabase/functions/record-login/handler.ts",
+    "sha256": "e2c093ae4792eebc364fcdb393d96adfff295bbcae50387cb43fa89490a11bf0"
+  },
+  {
+    "function": "record-logout",
+    "provider_path": "functions/record-logout/index.ts",
+    "export_path": "supabase/functions/record-logout/index.ts",
+    "sha256": "584698963a597c4b05c6b398c571742a1ad2b52cadd8750d4c946ef484506c92"
+  },
+  {
+    "function": "record-logout",
+    "provider_path": "functions/record-logout/handler.ts",
+    "export_path": "supabase/functions/record-logout/handler.ts",
+    "sha256": "9fb6e7303267b543fd4cca0b448a80aaa675b1d3bf9c3157fb2058a8384c8923"
+  }
+]

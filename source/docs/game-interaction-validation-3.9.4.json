@@ -1,0 +1,146 @@
+{
+  "results": [
+    {
+      "game": "chess",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "game": "jackaroo",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "game": "ludo",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "game": "carrom",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "game": "draw",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "game": "spy",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "game": "crazy8",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "game": "dominoes",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "game": "roulette",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "game": "fruit",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "game": "seabattle",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "game": "jackaroo",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "game": "carrom",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "game": "draw",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "game": "crazy8",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "game": "roulette",
+      "width": 320,
+      "overflow": false
+    }
+  ],
+  "errors": [],
+  "implementation": "Actual React Native game boards rendered through React Native Web; production rules used in isolated local fixtures.",
+  "nativeComponentTests": {
+    "file": "tests/game-hub-native.test.cjs",
+    "passed": 35,
+    "failed": 0
+  },
+  "browserInteractions": [
+    "Chess e2 to e4 legal move",
+    "Ludo legal token board tap",
+    "Long drawing gesture retains both endpoints, <=64 transmitted points, acknowledged canvas update",
+    "Roulette number picker collapses and locks chosen prediction",
+    "Pool authoritative local fixture shot",
+    "Lounge opens Pool lobby",
+    "Free/Coins/Crystals selection",
+    "Crystals queue entry",
+    "Cancel waiting queue"
+  ],
+  "limitations": [
+    "Browser fixtures do not establish production multi-user or physical-device voice correctness.",
+    "Local fixture participants are explicit test data.",
+    "Lobby currency selection, waiting, and cancellation use a mock networking adapter; this does not verify deployed matchmaking or wallet charging."
+  ],
+  "additionalSurfaceChecks": [
+    {
+      "surface": "pool-390",
+      "overflow": false
+    },
+    {
+      "surface": "pool-after-shot-390",
+      "overflow": false
+    },
+    {
+      "surface": "pool-320",
+      "overflow": false
+    },
+    {
+      "surface": "gaming-lounge-390",
+      "overflow": false
+    },
+    {
+      "surface": "game-lobby-free-390",
+      "overflow": false
+    },
+    {
+      "surface": "game-lobby-coins-390",
+      "overflow": false
+    },
+    {
+      "surface": "game-lobby-crystals-390",
+      "overflow": false
+    },
+    {
+      "surface": "game-lobby-waiting-390",
+      "overflow": false
+    },
+    {
+      "surface": "room-390",
+      "overflow": false
+    }
+  ],
+  "additionalSurfaceErrors": []
+}

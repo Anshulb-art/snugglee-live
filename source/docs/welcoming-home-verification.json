@@ -1,0 +1,92 @@
+{
+  "status": "source_updated_release_blocked_on_original_artwork_and_compatible_build",
+  "checked_at_utc": "2026-10-17",
+  "full_regression": {
+    "command": "node --test --test-concurrency=1 tests/*.test.cjs",
+    "counts": {
+      "tests": 523,
+      "pass": 521,
+      "fail": 1,
+      "skipped": 1,
+      "cancelled": 0
+    },
+    "failure": "Missing original celestial-sovereign-v1.png atlas",
+    "skipped": "Real PostgreSQL concurrency check",
+    "excludes_added_integration_file": true
+  },
+  "room_integration": {
+    "command": "node --test tests/live-room-screen-integration-native.test.cjs tests/room-simple-controls-native.test.cjs tests/room-chat-visit-native.test.cjs",
+    "counts": {
+      "tests": 24,
+      "pass": 24,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0
+    },
+    "includes_11_new_integration_cases": true,
+    "overlaps_full_regression": true
+  },
+  "initial_parallel_run": {
+    "command": "npm test",
+    "counts": {
+      "tests": 523,
+      "pass": 520,
+      "fail": 2,
+      "skipped": 1,
+      "cancelled": 0
+    },
+    "additional_failure": "database-game-hub.test.cjs file failure; passes in serial run"
+  },
+  "client_typecheck": {
+    "command": "npm run typecheck",
+    "exit_code": 0
+  },
+  "server_typecheck": {
+    "command": "npm run check:server",
+    "tool": "Deno 2.9.6 provided through task-local PATH",
+    "exit_code": 0
+  },
+  "diff_check": {
+    "exit_code": 0
+  },
+  "expo": {
+    "browser_account_access_confirmed": true,
+    "account": "snugglee",
+    "project_id": "2ae6dba3-70fc-46b1-af67-de0ad6d71d82",
+    "existing_android_build_id": "26da2361-0d97-49e1-be4d-76bead927390",
+    "existing_version": "3.9.6 (27)",
+    "existing_android_fingerprint": "154e824f9950b1b4b9d87291923924a4912756df",
+    "apk_download_completed": false,
+    "browser_download_followup_blocked_by_protocol_security_policy": true,
+    "policy_circumvention_attempted": false,
+    "cli_signed_in": false,
+    "app_published": false,
+    "new_native_build_created": false
+  },
+  "artwork": {
+    "original_assets_recovered_this_update": 0,
+    "missing_original_assets": 60,
+    "missing_referenced_original_assets": 30,
+    "owner_apk_needed_for_recovery": true,
+    "recover_apk_helper_in_source_backup": true
+  },
+  "layout_reference": {
+    "widths_dp": [
+      320,
+      390
+    ],
+    "demo_data": true,
+    "approximate_desktop_text_composition": true,
+    "native_screenshot": false,
+    "physical_device_acceptance": false
+  },
+  "preserved": {
+    "application_id": "com.snugglee.app",
+    "voice_provider_default": "agora",
+    "livekit_pilot_gated": true,
+    "deferred_registration_enabled": false,
+    "backend_mutated_this_update": false
+  },
+  "historical_before_original_artwork_recovery": true,
+  "current_artwork_and_release_status": "original-artwork-release-verification.json"
+}

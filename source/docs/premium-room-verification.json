@@ -1,0 +1,168 @@
+{
+  "status": "premium_room_people_controls_and_compact_stage_verified_in_source_not_published",
+  "checked_at_utc": "2026-10-18T08:54:38.466383+00:00",
+  "recovered_source_parent_commit": "6a8ea08332ae88058b4e33e17276fc3a3af10645",
+  "previous_saved_room_commit": "80c47fe",
+  "scope": [
+    "larger proportional portraits and equipped frames",
+    "glass empty microphone seats with server seat numbers",
+    "compact name/role/level rows",
+    "room title and host in a clearer two-row header",
+    "transparent circular controls with a distinct gift action",
+    "lilac conversation bubbles and a unified composer",
+    "less opaque scene tint",
+    "one bounded scrollable stage without a competing percentage cap"
+  ],
+  "reference": {
+    "cuddle_quality": "Requested quality target, not verified product parity",
+    "sources": [
+      "https://sites.google.com/cuddlelive.com/cuddle-help-center/home/hosts/starting-a-live-show",
+      "https://sites.google.com/cuddlelive.com/cuddle-help-center/home/getting-started/cuddle-brand-media-kit"
+    ],
+    "promotional_visual_reference": "Historical Cuddle Live Lite image reproduced in 2024; not evidence of its current app version",
+    "reference_artwork_copied": false
+  },
+  "full_regression": {
+    "command": "node --test --test-concurrency=1 tests/*.test.cjs",
+    "counts": {
+      "tests": 610,
+      "pass": 609,
+      "fail": 0,
+      "skipped": 1,
+      "cancelled": 0
+    },
+    "skip": "Real PostgreSQL concurrent matchmaking; database not supplied"
+  },
+  "final_focused": {
+    "counts": {
+      "tests": 55,
+      "pass": 55,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0
+    },
+    "overlaps_full_regression": true,
+    "scope": "room stage geometry and frame proportions; header/toolbar controls; chat visit/history/send; actual screen integration and entrance overlay"
+  },
+  "client_typecheck": {
+    "command": "npm run typecheck",
+    "exit_code": 0
+  },
+  "server_source_changed": false,
+  "backend_or_storage_policy_changed": false,
+  "production_data_or_deployments_changed": false,
+  "background_art": {
+    "scene_count": 4,
+    "mood_count": 20,
+    "pngs": [
+      {
+        "path": "assets/room-scenes/golden-lounge.png",
+        "bytes": 2104727,
+        "sha256": "a936662c0af27ef3e2d3f895ea9562854fc4b4d06b685e5df7c5c3cbe6bb89b4"
+      },
+      {
+        "path": "assets/room-scenes/moon-garden.png",
+        "bytes": 2150843,
+        "sha256": "e85dc1d85b5f181b52d3128b13a806e67e0a17a379912ababd980451b2f148ed"
+      },
+      {
+        "path": "assets/room-scenes/night-lounge.png",
+        "bytes": 1999651,
+        "sha256": "bef871140a03d086d573aee895841242cb936068d55081c64956fd29dafeb58f"
+      },
+      {
+        "path": "assets/room-scenes/ocean-loft.png",
+        "bytes": 2272192,
+        "sha256": "645bd818a1324f7a2f40936964756dc2b75b20b792a3e73346d4f7cddd013cc2"
+      }
+    ],
+    "generation_prompts_and_provenance": "room-background-artwork.json",
+    "local_preview_and_live_room_share_renderer": true,
+    "remote_failure_falls_back_to_bundled_scene": true,
+    "uncertain_upload_commit_does_not_delete_photo": true
+  },
+  "bundle_exports": {
+    "android": {
+      "exit_code": 0,
+      "bundle_bytes": 11711515,
+      "bundle_sha256": "f44aa09cee1b517ce414e8c40fcfa3b07c1b4d7ce5802bd90ce876ec5fbee992",
+      "asset_count": 100,
+      "metadata_sha256": "1c9ccedb8e05260f4ae6f52a9480c002cdaf832049cf5395a7741d638b0a8249",
+      "signed_native_binary": false,
+      "published": false
+    },
+    "ios": {
+      "exit_code": 0,
+      "bundle_bytes": 11689988,
+      "bundle_sha256": "015900afdbd9b434fa644b24fcd07784fbed15ced1416a5f7f300303db767315",
+      "asset_count": 99,
+      "metadata_sha256": "0522c91782ad2c4ce204cf94b578eb66ae9d506c30157a4ed6e52fb38d05e77b",
+      "signed_native_binary": false,
+      "published": false
+    }
+  },
+  "source_visual_review": {
+    "proof": "preview/premium-room-source-preview.png",
+    "appendix": "preview/premium-room-stress-preview.png",
+    "scenarios": [
+      {
+        "kind": "room",
+        "w": 390,
+        "h": 844,
+        "top": 47,
+        "bottom": 34,
+        "fontScale": 1,
+        "dense": false,
+        "stageMaxHeight": 350.98,
+        "resolvedFunctionStyles": 10
+      },
+      {
+        "kind": "room",
+        "w": 320,
+        "h": 690,
+        "top": 24,
+        "bottom": 24,
+        "fontScale": 1,
+        "dense": false,
+        "stageMaxHeight": 295.32,
+        "resolvedFunctionStyles": 10
+      },
+      {
+        "kind": "dense",
+        "w": 390,
+        "h": 844,
+        "top": 47,
+        "bottom": 34,
+        "fontScale": 1,
+        "dense": true,
+        "stageMaxHeight": 350.98,
+        "resolvedFunctionStyles": 10
+      },
+      {
+        "kind": "large-font",
+        "w": 320,
+        "h": 690,
+        "top": 24,
+        "bottom": 24,
+        "fontScale": 1.7,
+        "dense": true,
+        "stageMaxHeight": 218.28000000000003,
+        "resolvedFunctionStyles": 10
+      }
+    ],
+    "source_hashes_match_current_files": true,
+    "inspected": true,
+    "mocked_native_primitives_and_services": true,
+    "geometry_and_text_are_approximated": true,
+    "native_device_layout_verified": false,
+    "keyboard_motion_image_loading_or_voice_verified": false,
+    "large_text_and_more_than_nine_seats_can_scroll": true
+  },
+  "release": {
+    "new_signed_apk_or_ipa": false,
+    "published_update": false,
+    "phone_installation_updated": false,
+    "fingerprint_compatibility_preserved": true,
+    "expo_cli_authenticated": false
+  }
+}

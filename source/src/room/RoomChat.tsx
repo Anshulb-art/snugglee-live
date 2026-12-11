@@ -1,0 +1,426 @@
+import React, { memo, useCallback, useEffect, useRef, useState } from "react";
+import {
+  Alert,
+  AppState,
+  FlatList,
+  Platform,
+  Pressable,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { Send, X } from "lucide-react-native";
+import { supabase } from "../services/supabase";
+import { useAuth } from "../context/AuthContext";
+import { useRoomTranslation } from "../hooks/useRoomTranslation";
+import { useLiveRoom } from "./LiveRoomProvider";
+import { IconButton, roomStyles as s } from "./RoomSurface";
+import { RoomPerson } from "./api";
+type Message = {
+  id: string;
+  user_id: string;
+  body: string;
+  reply_to?: string;
+  created_at: string;
+  profiles: {
+    display_name: string;
+    username?: string;
+    public_id?: number;
+    avatar_url?: string;
+    role?: string;
+    verified?: boolean;
+  };
+};
+const messageFields =
+  "id,user_id,body,created_at,reply_to,profiles!room_messages_user_id_fkey(display_name,username,public_id,avatar_url,role,verified)";
+export const ChatMessage = memo(function ChatMessage({
+  message,
+  translation,
+  onProfile,
+  onActions,
+  onMention,
+  reply,
+  level,
+  vip,
+}: {
+  level?: number;
+  vip?: number;
+  message: Message;
+  translation?: string;
+  onProfile: () => void;
+  onActions: () => void;
+  onMention: (name: string) => void;
+  reply?: Message;
+}) {
+  return (
+    <Pressable
+      onLongPress={onActions}
+      accessibilityLabel={`Message by ${message.profiles.display_name}. Long press for reply and translation.`}
+      style={{ alignSelf: "flex-start", maxWidth: "92%", minHeight: 44, justifyContent: "center", paddingVertical: 3, paddingHorizontal: 8, marginHorizontal: 12, marginVertical: 0, borderRadius: 7, backgroundColor: "#12102080" }}
+    >
+      {reply ? (
+        <Text
+          numberOfLines={1}
+          style={{
+            color: "#DCD4EC",
+            fontSize: 11,
+            borderLeftWidth: 2,
+            borderLeftColor: "#C9B9FF",
+            paddingLeft: 8,
+            marginBottom: 4,
+          }}
+        >
+          ↳ {reply.profiles.display_name}: {reply.body}
+        </Text>
+      ) : null}
+      <Text style={{ color: "#FBF8FF", fontSize: 13, lineHeight: 19 }}>
+        {vip ? (
+          <Text style={{ fontSize: 9, fontWeight: "700", color: "#F8DEAF" }}>VIP {vip}{"  "}</Text>
+        ) : null}
+        {level ? (
+          <Text style={{ fontSize: 9, fontWeight: "600", color: "#DCCAFF" }}>LV {level}{"  "}</Text>
+        ) : null}
+        <Text
+          onPress={onProfile}
+          style={{ color: "#D9C8FF", fontWeight: "600" }}
+        >
+          {message.profiles.display_name}
+        </Text>
+        <Text style={{ color: "#D8CFE7" }}>{" · "}</Text>
+        {message.body.split(/(@[a-zA-Z0-9_.]+)/g).map((t, i) =>
+          t.startsWith("@") ? (
+            <Text
+              key={i}
+              onPress={() => onMention(t.slice(1))}
+              style={{ color: "#D7C6FF", fontWeight: "600" }}
+            >
+              {t}
+            </Text>
+          ) : (
+            t
+          ),
+        )}
+      </Text>
+      {translation ? (
+        <Text
+          style={{
+            fontSize: 12,
+            color: "#DAD1E9",
+            lineHeight: 19,
+            marginTop: 3,
+          }}
+        >
+          {translation}
+        </Text>
+      ) : null}
+    </Pressable>
+  );
+});
+export function RoomChat({
+  roomId,
+  visitId,
+  startedAt,
+  visitError = "",
+  onPerson,
+  onReport,
+  identities = {},
+  trailingControl,
+  renderComposer,
+  visible = true,
+}: {
+  visible?: boolean;
+  trailingControl?: React.ReactNode;
+  renderComposer?: (composer: React.ReactNode, hasDraft: boolean) => React.ReactNode;
+  identities?: Record<string, { vip?: number }>;
+  roomId: string;
+  visitId?: string;
+  startedAt: string | null;
+  visitError?: string;
+  onPerson: (p: RoomPerson) => void;
+  onReport: (m: Message) => void;
+}) {
+  const { session } = useAuth(),
+    uid = session?.user.id ?? "",
+    { snapshot } = useLiveRoom();
+  const [messages, setMessages] = useState<Message[]>([]),
+    [body, setBody] = useState(""),
+    [reply, setReply] = useState<Message | null>(null),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  const list = useRef<FlatList>(null),
+    pending = useRef(false),
+    nearBottom = useRef(true),
+    refresh = useRef<() => void>(() => {}),
+    current = useRef({ roomId, uid, visitId }),
+    translation = useRoomTranslation(roomId, uid, messages);
+  const screenVisible = useRef(visible), previousVisible = useRef(visible);
+  screenVisible.current = visible;
+  const readControl = useRef({ pause() {}, resume() {} });
+  useEffect(() => {
+    if (previousVisible.current === visible) return;
+    previousVisible.current = visible;
+    if (visible) readControl.current.resume();
+    else readControl.current.pause();
+  }, [visible]);
+  if (current.current.roomId !== roomId || current.current.uid !== uid || current.current.visitId !== visitId)
+    current.current = { roomId, uid, visitId };
+  useEffect(() => {
+    let active = true,
+      inflight = false,
+      queued = false;
+    let generation = 0;
+    let abort: AbortController | undefined;
+    let requestDeadline: ReturnType<typeof setTimeout> | undefined;
+    setMessages([]);
+    setBody("");
+    setReply(null);
+    setError("");
+    setBusy(false);
+    pending.current = false;
+    nearBottom.current = true;
+    if (!uid || !visitId || !startedAt) {
+      refresh.current = () => {};
+      return;
+    }
+    const canRead = () => active && screenVisible.current && AppState.currentState === "active";
+    const load = async () => {
+      if (!canRead()) return;
+      if (inflight) { queued = true; return; }
+      inflight = true;
+      const ticket = generation;
+      const request = new AbortController();
+      abort = request;
+      const deadline = setTimeout(() => request.abort(), 15000);
+      requestDeadline = deadline;
+      try {
+        const { data, error } = await supabase
+          .from("room_messages")
+          .select(messageFields)
+          .eq("room_id", roomId)
+          .gte("created_at", startedAt)
+          .order("created_at", { ascending: false })
+          .limit(150)
+          .abortSignal(request.signal);
+        if (canRead() && ticket === generation) {
+          if (error) setError(error.message);
+          else {
+            setError("");
+            // Keep this local check as well as the database predicate so an
+            // older response can never reintroduce a previous visit's chat.
+            setMessages((data ?? []).filter((m) => Date.parse(m.created_at) >= Date.parse(startedAt)).reverse() as any);
+          }
+        }
+      } catch (e: any) {
+        if (canRead() && ticket === generation) setError(e.message || "Room messages could not load. Retrying…");
+      } finally {
+        clearTimeout(deadline);
+        inflight = false;
+        if (canRead() && queued) { queued = false; void load(); }
+      }
+    };
+    refresh.current = () => { void load(); };
+    const controls = {
+      pause() { ++generation; queued = false; abort?.abort(); },
+      resume() { void load(); },
+    };
+    readControl.current = controls;
+    const app = AppState.addEventListener("change", (state) => {
+      if (state === "active") controls.resume();
+      else controls.pause();
+    });
+    void load();
+    const ch = supabase
+      .channel("live-chat:" + roomId)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "room_messages",
+          filter: "room_id=eq." + roomId,
+        },
+        () => { void load(); },
+      )
+      .subscribe((status) => { if (status === "SUBSCRIBED") void load(); });
+    const timer = setInterval(() => void load(), 8000);
+    return () => {
+      active = false;
+      current.current = { ...current.current };
+      abort?.abort();
+      clearTimeout(requestDeadline);
+      refresh.current = () => {};
+      clearInterval(timer);
+      app.remove();
+      if (readControl.current === controls) readControl.current = { pause() {}, resume() {} };
+      void supabase.removeChannel(ch);
+    };
+  }, [roomId, uid, visitId, startedAt]);
+  const open = useCallback(
+    (m: Message) =>
+      onPerson(
+        snapshot?.members.find((p) => p.user_id === m.user_id) ?? {
+          user_id: m.user_id,
+          room_role: "listener",
+          seat_number: null,
+          mic_muted: true,
+          profiles: m.profiles,
+        },
+      ),
+    [snapshot?.members, onPerson],
+  );
+  const send = async () => {
+    if (pending.current || !body.trim() || !uid || !visitId || !startedAt) return;
+    const origin = current.current;
+    const stillCurrent = () => current.current === origin;
+    pending.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const { error } = await supabase.from("room_messages").insert({
+        room_id: roomId,
+        user_id: uid,
+        body: body.trim(),
+        reply_to: reply?.id ?? null,
+      });
+      if (error) throw error;
+      if (!stillCurrent()) return;
+      setBody("");
+      setReply(null);
+      nearBottom.current = true;
+      refresh.current();
+    } catch (e: any) {
+      if (stillCurrent()) setError(e.message);
+    } finally {
+      if (stillCurrent()) { pending.current = false; setBusy(false); }
+    }
+  };
+  const restricted =
+    !visitId || !startedAt || snapshot?.me.chatRestricted || snapshot?.settings?.chat_enabled === false;
+  // The same input can live in the integrated room dock without moving its
+  // draft, reply or visit-scoped send state into another component.
+  const composer = (
+    <View testID="room-message-composer" style={{ flexDirection: "row", minWidth: 0, alignItems: "flex-end", backgroundColor: "#181525B8", borderWidth: 1, borderColor: "#EDE3FF24", borderRadius: 23, paddingLeft: 12, paddingRight: 2 }}>
+      <TextInput
+        accessibilityLabel="Room message"
+        placeholder={!visitId || !startedAt ? "Connecting…" : restricted ? "Chat restricted" : "Say hello…"}
+        placeholderTextColor="#D6CEE3"
+        value={body}
+        onChangeText={setBody}
+        onFocus={() => {
+          nearBottom.current = true;
+          list.current?.scrollToEnd({ animated: false });
+        }}
+        editable={!restricted && !busy}
+        multiline
+        keyboardAppearance="dark"
+        selectionColor="#D5BAFF"
+        maxLength={1000}
+        style={{ flex: 1, minWidth: 0, color: "#FFF9FF", fontSize: 13, lineHeight: 19, minHeight: 44, maxHeight: 104, paddingVertical: 12, paddingRight: 3, textAlignVertical: "center", includeFontPadding: false }}
+      />
+      {!renderComposer || body.trim() ? <IconButton icon={Send} label="Send message" disabled={restricted || busy || !body.trim()} color="#DFC6FF" onPress={() => void send()} /> : null}
+    </View>
+  );
+  return (
+    <View style={{ flex: 1, minHeight: 0, width: "100%" }}>
+      <FlatList
+        testID="room-chat-feed"
+        style={{ flex: 1, width: "100%" }}
+        contentContainerStyle={{ flexGrow: 1, justifyContent: "flex-end", paddingTop: 4, paddingBottom: 4 }}
+        ref={list}
+        data={messages}
+        keyExtractor={(m) => m.id}
+        initialNumToRender={16}
+        maxToRenderPerBatch={10}
+        windowSize={5}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+        contentInsetAdjustmentBehavior="never"
+        onLayout={() => {
+          if (nearBottom.current) list.current?.scrollToEnd({ animated: false });
+        }}
+        onScroll={(e) => {
+          const n = e.nativeEvent;
+          nearBottom.current =
+            n.contentSize.height -
+              n.contentOffset.y -
+              n.layoutMeasurement.height <
+            90;
+        }}
+        onContentSizeChange={() => {
+          if (nearBottom.current) list.current?.scrollToEnd({ animated: true });
+        }}
+        renderItem={({ item }) => (
+          <ChatMessage
+            vip={identities[item.user_id]?.vip}
+            level={
+              snapshot?.members.find((m) => m.user_id === item.user_id)
+                ?.profiles.level
+            }
+            message={item}
+            reply={messages.find((m) => m.id === item.reply_to)}
+            translation={translation.text(item.id)}
+            onProfile={() => open(item)}
+            onMention={(name) => {
+              const m = snapshot?.members.find(
+                (m) =>
+                  m.profiles.username?.toLowerCase() === name.toLowerCase(),
+              );
+              if (m) onPerson(m);
+            }}
+            onActions={() =>
+              Alert.alert("Message options", undefined, [
+                { text: "Reply", onPress: () => setReply(item) },
+                {
+                  text: "Translate",
+                  onPress: () =>
+                    void translation
+                      .translate(item.id)
+                      .catch((e) => setError(e.message)),
+                },
+                { text: "View member", onPress: () => open(item) },
+                ...(item.user_id !== uid
+                  ? [{ text: "Report", onPress: () => onReport(item) }]
+                  : []),
+                { text: "Cancel", style: "cancel" },
+              ])
+            }
+          />
+        )}
+        ListEmptyComponent={
+          <Text style={[s.muted, { color: "#EEE7F7", fontSize: 12, lineHeight: 18, alignSelf: "flex-start", marginHorizontal: 12, marginVertical: 4, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 9, backgroundColor: "#100E1F80" }]}>{startedAt ? "Make yourself at home. Say hello when you’re ready." : "Connecting to room chat…"}</Text>
+        }
+      />
+      {error || visitError ? (
+        <Text
+          accessibilityRole="alert"
+          style={[s.error, { color: "#FFC6DB", fontSize: 12, paddingHorizontal: 12, paddingVertical: 6, marginHorizontal: 14, marginVertical: 4, borderRadius: 10, backgroundColor: "#231326CF" }]}
+        >
+          {error || visitError}
+        </Text>
+      ) : null}
+      {reply ? (
+        <View
+          style={[
+            s.row,
+            { paddingHorizontal: 12, marginHorizontal: 14, marginBottom: 5, borderRadius: 14, borderLeftWidth: 2, borderLeftColor: "#C9B9FF", backgroundColor: "#241C38B8" },
+          ]}
+        >
+          <Text numberOfLines={1} style={[s.muted, { flex: 1, color: "#E0D5F1", fontSize: 12 }]}>
+            Replying to {reply.profiles.display_name}
+          </Text>
+          <IconButton
+            icon={X}
+            label="Cancel reply"
+            onPress={() => setReply(null)}
+          />
+        </View>
+      ) : null}
+      {renderComposer ? renderComposer(composer, !!body.trim()) : (
+        <View style={[s.row, { gap: 7, paddingHorizontal: 12, marginTop: 5, alignItems: "flex-end" }]}>
+          <View style={{ flex: 1, minWidth: 0 }}>{composer}</View>
+          {trailingControl}
+        </View>
+      )}
+    </View>
+  );
+}

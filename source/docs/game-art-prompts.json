@@ -1,0 +1,117 @@
+{
+  "generator": "Built-in image generation",
+  "use": "Original Snugglee bundled game covers",
+  "images": [
+    {
+      "key": "jackaroo",
+      "path": "assets/games/covers/jackaroo.jpg",
+      "prompt": "Use case: stylized-concept. Asset type: original premium mobile board-game cover for Snugglee, landscape 3:2. Subject: Jackaroo, an exquisite clover-shaped maple game board with recessed circular tracks, four clusters of glossy ruby, sapphire, amber and emerald marbles and two elegantly fanned playing cards. Style: exceptional polished 3D game key art with believable tactile materials, finely beveled walnut rim, subtle brushed brass inlay, rich emerald velvet surroundings. Composition: dramatic three-quarter product view, board centered filling the middle 75 percent, crisp foreground marbles, generous safe margins for cropping. Soft cinematic studio lighting with warm rim light, strong readable silhouette, rich saturated jewel accents, restrained bloom. No words, no lettering, no logo, no watermark, no characters, no frames, no UI. This is original standalone art, not a screenshot or an imitation of another app's assets."
+    },
+    {
+      "key": "chess",
+      "path": "assets/games/covers/chess.jpg",
+      "prompt": "Use case: stylized-concept. Asset type: original premium mobile social game cover for Snugglee, landscape 3:2. Subject: A sculpted ivory knight and an obsidian king facing one another across a beautiful walnut and cream chessboard, cool midnight-blue studio backdrop and brass accents. Style: polished AAA-quality 3D game key art, believable tactile materials, precise bevels, rich jewel colors, sophisticated studio lighting, restrained bloom, striking readable silhouette at small sizes. Composition: centered hero objects in the middle 75 percent with safe margins, no text overlays, no UI, no frames, no watermarks or branding; original design, not any existing app\u2019s artwork."
+    },
+    {
+      "key": "draw",
+      "path": "assets/games/covers/draw.jpg",
+      "prompt": "Use case: stylized-concept. Asset type: original premium mobile social game cover for Snugglee, landscape 3:2. Subject: An elegant artist palette with thick turquoise, coral and lemon paint, a lacquered brush sweeping a ribbon of color above a blank sketchbook, deep blue atelier backdrop, playful energy without cartoon faces. Style: polished AAA-quality 3D game key art, believable tactile materials, precise bevels, rich jewel colors, sophisticated studio lighting, restrained bloom, striking readable silhouette at small sizes. Composition: centered hero objects in the middle 75 percent with safe margins, no text overlays, no UI, no frames, no watermarks or branding; original design, not any existing app\u2019s artwork."
+    },
+    {
+      "key": "spy",
+      "path": "assets/games/covers/spy.jpg",
+      "prompt": "Use case: stylized-concept. Asset type: original premium mobile social game cover for Snugglee, landscape 3:2. Subject: A mysterious stylish noir detective silhouette wearing a charcoal fedora, round reflective sunglasses and tailored coat, enveloped in blue mist, a small brass magnifying glass in the foreground, dramatic teal rim light, no visible face. Style: polished AAA-quality 3D game key art, believable tactile materials, precise bevels, rich jewel colors, sophisticated studio lighting, restrained bloom, striking readable silhouette at small sizes. Composition: centered hero objects in the middle 75 percent with safe margins, no text overlays, no UI, no frames, no watermarks or branding; original design, not any existing app\u2019s artwork."
+    },
+    {
+      "key": "ludo",
+      "path": "assets/games/covers/ludo.jpg",
+      "prompt": "Use case: stylized-concept. Asset type: original premium mobile social game cover for Snugglee, landscape 3:2. Subject: A polished pearl-white cross-shaped Ludo board with glossy red, blue, green and amber pawns, one large ivory die in the foreground, rich royal-blue velvet backdrop. Style: polished AAA-quality 3D game key art, believable tactile materials, precise bevels, rich jewel colors, sophisticated studio lighting, restrained bloom, striking readable silhouette at small sizes. Composition: centered hero objects in the middle 75 percent with safe margins, no text overlays, no UI, no frames, no watermarks or branding; original design, not any existing app\u2019s artwork."
+    },
+    {
+      "key": "dominoes",
+      "path": "assets/games/covers/dominoes.jpg",
+      "prompt": "Use case: stylized-concept. Asset type: original premium mobile social game cover for Snugglee, landscape 3:2. Subject: An elegant cascading chain of thick ivory domino tiles with glossy black recessed pips, rounded chamfered edges and warm shadows, aubergine velvet backdrop, a pair of close foreground tiles. Style: polished AAA-quality 3D game key art, believable tactile materials, precise bevels, rich jewel colors, sophisticated studio lighting, restrained bloom, striking readable silhouette at small sizes. Composition: centered hero objects in the middle 75 percent with safe margins, no text overlays, no UI, no frames, no watermarks or branding; original design, not any existing app\u2019s artwork."
+    },
+    {
+      "key": "checkers",
+      "path": "assets/games/covers/checkers.jpg",
+      "prompt": "Use case: stylized-concept. Asset type: original premium mobile social game cover for Snugglee, landscape 3:2. Subject: A handsome walnut and cream draughts board with lacquered cherry and ebony checkers, one neatly stacked king in the foreground, deep burgundy background. Style: polished AAA-quality 3D game key art, believable tactile materials, precise bevels, rich jewel colors, sophisticated studio lighting, restrained bloom, striking readable silhouette at small sizes. Composition: centered hero objects in the middle 75 percent with safe margins, no text overlays, no UI, no frames, no watermarks or branding; original design, not any existing app\u2019s artwork."
+    },
+    {
+      "key": "mancala",
+      "path": "assets/games/covers/mancala.jpg",
+      "prompt": "Use case: stylized-concept. Asset type: original premium mobile social game cover for Snugglee, landscape 3:2. Subject: A hand-carved warm walnut Kalah mancala board with two rows of six rounded pits and oval end stores holding jewel-like turquoise and amber glass stones, deep teal tabletop. Style: polished AAA-quality 3D game key art, believable tactile materials, precise bevels, rich jewel colors, sophisticated studio lighting, restrained bloom, striking readable silhouette at small sizes. Composition: centered hero objects in the middle 75 percent with safe margins, no text overlays, no UI, no frames, no watermarks or branding; original design, not any existing app\u2019s artwork."
+    },
+    {
+      "key": "seabattle",
+      "path": "assets/games/covers/seabattle.jpg",
+      "prompt": "Use case: stylized-concept. Asset type: original premium mobile social game cover for Snugglee, landscape 3:2. Subject: A miniature detailed gunmetal naval ship sailing across an illuminated blue tactical grid with ocean mist and subtle radar arcs, dramatic navy and cyan lighting, no violence or explosions. Style: polished AAA-quality 3D game key art, believable tactile materials, precise bevels, rich jewel colors, sophisticated studio lighting, restrained bloom, striking readable silhouette at small sizes. Composition: centered hero objects in the middle 75 percent with safe margins, no text overlays, no UI, no frames, no watermarks or branding; original design, not any existing app\u2019s artwork."
+    },
+    {
+      "key": "crazy8",
+      "path": "assets/games/covers/crazy8.jpg",
+      "prompt": "Use case: stylized-concept. Asset type: original premium mobile social game cover for Snugglee, landscape 3:2. Subject: A premium fan of white playing cards with crisp red and black suit emblems around a prominent 8 card, energetic floating cards, violet and coral studio lighting, dark plum backdrop. Style: polished AAA-quality 3D game key art, believable tactile materials, precise bevels, rich jewel colors, sophisticated studio lighting, restrained bloom, striking readable silhouette at small sizes. Composition: centered hero objects in the middle 75 percent with safe margins, no text overlays, no UI, no frames, no watermarks or branding; original design, not any existing app\u2019s artwork."
+    },
+    {
+      "key": "hearts",
+      "path": "assets/games/covers/hearts.jpg",
+      "prompt": "Use case: stylized-concept. Asset type: original premium mobile social game cover for Snugglee, landscape 3:2. Subject: A fan of thick ivory playing cards featuring red heart suit symbols, a glossy ruby glass heart in the foreground, warm burgundy velvet and restrained gold edge light. Style: polished AAA-quality 3D game key art, believable tactile materials, precise bevels, rich jewel colors, sophisticated studio lighting, restrained bloom, striking readable silhouette at small sizes. Composition: centered hero objects in the middle 75 percent with safe margins, no text overlays, no UI, no frames, no watermarks or branding; original design, not any existing app\u2019s artwork."
+    },
+    {
+      "key": "spades",
+      "path": "assets/games/covers/spades.jpg",
+      "prompt": "Use case: stylized-concept. Asset type: original premium mobile social game cover for Snugglee, landscape 3:2. Subject: A sculpted black obsidian spade emblem with brass edges, a neat fan of ivory playing cards behind it, midnight navy velvet table, striking silver-blue side light. Style: polished AAA-quality 3D game key art, believable tactile materials, precise bevels, rich jewel colors, sophisticated studio lighting, restrained bloom, striking readable silhouette at small sizes. Composition: centered hero objects in the middle 75 percent with safe margins, no text overlays, no UI, no frames, no watermarks or branding; original design, not any existing app\u2019s artwork."
+    },
+    {
+      "key": "dice",
+      "prompt": "Use case: stylized-concept. Create an original Snugglee Dice Party game cover, landscape 3:2. Five exquisitely rendered ivory dice with deeply inset black pips, suspended in an energetic tumble above a dark navy velvet dice tray with brass rim. Rich royal blue background, warm amber studio highlights, believable polished ceramic materials and soft shadows. Crisp hero objects centrally composed with safe cropping margins. Premium 3D mobile game key art. No text, no logos, no UI, no watermark.",
+      "path": "assets/games/covers/dice.jpg"
+    },
+    {
+      "key": "snakes",
+      "path": "assets/games/covers/snakes.jpg",
+      "prompt": "Use case: stylized-concept. Asset type: original premium mobile social game cover for Snugglee, landscape 3:2. Subject: A beautiful winding brass ladder rising over a jeweled green board path, a friendly elegant emerald serpent coiled around an ivory die, stylized premium 3D board-game toy materials, moss green background, no eyes or faces on objects. Style: polished AAA-quality 3D game key art, believable tactile materials, precise bevels, rich jewel colors, sophisticated studio lighting, restrained bloom, striking readable silhouette at small sizes. Composition: centered hero objects in the middle 75 percent with safe margins, no text overlays, no UI, no frames, no watermarks or branding; original design, not any existing app\u2019s artwork."
+    },
+    {
+      "key": "memory",
+      "path": "assets/games/covers/memory.jpg",
+      "prompt": "Use case: stylized-concept. Asset type: original premium mobile social game cover for Snugglee, landscape 3:2. Subject: Pairs of thick rounded porcelain game tiles, some face down in rich purple with brass diamond inlays, two face up with matching turquoise gems, lavender-blue studio light on dark purple surface. Style: polished AAA-quality 3D game key art, believable tactile materials, precise bevels, rich jewel colors, sophisticated studio lighting, restrained bloom, striking readable silhouette at small sizes. Composition: centered hero objects in the middle 75 percent with safe margins, no text overlays, no UI, no frames, no watermarks or branding; original design, not any existing app\u2019s artwork."
+    },
+    {
+      "key": "mines",
+      "path": "assets/games/covers/mines.jpg",
+      "prompt": "Use case: stylized-concept. Asset type: original premium mobile social game cover for Snugglee, landscape 3:2. Subject: A futuristic explorer compass and an illuminated teal tactical grid, several raised numbered ivory tiles and a stylized dark metallic mine partially hidden among them, deep indigo mist, no explosion, restrained amber accents. Style: polished AAA-quality 3D game key art, believable tactile materials, precise bevels, rich jewel colors, sophisticated studio lighting, restrained bloom, striking readable silhouette at small sizes. Composition: centered hero objects in the middle 75 percent with safe margins, no text overlays, no UI, no frames, no watermarks or branding; original design, not any existing app\u2019s artwork."
+    },
+    {
+      "key": "connect4",
+      "path": "assets/games/covers/connect4.jpg",
+      "prompt": "Use case: stylized-concept. Asset type: original premium mobile social game cover for Snugglee, landscape 3:2. Subject: A sculptural cobalt-blue four-in-a-row game frame with circular sockets and glossy coral-red and warm golden discs, two loose discs in the foreground, dark royal-blue studio background. Style: polished AAA-quality 3D game key art, believable tactile materials, precise bevels, rich jewel colors, sophisticated studio lighting, restrained bloom, striking readable silhouette at small sizes. Composition: centered hero objects in the middle 75 percent with safe margins, no text overlays, no UI, no frames, no watermarks or branding; original design, not any existing app\u2019s artwork."
+    },
+    {
+      "key": "reversi",
+      "path": "assets/games/covers/reversi.jpg",
+      "prompt": "Use case: stylized-concept. Asset type: original premium mobile social game cover for Snugglee, landscape 3:2. Subject: A premium emerald-green Reversi board with gleaming black and ivory round discs, one disc caught mid flip showing both colors, dark bottle-green background and silver rim light. Style: polished AAA-quality 3D game key art, believable tactile materials, precise bevels, rich jewel colors, sophisticated studio lighting, restrained bloom, striking readable silhouette at small sizes. Composition: centered hero objects in the middle 75 percent with safe margins, no text overlays, no UI, no frames, no watermarks or branding; original design, not any existing app\u2019s artwork."
+    },
+    {
+      "key": "dots",
+      "path": "assets/games/covers/dots.jpg",
+      "prompt": "Use case: stylized-concept. Asset type: original premium mobile social game cover for Snugglee, landscape 3:2. Subject: An abstract elegant blue game board of brass nodes connected by glowing turquoise and coral rails, several filled glass squares, cinematic three-quarter view, dark navy background. Style: polished AAA-quality 3D game key art, believable tactile materials, precise bevels, rich jewel colors, sophisticated studio lighting, restrained bloom, striking readable silhouette at small sizes. Composition: centered hero objects in the middle 75 percent with safe margins, no text overlays, no UI, no frames, no watermarks or branding; original design, not any existing app\u2019s artwork."
+    },
+    {
+      "key": "tictactoe",
+      "path": "assets/games/covers/tictactoe.jpg",
+      "prompt": "Use case: stylized-concept. Asset type: original premium mobile social game cover for Snugglee, landscape 3:2. Subject: A luxurious 3 by 3 tic-tac-toe board made from dark walnut and brass rails with thick sculptural turquoise O pieces and coral X pieces, one of each leaning against the board, deep teal studio backdrop. Style: polished AAA-quality 3D game key art, believable tactile materials, precise bevels, rich jewel colors, sophisticated studio lighting, restrained bloom, striking readable silhouette at small sizes. Composition: centered hero objects in the middle 75 percent with safe margins, no text overlays, no UI, no frames, no watermarks or branding; original design, not any existing app\u2019s artwork."
+    },
+    {
+      "key": "maple-surface",
+      "path": "assets/games/maple-surface.jpg",
+      "prompt": "Square diffuse texture: warm honey maple wood, fine wavy grain, satin polish, perfectly orthographic overhead, evenly lit. No pieces, holes, borders, shadows, letters or perspective."
+    }
+  ],
+  "existing_original_covers": [
+    "carrom",
+    "fruit",
+    "greedy",
+    "roulette"
+  ]
+}

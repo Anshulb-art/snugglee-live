@@ -1,0 +1,86 @@
+{
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "environment": "development"
+    },
+    "preview": {
+      "developmentClient": false,
+      "distribution": "internal",
+      "environment": "development",
+      "autoIncrement": true,
+      "env": {
+        "SNUGGLEE_ANDROID_ARCHITECTURES": "arm64-v8a"
+      },
+      "android": {
+        "buildType": "apk"
+      },
+      "channel": "preview"
+    },
+    "preview-universal": {
+      "extends": "preview",
+      "env": {
+        "SNUGGLEE_ANDROID_ARCHITECTURES": "armeabi-v7a,arm64-v8a,x86,x86_64"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "developmentClient": false,
+      "environment": "production",
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "channel": "production"
+    },
+    "friends": {
+      "extends": "preview",
+      "env": {
+        "SNUGGLEE_ANDROID_ARCHITECTURES": "armeabi-v7a,arm64-v8a"
+      },
+      "android": {
+        "buildType": "apk",
+        "gradleCommand": ":app:assembleRelease"
+      },
+      "channel": "friends"
+    },
+    "ios-simulator": {
+      "developmentClient": false,
+      "distribution": "internal",
+      "environment": "development",
+      "channel": "ios-preview",
+      "ios": {
+        "simulator": true,
+        "buildConfiguration": "Release"
+      }
+    },
+    "ios-friends": {
+      "developmentClient": false,
+      "distribution": "internal",
+      "environment": "development",
+      "autoIncrement": true,
+      "channel": "ios-friends",
+      "ios": {
+        "simulator": false,
+        "buildConfiguration": "Release"
+      }
+    },
+    "ios-testflight": {
+      "extends": "production",
+      "distribution": "store",
+      "channel": "production",
+      "ios": {
+        "simulator": false,
+        "buildConfiguration": "Release"
+      }
+    }
+  },
+  "submit": {
+    "production": {},
+    "ios-testflight": {}
+  }
+}

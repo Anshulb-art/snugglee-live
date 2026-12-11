@@ -1,0 +1,113 @@
+{
+  "observed_at_utc": "2026-10-18T14:49:49.490095+00:00",
+  "scope": "Read-only compatibility assessment for the current room UI redesign; no update or build publication performed by this check.",
+  "project_id": "2ae6dba3-70fc-46b1-af67-de0ad6d71d82",
+  "app_identifier": "com.snugglee.app",
+  "eas_cli_version": "25.2.0",
+  "current_build": {
+    "id": "505b1dea-65cd-4af3-b2b5-4fb915ccf2b8",
+    "status": "FINISHED",
+    "app_version": "3.9.7",
+    "android_version_code": "29",
+    "profile": "friends",
+    "channel": {
+      "id": "01a0ab26-b073-7238-9e2a-d9d45746b3b4",
+      "name": "friends"
+    },
+    "runtime_version": "e78301dabd1d613c808d1bf863bcb80d67fc8356",
+    "completed_at": "2026-10-18T11:39:48.688Z",
+    "native_architectures": [
+      "armeabi-v7a",
+      "arm64-v8a"
+    ]
+  },
+  "channel": {
+    "name": "friends",
+    "id": "01a0ab26-b073-7238-9e2a-d9d45746b3b4",
+    "paused": false,
+    "protected": false,
+    "branches": [
+      {
+        "name": "friends",
+        "id": "01a0ab26-ae60-7774-a20c-c76205425b38",
+        "update_group_count": 0
+      }
+    ]
+  },
+  "fingerprint": {
+    "environment": "development",
+    "profile_environment": {
+      "SNUGGLEE_ANDROID_ARCHITECTURES": "armeabi-v7a,arm64-v8a"
+    },
+    "runtime_policy": "fingerprint",
+    "build_hash": "e78301dabd1d613c808d1bf863bcb80d67fc8356",
+    "current_source_hash": "e78301dabd1d613c808d1bf863bcb80d67fc8356",
+    "build_source_count": 143,
+    "current_source_count": 143,
+    "match": true,
+    "native_override_used": false,
+    "exit_code": 0
+  },
+  "source_snapshot": {
+    "head": "3b57468f0c04b600f80d44f2e190d44d0395a6f4",
+    "apk_source_commit": "0a6a76f",
+    "changed_paths_since_apk": [
+      "source/docs/android-3.9.7-release.json",
+      "source/docs/android-jni-r8-fix.json",
+      "source/docs/backend-release-readiness.json",
+      "source/docs/expo-android-3.9.7-29-release-verification.json",
+      "source/docs/warm-room-verification.json",
+      "source/src/components/LiveRoomBackdrop.tsx",
+      "source/src/room/LiveRoomScreen.tsx",
+      "source/src/room/RoomActionBar.tsx",
+      "source/src/room/RoomChat.tsx",
+      "source/src/room/RoomHeader.tsx",
+      "source/src/room/RoomStage.tsx",
+      "source/tests/live-room-screen-integration-native.test.cjs",
+      "source/tests/room-stage-layout.test.cjs"
+    ],
+    "file_sha256": {
+      "source/docs/android-3.9.7-release.json": "c953d8325cabcc88891200b4ea41531fd3e17db5540962b882c7e451e3203e3f",
+      "source/docs/android-jni-r8-fix.json": "80d78b5b45aebf8d83031450b2922b49ae158ce499dd39023990c5f708fc1ac1",
+      "source/docs/backend-release-readiness.json": "5a55f556bf96c006a82d50748d69dbb353f637b25b64cf2a1ce6e7f14ba96394",
+      "source/docs/expo-android-3.9.7-29-release-verification.json": "0c9c8d4e25abe580f1741ee68f8ec0e0069749e523d2dc3a7c33ed4ac705e068",
+      "source/docs/warm-room-verification.json": "d5c60ac35b5b185a8ba3e0fa8e2719eb4a1d5e89f0c97404e90b00f563ea5d35",
+      "source/src/components/LiveRoomBackdrop.tsx": "f3cf235133e99900e2328c00524f1fdc41b33646a60035f092edf6243219455c",
+      "source/src/room/LiveRoomScreen.tsx": "3372186503ced66167d94392f2b782f61880d10f5b2a4e8ac99410f5dfe7f880",
+      "source/src/room/RoomActionBar.tsx": "b18bd10109e416854bd718d1e851439c2149e375dde0429b85d6dba40fb8141d",
+      "source/src/room/RoomChat.tsx": "5a9d00ab46453ee27ad270404013cce2ed7a36b489c299cf29a4ec3b8af07808",
+      "source/src/room/RoomHeader.tsx": "f4fb7fd4b78b11c93960ebbf08e09a615a60485f67d19b7de2591e211c4b98f5",
+      "source/src/room/RoomStage.tsx": "3eba7486f9a4617671c9c06c5c1a666caa5d66167b34553bf1e13ac7581f0c92",
+      "source/tests/live-room-screen-integration-native.test.cjs": "7ad92460bb67bbaa5805f19f123aaa71e52d6a0dd61f5cfbd9098671453cb46b",
+      "source/tests/room-stage-layout.test.cjs": "87eee2d0223273372b85be336980935c119f22a876f31a145413cf6cc3d10643"
+    },
+    "native_or_dependency_changes_observed": false
+  },
+  "compatible_ota_to_android_3_9_7_29": true,
+  "compatible_ota_to_android_3_9_6_27": false,
+  "old_build_evidence": {
+    "source": "Live EAS build:view query, exit0",
+    "id": "26da2361-0d97-49e1-be4d-76bead927390",
+    "status": "FINISHED",
+    "app_version": "3.9.6",
+    "android_version_code": "27",
+    "runtime_version": "154e824f9950b1b4b9d87291923924a4912756df",
+    "channel": {
+      "id": "01a0ab26-b073-7238-9e2a-d9d45746b3b4",
+      "name": "friends"
+    }
+  },
+  "verified_update_command_after_parent_validation": "SNUGGLEE_ANDROID_ARCHITECTURES=armeabi-v7a,arm64-v8a node /root/.npm/_npx/6bc7bae5c2059953/node_modules/eas-cli/bin/run update --channel friends --environment development --platform android --message 'Premium room redesign and full-room hearts' --emit-metadata --json --non-interactive",
+  "conditions": [
+    "Complete required TypeScript/UI checks and inspect the final preview before publishing.",
+    "Recheck compatibility if native dependencies, app config, plugins, package metadata, architecture env or Expo development environment changes.",
+    "Verify resulting remote update runtime matches e78301dabd1d613c808d1bf863bcb80d67fc8356.",
+    "Users must already have compatible 3.9.7 (29) installed. 3.9.6 (27) cannot receive this update."
+  ],
+  "limitations": [
+    "Native runtime compatibility does not prove visual acceptance, actual phone rendering, voice performance, safety or backend readiness.",
+    "With ON_LOAD and fallbackToCacheTimeout 0, the app normally downloads an update in the background. Users may need to fully close and reopen again after the download."
+  ],
+  "private_values_included": false,
+  "mutations_performed": false
+}

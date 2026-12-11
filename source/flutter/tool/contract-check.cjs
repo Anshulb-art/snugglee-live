@@ -1,0 +1,13 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..'),old=path.resolve(root,'..');
+const dart=fs.readdirSync(path.join(root,'lib'),{recursive:true}).filter(x=>x.endsWith('.dart')).map(x=>fs.readFileSync(path.join(root,'lib',x),'utf8')).join('\n');
+const sql=fs.readdirSync(path.join(old,'supabase/migrations')).filter(x=>x.endsWith('.sql')).map(x=>fs.readFileSync(path.join(old,'supabase/migrations',x),'utf8')).join('\n');
+for(const m of dart.matchAll(/rpc\(\s*'([^']+)'/g))assert(sql.includes('public.'+m[1]+'(')||sql.includes('public.'+m[1]+' ('),'Missing backend function: '+m[1]);
+assert(dart.includes('snugglee.device.v1:android:'),'Existing device ID salt must be retained');
+assert(!/service_role|sb_secret_/.test(dart),'No elevated credentials in client');
+const room=fs.readFileSync(path.join(root,'lib/features/room.dart'),'utf8');
+assert(room.includes("'room_block'"));
+assert(room.replace(/\s/g,'').includes("Expanded(child:ListView.builder(reverse:true"));
+const release=fs.readFileSync(path.join(root,'tool/release-check.cjs'),'utf8');
+assert(release.includes("x.status!=='verified'"));
+console.log('Static backend contract/security checks passed. This does not compile or exercise Flutter.');

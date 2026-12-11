@@ -1,0 +1,8 @@
+.dart_tool/
+build/
+config/public.json
+android/key.properties
+android/local.properties
+*.jks
+*.keystore
+private-symbols/

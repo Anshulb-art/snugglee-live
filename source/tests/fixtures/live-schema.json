@@ -1,0 +1,3541 @@
+{
+  "enums": [
+    {
+      "name": "cosmetic_type",
+      "labels": [
+        "gift",
+        "frame",
+        "entrance",
+        "badge",
+        "name_font",
+        "nameplate",
+        "chat_bubble",
+        "mic_skin",
+        "profile_theme",
+        "room_theme"
+      ]
+    },
+    {
+      "name": "level_track",
+      "labels": [
+        "user",
+        "host",
+        "gifter"
+      ]
+    },
+    {
+      "name": "platform_role",
+      "labels": [
+        "owner",
+        "super_admin",
+        "admin",
+        "moderator",
+        "official",
+        "user"
+      ]
+    },
+    {
+      "name": "rarity_tier",
+      "labels": [
+        "common",
+        "rare",
+        "epic",
+        "legendary",
+        "royal",
+        "mythic"
+      ]
+    }
+  ],
+  "tables": [
+    {
+      "name": "achievement_catalog",
+      "columns": "id uuid not null default gen_random_uuid(), sku text not null, name text not null, description text not null, category text not null, points integer not null default 0, artwork_key text not null, active boolean not null default true"
+    },
+    {
+      "name": "aristocracy_status",
+      "columns": "user_id uuid not null, tier smallint, lifetime_points bigint not null default 0, status_source text not null default 'earned'::text, updated_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "aristocracy_tiers",
+      "columns": "tier smallint not null, name text not null, required_points bigint not null, accent text not null, privilege_summary text not null, privileges jsonb not null default '[]'::jsonb, crest_key text, entrance_key text, mic_skin_key text"
+    },
+    {
+      "name": "audit_logs",
+      "columns": "id uuid not null default gen_random_uuid(), actor_id uuid, action text not null, target_type text, target_id text, metadata jsonb not null default '{}'::jsonb, created_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "badge_catalog",
+      "columns": "id uuid not null default gen_random_uuid(), sku text not null, name text not null, description text, rarity rarity_tier not null default 'common'::rarity_tier, artwork_key text not null, active boolean not null default true, created_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "coin_packages",
+      "columns": "sku text not null, base_coins bigint not null, bonus_coins bigint not null default 0, ios_product_id text, android_product_id text, first_recharge_bonus jsonb not null default '{}'::jsonb, active boolean not null default true, sort_order integer not null default 0, reference_price_usd numeric(10,2)"
+    },
+    {
+      "name": "content_moderation_flags",
+      "columns": "id uuid not null default gen_random_uuid(), source_type text not null, source_id text not null, user_id uuid, category text not null, confidence numeric(5,4), provider text not null default 'rules'::text, status text not null default 'open'::text, metadata jsonb not null default '{}'::jsonb, created_at timestamp with time zone not null default now(), reviewed_at timestamp with time zone"
+    },
+    {
+      "name": "conversation_members",
+      "columns": "conversation_id uuid not null, user_id uuid not null, joined_at timestamp with time zone not null default now(), last_read_at timestamp with time zone, muted boolean not null default false"
+    },
+    {
+      "name": "conversations",
+      "columns": "id uuid not null default gen_random_uuid(), kind text not null default 'direct'::text, created_at timestamp with time zone not null default now(), updated_at timestamp with time zone not null default now(), direct_key text"
+    },
+    {
+      "name": "cosmetics",
+      "columns": "id uuid not null default gen_random_uuid(), sku text not null, type cosmetic_type not null, name text not null, description text, rarity rarity_tier not null default 'common'::rarity_tier, thumbnail_url text, asset_url text, animation_format text, coin_price bigint, crystal_price bigint, duration_days smallint, vip_required smallint, active boolean not null default true, created_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "crystal_redemptions",
+      "columns": "id uuid not null default gen_random_uuid(), user_id uuid not null, item_id uuid not null, crystal_cost bigint not null, reward jsonb not null default '{}'::jsonb, created_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "crystal_shop_items",
+      "columns": "id uuid not null default gen_random_uuid(), sku text not null, name text not null, category text not null, description text not null, artwork_key text not null, crystal_price bigint not null, duration_days smallint, active boolean not null default true, sort_order integer not null default 0"
+    },
+    {
+      "name": "daily_reward_claims",
+      "columns": "id uuid not null default gen_random_uuid(), user_id uuid not null, campaign_id uuid not null, cycle_start date not null, day_number smallint not null, reward jsonb not null, claimed_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "daily_reward_items",
+      "columns": "id uuid not null default gen_random_uuid(), campaign_id uuid not null, day_number smallint not null, reward jsonb not null"
+    },
+    {
+      "name": "device_push_tokens",
+      "columns": "id uuid not null default gen_random_uuid(), user_id uuid not null, token text not null, platform text not null, active boolean not null default true, created_at timestamp with time zone not null default now(), updated_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "direct_message_reactions",
+      "columns": "message_id uuid not null, user_id uuid not null, emoji text not null, created_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "direct_messages",
+      "columns": "id uuid not null default gen_random_uuid(), conversation_id uuid not null, sender_id uuid not null, message_type text not null default 'text'::text, body text, media_url text, gift_id uuid, created_at timestamp with time zone not null default now(), reply_to uuid, media_mime_type text, media_name text, media_size_bytes bigint, original_language_code text, edited_at timestamp with time zone, deleted_at timestamp with time zone"
+    },
+    {
+      "name": "dynamic_banners",
+      "columns": "id uuid not null default gen_random_uuid(), title text not null, subtitle text, image_url text, action_type text, action_value text, priority integer not null default 0, starts_at timestamp with time zone not null default now(), ends_at timestamp with time zone, active boolean not null default true, created_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "event_reminders",
+      "columns": "event_id uuid not null, user_id uuid not null, created_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "follows",
+      "columns": "follower_id uuid not null, following_id uuid not null, created_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "friendships",
+      "columns": "user_a uuid not null, user_b uuid not null, requested_by uuid not null, status text not null default 'pending'::text, created_at timestamp with time zone not null default now(), responded_at timestamp with time zone"
+    },
+    {
+      "name": "gift_catalog",
+      "columns": "id uuid not null default gen_random_uuid(), sku text not null, name text not null, artwork_key text not null, rarity rarity_tier not null default 'common'::rarity_tier, coin_price bigint not null, diamond_yield bigint not null default 0, active boolean not null default true, created_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "gift_receipts",
+      "columns": "id uuid not null default gen_random_uuid(), sender_id uuid, recipient_id uuid not null, gift_id uuid not null, quantity integer not null default 1, coin_value bigint not null, room_id uuid, created_at timestamp with time zone not null default now(), system_spend boolean not null default false"
+    },
+    {
+      "name": "help_articles",
+      "columns": "id uuid not null default gen_random_uuid(), category text not null, title text not null, body text not null, sort_order integer not null default 0, active boolean not null default true, created_at timestamp with time zone not null default now(), updated_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "legal_acceptances",
+      "columns": "user_id uuid not null, document_id uuid not null, accepted_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "legal_documents",
+      "columns": "id uuid not null default gen_random_uuid(), document_type text not null, version text not null, title text not null, content text not null, effective_at timestamp with time zone not null, active boolean not null default true, created_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "level_progress",
+      "columns": "user_id uuid not null, user_points bigint not null default 0, host_points bigint not null default 0, gifter_points bigint not null default 0, updated_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "level_thresholds",
+      "columns": "track level_track not null, level smallint not null, required_points bigint not null"
+    },
+    {
+      "name": "message_translations",
+      "columns": "message_id uuid not null, language_code text not null, translated_body text not null, provider text not null default 'server'::text, created_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "moment_comments",
+      "columns": "id uuid not null default gen_random_uuid(), moment_id uuid not null, user_id uuid not null, body text not null, created_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "moment_likes",
+      "columns": "moment_id uuid not null, user_id uuid not null, created_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "moments",
+      "columns": "id uuid not null default gen_random_uuid(), user_id uuid not null, body text, media_url text, media_type text, visibility text not null default 'public'::text, likes_count bigint not null default 0, comments_count bigint not null default 0, created_at timestamp with time zone not null default now(), updated_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "notifications",
+      "columns": "id uuid not null default gen_random_uuid(), user_id uuid not null, type text not null, title text not null, body text not null, data jsonb not null default '{}'::jsonb, read_at timestamp with time zone, created_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "profile_social_stats",
+      "columns": "user_id uuid not null, followers_count bigint not null default 0, following_count bigint not null default 0, friends_count bigint not null default 0, visitors_count bigint not null default 0, moments_count bigint not null default 0, gifts_received_count bigint not null default 0, gift_value_received bigint not null default 0, updated_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "profiles",
+      "columns": "id uuid not null, public_id bigint not null, role platform_role not null default 'user'::platform_role, display_name text not null default 'New user'::text, username text not null, avatar_url text, cover_url text, bio text, country_code text, languages text[] not null default '{}'::text[], interests text[] not null default '{}'::text[], verified boolean not null default false, unlimited_system_spend boolean not null default false, created_at timestamp with time zone not null default now(), updated_at timestamp with time zone not null default now(), onboarding_completed boolean not null default false"
+    },
+    {
+      "name": "progression_rules",
+      "columns": "code text not null, track text not null, source text not null, points_per_unit numeric not null default 0, unit_name text not null, daily_cap numeric, description text not null, active boolean not null default true, sort_order integer not null default 0"
+    },
+    {
+      "name": "referral_codes",
+      "columns": "user_id uuid not null, code text not null, created_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "referrals",
+      "columns": "id uuid not null default gen_random_uuid(), inviter_id uuid not null, invitee_id uuid, code text not null, status text not null default 'invited'::text, created_at timestamp with time zone not null default now(), qualified_at timestamp with time zone, rewarded_at timestamp with time zone"
+    },
+    {
+      "name": "reward_campaigns",
+      "columns": "id uuid not null default gen_random_uuid(), name text not null, starts_at timestamp with time zone not null default now(), ends_at timestamp with time zone, active boolean not null default true, created_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "room_bans",
+      "columns": "room_id uuid not null, user_id uuid not null, blocked_by uuid not null, reason text, expires_at timestamp with time zone, created_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "room_live_settings",
+      "columns": "room_id uuid not null, is_locked boolean not null default false, allow_raise_hand boolean not null default true, allow_reactions boolean not null default true, chat_enabled boolean not null default true, slow_mode_seconds smallint not null default 0, music_enabled boolean not null default true, music_volume smallint not null default 70, mute_all boolean not null default false, announcement text, updated_by uuid, updated_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "room_members",
+      "columns": "room_id uuid not null, user_id uuid not null, room_role text not null default 'listener'::text, seat_number smallint, mic_muted boolean not null default true, joined_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "room_messages",
+      "columns": "id uuid not null default gen_random_uuid(), room_id uuid not null, user_id uuid not null, body text not null, reply_to uuid, created_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "room_mic_requests",
+      "columns": "id uuid not null default gen_random_uuid(), room_id uuid not null, user_id uuid not null, preferred_seat smallint, status text not null default 'pending'::text, decided_by uuid, created_at timestamp with time zone not null default now(), decided_at timestamp with time zone"
+    },
+    {
+      "name": "room_moderation_actions",
+      "columns": "id uuid not null default gen_random_uuid(), room_id uuid not null, actor_id uuid not null, target_id uuid not null, action text not null, reason text, expires_at timestamp with time zone, created_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "room_music_queue",
+      "columns": "id uuid not null default gen_random_uuid(), room_id uuid not null, requested_by uuid not null, title text not null, artist text, storage_path text, source_url text, duration_seconds integer, sort_order integer not null default 0, status text not null default 'queued'::text, created_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "room_reactions",
+      "columns": "id bigint not null generated by default as identity, room_id uuid not null, user_id uuid not null, emoji text not null, created_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "room_seat_states",
+      "columns": "room_id uuid not null, seat_number smallint not null, locked boolean not null default false, muted_by_host boolean not null default false, reserved_for uuid, updated_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "rooms",
+      "columns": "id uuid not null default gen_random_uuid(), room_id bigint not null default nextval('room_public_id_seq'::regclass), created_by uuid not null, name text not null, description text, cover_url text, background_url text, category text, language_code text not null default 'en'::text, theme_key text not null default 'midnight'::text, tags text[] not null default '{}'::text[], is_private boolean not null default false, password_hash text, seat_count smallint not null default 8, welcome_message text, rules text, games_enabled boolean not null default true, gifts_enabled boolean not null default true, is_live boolean not null default false, created_at timestamp with time zone not null default now(), updated_at timestamp with time zone not null default now(), is_primary boolean not null default false"
+    },
+    {
+      "name": "scheduled_events",
+      "columns": "id uuid not null default gen_random_uuid(), host_id uuid not null, room_id uuid, title text not null, description text, starts_at timestamp with time zone not null, ends_at timestamp with time zone, country_code text, language_code text not null default 'en'::text, category text, promoted boolean not null default false, status text not null default 'scheduled'::text, created_at timestamp with time zone not null default now(), updated_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "user_achievements",
+      "columns": "user_id uuid not null, achievement_id uuid not null, progress integer not null default 0, unlocked_at timestamp with time zone"
+    },
+    {
+      "name": "user_activity_stats",
+      "columns": "user_id uuid not null, room_seconds bigint not null default 0, rooms_joined bigint not null default 0, rooms_hosted bigint not null default 0, room_messages_sent bigint not null default 0, direct_messages_sent bigint not null default 0, gifts_sent_count bigint not null default 0, gifts_sent_value bigint not null default 0, updated_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "user_badges",
+      "columns": "user_id uuid not null, badge_id uuid not null, acquired_at timestamp with time zone not null default now(), source text not null default 'achievement'::text, equipped boolean not null default false"
+    },
+    {
+      "name": "user_blocks",
+      "columns": "blocker_id uuid not null, blocked_id uuid not null, created_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "user_cosmetics",
+      "columns": "user_id uuid not null, cosmetic_id uuid not null, acquired_at timestamp with time zone not null default now(), expires_at timestamp with time zone, equipped boolean not null default false, source text not null default 'store'::text"
+    },
+    {
+      "name": "user_preferences",
+      "columns": "user_id uuid not null, theme_key text not null default 'midnight'::text, language_code text not null default 'en'::text, name_font_key text not null default 'default'::text, allow_messages_from text not null default 'friends'::text, allow_friend_requests boolean not null default true, show_online_status boolean not null default true, show_gift_activity boolean not null default true, updated_at timestamp with time zone not null default now(), profile_accent text not null default 'violet'::text, reduce_motion boolean not null default false, translate_room_messages boolean not null default false, translation_language_code text not null default 'en'::text, profile_visibility text not null default 'everyone'::text, allow_follows_from text not null default 'everyone'::text, auto_translate_direct_messages boolean not null default false, smart_reply_enabled boolean not null default true, media_autoplay boolean not null default false"
+    },
+    {
+      "name": "user_private",
+      "columns": "user_id uuid not null, date_of_birth date, gender text, created_at timestamp with time zone not null default now(), updated_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "user_reports",
+      "columns": "id uuid not null default gen_random_uuid(), reporter_id uuid not null, reported_user_id uuid, room_id uuid, category text not null, details text, status text not null default 'open'::text, created_at timestamp with time zone not null default now(), reviewed_at timestamp with time zone"
+    },
+    {
+      "name": "verification_requests",
+      "columns": "user_id uuid not null, status text not null default 'not_started'::text, requested_at timestamp with time zone, reviewed_at timestamp with time zone, public_note text, updated_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "vip_memberships",
+      "columns": "user_id uuid not null, tier smallint, lifetime_points bigint not null default 0, expires_at timestamp with time zone, status_source text not null default 'earned'::text, updated_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "vip_tiers",
+      "columns": "tier smallint not null, name text not null, required_points bigint not null, accent text not null, benefit_summary text not null, benefits jsonb not null default '[]'::jsonb, featured_frame text, featured_entrance text, chat_style text, crystal_bonus_pct smallint not null default 0, recharge_bonus_pct smallint not null default 0"
+    },
+    {
+      "name": "wallet_ledger",
+      "columns": "id uuid not null default gen_random_uuid(), user_id uuid not null, currency text not null, amount bigint not null, balance_after bigint, reason text not null, reference_type text, reference_id text, metadata jsonb not null default '{}'::jsonb, created_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "wallets",
+      "columns": "user_id uuid not null, coins bigint not null default 0, diamonds bigint not null default 0, crystals bigint not null default 0, updated_at timestamp with time zone not null default now()"
+    },
+    {
+      "name": "wheel_prizes",
+      "columns": "id uuid not null default gen_random_uuid(), name text not null, weight integer not null, reward jsonb not null, active boolean not null default true, starts_at timestamp with time zone, ends_at timestamp with time zone"
+    },
+    {
+      "name": "wheel_spins",
+      "columns": "id uuid not null default gen_random_uuid(), user_id uuid not null, prize_id uuid not null, reward jsonb not null, spin_date date not null default CURRENT_DATE, spun_at timestamp with time zone not null default now()"
+    }
+  ],
+  "policies": [
+    {
+      "cmd": "SELECT",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "profiles",
+      "permissive": "PERMISSIVE",
+      "policyname": "profiles readable by authenticated users",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "(id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "profiles",
+      "permissive": "PERMISSIVE",
+      "policyname": "users update own public profile",
+      "schemaname": "public",
+      "with_check": "(id = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(active = true)",
+      "roles": [
+        "anon",
+        "authenticated"
+      ],
+      "tablename": "legal_documents",
+      "permissive": "PERMISSIVE",
+      "policyname": "legal docs readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "DELETE",
+      "qual": "((created_by = ( SELECT auth.uid() AS uid)) OR private.is_privileged_admin())",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "rooms",
+      "permissive": "PERMISSIVE",
+      "policyname": "creators or admins delete rooms",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "((created_by = ( SELECT auth.uid() AS uid)) OR private.is_privileged_admin())",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "rooms",
+      "permissive": "PERMISSIVE",
+      "policyname": "creators or admins update rooms",
+      "schemaname": "public",
+      "with_check": "((created_by = ( SELECT auth.uid() AS uid)) OR private.is_privileged_admin())"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "rooms",
+      "permissive": "PERMISSIVE",
+      "policyname": "rooms readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "rooms",
+      "permissive": "PERMISSIVE",
+      "policyname": "users create rooms",
+      "schemaname": "public",
+      "with_check": "(created_by = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "((user_id = ( SELECT auth.uid() AS uid)) OR private.is_privileged_admin())",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "user_private",
+      "permissive": "PERMISSIVE",
+      "policyname": "users read own private profile",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "user_private",
+      "permissive": "PERMISSIVE",
+      "policyname": "users update own private profile",
+      "schemaname": "public",
+      "with_check": "(user_id = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "((user_id = ( SELECT auth.uid() AS uid)) OR private.is_privileged_admin())",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "wallets",
+      "permissive": "PERMISSIVE",
+      "policyname": "users read own wallet",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "((user_id = ( SELECT auth.uid() AS uid)) OR private.is_privileged_admin())",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "wallet_ledger",
+      "permissive": "PERMISSIVE",
+      "policyname": "users read own ledger",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "((user_id = ( SELECT auth.uid() AS uid)) OR private.is_privileged_admin())",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "level_progress",
+      "permissive": "PERMISSIVE",
+      "policyname": "users read own levels",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "true",
+      "roles": [
+        "anon",
+        "authenticated"
+      ],
+      "tablename": "level_thresholds",
+      "permissive": "PERMISSIVE",
+      "policyname": "level thresholds are readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "room_members",
+      "permissive": "PERMISSIVE",
+      "policyname": "join unlocked room as self",
+      "schemaname": "public",
+      "with_check": "((user_id = ( SELECT auth.uid() AS uid)) AND (private.is_privileged_admin() OR (EXISTS ( SELECT 1\n   FROM rooms r\n  WHERE ((r.id = room_members.room_id) AND (r.created_by = ( SELECT auth.uid() AS uid))))) OR ((EXISTS ( SELECT 1\n   FROM (rooms r\n     LEFT JOIN room_live_settings s ON ((s.room_id = r.id)))\n  WHERE ((r.id = room_members.room_id) AND (r.is_private = false) AND (COALESCE(s.is_locked, false) = false)))) AND (NOT (EXISTS ( SELECT 1\n   FROM room_bans b\n  WHERE ((b.room_id = room_members.room_id) AND (b.user_id = ( SELECT auth.uid() AS uid)) AND ((b.expires_at IS NULL) OR (b.expires_at > now())))))))))"
+    },
+    {
+      "cmd": "DELETE",
+      "qual": "((user_id = ( SELECT auth.uid() AS uid)) OR private.is_privileged_admin())",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "room_members",
+      "permissive": "PERMISSIVE",
+      "policyname": "leave room as self or admin",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "room_members",
+      "permissive": "PERMISSIVE",
+      "policyname": "room members readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "((active = true) OR private.is_privileged_admin())",
+      "roles": [
+        "anon",
+        "authenticated"
+      ],
+      "tablename": "cosmetics",
+      "permissive": "PERMISSIVE",
+      "policyname": "active cosmetics readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "user_cosmetics",
+      "permissive": "PERMISSIVE",
+      "policyname": "user cosmetics readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "((active = true) AND (starts_at <= now()) AND ((ends_at IS NULL) OR (ends_at > now())))",
+      "roles": [
+        "anon",
+        "authenticated"
+      ],
+      "tablename": "dynamic_banners",
+      "permissive": "PERMISSIVE",
+      "policyname": "active banners readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "legal_acceptances",
+      "permissive": "PERMISSIVE",
+      "policyname": "users accept legal docs",
+      "schemaname": "public",
+      "with_check": "(user_id = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "legal_acceptances",
+      "permissive": "PERMISSIVE",
+      "policyname": "users read own legal acceptances",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "((active = true) AND (starts_at <= now()) AND ((ends_at IS NULL) OR (ends_at > now())))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "reward_campaigns",
+      "permissive": "PERMISSIVE",
+      "policyname": "active reward campaigns readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "daily_reward_items",
+      "permissive": "PERMISSIVE",
+      "policyname": "daily reward items readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "daily_reward_claims",
+      "permissive": "PERMISSIVE",
+      "policyname": "users read own reward claims",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "((active = true) AND ((starts_at IS NULL) OR (starts_at <= now())) AND ((ends_at IS NULL) OR (ends_at > now())))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "wheel_prizes",
+      "permissive": "PERMISSIVE",
+      "policyname": "active wheel prizes readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "wheel_spins",
+      "permissive": "PERMISSIVE",
+      "policyname": "users read own wheel spins",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "user_preferences",
+      "permissive": "PERMISSIVE",
+      "policyname": "users read own preferences",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "user_preferences",
+      "permissive": "PERMISSIVE",
+      "policyname": "users update own preferences",
+      "schemaname": "public",
+      "with_check": "(user_id = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "private.is_privileged_admin()",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "audit_logs",
+      "permissive": "PERMISSIVE",
+      "policyname": "admins read audit logs",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "profile_social_stats",
+      "permissive": "PERMISSIVE",
+      "policyname": "social stats readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "active",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "badge_catalog",
+      "permissive": "PERMISSIVE",
+      "policyname": "badge catalog readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "user_badges",
+      "permissive": "PERMISSIVE",
+      "policyname": "user badge equip own",
+      "schemaname": "public",
+      "with_check": "(user_id = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "user_badges",
+      "permissive": "PERMISSIVE",
+      "policyname": "user badges readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "active",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "gift_catalog",
+      "permissive": "PERMISSIVE",
+      "policyname": "gift catalog readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "vip_memberships",
+      "permissive": "PERMISSIVE",
+      "policyname": "vip status readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "aristocracy_status",
+      "permissive": "PERMISSIVE",
+      "policyname": "aristocracy status readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "active",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "achievement_catalog",
+      "permissive": "PERMISSIVE",
+      "policyname": "achievement catalog readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "user_achievements",
+      "permissive": "PERMISSIVE",
+      "policyname": "user achievements readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "DELETE",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "moments",
+      "permissive": "PERMISSIVE",
+      "policyname": "moments own delete",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "moments",
+      "permissive": "PERMISSIVE",
+      "policyname": "moments own insert",
+      "schemaname": "public",
+      "with_check": "(user_id = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "moments",
+      "permissive": "PERMISSIVE",
+      "policyname": "moments own update",
+      "schemaname": "public",
+      "with_check": "(user_id = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "((visibility = 'public'::text) OR (user_id = ( SELECT auth.uid() AS uid)))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "moments",
+      "permissive": "PERMISSIVE",
+      "policyname": "moments readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "DELETE",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "moment_likes",
+      "permissive": "PERMISSIVE",
+      "policyname": "moment likes own delete",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "moment_likes",
+      "permissive": "PERMISSIVE",
+      "policyname": "moment likes own insert",
+      "schemaname": "public",
+      "with_check": "(user_id = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "moment_likes",
+      "permissive": "PERMISSIVE",
+      "policyname": "moment likes readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "aristocracy_tiers",
+      "permissive": "PERMISSIVE",
+      "policyname": "aristocracy tiers readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "vip_tiers",
+      "permissive": "PERMISSIVE",
+      "policyname": "vip tiers readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "((sender_id = ( SELECT auth.uid() AS uid)) OR (recipient_id = ( SELECT auth.uid() AS uid)) OR (EXISTS ( SELECT 1\n   FROM user_preferences p\n  WHERE ((p.user_id = gift_receipts.recipient_id) AND (p.show_gift_activity = true)))))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "gift_receipts",
+      "permissive": "PERMISSIVE",
+      "policyname": "gift receipts readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "active",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "crystal_shop_items",
+      "permissive": "PERMISSIVE",
+      "policyname": "crystal shop readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "DELETE",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "moment_comments",
+      "permissive": "PERMISSIVE",
+      "policyname": "moment comments own delete",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "moment_comments",
+      "permissive": "PERMISSIVE",
+      "policyname": "moment comments own insert",
+      "schemaname": "public",
+      "with_check": "(user_id = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "moment_comments",
+      "permissive": "PERMISSIVE",
+      "policyname": "moment comments readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "DELETE",
+      "qual": "(follower_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "follows",
+      "permissive": "PERMISSIVE",
+      "policyname": "follows own delete",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "follows",
+      "permissive": "PERMISSIVE",
+      "policyname": "follows own insert",
+      "schemaname": "public",
+      "with_check": "(follower_id = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "follows",
+      "permissive": "PERMISSIVE",
+      "policyname": "follows readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "((user_a = ( SELECT auth.uid() AS uid)) OR (user_b = ( SELECT auth.uid() AS uid)))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "friendships",
+      "permissive": "PERMISSIVE",
+      "policyname": "friendships member read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "((user_a = ( SELECT auth.uid() AS uid)) OR (user_b = ( SELECT auth.uid() AS uid)))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "friendships",
+      "permissive": "PERMISSIVE",
+      "policyname": "friendships member update",
+      "schemaname": "public",
+      "with_check": "((user_a = ( SELECT auth.uid() AS uid)) OR (user_b = ( SELECT auth.uid() AS uid)))"
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "friendships",
+      "permissive": "PERMISSIVE",
+      "policyname": "friendships own insert",
+      "schemaname": "public",
+      "with_check": "((requested_by = ( SELECT auth.uid() AS uid)) AND ((user_a = ( SELECT auth.uid() AS uid)) OR (user_b = ( SELECT auth.uid() AS uid))))"
+    },
+    {
+      "cmd": "DELETE",
+      "qual": "(blocker_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "user_blocks",
+      "permissive": "PERMISSIVE",
+      "policyname": "blocks own delete",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "user_blocks",
+      "permissive": "PERMISSIVE",
+      "policyname": "blocks own insert",
+      "schemaname": "public",
+      "with_check": "(blocker_id = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(blocker_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "user_blocks",
+      "permissive": "PERMISSIVE",
+      "policyname": "blocks own read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "user_reports",
+      "permissive": "PERMISSIVE",
+      "policyname": "reports own insert",
+      "schemaname": "public",
+      "with_check": "(reporter_id = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(reporter_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "user_reports",
+      "permissive": "PERMISSIVE",
+      "policyname": "reports own read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "notifications",
+      "permissive": "PERMISSIVE",
+      "policyname": "notifications own read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "notifications",
+      "permissive": "PERMISSIVE",
+      "policyname": "notifications own update",
+      "schemaname": "public",
+      "with_check": "(user_id = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "cmd": "DELETE",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "device_push_tokens",
+      "permissive": "PERMISSIVE",
+      "policyname": "push tokens own delete",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "device_push_tokens",
+      "permissive": "PERMISSIVE",
+      "policyname": "push tokens own insert",
+      "schemaname": "public",
+      "with_check": "(user_id = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "device_push_tokens",
+      "permissive": "PERMISSIVE",
+      "policyname": "push tokens own read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "device_push_tokens",
+      "permissive": "PERMISSIVE",
+      "policyname": "push tokens own update",
+      "schemaname": "public",
+      "with_check": "(user_id = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "cmd": "DELETE",
+      "qual": "(host_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "scheduled_events",
+      "permissive": "PERMISSIVE",
+      "policyname": "events host delete",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "scheduled_events",
+      "permissive": "PERMISSIVE",
+      "policyname": "events host insert",
+      "schemaname": "public",
+      "with_check": "(host_id = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "(host_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "scheduled_events",
+      "permissive": "PERMISSIVE",
+      "policyname": "events host update",
+      "schemaname": "public",
+      "with_check": "(host_id = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "scheduled_events",
+      "permissive": "PERMISSIVE",
+      "policyname": "events readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "DELETE",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "event_reminders",
+      "permissive": "PERMISSIVE",
+      "policyname": "event reminders own delete",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "event_reminders",
+      "permissive": "PERMISSIVE",
+      "policyname": "event reminders own insert",
+      "schemaname": "public",
+      "with_check": "(user_id = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "event_reminders",
+      "permissive": "PERMISSIVE",
+      "policyname": "event reminders own read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "referral_codes",
+      "permissive": "PERMISSIVE",
+      "policyname": "referral code own insert",
+      "schemaname": "public",
+      "with_check": "(user_id = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "referral_codes",
+      "permissive": "PERMISSIVE",
+      "policyname": "referral code own read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "referrals",
+      "permissive": "PERMISSIVE",
+      "policyname": "referrals inviter insert",
+      "schemaname": "public",
+      "with_check": "(inviter_id = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "((inviter_id = ( SELECT auth.uid() AS uid)) OR (invitee_id = ( SELECT auth.uid() AS uid)))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "referrals",
+      "permissive": "PERMISSIVE",
+      "policyname": "referrals own read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "user_activity_stats",
+      "permissive": "PERMISSIVE",
+      "policyname": "activity stats own read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "((EXISTS ( SELECT 1\n   FROM room_members rm\n  WHERE ((rm.room_id = room_messages.room_id) AND (rm.user_id = ( SELECT auth.uid() AS uid))))) OR (EXISTS ( SELECT 1\n   FROM rooms r\n  WHERE ((r.id = room_messages.room_id) AND (r.created_by = ( SELECT auth.uid() AS uid))))))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "room_messages",
+      "permissive": "PERMISSIVE",
+      "policyname": "room messages member read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "room_messages",
+      "permissive": "PERMISSIVE",
+      "policyname": "room messages own insert",
+      "schemaname": "public",
+      "with_check": "((user_id = ( SELECT auth.uid() AS uid)) AND ((EXISTS ( SELECT 1\n   FROM room_members rm\n  WHERE ((rm.room_id = room_messages.room_id) AND (rm.user_id = ( SELECT auth.uid() AS uid))))) OR (EXISTS ( SELECT 1\n   FROM rooms r\n  WHERE ((r.id = room_messages.room_id) AND (r.created_by = ( SELECT auth.uid() AS uid)))))))"
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "conversation_members",
+      "permissive": "PERMISSIVE",
+      "policyname": "conversation member updates self",
+      "schemaname": "public",
+      "with_check": "(user_id = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "private.is_conversation_member(conversation_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "conversation_members",
+      "permissive": "PERMISSIVE",
+      "policyname": "conversation members member read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "((actor_id = ( SELECT auth.uid() AS uid)) OR (target_id = ( SELECT auth.uid() AS uid)))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "room_moderation_actions",
+      "permissive": "PERMISSIVE",
+      "policyname": "moderation involved read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "verification_requests",
+      "permissive": "PERMISSIVE",
+      "policyname": "verification own insert",
+      "schemaname": "public",
+      "with_check": "(user_id = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "verification_requests",
+      "permissive": "PERMISSIVE",
+      "policyname": "verification own read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "verification_requests",
+      "permissive": "PERMISSIVE",
+      "policyname": "verification own update",
+      "schemaname": "public",
+      "with_check": "((user_id = ( SELECT auth.uid() AS uid)) AND (status = ANY (ARRAY['not_started'::text, 'pending'::text])))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(active = true)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "coin_packages",
+      "permissive": "PERMISSIVE",
+      "policyname": "coin packages readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "direct_messages",
+      "permissive": "PERMISSIVE",
+      "policyname": "direct messages member insert",
+      "schemaname": "public",
+      "with_check": "((sender_id = ( SELECT auth.uid() AS uid)) AND private.is_conversation_member(conversation_id))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "private.is_conversation_member(conversation_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "direct_messages",
+      "permissive": "PERMISSIVE",
+      "policyname": "direct messages member read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "private.is_conversation_member(id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "conversations",
+      "permissive": "PERMISSIVE",
+      "policyname": "conversations member read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM direct_messages dm\n  WHERE ((dm.id = direct_message_reactions.message_id) AND private.is_conversation_member(dm.conversation_id))))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "direct_message_reactions",
+      "permissive": "PERMISSIVE",
+      "policyname": "dm reactions member read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "DELETE",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "direct_message_reactions",
+      "permissive": "PERMISSIVE",
+      "policyname": "dm reactions own delete",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "direct_message_reactions",
+      "permissive": "PERMISSIVE",
+      "policyname": "dm reactions own insert",
+      "schemaname": "public",
+      "with_check": "((user_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM direct_messages dm\n  WHERE ((dm.id = direct_message_reactions.message_id) AND private.is_conversation_member(dm.conversation_id)))))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM direct_messages dm\n  WHERE ((dm.id = message_translations.message_id) AND private.is_conversation_member(dm.conversation_id))))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "message_translations",
+      "permissive": "PERMISSIVE",
+      "policyname": "message translations member read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "room_live_settings",
+      "permissive": "PERMISSIVE",
+      "policyname": "room live settings manager insert",
+      "schemaname": "public",
+      "with_check": "private.can_manage_room(room_id)"
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "private.can_manage_room(room_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "room_live_settings",
+      "permissive": "PERMISSIVE",
+      "policyname": "room live settings manager update",
+      "schemaname": "public",
+      "with_check": "private.can_manage_room(room_id)"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "room_live_settings",
+      "permissive": "PERMISSIVE",
+      "policyname": "room live settings readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "DELETE",
+      "qual": "private.can_manage_room(room_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "room_seat_states",
+      "permissive": "PERMISSIVE",
+      "policyname": "room seat states manager delete",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "room_seat_states",
+      "permissive": "PERMISSIVE",
+      "policyname": "room seat states manager insert",
+      "schemaname": "public",
+      "with_check": "private.can_manage_room(room_id)"
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "private.can_manage_room(room_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "room_seat_states",
+      "permissive": "PERMISSIVE",
+      "policyname": "room seat states manager update",
+      "schemaname": "public",
+      "with_check": "private.can_manage_room(room_id)"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "room_seat_states",
+      "permissive": "PERMISSIVE",
+      "policyname": "room seat states readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "DELETE",
+      "qual": "private.can_manage_room(room_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "room_music_queue",
+      "permissive": "PERMISSIVE",
+      "policyname": "room music manager delete",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "room_music_queue",
+      "permissive": "PERMISSIVE",
+      "policyname": "room music manager insert",
+      "schemaname": "public",
+      "with_check": "((requested_by = ( SELECT auth.uid() AS uid)) AND private.can_manage_room(room_id))"
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "private.can_manage_room(room_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "room_music_queue",
+      "permissive": "PERMISSIVE",
+      "policyname": "room music manager update",
+      "schemaname": "public",
+      "with_check": "private.can_manage_room(room_id)"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "private.can_access_room(room_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "room_music_queue",
+      "permissive": "PERMISSIVE",
+      "policyname": "room music member read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "private.can_access_room(room_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "room_reactions",
+      "permissive": "PERMISSIVE",
+      "policyname": "room reactions member read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "room_reactions",
+      "permissive": "PERMISSIVE",
+      "policyname": "room reactions own insert",
+      "schemaname": "public",
+      "with_check": "((user_id = ( SELECT auth.uid() AS uid)) AND private.can_access_room(room_id))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(private.is_privileged_admin() OR (user_id = ( SELECT auth.uid() AS uid)))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "content_moderation_flags",
+      "permissive": "PERMISSIVE",
+      "policyname": "moderation flags privileged read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "((user_id = ( SELECT auth.uid() AS uid)) OR private.can_moderate_room(room_id))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "room_bans",
+      "permissive": "PERMISSIVE",
+      "policyname": "room bans own or moderator read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(active = true)",
+      "roles": [
+        "public"
+      ],
+      "tablename": "help_articles",
+      "permissive": "PERMISSIVE",
+      "policyname": "help articles readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "((user_id = ( SELECT auth.uid() AS uid)) OR (EXISTS ( SELECT 1\n   FROM rooms r\n  WHERE ((r.id = room_mic_requests.room_id) AND (r.created_by = ( SELECT auth.uid() AS uid))))) OR (EXISTS ( SELECT 1\n   FROM room_members rm\n  WHERE ((rm.room_id = room_mic_requests.room_id) AND (rm.user_id = ( SELECT auth.uid() AS uid)) AND (rm.room_role = ANY (ARRAY['host'::text, 'cohost'::text, 'moderator'::text]))))) OR (EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.role = ANY (ARRAY['owner'::platform_role, 'super_admin'::platform_role, 'admin'::platform_role, 'moderator'::platform_role]))))))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "room_mic_requests",
+      "permissive": "PERMISSIVE",
+      "policyname": "mic requests readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(active = true)",
+      "roles": [
+        "public"
+      ],
+      "tablename": "progression_rules",
+      "permissive": "PERMISSIVE",
+      "policyname": "progression rules readable",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "public"
+      ],
+      "tablename": "crystal_redemptions",
+      "permissive": "PERMISSIVE",
+      "policyname": "users read own crystal redemptions",
+      "schemaname": "public",
+      "with_check": null
+    }
+  ],
+  "functions": [
+    {
+      "name": "is_owner",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.is_owner()\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\n  select exists(select 1 from public.profiles p where p.id = auth.uid() and p.role = 'owner');\n$function$\n"
+    },
+    {
+      "name": "is_privileged_admin",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.is_privileged_admin()\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\n  select exists(\n    select 1 from public.profiles p\n    where p.id = auth.uid() and p.role in ('owner','super_admin','admin')\n  );\n$function$\n"
+    },
+    {
+      "name": "is_owner",
+      "schema": "private",
+      "definition": "CREATE OR REPLACE FUNCTION private.is_owner()\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\n  select exists(select 1 from public.profiles p where p.id = auth.uid() and p.role = 'owner');\n$function$\n"
+    },
+    {
+      "name": "is_privileged_admin",
+      "schema": "private",
+      "definition": "CREATE OR REPLACE FUNCTION private.is_privileged_admin()\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\n  select exists(\n    select 1 from public.profiles p\n    where p.id = auth.uid() and p.role in ('owner','super_admin','admin')\n  );\n$function$\n"
+    },
+    {
+      "name": "handle_new_auth_user",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.handle_new_auth_user()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare\n  v_public_id bigint;\n  v_name text;\nbegin\n  v_public_id := nextval('public.normal_public_id_seq');\n  v_name := coalesce(nullif(new.raw_user_meta_data->>'display_name',''), nullif(new.raw_user_meta_data->>'full_name',''), 'Snugglee User');\n  insert into public.profiles(id, public_id, role, display_name, username)\n  values(new.id, v_public_id, 'user', left(v_name,40), 'snugglee' || v_public_id::text);\n  insert into public.user_private(user_id) values(new.id);\n  insert into public.user_preferences(user_id) values(new.id);\n  insert into public.wallets(user_id) values(new.id);\n  insert into public.level_progress(user_id) values(new.id);\n  return new;\nend;\n$function$\n"
+    },
+    {
+      "name": "level_for_points",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.level_for_points(p_track level_track, p_points bigint)\n RETURNS smallint\n LANGUAGE sql\n STABLE\n SET search_path TO 'public'\nAS $function$\n  select coalesce(max(level), 0)::smallint\n  from public.level_thresholds\n  where track = p_track and required_points <= greatest(p_points,0);\n$function$\n"
+    },
+    {
+      "name": "protect_profile_system_fields",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.protect_profile_system_fields()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'public'\nAS $function$\nbegin\n  if auth.role() = 'authenticated' then\n    if new.public_id is distinct from old.public_id\n       or new.role is distinct from old.role\n       or new.verified is distinct from old.verified\n       or new.unlimited_system_spend is distinct from old.unlimited_system_spend then\n      raise exception 'Protected profile fields cannot be changed by the client';\n    end if;\n  end if;\n  new.updated_at := now();\n  return new;\nend;\n$function$\n"
+    },
+    {
+      "name": "protect_profile_sensitive_fields",
+      "schema": "private",
+      "definition": "CREATE OR REPLACE FUNCTION private.protect_profile_sensitive_fields()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'public', 'private'\nAS $function$\nbegin\n  if coalesce(auth.role(), '') <> 'service_role' then\n    new.public_id := old.public_id;\n    new.role := old.role;\n    new.unlimited_system_spend := old.unlimited_system_spend;\n    new.verified := old.verified;\n  end if;\n  return new;\nend;\n$function$\n"
+    },
+    {
+      "name": "ensure_social_identity_rows",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.ensure_social_identity_rows()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$ begin insert into public.profile_social_stats(user_id) values(new.id) on conflict do nothing; insert into public.vip_memberships(user_id) values(new.id) on conflict do nothing; insert into public.aristocracy_status(user_id) values(new.id) on conflict do nothing; return new; end; $function$\n"
+    },
+    {
+      "name": "sync_moment_counters",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.sync_moment_counters()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$ begin if tg_op='INSERT' then update public.profile_social_stats set moments_count=moments_count+1,updated_at=now() where user_id=new.user_id; return new; elsif tg_op='DELETE' then update public.profile_social_stats set moments_count=greatest(0,moments_count-1),updated_at=now() where user_id=old.user_id; return old; end if; return null; end; $function$\n"
+    },
+    {
+      "name": "sync_moment_like_count",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.sync_moment_like_count()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$ begin if tg_op='INSERT' then update public.moments set likes_count=likes_count+1 where id=new.moment_id; return new; elsif tg_op='DELETE' then update public.moments set likes_count=greatest(0,likes_count-1) where id=old.moment_id; return old; end if; return null; end; $function$\n"
+    },
+    {
+      "name": "sync_moment_comment_count",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.sync_moment_comment_count()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$ begin if tg_op='INSERT' then update public.moments set comments_count=comments_count+1 where id=new.moment_id; return new; elsif tg_op='DELETE' then update public.moments set comments_count=greatest(0,comments_count-1) where id=old.moment_id; return old; end if; return null; end; $function$\n"
+    },
+    {
+      "name": "sync_gift_received_stats",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.sync_gift_received_stats()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$ begin if tg_op='INSERT' then update public.profile_social_stats set gifts_received_count=gifts_received_count+new.quantity,gift_value_received=gift_value_received+new.coin_value,updated_at=now() where user_id=new.recipient_id; return new; elsif tg_op='DELETE' then update public.profile_social_stats set gifts_received_count=greatest(0,gifts_received_count-old.quantity),gift_value_received=greatest(0,gift_value_received-old.coin_value),updated_at=now() where user_id=old.recipient_id; return old; end if; return null; end; $function$\n"
+    },
+    {
+      "name": "is_conversation_member",
+      "schema": "private",
+      "definition": "CREATE OR REPLACE FUNCTION private.is_conversation_member(p_conversation_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\n  select exists (\n    select 1 from public.conversation_members cm\n    where cm.conversation_id=p_conversation_id and cm.user_id=(select auth.uid())\n  );\n$function$\n"
+    },
+    {
+      "name": "sync_follow_stats",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.sync_follow_stats()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nbegin\n  if tg_op='INSERT' then\n    update public.profile_social_stats set following_count=following_count+1,updated_at=now() where user_id=new.follower_id;\n    update public.profile_social_stats set followers_count=followers_count+1,updated_at=now() where user_id=new.following_id;\n    return new;\n  elsif tg_op='DELETE' then\n    update public.profile_social_stats set following_count=greatest(0,following_count-1),updated_at=now() where user_id=old.follower_id;\n    update public.profile_social_stats set followers_count=greatest(0,followers_count-1),updated_at=now() where user_id=old.following_id;\n    return old;\n  end if;\n  return null;\nend;$function$\n"
+    },
+    {
+      "name": "sync_friend_stats",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.sync_friend_stats()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nbegin\n  if tg_op='UPDATE' and old.status is distinct from new.status then\n    if new.status='accepted' then\n      update public.profile_social_stats set friends_count=friends_count+1,updated_at=now() where user_id in (new.user_a,new.user_b);\n    elsif old.status='accepted' and new.status<>'accepted' then\n      update public.profile_social_stats set friends_count=greatest(0,friends_count-1),updated_at=now() where user_id in (new.user_a,new.user_b);\n    end if;\n  end if;\n  return new;\nend;$function$\n"
+    },
+    {
+      "name": "ensure_sow_identity_rows",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.ensure_sow_identity_rows()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nbegin\n  insert into public.user_activity_stats(user_id) values (new.id) on conflict do nothing;\n  insert into public.verification_requests(user_id) values (new.id) on conflict do nothing;\n  insert into public.referral_codes(user_id,code)\n    values (new.id, 'SN' || new.public_id::text)\n    on conflict do nothing;\n  return new;\nend;$function$\n"
+    },
+    {
+      "name": "can_manage_room",
+      "schema": "private",
+      "definition": "CREATE OR REPLACE FUNCTION private.can_manage_room(p_room_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\n  select exists(select 1 from public.rooms r where r.id=p_room_id and r.created_by=(select auth.uid()))\n  or exists(select 1 from public.room_members rm where rm.room_id=p_room_id and rm.user_id=(select auth.uid()) and rm.room_role in ('host','cohost'))\n  or private.is_privileged_admin();\n$function$\n"
+    },
+    {
+      "name": "can_access_room",
+      "schema": "private",
+      "definition": "CREATE OR REPLACE FUNCTION private.can_access_room(p_room_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\n  select exists(select 1 from public.rooms r where r.id=p_room_id and r.created_by=(select auth.uid()))\n  or exists(select 1 from public.room_members rm where rm.room_id=p_room_id and rm.user_id=(select auth.uid()))\n  or private.is_privileged_admin();\n$function$\n"
+    },
+    {
+      "name": "ensure_room_live_settings",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.ensure_room_live_settings()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\nbegin\n  insert into public.room_live_settings(room_id,updated_by) values(new.id,new.created_by) on conflict do nothing;\n  return new;\nend;$function$\n"
+    },
+    {
+      "name": "can_moderate_room",
+      "schema": "private",
+      "definition": "CREATE OR REPLACE FUNCTION private.can_moderate_room(p_room_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\n  select private.is_privileged_admin()\n  or exists(select 1 from public.rooms r where r.id=p_room_id and r.created_by=(select auth.uid()))\n  or exists(select 1 from public.room_members rm where rm.room_id=p_room_id and rm.user_id=(select auth.uid()) and rm.room_role in ('host','cohost','moderator'));\n$function$\n"
+    },
+    {
+      "name": "get_or_create_direct_conversation_impl",
+      "schema": "private",
+      "definition": "CREATE OR REPLACE FUNCTION private.get_or_create_direct_conversation_impl(p_peer_id uuid)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\ndeclare\n  v_me uuid := (select auth.uid());\n  v_key text;\n  v_id uuid;\nbegin\n  if v_me is null then raise exception 'not authenticated'; end if;\n  if p_peer_id is null or p_peer_id=v_me then raise exception 'invalid peer'; end if;\n  if not exists(select 1 from public.profiles where id=p_peer_id) then raise exception 'peer not found'; end if;\n  if exists(select 1 from public.user_blocks b where (b.blocker_id=v_me and b.blocked_id=p_peer_id) or (b.blocker_id=p_peer_id and b.blocked_id=v_me)) then\n    raise exception 'conversation unavailable';\n  end if;\n  v_key := least(v_me::text,p_peer_id::text) || ':' || greatest(v_me::text,p_peer_id::text);\n  select id into v_id from public.conversations where kind='direct' and direct_key=v_key limit 1;\n  if v_id is null then\n    insert into public.conversations(kind,direct_key) values ('direct',v_key) returning id into v_id;\n    insert into public.conversation_members(conversation_id,user_id) values (v_id,v_me),(v_id,p_peer_id) on conflict do nothing;\n  end if;\n  return v_id;\nend;$function$\n"
+    },
+    {
+      "name": "snugglee_activity_counter",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.snugglee_activity_counter()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\nbegin\n  if tg_table_name='direct_messages' then\n    update public.user_activity_stats set direct_messages_sent=direct_messages_sent+1,updated_at=now() where user_id=new.sender_id;\n  elsif tg_table_name='room_messages' then\n    update public.user_activity_stats set room_messages_sent=room_messages_sent+1,updated_at=now() where user_id=new.user_id;\n  elsif tg_table_name='rooms' then\n    update public.user_activity_stats set rooms_hosted=rooms_hosted+1,updated_at=now() where user_id=new.created_by;\n  elsif tg_table_name='room_members' then\n    update public.user_activity_stats set rooms_joined=rooms_joined+1,updated_at=now() where user_id=new.user_id;\n  end if;\n  return new;\nend;$function$\n"
+    },
+    {
+      "name": "notify_direct_message",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.notify_direct_message()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\nbegin\n  insert into public.notifications(user_id,type,title,body,data)\n  select cm.user_id,'direct_message','New message',\n    case when new.message_type='text' then left(coalesce(new.body,'Message'),140) else initcap(new.message_type)||' attachment' end,\n    jsonb_build_object('conversation_id',new.conversation_id,'message_id',new.id,'sender_id',new.sender_id)\n  from public.conversation_members cm\n  where cm.conversation_id=new.conversation_id and cm.user_id<>new.sender_id;\n  return new;\nend;$function$\n"
+    },
+    {
+      "name": "notify_follow",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.notify_follow()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\nbegin\n  insert into public.notifications(user_id,type,title,body,data)\n  values(new.following_id,'follow','New follower','Someone followed your Snugglee profile',jsonb_build_object('follower_id',new.follower_id));\n  return new;\nend;$function$\n"
+    },
+    {
+      "name": "get_or_create_direct_conversation",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.get_or_create_direct_conversation(p_peer_id uuid)\n RETURNS uuid\n LANGUAGE sql\n SET search_path TO 'public', 'private', 'pg_temp'\nAS $function$\n  select private.get_or_create_direct_conversation_impl(p_peer_id);\n$function$\n"
+    },
+    {
+      "name": "moderate_room_member",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.moderate_room_member(p_room_id uuid, p_target_id uuid, p_action text, p_minutes integer DEFAULT NULL::integer, p_reason text DEFAULT NULL::text)\n RETURNS void\n LANGUAGE sql\n SET search_path TO 'public', 'private', 'pg_temp'\nAS $function$\n  select private.moderate_room_member_impl(p_room_id,p_target_id,p_action,p_minutes,p_reason);\n$function$\n"
+    },
+    {
+      "name": "moderate_room_member_impl",
+      "schema": "private",
+      "definition": "CREATE OR REPLACE FUNCTION private.moderate_room_member_impl(p_room_id uuid, p_target_id uuid, p_action text, p_minutes integer DEFAULT NULL::integer, p_reason text DEFAULT NULL::text)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\ndeclare\n  v_actor uuid := (select auth.uid());\n  v_actor_room_role text;\n  v_target_role public.platform_role;\n  v_actor_role public.platform_role;\n  v_expires timestamptz;\n  v_target_seat smallint;\nbegin\n  if v_actor is null then raise exception 'not authenticated'; end if;\n  if p_target_id=v_actor then raise exception 'cannot moderate yourself'; end if;\n  if not private.can_moderate_room(p_room_id) then raise exception 'not allowed'; end if;\n\n  select role into v_actor_role from public.profiles where id=v_actor;\n  select role into v_target_role from public.profiles where id=p_target_id;\n  select room_role into v_actor_room_role from public.room_members where room_id=p_room_id and user_id=v_actor;\n  select seat_number into v_target_seat from public.room_members where room_id=p_room_id and user_id=p_target_id;\n\n  if v_target_role='owner' and v_actor_role<>'owner' then raise exception 'owner account is protected'; end if;\n  if v_actor_role not in ('owner','super_admin','admin') and v_actor_room_role='moderator' and p_action in ('room_block','room_unblock') then\n    raise exception 'room moderators cannot block users';\n  end if;\n  if p_action not in ('mute','unmute','kick','room_block','room_unblock') then raise exception 'invalid moderation action'; end if;\n\n  if p_action='mute' then\n    update public.room_members set mic_muted=true where room_id=p_room_id and user_id=p_target_id;\n    if v_target_seat is not null then\n      insert into public.room_seat_states(room_id,seat_number,muted_by_host,updated_at)\n      values(p_room_id,v_target_seat,true,now())\n      on conflict(room_id,seat_number) do update set muted_by_host=true,updated_at=now();\n    end if;\n  elsif p_action='unmute' then\n    update public.room_members set mic_muted=false where room_id=p_room_id and user_id=p_target_id;\n    if v_target_seat is not null then\n      insert into public.room_seat_states(room_id,seat_number,muted_by_host,updated_at)\n      values(p_room_id,v_target_seat,false,now())\n      on conflict(room_id,seat_number) do update set muted_by_host=false,updated_at=now();\n    end if;\n  elsif p_action='kick' then\n    delete from public.room_members where room_id=p_room_id and user_id=p_target_id;\n  elsif p_action='room_block' then\n    v_expires := case when p_minutes is null or p_minutes<=0 then null else now()+make_interval(mins=>p_minutes) end;\n    insert into public.room_bans(room_id,user_id,blocked_by,reason,expires_at)\n    values(p_room_id,p_target_id,v_actor,p_reason,v_expires)\n    on conflict(room_id,user_id) do update set blocked_by=excluded.blocked_by,reason=excluded.reason,expires_at=excluded.expires_at,created_at=now();\n    delete from public.room_members where room_id=p_room_id and user_id=p_target_id;\n  elsif p_action='room_unblock' then\n    delete from public.room_bans where room_id=p_room_id and user_id=p_target_id;\n  end if;\n\n  insert into public.room_moderation_actions(room_id,actor_id,target_id,action,reason,expires_at)\n  values(p_room_id,v_actor,p_target_id,p_action,p_reason,v_expires);\nend;\n$function$\n"
+    },
+    {
+      "name": "process_room_gift",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.process_room_gift(p_sender uuid, p_recipient uuid, p_room uuid, p_gift uuid, p_quantity integer DEFAULT 1)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\ndeclare\n  v_gift public.gift_catalog%rowtype;\n  v_sender public.profiles%rowtype;\n  v_cost bigint;\n  v_diamonds bigint;\n  v_system boolean;\n  v_sender_balance bigint;\n  v_recipient_balance bigint;\n  v_receipt uuid;\nbegin\n  if p_quantity is null or p_quantity < 1 or p_quantity > 999 then raise exception 'invalid quantity'; end if;\n  select * into v_gift from public.gift_catalog where id=p_gift and active=true;\n  if not found then raise exception 'gift unavailable'; end if;\n  select * into v_sender from public.profiles where id=p_sender;\n  if not found then raise exception 'sender unavailable'; end if;\n  if not exists(select 1 from public.profiles where id=p_recipient) then raise exception 'recipient unavailable'; end if;\n  if p_room is not null and not exists(select 1 from public.rooms where id=p_room) then raise exception 'room unavailable'; end if;\n\n  v_cost := v_gift.coin_price * p_quantity;\n  v_diamonds := v_gift.diamond_yield * p_quantity;\n  v_system := coalesce(v_sender.unlimited_system_spend,false);\n\n  if not v_system then\n    update public.wallets set coins=coins-v_cost,updated_at=now()\n      where user_id=p_sender and coins>=v_cost\n      returning coins into v_sender_balance;\n    if v_sender_balance is null then raise exception 'insufficient coins'; end if;\n\n    update public.wallets set diamonds=diamonds+v_diamonds,updated_at=now()\n      where user_id=p_recipient returning diamonds into v_recipient_balance;\n\n    insert into public.wallet_ledger(user_id,currency,amount,balance_after,reason,reference_type,reference_id,metadata)\n      values(p_sender,'coins',-v_cost,v_sender_balance,'room_gift_sent','gift',p_gift::text,jsonb_build_object('room_id',p_room,'recipient_id',p_recipient,'quantity',p_quantity));\n    insert into public.wallet_ledger(user_id,currency,amount,balance_after,reason,reference_type,reference_id,metadata)\n      values(p_recipient,'diamonds',v_diamonds,v_recipient_balance,'room_gift_received','gift',p_gift::text,jsonb_build_object('room_id',p_room,'sender_id',p_sender,'quantity',p_quantity));\n\n    insert into public.level_progress(user_id,gifter_points,host_points) values(p_sender,v_cost,0)\n      on conflict(user_id) do update set gifter_points=public.level_progress.gifter_points+excluded.gifter_points,updated_at=now();\n    insert into public.level_progress(user_id,gifter_points,host_points) values(p_recipient,0,v_diamonds)\n      on conflict(user_id) do update set host_points=public.level_progress.host_points+excluded.host_points,updated_at=now();\n\n    insert into public.aristocracy_status(user_id,lifetime_points,status_source) values(p_sender,v_cost,'earned')\n      on conflict(user_id) do update set lifetime_points=public.aristocracy_status.lifetime_points+excluded.lifetime_points,updated_at=now();\n  else\n    v_diamonds := 0;\n  end if;\n\n  insert into public.gift_receipts(sender_id,recipient_id,gift_id,quantity,coin_value,room_id,system_spend)\n    values(p_sender,p_recipient,p_gift,p_quantity,v_cost,p_room,v_system) returning id into v_receipt;\n\n  insert into public.user_activity_stats(user_id,gifts_sent_count,gifts_sent_value) values(p_sender,p_quantity,case when v_system then 0 else v_cost end)\n    on conflict(user_id) do update set gifts_sent_count=public.user_activity_stats.gifts_sent_count+excluded.gifts_sent_count,gifts_sent_value=public.user_activity_stats.gifts_sent_value+excluded.gifts_sent_value,updated_at=now();\n  insert into public.profile_social_stats(user_id,gifts_received_count,gift_value_received) values(p_recipient,p_quantity,case when v_system then 0 else v_cost end)\n    on conflict(user_id) do update set gifts_received_count=public.profile_social_stats.gifts_received_count+excluded.gifts_received_count,gift_value_received=public.profile_social_stats.gift_value_received+excluded.gift_value_received,updated_at=now();\n\n  return jsonb_build_object('receipt_id',v_receipt,'cost',v_cost,'diamonds',v_diamonds,'system_spend',v_system);\nend;$function$\n"
+    },
+    {
+      "name": "process_crystal_redemption",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.process_crystal_redemption(p_user uuid, p_item uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\ndeclare\n v_item public.crystal_shop_items%rowtype;\n v_balance bigint;\n v_reward jsonb;\n v_cosmetic uuid;\n v_exp timestamptz;\n v_redemption uuid;\nbegin\n select * into v_item from public.crystal_shop_items where id=p_item and active=true;\n if not found then raise exception 'item unavailable'; end if;\n update public.wallets set crystals=crystals-v_item.crystal_price,updated_at=now()\n where user_id=p_user and crystals>=v_item.crystal_price returning crystals into v_balance;\n if v_balance is null then raise exception 'insufficient crystals'; end if;\n\n if v_item.sku='crystal_orbit_frame' then\n   select id into v_cosmetic from public.cosmetics where sku='frame_royal_orbit';\n elsif v_item.sku='crystal_velvet_theme' then\n   select id into v_cosmetic from public.cosmetics where sku='theme_velvet_trial';\n elsif v_item.sku='crystal_entrance_trial' then\n   select id into v_cosmetic from public.cosmetics where sku='entrance_voltage';\n end if;\n\n if v_cosmetic is not null then\n   v_exp := now() + make_interval(days=>coalesce(v_item.duration_days,1));\n   insert into public.user_cosmetics(user_id,cosmetic_id,acquired_at,expires_at,equipped,source)\n   values(p_user,v_cosmetic,now(),v_exp,false,'crystal_shop')\n   on conflict(user_id,cosmetic_id) do update set expires_at=greatest(coalesce(public.user_cosmetics.expires_at,now()),now())+make_interval(days=>coalesce(v_item.duration_days,1)),source='crystal_shop';\n   v_reward := jsonb_build_object('kind','cosmetic','cosmetic_id',v_cosmetic,'expires_at',v_exp,'category',v_item.category);\n else\n   v_reward := jsonb_build_object('kind',v_item.category,'sku',v_item.sku,'quantity',1);\n end if;\n\n insert into public.crystal_redemptions(user_id,item_id,crystal_cost,reward) values(p_user,p_item,v_item.crystal_price,v_reward) returning id into v_redemption;\n insert into public.wallet_ledger(user_id,currency,amount,balance_after,reason,reference_type,reference_id,metadata)\n values(p_user,'crystals',-v_item.crystal_price,v_balance,'crystal_shop_redeem','crystal_item',p_item::text,v_reward);\n return jsonb_build_object('redemption_id',v_redemption,'balance',v_balance,'reward',v_reward,'name',v_item.name);\nend;$function$\n"
+    },
+    {
+      "name": "acquire_cosmetic",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.acquire_cosmetic(p_item uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\ndeclare\n  v_user uuid := auth.uid();\n  v_item public.cosmetics%rowtype;\n  v_profile public.profiles%rowtype;\n  v_wallet public.wallets%rowtype;\n  v_vip_tier smallint := 0;\n  v_source text;\n  v_expires timestamptz;\nbegin\n  if v_user is null then\n    raise exception 'Not authenticated';\n  end if;\n\n  select * into v_item from public.cosmetics where id=p_item and active=true for share;\n  if not found then raise exception 'Cosmetic unavailable'; end if;\n\n  if exists(select 1 from public.user_cosmetics where user_id=v_user and cosmetic_id=p_item and (expires_at is null or expires_at>now())) then\n    return jsonb_build_object('ok',true,'already_owned',true,'source','existing');\n  end if;\n\n  select * into v_profile from public.profiles where id=v_user;\n  if not found then raise exception 'Profile not found'; end if;\n\n  select coalesce(tier,0) into v_vip_tier\n  from public.vip_memberships\n  where user_id=v_user and (expires_at is null or expires_at>now())\n  limit 1;\n  v_vip_tier := coalesce(v_vip_tier,0);\n\n  if v_profile.role in ('owner','super_admin','admin','official') or coalesce(v_profile.unlimited_system_spend,false) then\n    v_source := 'official_free';\n  elsif v_item.vip_required is not null and v_vip_tier >= v_item.vip_required then\n    v_source := 'vip_unlock';\n  else\n    if coalesce(v_item.coin_price,0) <= 0 then\n      raise exception 'This cosmetic is not available for coin purchase';\n    end if;\n\n    select * into v_wallet from public.wallets where user_id=v_user for update;\n    if not found then raise exception 'Wallet not found'; end if;\n    if v_wallet.coins < v_item.coin_price then raise exception 'Not enough coins'; end if;\n\n    update public.wallets\n    set coins = coins - v_item.coin_price, updated_at=now()\n    where user_id=v_user\n    returning * into v_wallet;\n\n    insert into public.wallet_ledger(user_id,currency,amount,balance_after,reason,reference_type,reference_id,metadata)\n    values(v_user,'coins',-v_item.coin_price,v_wallet.coins,'cosmetic_purchase','cosmetic',v_item.id::text,\n      jsonb_build_object('sku',v_item.sku,'name',v_item.name,'type',v_item.type));\n    v_source := 'coin_purchase';\n  end if;\n\n  v_expires := case when v_item.duration_days is null then null else now() + make_interval(days => v_item.duration_days) end;\n\n  insert into public.user_cosmetics(user_id,cosmetic_id,acquired_at,expires_at,equipped,source)\n  values(v_user,v_item.id,now(),v_expires,false,v_source)\n  on conflict (user_id,cosmetic_id) do update set\n    acquired_at=excluded.acquired_at,\n    expires_at=excluded.expires_at,\n    equipped=false,\n    source=excluded.source;\n\n  return jsonb_build_object('ok',true,'source',v_source,'expires_at',v_expires,'vip_tier',v_vip_tier);\nend;\n$function$\n"
+    },
+    {
+      "name": "purchase_cosmetic",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.purchase_cosmetic(p_cosmetic uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare\n  v_user uuid := auth.uid();\n  v_item public.cosmetics%rowtype;\n  v_role text;\n  v_unlimited boolean := false;\n  v_vip smallint := 0;\n  v_wallet bigint := 0;\n  v_expires timestamptz;\n  v_method text;\nbegin\n  if v_user is null then raise exception 'Unauthorized'; end if;\n  select * into v_item from public.cosmetics where id=p_cosmetic and active=true;\n  if not found then raise exception 'Cosmetic unavailable'; end if;\n\n  if exists(select 1 from public.user_cosmetics where user_id=v_user and cosmetic_id=p_cosmetic and (expires_at is null or expires_at>now())) then\n    return jsonb_build_object('ok',true,'method','owned','itemId',p_cosmetic);\n  end if;\n\n  select role::text, unlimited_system_spend into v_role,v_unlimited from public.profiles where id=v_user;\n  select coalesce(tier,0) into v_vip from public.vip_memberships where user_id=v_user and (expires_at is null or expires_at>now());\n\n  if v_role in ('owner','super_admin','admin','moderator','official') then\n    v_method := 'staff';\n  elsif v_unlimited then\n    v_method := 'owner';\n  elsif v_item.vip_required is not null and v_vip >= v_item.vip_required then\n    v_method := 'vip';\n  elsif coalesce(v_item.coin_price,0) > 0 then\n    select coins into v_wallet from public.wallets where user_id=v_user for update;\n    if coalesce(v_wallet,0) < v_item.coin_price then raise exception 'Not enough coins'; end if;\n    update public.wallets set coins=coins-v_item.coin_price, updated_at=now() where user_id=v_user;\n    insert into public.wallet_ledger(user_id,currency,amount,balance_after,reason,reference_type,reference_id,metadata)\n      values(v_user,'coins',-v_item.coin_price,v_wallet-v_item.coin_price,'cosmetic_purchase','cosmetic',p_cosmetic::text,jsonb_build_object('sku',v_item.sku,'name',v_item.name));\n    v_method := 'coins';\n  else\n    raise exception 'This cosmetic requires VIP or staff access';\n  end if;\n\n  v_expires := case when v_item.duration_days is null then null else now() + make_interval(days=>v_item.duration_days) end;\n  insert into public.user_cosmetics(user_id,cosmetic_id,acquired_at,expires_at,equipped,source)\n    values(v_user,p_cosmetic,now(),v_expires,false,v_method)\n  on conflict(user_id,cosmetic_id) do update set acquired_at=excluded.acquired_at, expires_at=excluded.expires_at, source=excluded.source, equipped=false;\n\n  return jsonb_build_object('ok',true,'method',v_method,'itemId',p_cosmetic,'expiresAt',v_expires);\nend $function$\n"
+    }
+  ],
+  "constraints": [
+    {
+      "name": "profiles_bio_check",
+      "type": "c",
+      "definition": "CHECK (((bio IS NULL) OR (char_length(bio) <= 240)))",
+      "table_name": "profiles"
+    },
+    {
+      "name": "profiles_country_code_check",
+      "type": "c",
+      "definition": "CHECK (((country_code IS NULL) OR (char_length(country_code) = 2)))",
+      "table_name": "profiles"
+    },
+    {
+      "name": "profiles_display_name_check",
+      "type": "c",
+      "definition": "CHECK (((char_length(display_name) >= 1) AND (char_length(display_name) <= 40)))",
+      "table_name": "profiles"
+    },
+    {
+      "name": "profiles_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE",
+      "table_name": "profiles"
+    },
+    {
+      "name": "profiles_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "profiles"
+    },
+    {
+      "name": "profiles_public_id_key",
+      "type": "u",
+      "definition": "UNIQUE (public_id)",
+      "table_name": "profiles"
+    },
+    {
+      "name": "profiles_role_public_id_check",
+      "type": "c",
+      "definition": "CHECK ((((role = 'owner'::platform_role) AND (public_id = 1000) AND (unlimited_system_spend = true)) OR ((role = 'super_admin'::platform_role) AND (public_id = 1001) AND (unlimited_system_spend = false)) OR ((role = ANY (ARRAY['admin'::platform_role, 'moderator'::platform_role, 'official'::platform_role])) AND ((public_id >= 1002) AND (public_id <= 99999)) AND (unlimited_system_spend = false)) OR ((role = 'user'::platform_role) AND (public_id >= 100000) AND (unlimited_system_spend = false))))",
+      "table_name": "profiles"
+    },
+    {
+      "name": "profiles_username_check",
+      "type": "c",
+      "definition": "CHECK ((username ~ '^[A-Za-z0-9_.]{3,24}$'::text))",
+      "table_name": "profiles"
+    },
+    {
+      "name": "profiles_username_key",
+      "type": "u",
+      "definition": "UNIQUE (username)",
+      "table_name": "profiles"
+    },
+    {
+      "name": "legal_documents_document_type_check",
+      "type": "c",
+      "definition": "CHECK ((document_type = ANY (ARRAY['terms'::text, 'privacy'::text, 'community_guidelines'::text])))",
+      "table_name": "legal_documents"
+    },
+    {
+      "name": "legal_documents_document_type_version_key",
+      "type": "u",
+      "definition": "UNIQUE (document_type, version)",
+      "table_name": "legal_documents"
+    },
+    {
+      "name": "legal_documents_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "legal_documents"
+    },
+    {
+      "name": "rooms_created_by_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "rooms"
+    },
+    {
+      "name": "rooms_description_check",
+      "type": "c",
+      "definition": "CHECK (((description IS NULL) OR (char_length(description) <= 300)))",
+      "table_name": "rooms"
+    },
+    {
+      "name": "rooms_name_check",
+      "type": "c",
+      "definition": "CHECK (((char_length(name) >= 1) AND (char_length(name) <= 60)))",
+      "table_name": "rooms"
+    },
+    {
+      "name": "rooms_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "rooms"
+    },
+    {
+      "name": "rooms_room_id_key",
+      "type": "u",
+      "definition": "UNIQUE (room_id)",
+      "table_name": "rooms"
+    },
+    {
+      "name": "rooms_seat_count_check",
+      "type": "c",
+      "definition": "CHECK (((seat_count >= 1) AND (seat_count <= 20)))",
+      "table_name": "rooms"
+    },
+    {
+      "name": "user_private_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (user_id)",
+      "table_name": "user_private"
+    },
+    {
+      "name": "user_private_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "user_private"
+    },
+    {
+      "name": "wallets_coins_check",
+      "type": "c",
+      "definition": "CHECK ((coins >= 0))",
+      "table_name": "wallets"
+    },
+    {
+      "name": "wallets_crystals_check",
+      "type": "c",
+      "definition": "CHECK ((crystals >= 0))",
+      "table_name": "wallets"
+    },
+    {
+      "name": "wallets_diamonds_check",
+      "type": "c",
+      "definition": "CHECK ((diamonds >= 0))",
+      "table_name": "wallets"
+    },
+    {
+      "name": "wallets_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (user_id)",
+      "table_name": "wallets"
+    },
+    {
+      "name": "wallets_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "wallets"
+    },
+    {
+      "name": "wallet_ledger_currency_check",
+      "type": "c",
+      "definition": "CHECK ((currency = ANY (ARRAY['coins'::text, 'diamonds'::text, 'crystals'::text])))",
+      "table_name": "wallet_ledger"
+    },
+    {
+      "name": "wallet_ledger_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "wallet_ledger"
+    },
+    {
+      "name": "wallet_ledger_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "wallet_ledger"
+    },
+    {
+      "name": "level_progress_gifter_points_check",
+      "type": "c",
+      "definition": "CHECK ((gifter_points >= 0))",
+      "table_name": "level_progress"
+    },
+    {
+      "name": "level_progress_host_points_check",
+      "type": "c",
+      "definition": "CHECK ((host_points >= 0))",
+      "table_name": "level_progress"
+    },
+    {
+      "name": "level_progress_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (user_id)",
+      "table_name": "level_progress"
+    },
+    {
+      "name": "level_progress_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "level_progress"
+    },
+    {
+      "name": "level_progress_user_points_check",
+      "type": "c",
+      "definition": "CHECK ((user_points >= 0))",
+      "table_name": "level_progress"
+    },
+    {
+      "name": "level_thresholds_level_check",
+      "type": "c",
+      "definition": "CHECK (((level >= 1) AND (level <= 100)))",
+      "table_name": "level_thresholds"
+    },
+    {
+      "name": "level_thresholds_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (track, level)",
+      "table_name": "level_thresholds"
+    },
+    {
+      "name": "level_thresholds_required_points_check",
+      "type": "c",
+      "definition": "CHECK ((required_points > 0))",
+      "table_name": "level_thresholds"
+    },
+    {
+      "name": "room_members_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (room_id, user_id)",
+      "table_name": "room_members"
+    },
+    {
+      "name": "room_members_room_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE",
+      "table_name": "room_members"
+    },
+    {
+      "name": "room_members_room_role_check",
+      "type": "c",
+      "definition": "CHECK ((room_role = ANY (ARRAY['host'::text, 'cohost'::text, 'moderator'::text, 'speaker'::text, 'listener'::text])))",
+      "table_name": "room_members"
+    },
+    {
+      "name": "room_members_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "room_members"
+    },
+    {
+      "name": "cosmetics_coin_price_check",
+      "type": "c",
+      "definition": "CHECK (((coin_price IS NULL) OR (coin_price >= 0)))",
+      "table_name": "cosmetics"
+    },
+    {
+      "name": "cosmetics_crystal_price_check",
+      "type": "c",
+      "definition": "CHECK (((crystal_price IS NULL) OR (crystal_price >= 0)))",
+      "table_name": "cosmetics"
+    },
+    {
+      "name": "cosmetics_duration_days_check",
+      "type": "c",
+      "definition": "CHECK (((duration_days IS NULL) OR (duration_days > 0)))",
+      "table_name": "cosmetics"
+    },
+    {
+      "name": "cosmetics_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "cosmetics"
+    },
+    {
+      "name": "cosmetics_sku_key",
+      "type": "u",
+      "definition": "UNIQUE (sku)",
+      "table_name": "cosmetics"
+    },
+    {
+      "name": "user_cosmetics_cosmetic_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (cosmetic_id) REFERENCES cosmetics(id) ON DELETE CASCADE",
+      "table_name": "user_cosmetics"
+    },
+    {
+      "name": "user_cosmetics_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (user_id, cosmetic_id)",
+      "table_name": "user_cosmetics"
+    },
+    {
+      "name": "user_cosmetics_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "user_cosmetics"
+    },
+    {
+      "name": "dynamic_banners_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "dynamic_banners"
+    },
+    {
+      "name": "legal_acceptances_document_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (document_id) REFERENCES legal_documents(id) ON DELETE CASCADE",
+      "table_name": "legal_acceptances"
+    },
+    {
+      "name": "legal_acceptances_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (user_id, document_id)",
+      "table_name": "legal_acceptances"
+    },
+    {
+      "name": "legal_acceptances_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "legal_acceptances"
+    },
+    {
+      "name": "reward_campaigns_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "reward_campaigns"
+    },
+    {
+      "name": "daily_reward_items_campaign_id_day_number_key",
+      "type": "u",
+      "definition": "UNIQUE (campaign_id, day_number)",
+      "table_name": "daily_reward_items"
+    },
+    {
+      "name": "daily_reward_items_campaign_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (campaign_id) REFERENCES reward_campaigns(id) ON DELETE CASCADE",
+      "table_name": "daily_reward_items"
+    },
+    {
+      "name": "daily_reward_items_day_number_check",
+      "type": "c",
+      "definition": "CHECK (((day_number >= 1) AND (day_number <= 7)))",
+      "table_name": "daily_reward_items"
+    },
+    {
+      "name": "daily_reward_items_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "daily_reward_items"
+    },
+    {
+      "name": "daily_reward_claims_campaign_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (campaign_id) REFERENCES reward_campaigns(id) ON DELETE CASCADE",
+      "table_name": "daily_reward_claims"
+    },
+    {
+      "name": "daily_reward_claims_day_number_check",
+      "type": "c",
+      "definition": "CHECK (((day_number >= 1) AND (day_number <= 7)))",
+      "table_name": "daily_reward_claims"
+    },
+    {
+      "name": "daily_reward_claims_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "daily_reward_claims"
+    },
+    {
+      "name": "daily_reward_claims_user_id_campaign_id_cycle_start_day_num_key",
+      "type": "u",
+      "definition": "UNIQUE (user_id, campaign_id, cycle_start, day_number)",
+      "table_name": "daily_reward_claims"
+    },
+    {
+      "name": "daily_reward_claims_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "daily_reward_claims"
+    },
+    {
+      "name": "wheel_prizes_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "wheel_prizes"
+    },
+    {
+      "name": "wheel_prizes_weight_check",
+      "type": "c",
+      "definition": "CHECK ((weight > 0))",
+      "table_name": "wheel_prizes"
+    },
+    {
+      "name": "wheel_spins_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "wheel_spins"
+    },
+    {
+      "name": "wheel_spins_prize_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (prize_id) REFERENCES wheel_prizes(id)",
+      "table_name": "wheel_spins"
+    },
+    {
+      "name": "wheel_spins_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "wheel_spins"
+    },
+    {
+      "name": "wheel_spins_user_id_spin_date_key",
+      "type": "u",
+      "definition": "UNIQUE (user_id, spin_date)",
+      "table_name": "wheel_spins"
+    },
+    {
+      "name": "user_preferences_allow_follows_from_check",
+      "type": "c",
+      "definition": "CHECK ((allow_follows_from = ANY (ARRAY['everyone'::text, 'friends_of_friends'::text, 'nobody'::text])))",
+      "table_name": "user_preferences"
+    },
+    {
+      "name": "user_preferences_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (user_id)",
+      "table_name": "user_preferences"
+    },
+    {
+      "name": "user_preferences_profile_visibility_check",
+      "type": "c",
+      "definition": "CHECK ((profile_visibility = ANY (ARRAY['everyone'::text, 'followers'::text, 'friends'::text])))",
+      "table_name": "user_preferences"
+    },
+    {
+      "name": "user_preferences_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "user_preferences"
+    },
+    {
+      "name": "audit_logs_actor_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (actor_id) REFERENCES profiles(id) ON DELETE SET NULL",
+      "table_name": "audit_logs"
+    },
+    {
+      "name": "audit_logs_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "audit_logs"
+    },
+    {
+      "name": "profile_social_stats_followers_count_check",
+      "type": "c",
+      "definition": "CHECK ((followers_count >= 0))",
+      "table_name": "profile_social_stats"
+    },
+    {
+      "name": "profile_social_stats_following_count_check",
+      "type": "c",
+      "definition": "CHECK ((following_count >= 0))",
+      "table_name": "profile_social_stats"
+    },
+    {
+      "name": "profile_social_stats_friends_count_check",
+      "type": "c",
+      "definition": "CHECK ((friends_count >= 0))",
+      "table_name": "profile_social_stats"
+    },
+    {
+      "name": "profile_social_stats_gift_value_received_check",
+      "type": "c",
+      "definition": "CHECK ((gift_value_received >= 0))",
+      "table_name": "profile_social_stats"
+    },
+    {
+      "name": "profile_social_stats_gifts_received_count_check",
+      "type": "c",
+      "definition": "CHECK ((gifts_received_count >= 0))",
+      "table_name": "profile_social_stats"
+    },
+    {
+      "name": "profile_social_stats_moments_count_check",
+      "type": "c",
+      "definition": "CHECK ((moments_count >= 0))",
+      "table_name": "profile_social_stats"
+    },
+    {
+      "name": "profile_social_stats_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (user_id)",
+      "table_name": "profile_social_stats"
+    },
+    {
+      "name": "profile_social_stats_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "profile_social_stats"
+    },
+    {
+      "name": "profile_social_stats_visitors_count_check",
+      "type": "c",
+      "definition": "CHECK ((visitors_count >= 0))",
+      "table_name": "profile_social_stats"
+    },
+    {
+      "name": "badge_catalog_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "badge_catalog"
+    },
+    {
+      "name": "badge_catalog_sku_key",
+      "type": "u",
+      "definition": "UNIQUE (sku)",
+      "table_name": "badge_catalog"
+    },
+    {
+      "name": "user_badges_badge_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (badge_id) REFERENCES badge_catalog(id) ON DELETE CASCADE",
+      "table_name": "user_badges"
+    },
+    {
+      "name": "user_badges_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (user_id, badge_id)",
+      "table_name": "user_badges"
+    },
+    {
+      "name": "user_badges_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "user_badges"
+    },
+    {
+      "name": "gift_catalog_coin_price_check",
+      "type": "c",
+      "definition": "CHECK ((coin_price >= 0))",
+      "table_name": "gift_catalog"
+    },
+    {
+      "name": "gift_catalog_diamond_yield_check",
+      "type": "c",
+      "definition": "CHECK ((diamond_yield >= 0))",
+      "table_name": "gift_catalog"
+    },
+    {
+      "name": "gift_catalog_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "gift_catalog"
+    },
+    {
+      "name": "gift_catalog_sku_key",
+      "type": "u",
+      "definition": "UNIQUE (sku)",
+      "table_name": "gift_catalog"
+    },
+    {
+      "name": "vip_memberships_lifetime_points_check",
+      "type": "c",
+      "definition": "CHECK ((lifetime_points >= 0))",
+      "table_name": "vip_memberships"
+    },
+    {
+      "name": "vip_memberships_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (user_id)",
+      "table_name": "vip_memberships"
+    },
+    {
+      "name": "vip_memberships_tier_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (tier) REFERENCES vip_tiers(tier)",
+      "table_name": "vip_memberships"
+    },
+    {
+      "name": "vip_memberships_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "vip_memberships"
+    },
+    {
+      "name": "aristocracy_status_lifetime_points_check",
+      "type": "c",
+      "definition": "CHECK ((lifetime_points >= 0))",
+      "table_name": "aristocracy_status"
+    },
+    {
+      "name": "aristocracy_status_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (user_id)",
+      "table_name": "aristocracy_status"
+    },
+    {
+      "name": "aristocracy_status_tier_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (tier) REFERENCES aristocracy_tiers(tier)",
+      "table_name": "aristocracy_status"
+    },
+    {
+      "name": "aristocracy_status_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "aristocracy_status"
+    },
+    {
+      "name": "achievement_catalog_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "achievement_catalog"
+    },
+    {
+      "name": "achievement_catalog_points_check",
+      "type": "c",
+      "definition": "CHECK ((points >= 0))",
+      "table_name": "achievement_catalog"
+    },
+    {
+      "name": "achievement_catalog_sku_key",
+      "type": "u",
+      "definition": "UNIQUE (sku)",
+      "table_name": "achievement_catalog"
+    },
+    {
+      "name": "user_achievements_achievement_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (achievement_id) REFERENCES achievement_catalog(id) ON DELETE CASCADE",
+      "table_name": "user_achievements"
+    },
+    {
+      "name": "user_achievements_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (user_id, achievement_id)",
+      "table_name": "user_achievements"
+    },
+    {
+      "name": "user_achievements_progress_check",
+      "type": "c",
+      "definition": "CHECK ((progress >= 0))",
+      "table_name": "user_achievements"
+    },
+    {
+      "name": "user_achievements_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "user_achievements"
+    },
+    {
+      "name": "moments_body_check",
+      "type": "c",
+      "definition": "CHECK (((body IS NULL) OR (char_length(body) <= 1200)))",
+      "table_name": "moments"
+    },
+    {
+      "name": "moments_check",
+      "type": "c",
+      "definition": "CHECK (((body IS NOT NULL) OR (media_url IS NOT NULL)))",
+      "table_name": "moments"
+    },
+    {
+      "name": "moments_comments_count_check",
+      "type": "c",
+      "definition": "CHECK ((comments_count >= 0))",
+      "table_name": "moments"
+    },
+    {
+      "name": "moments_likes_count_check",
+      "type": "c",
+      "definition": "CHECK ((likes_count >= 0))",
+      "table_name": "moments"
+    },
+    {
+      "name": "moments_media_type_check",
+      "type": "c",
+      "definition": "CHECK (((media_type IS NULL) OR (media_type = ANY (ARRAY['image'::text, 'video'::text]))))",
+      "table_name": "moments"
+    },
+    {
+      "name": "moments_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "moments"
+    },
+    {
+      "name": "moments_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "moments"
+    },
+    {
+      "name": "moments_visibility_check",
+      "type": "c",
+      "definition": "CHECK ((visibility = ANY (ARRAY['public'::text, 'friends'::text, 'private'::text])))",
+      "table_name": "moments"
+    },
+    {
+      "name": "moment_likes_moment_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (moment_id) REFERENCES moments(id) ON DELETE CASCADE",
+      "table_name": "moment_likes"
+    },
+    {
+      "name": "moment_likes_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (moment_id, user_id)",
+      "table_name": "moment_likes"
+    },
+    {
+      "name": "moment_likes_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "moment_likes"
+    },
+    {
+      "name": "aristocracy_tiers_name_key",
+      "type": "u",
+      "definition": "UNIQUE (name)",
+      "table_name": "aristocracy_tiers"
+    },
+    {
+      "name": "aristocracy_tiers_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (tier)",
+      "table_name": "aristocracy_tiers"
+    },
+    {
+      "name": "aristocracy_tiers_required_points_check",
+      "type": "c",
+      "definition": "CHECK ((required_points >= 0))",
+      "table_name": "aristocracy_tiers"
+    },
+    {
+      "name": "aristocracy_tiers_tier_check",
+      "type": "c",
+      "definition": "CHECK (((tier >= 1) AND (tier <= 8)))",
+      "table_name": "aristocracy_tiers"
+    },
+    {
+      "name": "vip_tiers_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (tier)",
+      "table_name": "vip_tiers"
+    },
+    {
+      "name": "vip_tiers_required_points_check",
+      "type": "c",
+      "definition": "CHECK ((required_points >= 0))",
+      "table_name": "vip_tiers"
+    },
+    {
+      "name": "vip_tiers_tier_check",
+      "type": "c",
+      "definition": "CHECK (((tier >= 1) AND (tier <= 8)))",
+      "table_name": "vip_tiers"
+    },
+    {
+      "name": "gift_receipts_coin_value_check",
+      "type": "c",
+      "definition": "CHECK ((coin_value >= 0))",
+      "table_name": "gift_receipts"
+    },
+    {
+      "name": "gift_receipts_gift_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (gift_id) REFERENCES gift_catalog(id)",
+      "table_name": "gift_receipts"
+    },
+    {
+      "name": "gift_receipts_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "gift_receipts"
+    },
+    {
+      "name": "gift_receipts_quantity_check",
+      "type": "c",
+      "definition": "CHECK ((quantity > 0))",
+      "table_name": "gift_receipts"
+    },
+    {
+      "name": "gift_receipts_recipient_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (recipient_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "gift_receipts"
+    },
+    {
+      "name": "gift_receipts_room_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE SET NULL",
+      "table_name": "gift_receipts"
+    },
+    {
+      "name": "gift_receipts_sender_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (sender_id) REFERENCES profiles(id) ON DELETE SET NULL",
+      "table_name": "gift_receipts"
+    },
+    {
+      "name": "crystal_shop_items_crystal_price_check",
+      "type": "c",
+      "definition": "CHECK ((crystal_price >= 0))",
+      "table_name": "crystal_shop_items"
+    },
+    {
+      "name": "crystal_shop_items_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "crystal_shop_items"
+    },
+    {
+      "name": "crystal_shop_items_sku_key",
+      "type": "u",
+      "definition": "UNIQUE (sku)",
+      "table_name": "crystal_shop_items"
+    },
+    {
+      "name": "moment_comments_body_check",
+      "type": "c",
+      "definition": "CHECK (((char_length(body) >= 1) AND (char_length(body) <= 500)))",
+      "table_name": "moment_comments"
+    },
+    {
+      "name": "moment_comments_moment_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (moment_id) REFERENCES moments(id) ON DELETE CASCADE",
+      "table_name": "moment_comments"
+    },
+    {
+      "name": "moment_comments_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "moment_comments"
+    },
+    {
+      "name": "moment_comments_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "moment_comments"
+    },
+    {
+      "name": "follows_check",
+      "type": "c",
+      "definition": "CHECK ((follower_id <> following_id))",
+      "table_name": "follows"
+    },
+    {
+      "name": "follows_follower_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (follower_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "follows"
+    },
+    {
+      "name": "follows_following_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (following_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "follows"
+    },
+    {
+      "name": "follows_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (follower_id, following_id)",
+      "table_name": "follows"
+    },
+    {
+      "name": "friendships_check",
+      "type": "c",
+      "definition": "CHECK ((user_a <> user_b))",
+      "table_name": "friendships"
+    },
+    {
+      "name": "friendships_check1",
+      "type": "c",
+      "definition": "CHECK (((user_a)::text < (user_b)::text))",
+      "table_name": "friendships"
+    },
+    {
+      "name": "friendships_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (user_a, user_b)",
+      "table_name": "friendships"
+    },
+    {
+      "name": "friendships_requested_by_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (requested_by) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "friendships"
+    },
+    {
+      "name": "friendships_status_check",
+      "type": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['pending'::text, 'accepted'::text, 'declined'::text, 'removed'::text])))",
+      "table_name": "friendships"
+    },
+    {
+      "name": "friendships_user_a_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_a) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "friendships"
+    },
+    {
+      "name": "friendships_user_b_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_b) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "friendships"
+    },
+    {
+      "name": "user_blocks_blocked_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (blocked_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "user_blocks"
+    },
+    {
+      "name": "user_blocks_blocker_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (blocker_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "user_blocks"
+    },
+    {
+      "name": "user_blocks_check",
+      "type": "c",
+      "definition": "CHECK ((blocker_id <> blocked_id))",
+      "table_name": "user_blocks"
+    },
+    {
+      "name": "user_blocks_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (blocker_id, blocked_id)",
+      "table_name": "user_blocks"
+    },
+    {
+      "name": "user_reports_category_check",
+      "type": "c",
+      "definition": "CHECK ((category = ANY (ARRAY['harassment'::text, 'hate'::text, 'sexual'::text, 'spam'::text, 'impersonation'::text, 'privacy'::text, 'scam'::text, 'other'::text])))",
+      "table_name": "user_reports"
+    },
+    {
+      "name": "user_reports_details_check",
+      "type": "c",
+      "definition": "CHECK (((details IS NULL) OR (char_length(details) <= 1000)))",
+      "table_name": "user_reports"
+    },
+    {
+      "name": "user_reports_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "user_reports"
+    },
+    {
+      "name": "user_reports_reported_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (reported_user_id) REFERENCES profiles(id) ON DELETE SET NULL",
+      "table_name": "user_reports"
+    },
+    {
+      "name": "user_reports_reporter_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (reporter_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "user_reports"
+    },
+    {
+      "name": "user_reports_room_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE SET NULL",
+      "table_name": "user_reports"
+    },
+    {
+      "name": "user_reports_status_check",
+      "type": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['open'::text, 'reviewing'::text, 'resolved'::text, 'dismissed'::text])))",
+      "table_name": "user_reports"
+    },
+    {
+      "name": "notifications_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "notifications"
+    },
+    {
+      "name": "notifications_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "notifications"
+    },
+    {
+      "name": "device_push_tokens_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "device_push_tokens"
+    },
+    {
+      "name": "device_push_tokens_platform_check",
+      "type": "c",
+      "definition": "CHECK ((platform = ANY (ARRAY['android'::text, 'ios'::text, 'web'::text])))",
+      "table_name": "device_push_tokens"
+    },
+    {
+      "name": "device_push_tokens_token_key",
+      "type": "u",
+      "definition": "UNIQUE (token)",
+      "table_name": "device_push_tokens"
+    },
+    {
+      "name": "device_push_tokens_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "device_push_tokens"
+    },
+    {
+      "name": "scheduled_events_check",
+      "type": "c",
+      "definition": "CHECK (((ends_at IS NULL) OR (ends_at > starts_at)))",
+      "table_name": "scheduled_events"
+    },
+    {
+      "name": "scheduled_events_country_code_check",
+      "type": "c",
+      "definition": "CHECK (((country_code IS NULL) OR (char_length(country_code) = 2)))",
+      "table_name": "scheduled_events"
+    },
+    {
+      "name": "scheduled_events_description_check",
+      "type": "c",
+      "definition": "CHECK (((description IS NULL) OR (char_length(description) <= 500)))",
+      "table_name": "scheduled_events"
+    },
+    {
+      "name": "scheduled_events_host_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (host_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "scheduled_events"
+    },
+    {
+      "name": "scheduled_events_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "scheduled_events"
+    },
+    {
+      "name": "scheduled_events_room_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE SET NULL",
+      "table_name": "scheduled_events"
+    },
+    {
+      "name": "scheduled_events_status_check",
+      "type": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['scheduled'::text, 'live'::text, 'ended'::text, 'cancelled'::text])))",
+      "table_name": "scheduled_events"
+    },
+    {
+      "name": "scheduled_events_title_check",
+      "type": "c",
+      "definition": "CHECK (((char_length(title) >= 1) AND (char_length(title) <= 80)))",
+      "table_name": "scheduled_events"
+    },
+    {
+      "name": "event_reminders_event_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (event_id) REFERENCES scheduled_events(id) ON DELETE CASCADE",
+      "table_name": "event_reminders"
+    },
+    {
+      "name": "event_reminders_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (event_id, user_id)",
+      "table_name": "event_reminders"
+    },
+    {
+      "name": "event_reminders_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "event_reminders"
+    },
+    {
+      "name": "referral_codes_code_check",
+      "type": "c",
+      "definition": "CHECK (((char_length(code) >= 4) AND (char_length(code) <= 20)))",
+      "table_name": "referral_codes"
+    },
+    {
+      "name": "referral_codes_code_key",
+      "type": "u",
+      "definition": "UNIQUE (code)",
+      "table_name": "referral_codes"
+    },
+    {
+      "name": "referral_codes_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (user_id)",
+      "table_name": "referral_codes"
+    },
+    {
+      "name": "referral_codes_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "referral_codes"
+    },
+    {
+      "name": "referrals_invitee_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (invitee_id) REFERENCES profiles(id) ON DELETE SET NULL",
+      "table_name": "referrals"
+    },
+    {
+      "name": "referrals_inviter_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (inviter_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "referrals"
+    },
+    {
+      "name": "referrals_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "referrals"
+    },
+    {
+      "name": "referrals_status_check",
+      "type": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['invited'::text, 'joined'::text, 'qualified'::text, 'rewarded'::text, 'invalid'::text])))",
+      "table_name": "referrals"
+    },
+    {
+      "name": "user_activity_stats_direct_messages_sent_check",
+      "type": "c",
+      "definition": "CHECK ((direct_messages_sent >= 0))",
+      "table_name": "user_activity_stats"
+    },
+    {
+      "name": "user_activity_stats_gifts_sent_count_check",
+      "type": "c",
+      "definition": "CHECK ((gifts_sent_count >= 0))",
+      "table_name": "user_activity_stats"
+    },
+    {
+      "name": "user_activity_stats_gifts_sent_value_check",
+      "type": "c",
+      "definition": "CHECK ((gifts_sent_value >= 0))",
+      "table_name": "user_activity_stats"
+    },
+    {
+      "name": "user_activity_stats_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (user_id)",
+      "table_name": "user_activity_stats"
+    },
+    {
+      "name": "user_activity_stats_room_messages_sent_check",
+      "type": "c",
+      "definition": "CHECK ((room_messages_sent >= 0))",
+      "table_name": "user_activity_stats"
+    },
+    {
+      "name": "user_activity_stats_room_seconds_check",
+      "type": "c",
+      "definition": "CHECK ((room_seconds >= 0))",
+      "table_name": "user_activity_stats"
+    },
+    {
+      "name": "user_activity_stats_rooms_hosted_check",
+      "type": "c",
+      "definition": "CHECK ((rooms_hosted >= 0))",
+      "table_name": "user_activity_stats"
+    },
+    {
+      "name": "user_activity_stats_rooms_joined_check",
+      "type": "c",
+      "definition": "CHECK ((rooms_joined >= 0))",
+      "table_name": "user_activity_stats"
+    },
+    {
+      "name": "user_activity_stats_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "user_activity_stats"
+    },
+    {
+      "name": "room_messages_body_check",
+      "type": "c",
+      "definition": "CHECK (((char_length(body) >= 1) AND (char_length(body) <= 1000)))",
+      "table_name": "room_messages"
+    },
+    {
+      "name": "room_messages_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "room_messages"
+    },
+    {
+      "name": "room_messages_reply_to_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (reply_to) REFERENCES room_messages(id) ON DELETE SET NULL",
+      "table_name": "room_messages"
+    },
+    {
+      "name": "room_messages_room_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE",
+      "table_name": "room_messages"
+    },
+    {
+      "name": "room_messages_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "room_messages"
+    },
+    {
+      "name": "conversation_members_conversation_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE CASCADE",
+      "table_name": "conversation_members"
+    },
+    {
+      "name": "conversation_members_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (conversation_id, user_id)",
+      "table_name": "conversation_members"
+    },
+    {
+      "name": "conversation_members_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "conversation_members"
+    },
+    {
+      "name": "room_moderation_actions_action_check",
+      "type": "c",
+      "definition": "CHECK ((action = ANY (ARRAY['mute'::text, 'unmute'::text, 'kick'::text, 'room_block'::text, 'room_unblock'::text, 'seat_lock'::text, 'seat_unlock'::text])))",
+      "table_name": "room_moderation_actions"
+    },
+    {
+      "name": "room_moderation_actions_actor_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (actor_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "room_moderation_actions"
+    },
+    {
+      "name": "room_moderation_actions_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "room_moderation_actions"
+    },
+    {
+      "name": "room_moderation_actions_reason_check",
+      "type": "c",
+      "definition": "CHECK (((reason IS NULL) OR (char_length(reason) <= 500)))",
+      "table_name": "room_moderation_actions"
+    },
+    {
+      "name": "room_moderation_actions_room_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE",
+      "table_name": "room_moderation_actions"
+    },
+    {
+      "name": "room_moderation_actions_target_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (target_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "room_moderation_actions"
+    },
+    {
+      "name": "verification_requests_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (user_id)",
+      "table_name": "verification_requests"
+    },
+    {
+      "name": "verification_requests_public_note_check",
+      "type": "c",
+      "definition": "CHECK (((public_note IS NULL) OR (char_length(public_note) <= 300)))",
+      "table_name": "verification_requests"
+    },
+    {
+      "name": "verification_requests_status_check",
+      "type": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['not_started'::text, 'pending'::text, 'approved'::text, 'rejected'::text, 'needs_info'::text])))",
+      "table_name": "verification_requests"
+    },
+    {
+      "name": "verification_requests_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "verification_requests"
+    },
+    {
+      "name": "coin_packages_base_coins_check",
+      "type": "c",
+      "definition": "CHECK ((base_coins > 0))",
+      "table_name": "coin_packages"
+    },
+    {
+      "name": "coin_packages_bonus_coins_check",
+      "type": "c",
+      "definition": "CHECK ((bonus_coins >= 0))",
+      "table_name": "coin_packages"
+    },
+    {
+      "name": "coin_packages_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (sku)",
+      "table_name": "coin_packages"
+    },
+    {
+      "name": "direct_messages_body_check",
+      "type": "c",
+      "definition": "CHECK (((body IS NULL) OR (char_length(body) <= 4000)))",
+      "table_name": "direct_messages"
+    },
+    {
+      "name": "direct_messages_check",
+      "type": "c",
+      "definition": "CHECK (((body IS NOT NULL) OR (media_url IS NOT NULL) OR (gift_id IS NOT NULL) OR (message_type = 'system'::text)))",
+      "table_name": "direct_messages"
+    },
+    {
+      "name": "direct_messages_conversation_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE CASCADE",
+      "table_name": "direct_messages"
+    },
+    {
+      "name": "direct_messages_gift_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (gift_id) REFERENCES gift_catalog(id) ON DELETE SET NULL",
+      "table_name": "direct_messages"
+    },
+    {
+      "name": "direct_messages_media_size_bytes_check",
+      "type": "c",
+      "definition": "CHECK (((media_size_bytes IS NULL) OR (media_size_bytes >= 0)))",
+      "table_name": "direct_messages"
+    },
+    {
+      "name": "direct_messages_message_type_check",
+      "type": "c",
+      "definition": "CHECK ((message_type = ANY (ARRAY['text'::text, 'image'::text, 'video'::text, 'audio'::text, 'gift'::text, 'system'::text])))",
+      "table_name": "direct_messages"
+    },
+    {
+      "name": "direct_messages_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "direct_messages"
+    },
+    {
+      "name": "direct_messages_reply_to_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (reply_to) REFERENCES direct_messages(id) ON DELETE SET NULL",
+      "table_name": "direct_messages"
+    },
+    {
+      "name": "direct_messages_sender_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (sender_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "direct_messages"
+    },
+    {
+      "name": "conversations_kind_check",
+      "type": "c",
+      "definition": "CHECK ((kind = ANY (ARRAY['direct'::text, 'group'::text])))",
+      "table_name": "conversations"
+    },
+    {
+      "name": "conversations_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "conversations"
+    },
+    {
+      "name": "direct_message_reactions_emoji_check",
+      "type": "c",
+      "definition": "CHECK (((char_length(emoji) >= 1) AND (char_length(emoji) <= 12)))",
+      "table_name": "direct_message_reactions"
+    },
+    {
+      "name": "direct_message_reactions_message_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (message_id) REFERENCES direct_messages(id) ON DELETE CASCADE",
+      "table_name": "direct_message_reactions"
+    },
+    {
+      "name": "direct_message_reactions_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (message_id, user_id, emoji)",
+      "table_name": "direct_message_reactions"
+    },
+    {
+      "name": "direct_message_reactions_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "direct_message_reactions"
+    },
+    {
+      "name": "message_translations_message_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (message_id) REFERENCES direct_messages(id) ON DELETE CASCADE",
+      "table_name": "message_translations"
+    },
+    {
+      "name": "message_translations_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (message_id, language_code)",
+      "table_name": "message_translations"
+    },
+    {
+      "name": "room_live_settings_announcement_check",
+      "type": "c",
+      "definition": "CHECK (((announcement IS NULL) OR (char_length(announcement) <= 500)))",
+      "table_name": "room_live_settings"
+    },
+    {
+      "name": "room_live_settings_music_volume_check",
+      "type": "c",
+      "definition": "CHECK (((music_volume >= 0) AND (music_volume <= 100)))",
+      "table_name": "room_live_settings"
+    },
+    {
+      "name": "room_live_settings_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (room_id)",
+      "table_name": "room_live_settings"
+    },
+    {
+      "name": "room_live_settings_room_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE",
+      "table_name": "room_live_settings"
+    },
+    {
+      "name": "room_live_settings_slow_mode_seconds_check",
+      "type": "c",
+      "definition": "CHECK (((slow_mode_seconds >= 0) AND (slow_mode_seconds <= 300)))",
+      "table_name": "room_live_settings"
+    },
+    {
+      "name": "room_live_settings_updated_by_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (updated_by) REFERENCES profiles(id) ON DELETE SET NULL",
+      "table_name": "room_live_settings"
+    },
+    {
+      "name": "room_seat_states_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (room_id, seat_number)",
+      "table_name": "room_seat_states"
+    },
+    {
+      "name": "room_seat_states_reserved_for_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (reserved_for) REFERENCES profiles(id) ON DELETE SET NULL",
+      "table_name": "room_seat_states"
+    },
+    {
+      "name": "room_seat_states_room_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE",
+      "table_name": "room_seat_states"
+    },
+    {
+      "name": "room_seat_states_seat_number_check",
+      "type": "c",
+      "definition": "CHECK (((seat_number >= 1) AND (seat_number <= 20)))",
+      "table_name": "room_seat_states"
+    },
+    {
+      "name": "room_music_queue_artist_check",
+      "type": "c",
+      "definition": "CHECK (((artist IS NULL) OR (char_length(artist) <= 120)))",
+      "table_name": "room_music_queue"
+    },
+    {
+      "name": "room_music_queue_check",
+      "type": "c",
+      "definition": "CHECK (((storage_path IS NOT NULL) OR (source_url IS NOT NULL)))",
+      "table_name": "room_music_queue"
+    },
+    {
+      "name": "room_music_queue_duration_seconds_check",
+      "type": "c",
+      "definition": "CHECK (((duration_seconds IS NULL) OR (duration_seconds >= 0)))",
+      "table_name": "room_music_queue"
+    },
+    {
+      "name": "room_music_queue_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "room_music_queue"
+    },
+    {
+      "name": "room_music_queue_requested_by_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (requested_by) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "room_music_queue"
+    },
+    {
+      "name": "room_music_queue_room_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE",
+      "table_name": "room_music_queue"
+    },
+    {
+      "name": "room_music_queue_status_check",
+      "type": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['queued'::text, 'playing'::text, 'paused'::text, 'played'::text, 'removed'::text])))",
+      "table_name": "room_music_queue"
+    },
+    {
+      "name": "room_music_queue_title_check",
+      "type": "c",
+      "definition": "CHECK (((char_length(title) >= 1) AND (char_length(title) <= 120)))",
+      "table_name": "room_music_queue"
+    },
+    {
+      "name": "room_reactions_emoji_check",
+      "type": "c",
+      "definition": "CHECK (((char_length(emoji) >= 1) AND (char_length(emoji) <= 12)))",
+      "table_name": "room_reactions"
+    },
+    {
+      "name": "room_reactions_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "room_reactions"
+    },
+    {
+      "name": "room_reactions_room_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE",
+      "table_name": "room_reactions"
+    },
+    {
+      "name": "room_reactions_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "room_reactions"
+    },
+    {
+      "name": "content_moderation_flags_confidence_check",
+      "type": "c",
+      "definition": "CHECK (((confidence IS NULL) OR ((confidence >= (0)::numeric) AND (confidence <= (1)::numeric))))",
+      "table_name": "content_moderation_flags"
+    },
+    {
+      "name": "content_moderation_flags_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "content_moderation_flags"
+    },
+    {
+      "name": "content_moderation_flags_source_type_check",
+      "type": "c",
+      "definition": "CHECK ((source_type = ANY (ARRAY['direct_message'::text, 'room_message'::text, 'moment'::text, 'profile'::text])))",
+      "table_name": "content_moderation_flags"
+    },
+    {
+      "name": "content_moderation_flags_status_check",
+      "type": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['open'::text, 'reviewing'::text, 'cleared'::text, 'actioned'::text])))",
+      "table_name": "content_moderation_flags"
+    },
+    {
+      "name": "content_moderation_flags_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE SET NULL",
+      "table_name": "content_moderation_flags"
+    },
+    {
+      "name": "room_bans_blocked_by_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (blocked_by) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "room_bans"
+    },
+    {
+      "name": "room_bans_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (room_id, user_id)",
+      "table_name": "room_bans"
+    },
+    {
+      "name": "room_bans_reason_check",
+      "type": "c",
+      "definition": "CHECK (((reason IS NULL) OR (char_length(reason) <= 500)))",
+      "table_name": "room_bans"
+    },
+    {
+      "name": "room_bans_room_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE",
+      "table_name": "room_bans"
+    },
+    {
+      "name": "room_bans_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "room_bans"
+    },
+    {
+      "name": "help_articles_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "help_articles"
+    },
+    {
+      "name": "room_mic_requests_decided_by_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (decided_by) REFERENCES profiles(id) ON DELETE SET NULL",
+      "table_name": "room_mic_requests"
+    },
+    {
+      "name": "room_mic_requests_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "room_mic_requests"
+    },
+    {
+      "name": "room_mic_requests_preferred_seat_check",
+      "type": "c",
+      "definition": "CHECK (((preferred_seat IS NULL) OR ((preferred_seat >= 1) AND (preferred_seat <= 20))))",
+      "table_name": "room_mic_requests"
+    },
+    {
+      "name": "room_mic_requests_room_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE",
+      "table_name": "room_mic_requests"
+    },
+    {
+      "name": "room_mic_requests_status_check",
+      "type": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['pending'::text, 'accepted'::text, 'rejected'::text, 'cancelled'::text])))",
+      "table_name": "room_mic_requests"
+    },
+    {
+      "name": "room_mic_requests_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "room_mic_requests"
+    },
+    {
+      "name": "progression_rules_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (code)",
+      "table_name": "progression_rules"
+    },
+    {
+      "name": "progression_rules_track_check",
+      "type": "c",
+      "definition": "CHECK ((track = ANY (ARRAY['user'::text, 'host'::text, 'gifter'::text, 'vip'::text, 'aristocracy'::text, 'crystal'::text])))",
+      "table_name": "progression_rules"
+    },
+    {
+      "name": "crystal_redemptions_crystal_cost_check",
+      "type": "c",
+      "definition": "CHECK ((crystal_cost >= 0))",
+      "table_name": "crystal_redemptions"
+    },
+    {
+      "name": "crystal_redemptions_item_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (item_id) REFERENCES crystal_shop_items(id) ON DELETE RESTRICT",
+      "table_name": "crystal_redemptions"
+    },
+    {
+      "name": "crystal_redemptions_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "crystal_redemptions"
+    },
+    {
+      "name": "crystal_redemptions_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "table_name": "crystal_redemptions"
+    }
+  ]
+}

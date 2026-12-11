@@ -1,0 +1,111 @@
+{
+  "status": "original_artwork_fully_restored_and_bundles_verified_not_published",
+  "source_parent_commit": "d4b38e1",
+  "checked_at_utc": "2026-10-17",
+  "artwork": {
+    "restored_missing_original_images": 60,
+    "required_original_images_restored": 30,
+    "png_images": 35,
+    "jpeg_images": 25,
+    "all_original_hashes_and_byte_lengths_match": true,
+    "all_restored_images_decode": true,
+    "remaining_missing_original_images": 0,
+    "existing_files_overwritten": 0,
+    "archive_crc_verified_entries": 773,
+    "source_archive_bytes": 89785351,
+    "source_archive_sha256": "69f77a4266565294c3da1d357fc13db61dc4d5ff58b15ff2460cf2d958909791",
+    "details": "original-artwork-recovery.json"
+  },
+  "full_regression": {
+    "command": "node --test --test-concurrency=1 tests/*.test.cjs",
+    "counts": {
+      "tests": 542,
+      "pass": 541,
+      "fail": 0,
+      "skipped": 1,
+      "cancelled": 0
+    },
+    "skipped_check": "Real PostgreSQL concurrent matchmaking; no test failures",
+    "includes_final_milestone_and_vehicle_geometry": true
+  },
+  "bundle_exports": {
+    "android": {
+      "exit_code": 0,
+      "hermes_bundle_bytes": 11612023,
+      "hermes_bundle_sha256": "bc35078f2cdb242c905366032a1dd8b55fd1374480cd19d6d23f502250516905",
+      "exported_asset_count": 71,
+      "is_signed_native_build": false,
+      "published": false
+    },
+    "ios": {
+      "exit_code": 0,
+      "hermes_bundle_bytes": 11588417,
+      "hermes_bundle_sha256": "6d23a3d8dcf21beb45d367f0a9eb1771c1669d0fb492b54573e57df383576cbc",
+      "exported_asset_count": 70,
+      "is_signed_native_build": false,
+      "published": false
+    }
+  },
+  "unchanged_source_checks": {
+    "source_commit": "b73e5af",
+    "client_typecheck_exit_code": 0,
+    "server_typecheck_exit_code": 0,
+    "typescript_or_server_source_changed_during_artwork_restore": false,
+    "scope": "Historical artwork-only restore at d4b38e1; later client geometry is checked separately below. Server source remains unchanged."
+  },
+  "expo": {
+    "existing_account_access_confirmed": true,
+    "old_artifact_download_blocked": true,
+    "blocked_route_bypassed": false,
+    "recovery_source": "Existing owner-provided Snugglee-3.9.6-iOS-Android-Source.zip",
+    "cli_signed_in": false,
+    "app_update_published": false,
+    "new_signed_native_build_created": false,
+    "fingerprint_policy_preserved": true
+  },
+  "visual_acceptance": {
+    "original_entrance_assets_available": true,
+    "physical_device_rendering_verified": false,
+    "audio_latency_or_scale_certified": false
+  },
+  "backend_changes_this_restore": false,
+  "recovery_only_baseline": {
+    "commit": "d4b38e1",
+    "tests": 534,
+    "pass": 533,
+    "fail": 0,
+    "skipped": 1
+  },
+  "client_typecheck": {
+    "command": "npm run typecheck",
+    "exit_code": 0,
+    "scope": "Current milestone-frame and vehicle-entrance geometry"
+  },
+  "server_typecheck": {
+    "command": "npm run check:server",
+    "exit_code": 0,
+    "source_unchanged_since_checked_commit": "b73e5af"
+  },
+  "post_recovery_cosmetic_geometry": {
+    "milestone_original_cells_scale_uniformly": true,
+    "milestone_portraits_fit_measured_circular_openings": true,
+    "vehicle_variants": [
+      "hypercar",
+      "royal_limo",
+      "thunder_hypercar",
+      "private_jet",
+      "star_cruiser",
+      "royal_yacht"
+    ],
+    "same_crop_used_by_animation_and_collection_poster": true,
+    "all_sixteen_frames_tested_for_each_vehicle": true,
+    "maximum_trimmed_original_alpha_out_of_255": 2,
+    "original_png_bytes_unchanged": true,
+    "extra_animation_loops_added": false,
+    "static_proofs_inspected": [
+      "vehicle-crop-before-after.png",
+      "milestone-frame-before-after.png"
+    ],
+    "native_phone_rendering_verified": false
+  }
+}

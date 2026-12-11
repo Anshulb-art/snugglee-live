@@ -1,0 +1,175 @@
+{
+  "date": "2026-10-18",
+  "release_version": "3.9.7",
+  "android_version_code": "29",
+  "source_commit": "0a6a76f",
+  "project_id": "2ae6dba3-70fc-46b1-af67-de0ad6d71d82",
+  "app_identifier": "com.snugglee.app",
+  "channel": "friends",
+  "environment": "development",
+  "distribution": "internal",
+  "runtime_policy": "fingerprint",
+  "forced_runtime_override": false,
+  "authenticated": true,
+  "installed_build": {
+    "id": "26da2361-0d97-49e1-be4d-76bead927390",
+    "platform": "ANDROID",
+    "appVersion": "3.9.6",
+    "appBuildVersion": "27",
+    "updateChannel": {
+      "id": "01a0ab26-b073-7238-9e2a-d9d45746b3b4",
+      "name": "friends"
+    },
+    "runtime": {
+      "id": "01a131a1-890b-7130-a5fd-3a4460d67adf",
+      "version": "154e824f9950b1b4b9d87291923924a4912756df"
+    }
+  },
+  "pre_bump_runtime_comparison": {
+    "command_exit_code": 0,
+    "build_id": "26da2361-0d97-49e1-be4d-76bead927390",
+    "environment": "development",
+    "profile_env_names": [
+      "SNUGGLEE_ANDROID_ARCHITECTURES"
+    ],
+    "profile_architectures": "armeabi-v7a,arm64-v8a",
+    "build_fingerprint": "154e824f9950b1b4b9d87291923924a4912756df",
+    "local_fingerprint": "05b20f7a8e5ee143cc926fa12296910f6e8feb28",
+    "equal": false,
+    "build_source_count": 139,
+    "local_source_count": 143,
+    "source_differences": [
+      {
+        "type": "contents",
+        "source": "expoAutolinkingConfig:android",
+        "change": "changed",
+        "before_hash": "c0ccab4fa1beb98fa7267f86f63a69a5afc1e055",
+        "after_hash": "7ec5c8c6cc767500b16728abd329da44c14ff4f7",
+        "reasons": [
+          "expoAutolinkingAndroid"
+        ]
+      },
+      {
+        "type": "contents",
+        "source": "rncoreAutolinkingConfig:android",
+        "change": "changed",
+        "before_hash": "8f9c95d926ff1cb0162880a4362d2ebab23a6510",
+        "after_hash": "6e235c34853540944af258e91a1cc4ecc2c477d2",
+        "reasons": [
+          "rncoreAutolinkingAndroid"
+        ]
+      },
+      {
+        "type": "dir",
+        "source": "node_modules/@livekit/react-native",
+        "change": "added",
+        "before_hash": null,
+        "after_hash": "5eec9f49bac2b29d03229085d677b6568f0ff60d",
+        "reasons": [
+          "rncoreAutolinkingAndroid"
+        ]
+      },
+      {
+        "type": "dir",
+        "source": "node_modules/@livekit/react-native-expo-plugin/android",
+        "change": "added",
+        "before_hash": null,
+        "after_hash": "4e0f2f998454ae5095b27a35b9d40d507321ea91",
+        "reasons": [
+          "expoAutolinkingAndroid"
+        ]
+      },
+      {
+        "type": "dir",
+        "source": "node_modules/@livekit/react-native-webrtc",
+        "change": "added",
+        "before_hash": null,
+        "after_hash": "625b13d94b5db505a14ab27df87e107d6e56463d",
+        "reasons": [
+          "rncoreAutolinkingAndroid"
+        ]
+      },
+      {
+        "type": "dir",
+        "source": "node_modules/expo-screen-capture/android",
+        "change": "added",
+        "before_hash": null,
+        "after_hash": "ca17b330cd9ad554a47533b33c79bf4f2bc06054",
+        "reasons": [
+          "expoAutolinkingAndroid"
+        ]
+      }
+    ],
+    "unchanged_hash_metadata_only_differences_excluded": 134
+  },
+  "configuration_guard_passed": true,
+  "signed_build": {
+    "status": "FINISHED",
+    "id": "505b1dea-65cd-4af3-b2b5-4fb915ccf2b8",
+    "url": "https://expo.dev/accounts/snugglee/projects/snugglee/builds/505b1dea-65cd-4af3-b2b5-4fb915ccf2b8",
+    "profile": "friends",
+    "freeze_credentials": true,
+    "existing_keystore_reused": true,
+    "completed_at_utc": "2026-10-18T11:39:48.688Z",
+    "artifact_available": true,
+    "runtime_version": "e78301dabd1d613c808d1bf863bcb80d67fc8356",
+    "apk_bytes": 201762363,
+    "embedded_bundle_bytes": 9426060,
+    "architectures": [
+      "arm64-v8a",
+      "armeabi-v7a"
+    ],
+    "eas_build_command_exit_code": 0,
+    "cloud_evidence": "expo-android-3.9.7-29-release-verification.json"
+  },
+  "checks": {
+    "room_focused_tests_passed": 56,
+    "full_tests": {
+      "total": 637,
+      "passed": 635,
+      "failed": 0,
+      "skipped": 2
+    },
+    "typescript": "passed",
+    "local_android_ios_exports": "passed before metadata-only 3.9.7 bump",
+    "metadata_tests": {
+      "total": 16,
+      "passed": 15,
+      "failed": 0,
+      "skipped": 1
+    },
+    "final_test_log": "logs/publish-3.9.7-final-regression.log",
+    "final_typecheck_log": "logs/publish-3.9.7-final-typecheck.log",
+    "expo_doctor": {
+      "checks_passed": 20,
+      "checks_total": 21,
+      "nonfatal_finding": "12 installed SDK57 packages have newer recommended patch versions; no dependency changes made."
+    }
+  },
+  "phone_acceptance": "not performed",
+  "publication_scope": "Existing Expo internal Android release; no App Store or Google Play submission.",
+  "signed_build_history": [
+    {
+      "id": "5a0924e5-29a4-4f2a-bab0-2b33a2dc47af",
+      "version_code": "28",
+      "status": "ERRORED",
+      "artifact_created": false,
+      "failure_task": ":app:minifyReleaseWithR8",
+      "missing_class": "livekit.org.jni_zero.JniZeroJni"
+    }
+  ],
+  "backend_readiness": {
+    "report": "backend-release-readiness.json",
+    "endpoint_deployed": true,
+    "provider_credentials_missing": true,
+    "worker_configured": false,
+    "secure_supabase_cli_authorization_pending": true
+  },
+  "r8_fix": {
+    "report": "android-jni-r8-fix.json",
+    "focused_tests_passed": 8,
+    "actual_prebuild_passed": true
+  },
+  "production_ready": false,
+  "installed_3_9_6_automatically_updated": false
+}

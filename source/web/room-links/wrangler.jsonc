@@ -1,0 +1,35 @@
+{
+  "name": "snugglee-room-links",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-09-18",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "routes": [
+    {
+      "pattern": "snuggleeliveapp.com/room/*",
+      "zone_name": "snuggleeliveapp.com"
+    },
+    {
+      "pattern": "snuggleeliveapp.com/room-assets/*",
+      "zone_name": "snuggleeliveapp.com"
+    },
+    {
+      "pattern": "snuggleeliveapp.com/.well-known/*",
+      "zone_name": "snuggleeliveapp.com"
+    },
+    {
+      "pattern": "www.snuggleeliveapp.com/room/*",
+      "zone_name": "snuggleeliveapp.com"
+    },
+    {
+      "pattern": "www.snuggleeliveapp.com/room-assets/*",
+      "zone_name": "snuggleeliveapp.com"
+    },
+    {
+      "pattern": "www.snuggleeliveapp.com/.well-known/*",
+      "zone_name": "snuggleeliveapp.com"
+    }
+  ]
+}

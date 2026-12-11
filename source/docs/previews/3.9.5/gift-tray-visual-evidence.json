@@ -1,0 +1,61 @@
+{
+  "results": [
+    {
+      "viewport": {
+        "width": 320,
+        "height": 568
+      },
+      "sendBounds": {
+        "x": 145,
+        "y": 483,
+        "width": 154,
+        "height": 50
+      },
+      "scroll": {
+        "previous": 69,
+        "scrollTop": 787,
+        "height": 228,
+        "content": 1015
+      },
+      "pinnedSend": true,
+      "quantityAccessible": true,
+      "walletAccessible": true,
+      "successVisible": true,
+      "horizontalOverflow": false
+    },
+    {
+      "viewport": {
+        "width": 320,
+        "height": 480
+      },
+      "sendBounds": {
+        "x": 145,
+        "y": 395,
+        "width": 154,
+        "height": 50
+      },
+      "scroll": {
+        "previous": 162,
+        "scrollTop": 875,
+        "height": 140,
+        "content": 1015
+      },
+      "pinnedSend": true,
+      "quantityAccessible": true,
+      "walletAccessible": true,
+      "successVisible": true,
+      "horizontalOverflow": false
+    }
+  ],
+  "errors": [],
+  "errorStateVisible": true,
+  "crystalModeVerified": true,
+  "safeArea": {
+    "top": 47,
+    "bottom": 34
+  },
+  "fixture": "Actual src/components/GiftTray.tsx rendered in React Native Web; gift catalogue and all callbacks are explicit test fixtures. No real gifts sent.",
+  "limits": [
+    "Browser layout validation only; not a physical Android/iOS keyboard, safe-area, or payment test."
+  ]
+}

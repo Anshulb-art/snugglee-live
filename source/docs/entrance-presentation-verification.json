@@ -1,0 +1,36 @@
+{
+  "status": "source_presentation_tested_app_deployment_blocked",
+  "targeted_tests": {
+    "tests": 57,
+    "pass": 56,
+    "fail": 1,
+    "skip": 0,
+    "failure": "Missing original celestial-sovereign-v1.png atlas"
+  },
+  "client_typecheck": {
+    "exit_code": 0
+  },
+  "previous_full_regression": {
+    "commit": "2048c18",
+    "tests": 507,
+    "pass": 505,
+    "fail": 1,
+    "skip": 1,
+    "rerun_for_this_change": false
+  },
+  "app_published": false,
+  "new_native_build_created": false,
+  "physical_device_appearance_verified": false,
+  "original_raster_artwork_changed": false,
+  "direct_delivery": {
+    "source_zip_download_required": false,
+    "expo_cli_signed_in": false,
+    "expo_eas_environment_configured": false,
+    "github_accessible_repositories": 0,
+    "configured_expo_project": "2ae6dba3-70fc-46b1-af67-de0ad6d71d82",
+    "runtime_policy": "fingerprint",
+    "missing_referenced_original_assets": 30
+  },
+  "historical_before_original_artwork_recovery": true,
+  "current_artwork_and_release_status": "original-artwork-release-verification.json"
+}

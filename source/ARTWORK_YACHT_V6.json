@@ -1,0 +1,5 @@
+{
+  "mode": "built-in image_gen",
+  "path": "assets/entrances/atlases/royal_yacht-v6.png",
+  "prompt": "Use case: stylized-concept. Production transparent PNG animation sprite atlas: EXACT 4 columns by 4 rows equal cells, sixteen sequential frames read left-to-right top-to-bottom. A realistic luxurious white-and-gold superyacht moving right, fixed side three-quarter camera, hull gently pitches and silver blue wake continuously flows. Cinematic CGI, detailed windows, metal and water highlights, consistent size and center in all cells, entire yacht and wake inside every cell with wide clear margins. Actual transparent alpha background, only localized wake below hull, no sea rectangle, sky, scenery, text, grid, borders or checkerboard. Square canvas. Seamless cycle."
+}
