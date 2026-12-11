@@ -1,0 +1,37 @@
+name: Unpack source
+
+on:
+  push:
+    branches: [unpack-source]
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify and restore archived source
+        run: |
+          python3 RESTORE_SOURCE.py --verify-only
+          python3 RESTORE_SOURCE.py --output "$RUNNER_TEMP/app"
+
+      - name: Apply overlay
+        run: |
+          cp -R overlay/source/. "$RUNNER_TEMP/app/source/"
+          cd "$RUNNER_TEMP/app/source"
+          python3 "$GITHUB_WORKSPACE/overlay/apply.py"
+
+      - name: Publish app branch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/app"
+          git init -q -b app
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Snugglee 3.9.10 source as regular files, with age confirmation"
+          git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" app
