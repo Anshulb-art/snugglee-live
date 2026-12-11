@@ -32,4 +32,23 @@ replace_once(
     '        ) : null}\n'
     '        {panel === "requests" ? (',
 )
+ROOM_TEST = "tests/live-room-screen-integration-native.test.cjs"
+replace_once(
+    ROOM_TEST,
+    "    './ModerationSheet': { ModerationHistory: 'History' },",
+    "    './ContributionPanel': { ContributionPanel: 'Supporters' },\n"
+    "    './ModerationSheet': { ModerationHistory: 'History' },",
+)
+replace_once(
+    ROOM_TEST,
+    "for (const role of ['listener', 'cohost', 'host', 'owner', 'super_admin']) test(`${role} sees only the management scope",
+    "test('the everyday room menu opens the top supporters ranking', async () => {\n"
+    "  const r = runtime(); await r.mount(); await r.more();\n"
+    "  assert.ok(r.actions.includes('Top supporters'));\n"
+    "  await r.press('Top supporters');\n"
+    "  assert.equal(r.tree.root.findAllByType('Supporters').length, 1);\n"
+    "  await r.unmount();\n"
+    "});\n"
+    "for (const role of ['listener', 'cohost', 'host', 'owner', 'super_admin']) test(`${role} sees only the management scope",
+)
 print("room supporters panel applied")
