@@ -146,8 +146,13 @@ export function RootNavigator() {
     </Stack.Navigator>;
   }
   if (profile && !profile.age_confirmed) {
-    return <Stack.Navigator screenOptions={{ headerShown:false }}>
+    return <Stack.Navigator initialRouteName="AgeGate" screenOptions={{ headerShown:false }}>
       <Stack.Screen name="AgeGate" component={AgeGateScreen}/>
+      <Stack.Screen name="Support" component={SupportScreen}/>
+      <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen}/>
+      <Stack.Screen name="Privacy" component={PrivacyScreen}/>
+      <Stack.Screen name="Terms" component={TermsScreen}/>
+      <Stack.Screen name="CommunityGuidelines" component={CommunityGuidelinesScreen}/>
     </Stack.Navigator>;
   }
   if (!profile?.onboarding_completed) {
