@@ -1,55 +1,82 @@
 import React, { memo, useId } from "react";
 import Svg, { Defs, LinearGradient, Stop, Path, Circle, Ellipse, G } from "react-native-svg";
 
-const shapes: Record<string, string> = {
-  p: "M25 27C22 32 23 38 18 44H42C37 38 38 32 35 27Z",
-  r: "M15 11H22V18H27V11H33V18H38V11H45V25H40L38 43H22L20 25H15Z",
-  n: "M17 43C17 35 27 31 31 24L23 28L14 25L18 18L22 12L28 9L29 4L35 9L40 10C48 17 47 33 42 43ZM23 17L21 21",
-  b: "M30 6C18 15 15 21 21 28L26 31L22 43H38L34 31L39 28C46 21 42 14 30 6Z",
-  q: "M15 18L22 42H38L45 18L35 26L30 13L25 26Z",
-  k: "M27 5H33V11H39V17H33V22C41 19 46 22 43 28L37 33L39 42H21L23 33L17 28C14 22 19 19 27 22V17H21V11H27Z",
+type Part = { d?: string; c?: [number, number, number]; e?: [number, number, number, number] };
+// Every piece stands on the same turned base, so a row of pieces reads as one set.
+const base: Part[] = [
+  { d: "M28 83Q28 78 34 77H66Q72 78 72 83Z" },
+  { d: "M21 91Q21 84 28 83H72Q79 84 79 91Z" },
+];
+const shapes: Record<string, Part[]> = {
+  p: [
+    { d: "M42 50C42 60 37 68 34 77H66C63 68 58 60 58 50Z" },
+    { e: [50, 48, 15, 5] },
+    { c: [50, 31, 13.5] },
+  ],
+  r: [
+    { d: "M36 38H64L66 68Q67 74 70 77H30Q33 74 34 68Z" },
+    { d: "M26 15H39V23H44V15H56V23H61V15H74V32Q74 38 67 39H33Q26 38 26 32Z" },
+  ],
+  n: [
+    { d: "M32 77C32 66 43 60 46 50C40 54 32 57 25 55C19 53 18 46 23 41C28 34 34 27 37 20L39 7L48 16C63 17 77 32 75 56C74 66 71 72 69 77Z" },
+  ],
+  b: [
+    { d: "M43 55C43 63 38 70 34 77H66C62 70 57 63 57 55Z" },
+    { e: [50, 53, 16, 5] },
+    { d: "M50 15C65 27 69 40 61 51H39C31 40 35 27 50 15Z" },
+    { c: [50, 11, 5.5] },
+  ],
+  q: [
+    { d: "M33 60C36 66 36 72 32 77H68C64 72 64 66 67 60Z" },
+    { d: "M19 30L31 57H69L81 30L68 42L64 22L57 40L50 19L43 40L36 22L32 42Z" },
+    { e: [50, 58, 20, 5] },
+    { c: [19, 27, 4.6] }, { c: [36, 19, 4.6] }, { c: [50, 15, 4.8] }, { c: [64, 19, 4.6] }, { c: [81, 27, 4.6] },
+  ],
+  k: [
+    { d: "M34 61C37 67 37 72 32 77H68C63 72 63 67 66 61Z" },
+    { d: "M50 28C57 22 77 22 77 39C77 48 68 53 66 58H34C32 53 23 48 23 39C23 22 43 22 50 28Z" },
+    { e: [50, 59, 19, 5] },
+    { d: "M46 3H54V10H61V17H54V27H46V17H39V10H46Z" },
+  ],
 };
+// Engraved lines that make each piece recognisable at the size of a phone square.
 const details: Record<string, string> = {
-  p: "M25 30H35M23 39H37",
-  r: "M20 24H40M23 29H37M24 38H36",
-  n: "M38 14C43 22 42 32 38 39M26 30C31 29 35 24 35 19M35 11L32 17",
-  b: "M34 13L27 24M24 30H36M24 38H36",
-  q: "M22 33H38M23 38H37M23 27L25 32M37 27L35 32",
-  k: "M23 29H37M25 34H35M24 38H36",
+  p: "M40 68H60",
+  r: "M36 46H64M35 68H65",
+  n: "M52 20C64 27 70 42 66 62M46 50C49 45 47 39 42 37M27 50L30 48",
+  b: "M57 24L47 39M40 68H60",
+  q: "M33 51H67M35 69H65",
+  k: "M50 30V57M35 69H65",
 };
+const draw = (parts: Part[], key: string) => parts.map((part, i) =>
+  part.d ? <Path key={key + i} d={part.d}/>
+    : part.c ? <Circle key={key + i} cx={part.c[0]} cy={part.c[1]} r={part.c[2]}/>
+    : <Ellipse key={key + i} cx={part.e![0]} cy={part.e![1]} rx={part.e![2]} ry={part.e![3]}/>);
 
-/** Ivory and polished ebony share one silhouette across both native platforms. */
+/**
+ * Ivory and ebony pieces drawn to fill the square. Dark pieces carry a pale rim
+ * so they stay readable on the dark wood squares.
+ */
 export const ChessPiece = memo(function ChessPiece({ piece }: { piece: string }) {
   const id = `chess${useId().replace(/[^a-z0-9]/gi, "")}`,
-    white = piece[0] === "w", type = piece[1], body = shapes[type] || shapes.p;
-  const edge = white ? "#96774F" : "#080B10", etch = white ? "#B29466" : "#B9975F";
-  return <Svg width="96%" height="96%" viewBox="0 0 60 60" accessible={false}>
+    white = piece[0] === "w", type = shapes[piece[1]] ? piece[1] : "p";
+  const edge = white ? "#4A3421" : "#07090C", etch = white ? "#8E6F47" : "#E2C17A";
+  const body = <>{draw(base, "b")}{draw(shapes[type], "s")}</>;
+  return <Svg width="98%" height="98%" viewBox="0 0 100 100" accessible={false}>
     <Defs>
       <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
-        <Stop offset="0" stopColor={white ? "#BAA27E" : "#080D14"}/>
-        <Stop offset=".26" stopColor={white ? "#F5E8CB" : "#3C424A"}/>
-        <Stop offset=".44" stopColor={white ? "#FFF9E6" : "#626264"}/>
-        <Stop offset=".6" stopColor={white ? "#EFE0BC" : "#1F242B"}/>
-        <Stop offset=".82" stopColor={white ? "#D2BC91" : "#070C13"}/>
-        <Stop offset="1" stopColor={white ? "#A38962" : "#323035"}/>
+        <Stop offset="0" stopColor={white ? "#D8C49A" : "#14171C"}/>
+        <Stop offset=".3" stopColor={white ? "#FFF8E6" : "#4A505A"}/>
+        <Stop offset=".5" stopColor={white ? "#FFFDF4" : "#6A707A"}/>
+        <Stop offset=".74" stopColor={white ? "#EFDDB5" : "#252931"}/>
+        <Stop offset="1" stopColor={white ? "#C3A977" : "#0D0F13"}/>
       </LinearGradient>
-      <LinearGradient id={`${id}gold`} x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor="#F3DC9E"/><Stop offset=".4" stopColor="#B59054"/><Stop offset=".7" stopColor="#F1D19A"/><Stop offset="1" stopColor="#7D5B35"/></LinearGradient>
     </Defs>
-    <Ellipse cx={31} cy={54} rx={22} ry={4.5} fill="#150D08" opacity={.36}/>
-    <G transform="translate(1 1.5)" fill={white ? "#8E714B" : "#04080D"}>
-      {type === "p" && <Circle cx={30} cy={18} r={9}/>}<Path d={body}/><Path d="M21 42H39L42 47H18ZM17 47H43L47 52H13Z"/>
-    </G>
-    <G fill={`url(#${id})`} stroke={edge} strokeWidth={1.05} strokeLinejoin="round">
-      {type === "p" && <Circle cx={30} cy={18} r={9}/>}<Path d={body}/>
-      {type === "q" && <><Circle cx={15} cy={17} r={2.8}/><Circle cx={30} cy={12} r={2.8}/><Circle cx={45} cy={17} r={2.8}/></>}
-      <Path d="M21 42H39L42 47H18ZM17 47H43L47 52H13Z"/>
-    </G>
-    <Path d={details[type] || details.p} stroke={etch} strokeWidth={.9} fill="none" opacity={white ? .65 : .75} strokeLinecap="round"/>
-    <Path d="M20 44H40M17 49H43" stroke={white ? "#FFF2D3" : `url(#${id}gold)`} strokeWidth={1.15} opacity={.9}/>
-    <Path d="M24 42H36" stroke={`url(#${id}gold)`} strokeWidth={1.6}/>
-    {type === "n" && <><Circle cx={29} cy={16} r={1.2} fill={white ? "#473420" : "#E7CF97"}/><Path d="M17 24L23 24" stroke={edge} strokeWidth={1}/></>}
-    {type === "b" && <Path d="M34 13L27 24" stroke={white ? "#8F744D" : "#060B12"} strokeWidth={1.8} strokeLinecap="round"/>}
-    {type === "k" && <Path d="M28.7 7H31.3V13H37V15H31.3V20H28.7V15H23V13H28.7Z" fill={white ? "#E4D2A5" : `url(#${id}gold)`} opacity={.9}/>}
-    <Path d={type === "p" ? "M24 13C22 16 22 20 24 22" : type === "n" ? "M38 15C41 23 41 30 38 35" : "M24 33L23 39"} fill="none" stroke="#FFF5D9" strokeWidth={1.3} strokeLinecap="round" opacity={white ? .7 : .22}/>
+    <Ellipse cx={50} cy={92} rx={31} ry={5} fill="#120A05" opacity={.34}/>
+    {!white && <G fill="none" stroke="#F6E6C2" strokeWidth={6} strokeLinejoin="round" opacity={.5}>{body}</G>}
+    <G fill={`url(#${id})`} stroke={edge} strokeWidth={2.6} strokeLinejoin="round">{body}</G>
+    <Path d={details[type]} stroke={etch} strokeWidth={2.2} fill="none" strokeLinecap="round" opacity={white ? .8 : .9}/>
+    {type === "n" && <Circle cx={36} cy={31} r={2.6} fill={white ? "#3A2817" : "#F2D99C"}/>}
+    <Path d={type === "n" ? "M60 24C68 32 71 44 70 54" : type === "p" ? "M43 24C40 28 40 34 42 37" : type === "r" ? "M40 42V66" : type === "b" ? "M42 30C40 36 40 42 43 46" : "M39 62C40 66 40 70 38 74"} fill="none" stroke="#FFFFFF" strokeWidth={2.4} strokeLinecap="round" opacity={white ? .75 : .2}/>
   </Svg>;
 });
