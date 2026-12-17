@@ -20,7 +20,7 @@ test('untailored entrances retain the original four-second playback duration', (
   const { entranceDurationMs } = require('../src/components/entrancePlayback');
   assert.equal(ENTRANCE_DURATION_MS, 4000);
   assert.equal(entranceDurationMs('sovereign_gate'), ENTRANCE_DURATION_MS);
-  assert.equal(entranceDurationMs('blossom_love'), ENTRANCE_DURATION_MS);
+  assert.equal(entranceDurationMs('motorcycle'), ENTRANCE_DURATION_MS);
 });
 test('all seventeen variants point to distinct bundled 16-frame RGBA PNG atlases', () => {
   const player = readFileSync(path.join(__dirname, '../src/components/AnimatedEntranceSequence.tsx'), 'utf8');
@@ -58,14 +58,74 @@ test('room overlay remains absolute and non-interactive, outside ScrollView', ()
   assert.doesNotMatch(room, /LayoutAnimation|scrollTo\(/);
 });
 
-test('live passes visit each authored frame once, with a loop only at the preview boundary', () => {
+test('standard passes visit each authored frame once, with a loop only at the preview boundary', () => {
   const { entranceDurationMs, entranceFrameAt } = require('../src/components/entrancePlayback');
-  assert.equal(entranceDurationMs('blazing_motorcycle'), 2100);
-  assert.equal(entranceDurationMs('hypercar'), 4200);
-  assert.equal(entranceDurationMs('private_jet'), 4900);
+  assert.equal(entranceDurationMs('blazing_motorcycle'), 8000);
+  assert.equal(entranceDurationMs('hypercar'), 6500);
+  assert.equal(entranceDurationMs('private_jet'), 6500);
   const duration = entranceDurationMs('hypercar');
   const frames = Array.from({ length: 16 }, (_, i) => entranceFrameAt((i + .5) * duration / 16, duration, 16));
   assert.deepEqual(frames, Array.from({ length: 16 }, (_, i) => i));
   assert.equal(entranceFrameAt(duration * 3, duration, 16), 15);
   assert.equal(entranceFrameAt(duration * 3, duration, 16, true), 0);
+});
+
+test('cinematic timing covers every bundled atlas and leaves dedicated vehicles and compact loops alone', () => {
+  const { entranceDurationMs, atlasPreviewDurationMs } = require('../src/components/entrancePlayback');
+  const player = readFileSync(path.join(__dirname, '../src/components/AnimatedEntranceSequence.tsx'), 'utf8');
+  const entries = [...player.matchAll(/(\w+): \{ format: 'atlas',/g)].map(match => match[1]);
+  const extended = ['phoenix_rebirth','dragon_rider','thunder_hypercar','galaxy_portal','blossom_love'];
+  assert.equal(entries.length, 17);
+  for (const variant of entries) {
+    assert.equal(entranceDurationMs(variant), extended.includes(variant) ? 8000 : 6500, variant);
+  }
+  assert.equal(entranceDurationMs('gilded_hypercar'), 4200);
+  assert.equal(entranceDurationMs('blazing_motorcycle'), 8000);
+  assert.equal(atlasPreviewDurationMs('phoenix_rebirth'), 4000);
+  assert.equal(atlasPreviewDurationMs('private_jet'), 4900);
+});
+
+test('wingbeats use the individual drawings at speed while transformations reveal only once', () => {
+  const { cinematicFrameAt } = require('../src/components/entrancePlayback');
+  for (const [variant, fps] of [['phoenix_rebirth', 12], ['dragon_rider', 16]]) {
+    for (let frame = 0; frame < 8 * fps; frame++) {
+      const elapsed = (frame + .5) * 1000 / fps;
+      assert.equal(cinematicFrameAt(variant, elapsed, 8000, 16), frame % 16);
+    }
+    assert.equal(cinematicFrameAt(variant, 8010, 8000, 16), 15);
+    assert.equal(cinematicFrameAt(variant, 8010, 8000, 16, true), 0);
+  }
+  for (const variant of ['celestial_sovereign','shadow_reaper']) {
+    const indices = Array.from({length: 100}, (_, i) => cinematicFrameAt(variant, i * 65, 6500, 16));
+    assert.deepEqual([...new Set(indices)], Array.from({length: 16}, (_, i) => i));
+    assert.ok(indices.every((value, i) => !i || value >= indices[i - 1]));
+  }
+});
+
+test('every rotating hero stays fully in shot throughout its pose on short and narrow stages', () => {
+  const { cinematicMotion, entranceContentRect } = require('../src/components/entrancePlayback');
+  const player = readFileSync(path.join(__dirname, '../src/components/AnimatedEntranceSequence.tsx'), 'utf8');
+  for (const [, variant] of player.matchAll(/(\w+): \{ format: 'atlas',/g)) {
+    const ratio = 1 / entranceContentRect(variant).height;
+    for (const [w, h] of [[360,173], [222,184], [624,125]]) {
+      const plan = cinematicMotion(variant, w, h, ratio);
+      assert.equal(plan.inputRange[0], 0);
+      assert.equal(plan.inputRange.at(-1), 1);
+      assert.ok(plan.inputRange.every((t, i) => !i || t > plan.inputRange[i - 1]));
+      plan.inputRange.forEach((time, i) => {
+        if (time < .18 || time > .82) return;
+        const angle = parseFloat(plan.roll[i]) * Math.PI / 180;
+        const c = Math.abs(Math.cos(angle)), s = Math.abs(Math.sin(angle));
+        const x = Math.abs(plan.x[i]) + plan.scale[i] * (plan.frameWidth * c + plan.frameHeight * s) / 2;
+        const y = Math.abs(plan.y[i]) + plan.scale[i] * (plan.frameHeight * c + plan.frameWidth * s) / 2;
+        assert.ok(x <= w / 2 + 1e-6 && y <= h / 2 + 1e-6, variant + ' at ' + time);
+      });
+    }
+  }
+  const phoenix = cinematicMotion('phoenix_rebirth', 360, 173, 1);
+  assert.ok(Math.max(...phoenix.x.map(Math.abs)) < 6);
+  assert.ok(phoenix.y[0] > 40 && phoenix.y.at(-1) < -100);
+  const car = cinematicMotion('hypercar', 360, 173, 2);
+  assert.ok(car.x[0] < -250 && car.x.at(-1) > 360);
+  assert.ok(car.inputRange.every((t, i) => t < .23 || t > .75 || Math.abs(car.x[i]) < 8));
 });

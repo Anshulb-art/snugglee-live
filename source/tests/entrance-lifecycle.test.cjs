@@ -13,7 +13,7 @@ function runtime(reduced=false,sovereign=false){
  return api;
 }
 test('atlas waits for load, updates locally, and watchdog completes once if animation frames stop',async()=>{
- const h=runtime();let completed=0;try{await h.mount({onComplete:()=>completed++});assert.equal(h.frames.size,0);await h.load();assert.equal(h.motions.length,1);assert.equal(h.motions[0].config.useNativeDriver,true);assert.equal(h.motions[0].config.isInteraction,false);await h.frame(0);await h.frame(1000);assert.equal(h.frames.size,1);await h.time(4450);assert.equal(completed,1);assert.equal(h.frames.size,0);assert.equal(h.motions[0].stopped,true);await h.time(10000);assert.equal(completed,1)}finally{await h.close()}
+ const h=runtime();let completed=0;try{await h.mount({onComplete:()=>completed++});assert.equal(h.frames.size,0);await h.load();assert.equal(h.motions.length,1);assert.equal(h.motions[0].config.useNativeDriver,true);assert.equal(h.motions[0].config.isInteraction,false);await h.frame(0);await h.frame(1000);assert.equal(h.frames.size,1);await h.time(6750);assert.equal(completed,1);assert.equal(h.frames.size,0);assert.equal(h.motions[0].stopped,true);await h.time(10000);assert.equal(completed,1)}finally{await h.close()}
 });
 test('repeated artwork errors cannot advance the entrance queue more than once',async()=>{
  const h=runtime();let errors=0,completed=0;try{await h.mount({onComplete:()=>completed++,onError:()=>errors++});const fail=h.tree.root.findByType('Image').props.onError;await act(()=>{fail();fail()});await h.time(12000);assert.equal(errors,1);assert.equal(completed,1);assert.equal(h.frames.size,0)}finally{await h.close()}
@@ -22,7 +22,7 @@ test('reduced-motion previews are static with no animation frame loop',async()=>
  const h=runtime(true);try{await h.mount({compact:true,loop:true});await h.load();assert.equal(h.frames.size,0);assert.equal(h.motions.length,0);assert.equal(h.values[0].value,.5);assert.equal(h.timers.size,0);const image=h.tree.root.findByType('Image');assert.equal(Math.abs(image.props.style.left),0);assert.ok(Math.abs(image.props.style.top+(2+require('../src/components/entrancePlayback').entranceContentRect('hypercar').y)*image.props.style.height/4)<1e-9,'static preview uses the same middle-frame poster and content crop as collections')}finally{await h.close()}
 });
 test('reduced-motion room entrance completes on its deadline without frame rendering',async()=>{
- const h=runtime(true);let completed=0;try{await h.mount({onComplete:()=>completed++});await h.load();await h.time(4199);assert.equal(completed,0);await h.time(4200);assert.equal(completed,1);assert.equal(h.frames.size,0)}finally{await h.close()}
+ const h=runtime(true);let completed=0;try{await h.mount({onComplete:()=>completed++});await h.load();await h.time(6499);assert.equal(completed,0);await h.time(6500);assert.equal(completed,1);assert.equal(h.frames.size,0)}finally{await h.close()}
 });
 test('minimizing ends an ephemeral room entrance and never replays it on return',async()=>{
  const h=runtime();let completed=0;try{await h.mount({onComplete:()=>completed++});await h.load();await act(()=>h.listeners.app('background'));assert.equal(completed,1);assert.equal(h.frames.size,0);await act(()=>h.listeners.app('active'));assert.equal(h.motions.length,1);assert.equal(completed,1)}finally{await h.close()}
@@ -33,7 +33,7 @@ test('store preview pauses in background and resumes only while visible',async()
  assert.equal(h.frames.size,0);assert.equal(h.timers.size,0);
 });
 test('changing layout preserves the original deadline and latest completion callback',async()=>{
- const h=runtime();let first=0,last=0;try{await h.mount({onComplete:()=>first++});await h.load();await h.frame(1000);await h.update({onComplete:()=>last++});await act(()=>h.tree.root.findAllByType('View').find(v=>v.props.onLayout).props.onLayout({nativeEvent:{layout:{width:320}}}));assert.equal(h.motions.at(-1).config.duration,3200);await h.time(4450);assert.equal(first,0);assert.equal(last,1)}finally{await h.close()}
+ const h=runtime();let first=0,last=0;try{await h.mount({onComplete:()=>first++});await h.load();await h.frame(1000);await h.update({onComplete:()=>last++});await act(()=>h.tree.root.findAllByType('View').find(v=>v.props.onLayout).props.onLayout({nativeEvent:{layout:{width:320}}}));assert.equal(h.motions.at(-1).config.duration,5500);await h.time(6750);assert.equal(first,0);assert.equal(last,1)}finally{await h.close()}
 });
 
 test('sovereign native completion fallback is bounded and background never replays it',async()=>{
@@ -51,4 +51,65 @@ for(const sovereign of [false,true])test(`${sovereign?'sovereign':'atlas'} repor
 test('an unavailable atlas fails without reporting that the arrival began',async()=>{
  const h=runtime();let starts=0,ends=0;
  try{await h.mount({onStart:()=>starts++,onComplete:()=>ends++});await h.time(10000);assert.equal(starts,0);assert.equal(ends,1)}finally{await h.close()}
+});
+
+test('cinematic hero shares one native camera clock with faster atlas frames and no legacy atmosphere', async () => {
+  const h = runtime();
+  let starts = 0, ends = 0;
+  try {
+    await h.mount({ variant: 'phoenix_rebirth', cinematic: true, onStart: () => starts++, onComplete: () => ends++ });
+    assert.equal(starts, 0);
+    await h.load();
+    assert.equal(starts, 1);
+    assert.equal(h.tree.root.findAllByType('Atmosphere').length, 0);
+    assert.equal(h.motions[0].config.duration, 8000);
+    const hero = () => h.tree.root.findByType('AnimatedView').props.style;
+    const track = hero().transform;
+    await h.frame(0);
+    await h.frame(100);
+    assert.ok(h.tree.root.findByType('Image').props.style.transform[0].translateX < 0);
+    await h.frame(4000);
+    assert.equal(track, hero().transform);
+    assert.equal(h.motions.length, 1);
+    await act(() => h.listeners.motion(true));
+    assert.equal(h.frames.size, 0);
+    assert.deepEqual(hero().transform, []);
+    await h.time(7999);
+    assert.equal(ends, 0);
+    await h.time(8000);
+    assert.equal(ends, 1);
+    assert.equal(starts, 1);
+  } finally { await h.close(); }
+});
+
+test('cinematic loading failures still emit exactly one error and advance the queue only once', async () => {
+  const h = runtime();
+  let errors = 0, starts = 0, ends = 0;
+  try {
+    await h.mount({ variant: 'galaxy_portal', cinematic: true, onStart: () => starts++,
+      onComplete: () => ends++, onError: () => errors++ });
+    const fail = h.tree.root.findByType('Image').props.onError;
+    await act(() => { fail(); fail(); });
+    await h.time(12000);
+    assert.deepEqual([errors, starts, ends], [1, 0, 1]);
+  } finally { await h.close(); }
+});
+
+test('private jet contains the tip crossing the first cell seam without displacing its neighbour', async () => {
+  const h = runtime();
+  try {
+    await h.mount({ variant: 'private_jet', cinematic: true });
+    await h.load();
+    const clip = () => h.tree.root.findByType('Image').parent.props.style;
+    const width = h.tree.root.findByType('AnimatedView').props.style.width;
+    await h.frame(0);
+    const extension = clip().width - width;
+    assert.ok(extension > 0);
+    await h.frame(85);
+    assert.ok(Math.abs(clip().left - extension) < 1e-6);
+    assert.ok(Math.abs(clip().left + h.tree.root.findByType('Image').props.style.transform[0].translateX + width) < 1e-6);
+    await h.frame(160);
+    assert.equal(clip().left, 0);
+    assert.equal(clip().width, width);
+  } finally { await h.close(); }
 });

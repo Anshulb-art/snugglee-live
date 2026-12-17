@@ -7,7 +7,7 @@ import { ENTRANCE_ASSETS,SequenceEntranceVariant } from './AnimatedEntranceSeque
 import { Avatar } from './Avatar';
 import { AnimatedSeatFrame,resolveFrameVariant } from './AvatarFrame';
 import { resolveEntrance } from './entranceCatalog';
-import { EntranceEffectPreview } from './PremiumMotion';
+import { RoomEntranceReplay } from '../room/RoomEntranceReplay';
 import { RoomMessageBubble } from './RoomMessageBubble';
 import { SovereignCrest,sovereign } from './SovereignArtwork';
 import { atlasFrameAspectRatio, entranceContentRect, entranceContentAspectRatio, atlasCropLayout } from './entrancePlayback';
@@ -23,8 +23,8 @@ export function CosmeticPreview({ item, name = 'You', uri, thumbnail = false, ar
     <View style={s.bubble}><RoomMessageBubble sku={item.sku} text="Make yourself at home ✨"/></View>;
   if (item.type === 'entrance') {
     const variant = resolveEntrance(item.sku, item.name);
-    if (thumbnail) return variant ? <EntranceThumbnail variant={variant} name={item.name}/> : <DoorOpen size={30} color={sovereign.gold}/>;
-    return variant ? <EntrancePreview variant={variant}/> : <Text style={s.caption}>Animation unavailable</Text>;
+    if (thumbnail) return variant ? editionPoster(item, variant) : <DoorOpen size={30} color={sovereign.gold}/>;
+    return variant ? <EntrancePreview key={item.sku} variant={variant} item={item} name={name}/> : <Text style={s.caption}>Animation unavailable</Text>;
   }
   if (item.type === 'mic_skin') return <View style={[s.mic, thumbnail && s.micSmall]}>
     {!thumbnail ? <SovereignCrest size={66}/> : null}<Mic2 size={thumbnail ? 27 : 36} color={sovereign.gold}/>
@@ -51,13 +51,43 @@ function EntranceThumbnail({variant,name}:{variant:SequenceEntranceVariant;name:
   if(asset.format==='frames') return <Image source={asset.frames[Math.floor(asset.frames.length/2)]} fadeDuration={0} resizeMode="contain" style={{width:size,height:size}} accessibilityLabel={name}/>;
   return <DoorOpen size={30} color={sovereign.gold}/>;
 }
-function EntrancePreview({ variant }: { variant: NonNullable<ReturnType<typeof resolveEntrance>> }) {
+// Distinguish the three dual-subject editions in the grid, before tapping Play.
+// Use static artwork only. No off-screen players, clocks or ambient motion.
+function editionPoster(item: CosmeticVisual, variant: SequenceEntranceVariant) {
+  const pursuit = item.sku === 'entrance_phoenix_pursuit';
+  const flight = item.sku === 'entrance_eclipse_run';
+  const dragon = item.sku === 'entrance_dragon_crown';
+  const lead = <EntranceThumbnail variant={variant} name={item.name}/>;
+  if (!pursuit && !flight && !dragon) return lead;
+  return <LinearGradient
+    accessible accessibilityLabel={item.name}
+    colors={pursuit ? ['#191026','#AB3B26','#170E22'] : flight ? ['#171134','#583BAF','#0A1021'] : ['#0B172C','#20607D','#101427']}
+    style={{width:'100%',height:150,alignItems:'center',justifyContent:'center',overflow:'hidden'}}>
+    <View pointerEvents="none" style={{position:'absolute',top:dragon ? 12 : -13,transform:[{scale:dragon ? 1.17 : .62},{translateX:pursuit ? -32 : 0}]}}>
+      {flight ? <Image source={require('../../assets/entrances/classic/flight-formation.png')} resizeMode="contain" fadeDuration={0} style={{width:138,height:104}}/>
+        : <EntranceThumbnail variant={pursuit ? 'phoenix_rebirth' : 'galaxy_portal'} name={item.name}/>}
+    </View>
+    <View style={{marginTop:dragon ? 0 : 35,transform:[{scale:dragon ? .92 : 1.12}]}}>{lead}</View>
+  </LinearGradient>;
+}
+function EntrancePreview({ variant, item, name }: {
+  variant: SequenceEntranceVariant;
+  item: CosmeticVisual;
+  name: string;
+}) {
   const [error, setError] = useState('');
-  const [attempt, setAttempt] = useState(0);
-  return error ? <View style={{ alignItems: 'center', gap: 12 }}><Text style={s.caption}>{error}</Text>
-    <Pressable accessibilityRole="button" onPress={() => { setError(''); setAttempt(n => n + 1); }} style={{ minHeight: 48, padding: 14 }}>
-      <Text style={{ color: sovereign.gold, fontSize: 14 }}>Retry preview</Text>
-    </Pressable></View> : <EntranceEffectPreview key={`${variant}-${attempt}`} variant={variant} compact onError={setError}/>;
+  const [done, setDone] = useState(false);
+  if (!done && !error) {
+    return <RoomEntranceReplay name={name} variant={variant} sku={item.sku} entranceName={item.name}
+      onError={setError} onComplete={() => setDone(true)}/>;
+  }
+  return <View style={{ alignItems: 'center', gap: 8 }}>
+    {error ? <Text style={s.caption}>{error}</Text> : editionPoster(item, variant)}
+    <Pressable accessibilityRole="button" onPress={() => { setError(''); setDone(false); }}
+      style={{ minHeight: 48, padding: 14 }}>
+      <Text style={{ color: sovereign.gold, fontSize: 14 }}>{error ? 'Retry preview' : 'Replay entrance'}</Text>
+    </Pressable>
+  </View>;
 }
 const s = StyleSheet.create({
   bubble: { width: '100%', minHeight: 150, padding: 18, justifyContent: 'center', alignItems: 'center' },

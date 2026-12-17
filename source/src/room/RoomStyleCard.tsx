@@ -1,10 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Crown, Play, Sparkles, X } from "../components/VoiceIcons";
-import { AnimatedEntranceSequence } from "../components/AnimatedEntranceSequence";
+import { RoomEntranceReplay } from "./RoomEntranceReplay";
 import { resolveEntrance } from "../components/entranceCatalog";
-import { entranceDurationMs } from "../components/entrancePlayback";
-import { RoomEntranceBanner } from "./RoomEntranceBanner";
 import { useRoomTone } from "./RoomTone";
 
 export type RoomCosmetic = {
@@ -134,23 +132,17 @@ export function RoomStyleCard({
           pointerEvents="none"
           style={{ borderRadius: 16, overflow: "hidden", backgroundColor: tone.base }}
         >
-          <View style={{ height: 165 }}>
-            <AnimatedEntranceSequence
-              key={entrance.sku}
-              variant={variant}
-              loop={false}
-              onComplete={() => setPlaying(null)}
-              onError={() => {
-                setPlaying(null);
-                setError(true);
-              }}
-            />
-          </View>
-          <RoomEntranceBanner
+          <RoomEntranceReplay
+            key={entrance.sku}
             name={name}
+            sku={entrance.sku}
             entranceName={entrance.name}
             variant={variant}
-            durationMs={entranceDurationMs(variant)}
+            onComplete={() => setPlaying(null)}
+            onError={() => {
+              setPlaying(null);
+              setError(true);
+            }}
           />
         </View>
       )}

@@ -21,14 +21,21 @@ const tabs: { key: CosmeticType; label: string }[] = [
   { key: 'mic_skin', label: 'Mic' }, { key: 'chat_bubble', label: 'Bubbles' }, { key: 'profile_theme', label: 'Themes' },
 ];
 
-export function CosmeticsScreen({ navigation }: Props) {
+const featured = ['entrance_blazing_motorcycle', 'entrance_phoenix_pursuit', 'entrance_eclipse_run', 'entrance_dragon_crown'];
+function entranceOrder(item: CatalogItem) {
+  const pos = featured.indexOf(item.sku);
+  return pos < 0 ? featured.length : pos;
+}
+
+export function CosmeticsScreen({ navigation, route }: Props) {
+  const showEntrances = route?.params?.showEntrances;
   const { profile, wallet, vip, aristocracy, refreshAccount } = useAuth();
   const insets = useSafeAreaInsets();
   const columns = useWindowDimensions().width >= 700 ? 3 : 2;
   const pending = useRef(false), request = useRef(0);
-  const [collection, setCollection] = useState<'owned' | 'shop'>('owned');
+  const [collection, setCollection] = useState<'owned' | 'shop'>(showEntrances ? 'shop' : 'owned');
   const [currency, setCurrency] = useState<'all' | 'coins' | 'crystals'>('all');
-  const [tab, setTab] = useState<CosmeticType>('frame');
+  const [tab, setTab] = useState<CosmeticType>(showEntrances ? 'entrance' : 'frame');
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [owned, setOwned] = useState<Record<string, Ownership>>({});
   const [loading, setLoading] = useState(true), [error, setError] = useState('');
@@ -58,10 +65,13 @@ export function CosmeticsScreen({ navigation }: Props) {
       if (ticket === request.current) setError(e?.message || 'Your collection could not load. Please try again.');
     } finally { if (ticket === request.current) setLoading(false); }
   }, [profile?.id]);
-  useFocusEffect(useCallback(() => { void supabase.rpc('mark_bag_seen'); void load(); return () => { request.current++; }; }, [load]));
+  useFocusEffect(useCallback(() => {
+    if (collection === 'owned') void supabase.rpc('mark_bag_seen');
+  }, [collection]));
+  useFocusEffect(useCallback(() => { void load(); return () => { request.current++; }; }, [load]));
   const visible = useMemo(() => catalog.filter(item => item.type === tab &&
     (collection === 'owned' ? Boolean(owned[item.id]) : currency === 'all' || Number(currency === 'crystals' ? item.crystal_price : item.coin_price) > 0))
-    .sort((a, b) => Number(Boolean(owned[b.id]?.equipped) && !expired(owned[b.id])) - Number(Boolean(owned[a.id]?.equipped) && !expired(owned[a.id])) || a.name.localeCompare(b.name)), [catalog, tab, owned, collection, currency, now]);
+    .sort((a, b) => Number(Boolean(owned[b.id]?.equipped) && !expired(owned[b.id])) - Number(Boolean(owned[a.id]?.equipped) && !expired(owned[a.id])) || (tab === 'entrance' && collection === 'shop' ? entranceOrder(a) - entranceOrder(b) : 0) || a.name.localeCompare(b.name)), [catalog, tab, owned, collection, currency, now]);
   const equipped = catalog.find(item => item.type === tab && owned[item.id]?.equipped && !expired(owned[item.id]));
   const style = useEquippedStyle(useMemo(() => catalog
     .filter(item => owned[item.id]?.equipped && (item.type === 'frame' || item.type === 'entrance'))

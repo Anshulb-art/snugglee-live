@@ -8,14 +8,15 @@ exports.frameAt = function frameAt(elapsedMs, fps, count) {
   return Math.floor(Math.max(0, elapsedMs) * fps / 1000) % count;
 };
 
-const tailoredDurations = new Map([
-  ['blazing_motorcycle', 2100],
-  ['hypercar', 4200],
-  ['royal_limo', 4200],
-  ['thunder_hypercar', 4900],
-  ['private_jet', 4900],
-]);
-exports.entranceDurationMs = variant => classicEntranceSpec(variant)?.durationMs ?? tailoredDurations.get(variant) ?? exports.ENTRANCE_DURATION_MS;
+const { atlasDurationMs, cinematicFrameAt, cinematicMotion } = require('./cinematicAtlasMotion');
+exports.cinematicFrameAt = cinematicFrameAt;
+exports.cinematicMotion = cinematicMotion;
+exports.entranceDurationMs = variant => variant === 'blazing_motorcycle' ? 8000
+  : classicEntranceSpec(variant)?.durationMs ?? atlasDurationMs(variant) ?? exports.ENTRANCE_DURATION_MS;
+
+// Keep compact catalog loops at their original cadence.
+exports.atlasPreviewDurationMs = variant => ['hypercar', 'royal_limo'].includes(variant) ? 4200
+  : ['thunder_hypercar', 'private_jet'].includes(variant) ? 4900 : exports.ENTRANCE_DURATION_MS;
 
 // An authored arrival uses each frame once, in order. Only the preview repeats
 // the entire entrance, keeping the bitmap and the native travel in phase.

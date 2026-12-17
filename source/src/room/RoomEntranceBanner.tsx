@@ -1,12 +1,15 @@
 import React, { useEffect, useId, useMemo, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
+import { EntranceLandscape } from "./EntranceLandscape";
 import { nobilityRank } from "../components/nobilityRanks";
 
 type Props = {
   name: string;
   entranceName?: string;
   variant?: string;
+  children?: React.ReactNode;
+  sku?: string;
   tier?: number;
   durationMs?: number;
   reducedMotion?: boolean;
@@ -198,6 +201,8 @@ function sample(time: number, input: number[], output: number[]) {
 export function RoomEntranceBanner({
   name,
   entranceName,
+  children,
+  sku,
   variant = "",
   tier = 0,
   durationMs = 2400,
@@ -213,7 +218,7 @@ export function RoomEntranceBanner({
     if (!phase) return;
     const run = Animated.timing(phase, {
       toValue: 1,
-      duration: Math.min(5000, Math.max(800, durationMs)),
+      duration: Math.min(12000, Math.max(800, durationMs)),
       easing: Easing.linear,
       useNativeDriver: true,
       isInteraction: false,
@@ -231,6 +236,98 @@ export function RoomEntranceBanner({
   const seal = rank ?? finish;
   const Motion = phase ? Animated.View : View;
   const description = [rank?.name, entranceName].filter(Boolean).join(" · ");
+  // The hero stays mounted while its media loads. Only the player's first frame
+  // starts the backdrop clock. The short compact fallback needs neither layer.
+  if (children) {
+    const gold = /blazing|phoenix|dragon|gold|gilded|kings/.test(variant);
+    const primary = gold ? "#FFE3A5" : finish.highlight;
+    const accent = gold ? "#FFBA67" : finish.accent;
+    const pursuit = sku === "entrance_phoenix_pursuit";
+    const flight = sku === "entrance_eclipse_run";
+    return (
+      <Animated.View
+        testID="room-arrival-identity"
+        pointerEvents="none"
+        accessible
+        accessibilityRole="text"
+        accessibilityLiveRegion="polite"
+        accessibilityLabel={name + " arrived · " + description}
+        style={[
+          StyleSheet.absoluteFill,
+          { overflow: "hidden", opacity: tween([0, 0.058, 0.92, 1], [0, 1, 1, 0]) },
+        ]}
+      >
+        <EntranceLandscape variant={variant} sku={sku} phase={phase} />
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{
+            position: "absolute",
+            top: pursuit ? "17%" : flight ? "19%" : "1%",
+            bottom: "21%",
+            left: pursuit ? "7%" : 0,
+            right: 0,
+          }}
+        >
+          {children}
+        </View>
+        <Animated.View
+          style={{
+            position: "absolute",
+            bottom: "2%",
+            left: 10,
+            right: 10,
+            alignItems: "center",
+            opacity: tween([0, 0.086, 0.173, 0.876, 0.97, 1], [0, 0, 1, 1, 0, 0]),
+            transform: [{ translateY: tween([0, 0.085, 0.185, 0.88, 1], [14, 14, 0, 0, -6]) }],
+          }}
+        >
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 }}>
+            <Edge colour={accent} />
+            <Text
+              allowFontScaling={false}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.68}
+              style={{
+                color: "#FFFAF1",
+                fontSize: 24,
+                lineHeight: 29,
+                fontWeight: "800",
+                flexShrink: 1,
+                maxWidth: "66%",
+                letterSpacing: 0.1,
+                textShadowColor: "#08010B",
+                textShadowRadius: 5,
+                textShadowOffset: { width: 0, height: 1 },
+              }}
+            >
+              {name}
+            </Text>
+            <Edge colour={accent} reverse />
+          </View>
+          <Text
+            allowFontScaling={false}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.78}
+            style={{
+              color: primary,
+              fontWeight: "700",
+              fontSize: 11,
+              lineHeight: 17,
+              letterSpacing: 1.75,
+              textAlign: "center",
+              textShadowColor: "#04010A",
+              textShadowRadius: 5,
+            }}
+          >
+            {description.toUpperCase()}
+          </Text>
+        </Animated.View>
+      </Animated.View>
+    );
+  }
   const travel = tween([0, 0.12, 0.87, 1], [-28, 0, 0, 18]);
   const scale = tween([0, 0.17, 0.24, 0.89, 1], [0.9, 1.015, 1, 1, 0.97]);
   const shimmer = tween([0, 0.14, 0.7, 1], [-146, -125, 408, 440]);
@@ -285,11 +382,7 @@ export function RoomEntranceBanner({
         </Text>
         <View style={styles.meta}>
           {rank && (
-            <Text
-              numberOfLines={1}
-              maxFontSizeMultiplier={1.18}
-              style={[styles.rank, { color: rank.accent }]}
-            >
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.18} style={[styles.rank, { color: rank.accent }]}>
               {rank.name.toUpperCase()}
             </Text>
           )}
@@ -320,3 +413,17 @@ const styles = StyleSheet.create({
   rank: { fontSize: 10, fontWeight: "800", letterSpacing: 0.65 },
   entry: { fontSize: 11, lineHeight: 15, fontWeight: "600", flexShrink: 1 },
 });
+
+function Edge({ colour, reverse = false }: { colour: string; reverse?: boolean }) {
+  return (
+    <Svg width={44} height={14} viewBox="0 0 44 14">
+      <G transform={reverse ? "translate(44 0) scale(-1 1)" : undefined}>
+        <Path
+          fill={colour}
+          d="M0 7L30 6.35L33 7L30 7.65Z M38 1Q38.5 6 43 7Q38.5 8 38 13Q37.5 8 33 7Q37.5 6 38 1Z"
+        />
+        <Circle cx={38} cy={7} r={1.3} fill="#FFFAF0" />
+      </G>
+    </Svg>
+  );
+}

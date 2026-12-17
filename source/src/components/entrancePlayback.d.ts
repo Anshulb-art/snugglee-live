@@ -12,3 +12,8 @@ export function atlasCropLayout(width: number, height: number, columns: number, 
 export function entranceTravel(width: number, compact?: boolean, centered?: boolean): { inputRange: number[]; outputRange: number[] };
 export function entrancePalette(variant: string): { glow: string; accent: string };
 export { classicEntranceSpec } from './classicEntranceSpecs';
+export function cinematicFrameAt(variant: string, elapsed: number, duration: number, count: number, loop?: boolean): number;
+export function atlasPreviewDurationMs(variant: string): number;
+export function cinematicMotion(variant: string, width: number, height: number, ratio: number): {
+  frameWidth: number; frameHeight: number; inputRange: number[]; x: number[]; y: number[]; scale: number[]; roll: string[];
+};

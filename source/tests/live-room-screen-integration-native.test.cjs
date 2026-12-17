@@ -356,3 +356,14 @@ test('listeners and hosts can open their frames and entrances without leaving vo
     } finally { await r.unmount(); }
   }
 });
+
+test('the entrance preview shortcut opens the entrance catalog directly', async () => {
+  const r = runtime({ role: 'listener' });
+  await r.mount();
+  try {
+    await r.more();
+    await r.press('Preview entrances');
+    assert.deepEqual(r.calls.find(([op])=>op==='navigate'),['navigate','Cosmetics',{showEntrances:true}]);
+    assert.ok(!r.calls.some(([op]) => op === 'leave'));
+  } finally { await r.unmount(); }
+});

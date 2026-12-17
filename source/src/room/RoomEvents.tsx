@@ -40,7 +40,7 @@ type Lookup = {
   cosmetics: Cosmetic | Cosmetic[] | null;
 };
 type Cosmetic = { type: string; sku: string; name: string; active: boolean };
-type Equipped = { name: string; variant?: SequenceEntranceVariant; expiresAt: number };
+type Equipped = { sku: string; name: string; variant?: SequenceEntranceVariant; expiresAt: number };
 type Arrival = {
   id: string;
   item?: Equipped;
@@ -58,7 +58,12 @@ function equippedEntrance(rows: Lookup[], userId: string): Equipped | undefined 
     const entry = Array.isArray(row.cosmetics) ? row.cosmetics[0] : row.cosmetics;
     if (entry?.type !== "entrance" || entry.active !== true || !entry.name?.trim() || !entry.sku?.trim())
       continue;
-    return { name: entry.name.trim(), variant: resolveEntrance(entry.sku, entry.name), expiresAt };
+    return {
+      sku: entry.sku,
+      name: entry.name.trim(),
+      variant: resolveEntrance(entry.sku, entry.name),
+      expiresAt,
+    };
   }
 }
 
@@ -92,7 +97,9 @@ export function RoomJoinEvent({
   const rank = nobilityRank(tier);
   const latest = useRef({ id: current?.id, reduced, rank });
   latest.current = { id: current?.id, reduced, rank };
-  const playback = useRef<{ id: string; start: () => void; still: () => void } | null>(null);
+  const playback = useRef<{ id: string; start: () => void; still: () => void; complete: () => void } | null>(
+    null,
+  );
   const active = arrival?.id === current?.id ? arrival : null;
 
   useEffect(() => {
@@ -140,6 +147,10 @@ export function RoomJoinEvent({
     const player = playback.current;
     if (player && player.id === current?.id) player.start();
   }, [current?.id]);
+  const completed = useCallback(() => {
+    const player = playback.current;
+    if (player && player.id === current?.id) player.complete();
+  }, [current?.id]);
   const artFailed = useCallback(() => {
     const player = playback.current;
     if (player && player.id === current?.id) player.still();
@@ -182,7 +193,15 @@ export function RoomJoinEvent({
       const duration = entranceDurationMs(item.variant);
       show("playing", duration, duration + 750);
     };
-    playback.current = { id, start, still };
+    // An image failure calls both onError and onComplete. Let the fallback keep its own deadline.
+    playback.current = {
+      id,
+      start,
+      still,
+      complete: () => {
+        if (!fallback && valid()) finish();
+      },
+    };
     if (current.kind !== "joined") {
       deadline = setTimeout(finish, noticeDuration);
     } else {
@@ -241,7 +260,14 @@ export function RoomJoinEvent({
   return (
     <>
       <View testID="room-stage-surface" style={{ position: "relative", flexShrink: 1, width: "100%" }}>
-        {children}
+        <View
+          style={{ flexShrink: 1 }}
+          pointerEvents={playing && item ? "none" : "auto"}
+          accessibilityElementsHidden={!!(playing && item)}
+          importantForAccessibility={playing && item ? "no-hide-descendants" : "auto"}
+        >
+          {children}
+        </View>
         {current && active && children && item ? (
           <View
             testID="room-entrance-overlay"
@@ -256,34 +282,30 @@ export function RoomJoinEvent({
               overflow: "hidden",
             }}
           >
-            {showArt && item.variant && (
-              <View
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-                style={{ position: "absolute", top: 0, bottom: 72, left: 0, right: 0 }}
-              >
-                <AnimatedEntranceSequence
-                  key={current.id}
-                  variant={item.variant}
-                  compact={false}
-                  loop={false}
-                  onStart={startedPlaying}
-                  onComplete={finish}
-                  onError={artFailed}
-                />
-              </View>
-            )}
-            <View pointerEvents="none" style={{ position: "absolute", bottom: 0, left: 10, right: 10 }}>
+            <View style={showArt ? { flex: 1 } : { position: "absolute", bottom: 0, left: 10, right: 10 }}>
               <RoomEntranceBanner
                 key={current.id}
                 name={current.display_name}
                 entranceName={item.name}
                 variant={item.variant}
+                sku={item.sku}
                 tier={tier}
                 durationMs={active.duration}
                 reducedMotion={reduced || active.phase === "still"}
-                progress={active.phase === "loading" ? 0.5 : undefined}
-              />
+                progress={active.phase === "loading" ? 0 : undefined}
+              >
+                {showArt && item.variant ? (
+                  <AnimatedEntranceSequence
+                    variant={item.variant}
+                    cinematic
+                    compact={false}
+                    loop={false}
+                    onStart={startedPlaying}
+                    onComplete={completed}
+                    onError={artFailed}
+                  />
+                ) : null}
+              </RoomEntranceBanner>
             </View>
           </View>
         ) : current && active && children && rank ? (
@@ -298,10 +320,11 @@ export function RoomJoinEvent({
       </View>
       <View
         pointerEvents="box-none"
-        style={{ height: 27, justifyContent: "center", paddingHorizontal: 16, zIndex: 8 }}
+        style={{ height: 27, alignItems: "center", flexDirection: "row", paddingHorizontal: 16, zIndex: 8 }}
       >
         {current ? (
           <Pressable
+            style={{ flexShrink: 1 }}
             accessibilityRole="button"
             accessibilityLabel={"View " + current.display_name}
             onPress={() => onPerson(current.user_id)}
@@ -311,6 +334,25 @@ export function RoomJoinEvent({
               <Text style={{ color: tone.accent }}>{current.display_name}</Text>{" "}
               {suffix[current.kind] ?? "updated their room status"}
             </Text>
+          </Pressable>
+        ) : null}
+        {current && item && showArt && children ? (
+          <Pressable
+            testID="dismiss-entrance"
+            accessibilityRole="button"
+            accessibilityLabel="Skip entrance"
+            onPress={finish}
+            hitSlop={{ top: 9, bottom: 9, left: 4, right: 4 }}
+            style={{
+              marginLeft: "auto",
+              paddingHorizontal: 13,
+              justifyContent: "center",
+              height: 26,
+              borderRadius: 13,
+              backgroundColor: tone.panel,
+            }}
+          >
+            <Text style={{ color: tone.light, fontSize: 12, fontWeight: "700" }}>Skip</Text>
           </Pressable>
         ) : null}
       </View>

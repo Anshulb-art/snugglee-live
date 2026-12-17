@@ -138,6 +138,7 @@ function runtime({ reduced = false } = {}) {
         if (id.endsWith("entranceCatalog")) return require("../src/components/entranceCatalog");
         if (id.endsWith("entrancePlayback")) return require("../src/components/entrancePlayback");
         if (id.endsWith("nobilityRanks")) return require("../src/components/nobilityRanks");
+        if (id === "./EntranceLandscape") return { EntranceLandscape: "Landscape" };
         if (id === "./NobilityArrival" || id === "./RoomEntranceBanner") return load(id.slice(2));
         throw new Error(id);
       },
@@ -409,10 +410,10 @@ test("Rank and equipped entrance share one nameplate and one authored playback b
   assert.equal(r.motion.length, 0, "keep the plaque still until the first frame");
   await act(async () => r.animation.props.onStart());
   assert.equal(r.motion.length, 1);
-  assert.equal(r.motion[0].duration, 2100);
+  assert.equal(r.motion[0].duration, 8000);
   assert.equal(r.motion[0].useNativeDriver, true);
   assert.equal(r.motion[0].isInteraction, false);
-  assert.equal([...r.timers.values()][0].duration, 2100 + 750);
+  assert.equal([...r.timers.values()][0].duration, 8000 + 750);
   await r.update([n], undefined, {});
   assert.equal(r.plaques[0].props.accessibilityLabel, "Member noble arrived · Blazing Motorcycle");
   assert.equal(r.motion.length, 1);
@@ -476,7 +477,11 @@ test("A missing animation uses the earned item name without substituting a diffe
   await r.nextTimer();
   await r.resolve(1);
   const lateStart = r.animation.props.onStart;
-  await act(async () => r.animation.props.onError("load error"));
+  const player = r.animation.props;
+  await act(async () => {
+    player.onError("load error");
+    player.onComplete();
+  });
   assert.equal(r.animation, undefined);
   assert.equal(r.plaques.length, 1);
   await act(async () => lateStart());
@@ -559,4 +564,34 @@ test("Lookup errors fall back to a plain join, while a genuine rank survives an 
   await r.resolve(1, "motorcycle");
   assert.equal(r.animation, undefined);
   await r.unmount();
+});
+
+test("New editions share the real lead player, preserve their SKU, and skip only the current scene", async () => {
+  const r = runtime(), events = [notice("a"), notice("b"), notice("c")];
+  const editions = [
+    ["phoenix_pursuit", "blazing_motorcycle"],
+    ["eclipse_run", "thunder_hypercar"],
+    ["dragon_crown", "dragon_rider"],
+  ];
+  try {
+    await r.mount(events);
+    for (let i=0;i<events.length;i++) {
+      const [edition, variant] = editions[i];
+      await r.rows(i, [row(events[i].user_id, "entrance_"+edition, "Localised name")]);
+      const clip=r.animation.props;
+      assert.equal(clip.variant,variant);
+      assert.equal(clip.cinematic,true);
+      assert.equal(clip.loop,false);
+      await act(async () => clip.onStart());
+      assert.equal(r.tree.root.findByType("Landscape").props.sku,"entrance_"+edition);
+      assert.equal(r.motion.at(-1).duration,8000);
+      assert.equal(r.tree.root.findByType("Stage").parent.props.pointerEvents,"none");
+      await act(async () => r.tree.root.findByProps({testID:"dismiss-entrance"}).props.onPress());
+      await act(async () => clip.onComplete());
+      assert.equal(r.tree.root.findAllByType("Landscape").length,0);
+      assert.equal(r.tree.root.findByType("Stage").parent.props.pointerEvents,"auto");
+    }
+    assert.equal(r.button,undefined);
+    assert.deepEqual(r.selected,[]);
+  } finally { await r.unmount(); }
 });

@@ -1,7 +1,12 @@
 // One visual resolver for the store and the room. No entitlement decisions here.
 const { resolveClassicEntrance } = require('./classicEntranceSpecs');
 
+// These editions combine an existing animated lead with a second layer and unique scenery.
+// Match the immutable SKU before the legacy display-name rules, including after localization.
 function resolveEntrance(sku, name) {
+  if (sku === 'entrance_phoenix_pursuit') return 'blazing_motorcycle';
+  if (sku === 'entrance_eclipse_run') return 'thunder_hypercar';
+  if (sku === 'entrance_dragon_crown') return 'dragon_rider';
   const classic = resolveClassicEntrance(sku, name);
   if (classic || sku?.startsWith('entrance_classic_')) return classic;
   const key = `${sku || ''} ${name || ''}`.toLowerCase().replace(/[^a-z0-9]+/g, ' ');

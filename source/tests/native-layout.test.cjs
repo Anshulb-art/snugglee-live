@@ -51,14 +51,27 @@ test('cover photo renders inside a positioned full-size container',async()=>{
  assert.equal(tree.root.findByType('Image').props.style.height,'100%');
  }finally{if(tree)await act(()=>tree.unmount());}
 });
-test('room entrance fills its parent and advances real atlas image frames',async()=>{
+// The room version cycles five sets of drawings during a single eight-second entrance.
+// A plain, non-cinematic rendering still plays its sixteen drawings exactly once.
+for (const cinematic of [true,false]) test(`room entrance fills its parent and advances real atlas image frames (cinematic=${cinematic})`,async()=>{
  const r=runtime();const {AnimatedEntranceSequence}=r.load(path.resolve(__dirname,'../src/components/AnimatedEntranceSequence.tsx'));
- let tree;try{await act(()=>{tree=create(React.createElement(AnimatedEntranceSequence,{variant:'blossom_love'}));});
+ let tree;try{await act(()=>{tree=create(React.createElement(AnimatedEntranceSequence,{variant:'blossom_love',cinematic}));});
  assertFill(tree.root.findAllByType('View')[0].props.style);
  await act(()=>tree.root.findByType('Image').props.onLoad());
  const tick=async time=>{const [id,fn]=r.raf.entries().next().value;r.raf.delete(id);await act(()=>fn(time));};
- await tick(0);await tick(260);
- assert.ok(tree.root.findByType('Image').props.style.left<0,'the bitmap must change frames');
+ const column=()=>{
+   const style=tree.root.findByType('Image').props.style;
+   const shift=cinematic ? style.transform[0].translateX : style.left;
+   return Math.abs(shift)/(style.width/4);
+ };
+ await tick(0);
+ assert.equal(column(),0);
+ await tick(260);
+ assert.equal(column(),cinematic ? 2 : 0,'the room cycles the drawings every 1.6s');
+ await tick(520);
+ assert.equal(column(),1,'both players reach column 1, in different rows');
+ const style=tree.root.findByType('Image').props.style;
+ assert.equal(Math.abs(cinematic ? style.transform[1].translateY : style.top),cinematic ? style.height/4 : 0);
  }finally{if(tree)await act(()=>tree.unmount());}
  assert.equal(r.raf.size,0);
 });

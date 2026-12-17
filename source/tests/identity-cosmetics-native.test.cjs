@@ -70,3 +70,19 @@ test('frame motion follows speaking and immediately honors reduced-motion change
  await act(()=>r.listeners.reduce(true));assert.equal(r.animations[0].stopped,true);assert.equal(r.animations.length,1);await act(()=>tree.unmount());assert.equal(r.listeners.reduce,undefined);
  const reduced=runtime({reducedMotion:true});const D=reduced.load(base+'/components/AvatarFrame.tsx').AnimatedSeatFrame;await act(async()=>{tree=create(React.createElement(D,{speaking:true}));});assert.equal(reduced.animations.length,0);await act(()=>tree.unmount());
 });
+
+test('room shortcut lists featured entrances immediately without granting, buying or equipping one', async () => {
+ const cosmetics=['aurora','dragon_crown','blazing_motorcycle','phoenix_pursuit','eclipse_run']
+   .map(id=>frame(id,{type:'entrance',name:id,sku:'entrance_'+id}));
+ const r=runtime({cosmetics,ownership:[]});
+ const C=r.load(base+'/screens/CosmeticsScreen.tsx').CosmeticsScreen;
+ let tree;
+ await act(async()=>{tree=create(React.createElement(C,{navigation:{},route:{params:{showEntrances:true}}}));});
+ try {
+   const previews=tree.root.findAllByType('Button').map(n=>n.props.accessibilityLabel).filter(s=>s?.startsWith('Preview '));
+   assert.deepEqual(previews,['Preview blazing_motorcycle','Preview phoenix_pursuit','Preview eclipse_run','Preview dragon_crown','Preview aurora']);
+   await act(()=>button(tree,previews[0]).props.onPress());
+   assert.ok(button(tree,'Close preview'));
+   assert.deepEqual(r.calls,[]);
+ } finally {await act(()=>tree.unmount());}
+});

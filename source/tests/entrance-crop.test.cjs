@@ -89,3 +89,25 @@ test('mounted atlas player clips padding, keeps a full-scale source and refits b
     }finally{if(tree)await act(()=>tree.unmount())}
   }
 });
+
+test('new catalog editions show both subjects in the thumbnail without starting playback',async()=>{
+  const file=path.join(__dirname,'../src/components/CosmeticPreview.tsx'), module={exports:{}};
+  const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
+  const atlas=source=>({format:'atlas',source,columns:4,rows:4,frameCount:16});
+  const mocks={
+    'react-native':{Image:'Image',View:'View',StyleSheet:{create:x=>x}},'expo-linear-gradient':{LinearGradient:'Scene'},
+    './MotorcycleEntrance':{MOTORCYCLE_ART:{blazing_motorcycle:'bike'}},
+    '../../assets/entrances/classic/flight-formation.png':'jets',
+    './AnimatedEntranceSequence':{ENTRANCE_ASSETS:{blazing_motorcycle:{format:'motorcycle',variant:'blazing_motorcycle'},
+      phoenix_rebirth:atlas('bird'),galaxy_portal:atlas('portal'),dragon_rider:atlas('dragon'),thunder_hypercar:atlas('car')}},
+    './entranceCatalog':require('../src/components/entranceCatalog'),'./entrancePlayback':require('../src/components/entrancePlayback')
+  };
+  new Function('module','exports','require',code)(module,module.exports,id=>mocks[id]??(id==='react'||id==='react/jsx-runtime'?require(id):{}));
+  for (const [sku,art] of [['phoenix_pursuit',['bird','bike']],['dragon_crown',['portal','dragon']],['eclipse_run',['jets','car']]]) {
+    let tree;
+    try {
+      await act(()=>{tree=create(React.createElement(module.exports.CosmeticPreview,{thumbnail:true,item:{name:'Translated',type:'entrance',sku:'entrance_'+sku}}));});
+      assert.deepEqual(tree.root.findAllByType('Image').map(im=>im.props.source),art);
+    } finally {if(tree) await act(()=>tree.unmount());}
+  }
+});

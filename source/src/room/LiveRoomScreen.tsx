@@ -644,6 +644,13 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
                 navigation.navigate("Cosmetics");
               }}
             />
+            <Action
+              label="Preview entrances"
+              onPress={() => {
+                setPanel(null);
+                navigation.navigate("Cosmetics", { showEntrances: true });
+              }}
+            />
             {host ? <Action label="Themes & room settings" onPress={() => setPanel("settings")} /> : null}
             <Action
               label={quiet ? "Turn off Quiet view" : "Turn on Quiet view"}
