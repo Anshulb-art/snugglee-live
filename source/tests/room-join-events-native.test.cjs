@@ -18,7 +18,7 @@ function source(file) {
   if (!compiled.has(file))
     compiled.set(
       file,
-      ts.transpileModule(fs.readFileSync("src/room/" + file + ".tsx", "utf8"), {
+      ts.transpileModule(fs.readFileSync("src/room/" + file + (file==="entranceStyle"?".ts":".tsx"), "utf8"), {
         compilerOptions: {
           module: ts.ModuleKind.CommonJS,
           jsx: ts.JsxEmit.ReactJSX,
@@ -37,7 +37,7 @@ function row(user, sku = "motorcycle", name = sku) {
     cosmetics: { active: true, type: "entrance", sku, name },
   };
 }
-function runtime({ reduced = false, preference } = {}) {
+function runtime({ reduced = false, preference, style, rpcError } = {}) {
   let renderer,
     timerId = 0,
     clock = 0,
@@ -54,6 +54,11 @@ function runtime({ reduced = false, preference } = {}) {
     return React.createElement("Entrance", props);
   }
   const supabase = {
+    rpc:style===undefined?undefined:async (name,args)=>{
+      assert.equal(name,"get_room_entrance_style");
+      assert.ok(args.p_user_id);
+      return {data:style,error:rpcError};
+    },
     from: (table) => {
       assert.equal(table, "user_cosmetics");
       const query = { userId: null };
@@ -138,6 +143,11 @@ function runtime({ reduced = false, preference } = {}) {
         if (id.endsWith("entranceCatalog")) return require("../src/components/entranceCatalog");
         if (id.endsWith("entrancePlayback")) return require("../src/components/entrancePlayback");
         if (id.endsWith("nobilityRanks")) return require("../src/components/nobilityRanks");
+        if (id.endsWith("/Avatar")) return {Avatar:"Avatar"};
+        if (id.endsWith("/AvatarFrame")) return {AnimatedSeatFrame:"Frame",resolveFrameVariant:s=>s};
+        if (id.endsWith("/classicEntranceSpecs")) return require("../src/components/classicEntranceSpecs");
+        if (id === "./entranceStyle") return load("entranceStyle");
+        if (id === "./ArrivalAccents") return {ArrivalRibbon:"Ribbon",ArrivalCurtain:"Curtain"};
         if (id === "./EntranceLandscape") return { EntranceLandscape: "Landscape" };
         if (id === "./NobilityArrival" || id === "./RoomEntranceBanner") return load(id.slice(2));
         throw new Error(id);
@@ -155,7 +165,7 @@ function runtime({ reduced = false, preference } = {}) {
   const element = (notices, startedAt, visitKey, identities, quiet, paused, key) =>
     React.createElement(
       RoomJoinEvent,
-      { notices, startedAt, visitKey, identities, quiet, paused, key, onPerson: (id) => selected.push(id) },
+      { notices, startedAt, visitKey, identities, quiet, paused, key, avatarFor:id=>"portrait-"+id, onPerson: (id) => selected.push(id) },
       React.createElement("Stage"),
     );
   return {
@@ -692,4 +702,44 @@ test("Reopening a visit ignores late artwork from its previously mounted stage",
     assert.equal(r.entranceMounts, 1);
   } finally { await r.unmount(); }
   assert.equal(r.timers.size, 0);
+});
+
+for (const style of ["ride","cinematic","banner"]) {
+  test("An equipped "+style+" entrance loads one player with the right portrait, frame and interactions",async()=>{
+    const r=runtime({style});
+    try{
+      await r.mount([notice("a")]);
+      const frame=row("user-a","frame_luna_moth_motion");
+      frame.cosmetics.type="frame";
+      const other={...frame,user_id:"user-b",cosmetics:{...frame.cosmetics,sku:"other"}};
+      await r.rows(0,[other,frame,row("user-a","entrance_blazing_motorcycle")]);
+      await act(async()=>r.animation.props.onStart());
+      assert.equal(r.entranceMounts,1);
+      const root=r.tree.root;
+      assert.equal(root.findByType("Avatar").props.uri,"portrait-user-a");
+      assert.equal(root.findByType("Frame").props.variant,"frame_luna_moth_motion");
+      assert.equal(root.findAllByProps({testID:"room-banner-lane"}).length,Number(style==="banner"));
+      assert.equal(root.findAllByProps({testID:"room-cinematic-surface"}).length,Number(style==="cinematic"));
+      assert.equal(root.findAllByProps({testID:"arrival-travel-tag"}).length,Number(style==="ride"));
+      assert.equal(root.findByType("Stage").parent.props.pointerEvents,style==="banner"?"auto":"none");
+      assert.equal(r.motion.length,1);
+      await act(async()=>root.findByProps({testID:"dismiss-entrance"}).props.onPress());
+      assert.equal(r.animation,undefined);
+      assert.equal(root.findByType("Stage").parent.props.pointerEvents,"auto");
+    }finally{await r.unmount()}
+  });
+}
+test("Malformed or failed preferences default to ride and expired decorations never appear",async()=>{
+  for (const [style,rpcError] of [["invalid",null],["cinematic",{}]]) {
+    const r=runtime({style,rpcError});
+    try{
+      await r.mount([notice("a")]);
+      const expired=row("user-a","frame_luna_moth_motion");
+      expired.cosmetics.type="frame";expired.expires_at=new Date(0).toISOString();
+      await r.rows(0,[expired,row("user-a","entrance_motorcycle")]);
+      await act(async()=>r.animation.props.onStart());
+      assert.equal(r.tree.root.findAllByType("Frame").length,0);
+      assert.equal(r.tree.root.findAllByProps({testID:"arrival-travel-tag"}).length,1);
+    }finally{await r.unmount()}
+  }
 });

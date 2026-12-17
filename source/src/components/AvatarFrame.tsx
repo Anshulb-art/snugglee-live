@@ -1,13 +1,15 @@
-import React, { memo, useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Animated, Image, StyleSheet, View } from "react-native";
+import React, { memo, useEffect, useMemo, useState } from "react";
+import { AccessibilityInfo, Animated, AppState, Easing, Image, Platform, StyleSheet, View } from "react-native";
 import { AvatarDecorationContext } from "./AvatarDecorationContext";
 import { SOVEREIGN_FRAME } from "./SovereignArtwork";
 import { NobilityFrame } from "./NobilityArt";
 import { nobilityRank } from "./nobilityRanks";
 import { PremiumFrameArt } from "./PremiumFrameArt";
 import { milestoneFrameLayout, MilestoneFrameLayout } from "./milestoneFrameLayout";
+import { JewelVariant, jewelFrame, JewelFrameArt, JEWEL_OPENING, MilestoneLights } from "./JewelFrameArt";
 type NobilityFrameVariant = `nobility${1 | 2 | 3 | 4 | 5}`;
 export type FrameVariant =
+  | JewelVariant
   | NobilityFrameVariant
   | "aurora"
   | "amethyst"
@@ -28,7 +30,10 @@ export type FrameVariant =
   | "level60"
   | "level80"
   | "level100";
-const framePalettes: Record<Exclude<FrameVariant, NobilityFrameVariant>, [string, string, string]> = {
+const framePalettes: Record<
+  Exclude<FrameVariant, NobilityFrameVariant | JewelVariant>,
+  [string, string, string]
+> = {
   amethyst: ["#BF79FF", "#4E138B", "#FFE3FF"],
   tier1: ["#42F0B0", "#065E56", "#C5FFF1"],
   tier2: ["#3EB8FF", "#093893", "#D7F7FF"],
@@ -50,6 +55,8 @@ const framePalettes: Record<Exclude<FrameVariant, NobilityFrameVariant>, [string
   velvet: ["#ED6FA0", "#6C115A", "#F7D0E3"],
 };
 export function resolveFrameVariant(sku: string, name = ""): FrameVariant {
+  const match = jewelFrame(sku);
+  if (match) return match.key;
   const membership = /^membership_(vip|aristocracy)_([1-8])_frame$/.exec(sku);
   if (membership?.[1] === "aristocracy" && nobilityRank(Number(membership[2])))
     return `nobility${membership[2]}` as NobilityFrameVariant;
@@ -65,28 +72,107 @@ export function resolveFrameVariant(sku: string, name = ""): FrameVariant {
   if (key.includes("velvet")) return "velvet";
   return "aurora";
 }
-/** Portraits remain still. Speaking is the only repeating frame motion. */
+/** One native clock drives all the decorations on a seat. The portrait is
+ * never a child of a moving view. Catalog grids opt out of all clocks. */
+function useFrameClock(duration: number) {
+  const [active, setActive] = useState(false);
+  const [reduced, setReduced] = useState(true);
+  const enabled = duration > 0;
+  useEffect(() => {
+    if (!enabled) {
+      // Re-read the current preference before resuming a previously hidden seat.
+      setActive(false);
+      setReduced(true);
+      return;
+    }
+    let mounted = true,
+      changed = false;
+    setActive(AppState.currentState === "active");
+    setReduced(true);
+    const state = AppState.addEventListener("change", (value) => {
+      if (mounted) setActive(value === "active");
+    });
+    const preference = AccessibilityInfo.addEventListener("reduceMotionChanged", (value) => {
+      changed = true;
+      if (mounted) setReduced(value);
+    });
+    void AccessibilityInfo.isReduceMotionEnabled()
+      .then((value) => {
+        if (mounted && !changed) setReduced(value !== false);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+      state.remove();
+      preference.remove();
+    };
+  }, [enabled]);
+  const running = active && !reduced && enabled;
+  const phase = useMemo(() => (running ? new Animated.Value(0) : null), [running]);
+  useEffect(() => {
+    if (!phase) return;
+    phase.setValue(0);
+    const loop = Animated.loop(
+      Animated.timing(phase, {
+        toValue: 1,
+        duration,
+        easing: Easing.linear,
+        isInteraction: false,
+        // The web timing fallback doesn't repeat a native loop. Let Animated.loop
+        // schedule each iteration there and keep mobile motion on the UI thread.
+        useNativeDriver: Platform?.OS !== "web",
+      }),
+    );
+    loop.start();
+    return () => {
+      loop.stop();
+      phase.stopAnimation();
+    };
+  }, [phase, duration]);
+  return phase;
+}
+
 export const AnimatedSeatFrame = memo(function AnimatedSeatFrame({
   children,
   size = 68,
   variant = "aurora",
   speaking = false,
+  motionEnabled = true,
 }: {
   children: React.ReactNode;
   size?: number;
   variant?: FrameVariant;
   speaking?: boolean;
+  motionEnabled?: boolean;
 }) {
+  const jewel = jewelFrame(variant);
   const nobilityTier = variant.startsWith("nobility") ? Number(variant.slice(8)) : 0;
   const rank = nobilityRank(nobilityTier);
-  const palette: [string, string, string] = rank
-    ? [rank.accent, rank.dark, rank.highlight]
-    : (framePalettes[variant as Exclude<FrameVariant, NobilityFrameVariant>] ?? framePalettes.aurora);
+  const palette: [string, string, string] = jewel
+    ? [jewel.colors.metal, jewel.colors.shadow, jewel.colors.tint]
+    : rank
+      ? [rank.accent, rank.dark, rank.highlight]
+      : (framePalettes[variant as Exclude<FrameVariant, NobilityFrameVariant | JewelVariant>] ??
+        framePalettes.aurora);
   const diameter = Math.max(36, (Number.isFinite(size) ? size : 68) + 24);
   const milestone = variant.startsWith("level") ? milestoneFrameLayout(variant, diameter) : null;
   const sovereign = variant === "sovereign";
   // Frame artwork and portrait share one sizing contract; no double metal rings.
-  const opening = milestone?.portrait.diameter ?? diameter * (sovereign ? 0.645 : rank ? 0.738 : 0.755);
+  const duration = !motionEnabled
+    ? 0
+    : jewel
+      ? jewel.dynamic
+        ? jewel.colors.time
+        : 0
+      : milestone
+        ? 3800
+        : speaking
+          ? 1900
+          : 0;
+  const phase = useFrameClock(duration);
+  const opening =
+    milestone?.portrait.diameter ??
+    diameter * (jewel ? JEWEL_OPENING : sovereign ? 0.645 : rank ? 0.738 : 0.755);
   const portraitLeft = milestone?.portrait.left ?? (diameter - opening) / 2;
   const portraitTop = milestone?.portrait.top ?? (diameter - opening) / 2;
   return (
@@ -102,7 +188,9 @@ export const AnimatedSeatFrame = memo(function AnimatedSeatFrame({
         overflow: "visible",
       }}
     >
-      {speaking && <SpeakingAura diameter={diameter} accent={palette[0]} highlight={palette[2]} />}
+      {speaking && (
+        <SpeakingAura pulse={phase} diameter={diameter} accent={palette[0]} highlight={palette[2]} />
+      )}
       <AvatarDecorationContext.Provider value={opening}>
         <View
           style={{
@@ -122,8 +210,21 @@ export const AnimatedSeatFrame = memo(function AnimatedSeatFrame({
         </View>
       </AvatarDecorationContext.Provider>
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, { zIndex: 3 }]}>
-        {milestone ? (
-          <MilestoneFrame layout={milestone} />
+        {jewel ? (
+          <JewelFrameArt size={diameter} phase={phase} style={jewel.style} />
+        ) : milestone ? (
+          <>
+            <MilestoneFrame layout={milestone} />
+            {phase && (
+              <MilestoneLights
+                phase={phase}
+                x={portraitLeft}
+                y={portraitTop}
+                size={opening}
+                hue={palette[0]}
+              />
+            )}
+          </>
         ) : rank ? (
           <NobilityFrame tier={nobilityTier} size={diameter} />
         ) : sovereign ? (
@@ -156,48 +257,18 @@ function MilestoneFrame({ layout }: { layout: MilestoneFrameLayout }) {
   );
 }
 
-// A soft halo and two points of reflected light move independently of the
-// portrait. Only speaking seats allocate a timeline or motion listener.
 const SpeakingAura = memo(function SpeakingAura({
   diameter,
   accent,
   highlight,
+  pulse,
 }: {
   diameter: number;
   accent: string;
   highlight: string;
+  pulse: Animated.Value | null;
 }) {
-  const [reduced, setReduced] = useState(true);
-  const pulse = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    let active = true;
-    let changed = false;
-    const listener = AccessibilityInfo.addEventListener("reduceMotionChanged", (value) => {
-      changed = true;
-      if (active) setReduced(value);
-    });
-    void AccessibilityInfo.isReduceMotionEnabled()
-      .then((value) => {
-        if (active && !changed) setReduced(value);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-      listener.remove();
-    };
-  }, []);
-  useEffect(() => {
-    if (reduced) return;
-    pulse.setValue(0);
-    const loop = Animated.loop(
-      Animated.timing(pulse, { toValue: 1, duration: 1900, isInteraction: false, useNativeDriver: true }),
-    );
-    loop.start();
-    return () => {
-      loop.stop();
-      pulse.stopAnimation();
-    };
-  }, [reduced, pulse]);
+  const reduced = !pulse;
   const glint = Math.max(5, diameter * 0.092);
   return (
     <>

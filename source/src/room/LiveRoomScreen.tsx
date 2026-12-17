@@ -408,6 +408,7 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
             visitKey={`${snapshot.room.id}:${uid}:${live.session.visitId ?? "joining"}`}
             quiet={quiet}
             paused={!roomInFront || keyboard || covered}
+            avatarFor={id=>snapshot.members.find(member=>member.user_id===id)?.profiles.avatar_url}
             notices={social.notices}
             identities={social.identities}
             startedAt={visit.startedAt}

@@ -1,3 +1,4 @@
+import type { EntranceStyle } from "./entranceStyle";
 import React, { useState } from "react";
 import { View } from "react-native";
 import {
@@ -11,6 +12,9 @@ import { RoomEntranceBanner } from "./RoomEntranceBanner";
 export function RoomEntranceReplay({
   sku,
   name,
+  uri,
+  mode = "ride",
+  frameSku,
   entranceName,
   variant,
   onError,
@@ -18,6 +22,9 @@ export function RoomEntranceReplay({
 }: {
   sku: string;
   name: string;
+  mode?: EntranceStyle;
+  uri?: string | null;
+  frameSku?: string;
   entranceName: string;
   variant: SequenceEntranceVariant;
   onError: (message: string) => void;
@@ -27,10 +34,19 @@ export function RoomEntranceReplay({
   return (
     <View
       pointerEvents="none"
-      style={{ width: "100%", height: 224, borderRadius: 16, overflow: "hidden", backgroundColor: "#0C0916" }}
+      style={{
+        width: "100%",
+        height: mode === "cinematic" ? 382 : mode === "banner" ? 80 : 248,
+        borderRadius: 16,
+        overflow: "hidden",
+        backgroundColor: "#0C0916",
+      }}
     >
       <RoomEntranceBanner
         name={name}
+        mode={mode}
+        uri={uri}
+        frameSku={frameSku}
         entranceName={entranceName}
         variant={variant}
         sku={sku}

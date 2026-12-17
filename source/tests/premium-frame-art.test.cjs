@@ -23,8 +23,8 @@ function load(file, imports) {
   return result;
 }
 
-function runtime() {
-  const graphics = load("PremiumFrameArt", {
+function runtime(platform = "android") {
+  const svgMocks = {
     "react-native-svg": {
       __esModule: true,
       default: "Svg",
@@ -34,11 +34,23 @@ function runtime() {
       Stop: "Stop",
       Defs: "Defs",
       LinearGradient: "Gradient",
+      RadialGradient: "Radial",
     },
-  });
+  };
+  const graphics = load("PremiumFrameArt", svgMocks);
   const listeners = new Set(),
+    appListeners = new Set(),
     motion = [];
   const rn = {
+    Platform: { OS: platform },
+    Easing: { linear: (x) => x },
+    AppState: {
+      currentState: "active",
+      addEventListener(event, fn) {
+        appListeners.add(fn);
+        return { remove: () => appListeners.delete(fn) };
+      },
+    },
     View: "View",
     Image: "Image",
     StyleSheet: { absoluteFill: { position: "absolute", inset: 0 } },
@@ -78,12 +90,14 @@ function runtime() {
       "react-native": rn,
       "./AvatarDecorationContext": { AvatarDecorationContext: React.createContext(null) },
       "./PremiumFrameArt": graphics,
+      "./JewelFrameArt": load("JewelFrameArt", { ...svgMocks, "react-native": rn }),
       "./SovereignArtwork": { SOVEREIGN_FRAME: "sovereign" },
       "./NobilityArt": { NobilityFrame: "NobilityFrame" },
       "./nobilityRanks": require("../src/components/nobilityRanks"),
       "./milestoneFrameLayout": require("../src/components/milestoneFrameLayout"),
     }),
     listeners,
+    appListeners,
     motion,
   };
 }
@@ -180,4 +194,114 @@ test("Speaking animates only decorative light, honors reduced motion and release
   assert.equal(listeners.size, 0);
   assert.equal(tree.root.findAllByType("AnimatedView").length, 0);
   await act(() => tree.unmount());
+});
+
+const jewelry = ["luna_moth", "pearl_tide", "solar_regalia", "ember_plume"];
+
+test("each jewelry pair uses identical art and portrait fit, with zero loops on stills and thumbnails", async () => {
+  const { AnimatedSeatFrame, resolveFrameVariant, listeners, appListeners, motion } = runtime();
+  const skus = jewelry.flatMap((style) => ["still", "motion"].map((mode) => "frame_" + style + "_" + mode));
+  for (const sku of skus) assert.equal(resolveFrameVariant(sku, "Translated Royal Level 80"), sku);
+  assert.equal(resolveFrameVariant("frame_fake_motion"), "aurora");
+  const render = (sku, size) =>
+    React.createElement(
+      AnimatedSeatFrame,
+      { variant: sku, size, speaking: sku.endsWith("_still"), motionEnabled: !sku.endsWith("_motion") },
+      React.createElement("Photo"),
+    );
+  for (const size of [34, 118]) {
+    const signatures = new Set();
+    for (const style of jewelry) {
+      let tree;
+      await act(async () => {
+        tree = create(render("frame_" + style + "_still", size));
+      });
+      try {
+        const shapes = () =>
+          tree.root
+            .findAllByType("Path")
+            .map((p) => p.props.d)
+            .join(" ");
+        const art = shapes();
+        signatures.add(art);
+        const fit = tree.root.findByType("Photo").parent.props.style;
+        assert.ok(fit.width > (size + 24) * 0.66 && fit.width < (size + 24) * 0.68);
+        assert.equal(fit.width, fit.height);
+        await act(async () => tree.update(render("frame_" + style + "_motion", size)));
+        assert.equal(shapes(), art);
+        assert.deepEqual(tree.root.findByType("Photo").parent.props.style, fit);
+        assert.equal(listeners.size, 0);
+        assert.equal(appListeners.size, 0);
+        assert.deepEqual(motion, []);
+      } finally {
+        await act(async () => tree.unmount());
+      }
+    }
+    assert.equal(signatures.size, jewelry.length);
+  }
+});
+
+test("four motion styles run distinct native timelines, pause on background and preserve the still portrait", async () => {
+  const { AnimatedSeatFrame, listeners, appListeners, motion } = runtime();
+  const design = (style, speaking = false) =>
+    React.createElement(
+      AnimatedSeatFrame,
+      { variant: "frame_" + style + "_motion", size: 96, speaking },
+      React.createElement("Photo"),
+    );
+  const durations = new Set();
+  for (const style of jewelry) {
+    const initial = motion.length;
+    let tree;
+    await act(async () => {
+      tree = create(design(style));
+    });
+    try {
+      assert.equal(listeners.size, 1);
+      assert.equal(appListeners.size, 1);
+      assert.equal(motion.length, initial + 1);
+      assert.equal(motion.at(-1).useNativeDriver, true);
+      assert.equal(motion.at(-1).isInteraction, false);
+      durations.add(motion.at(-1).duration);
+      if (style === "luna_moth")
+        assert.ok(tree.root.findByProps({ testID: "luna_moth-left" }).props.style.transform[1].scaleX);
+      if (style === "pearl_tide")
+        assert.ok(tree.root.findByProps({ testID: "pearl-current" }).props.style.transform[0].rotate);
+      if (style === "solar_regalia")
+        assert.equal(tree.root.findAllByProps({ testID: "frame-reflection" }).length, 6);
+      if (style === "ember_plume") assert.ok(tree.root.findAllByProps({ testID: "plume-ember" }).length > 2);
+      await act(async () => tree.update(design(style, true)));
+      assert.equal(motion.length, initial + 1, "speaking reuses the embellishment clock");
+      for (let p = tree.root.findByType("Photo").parent; p; p = p.parent)
+        assert.notEqual(p.type, "AnimatedView");
+      await act(async () => appListeners.forEach((fn) => fn("background")));
+      assert.equal(motion.at(-1), "stop");
+      assert.equal(tree.root.findAllByProps({ testID: "frame-reflection" }).length, 0);
+      await act(async () => appListeners.forEach((fn) => fn("active")));
+      assert.equal(motion.length, initial + 3);
+      await act(async () => listeners.forEach((fn) => fn(true)));
+      assert.equal(motion.at(-1), "stop");
+      await act(async () => tree.update(design(style)));
+      assert.equal(tree.root.findAllByProps({ testID: "frame-reflection" }).length, 0);
+    } finally {
+      await act(async () => tree.unmount());
+    }
+    assert.equal(listeners.size, 0);
+    assert.equal(appListeners.size, 0);
+  }
+  assert.equal(durations.size, 4);
+});
+
+test("web motion uses the repeating browser driver and releases it on unmount", async () => {
+  const { AnimatedSeatFrame, motion } = runtime("web");
+  let tree;
+  await act(async () => {
+    tree = create(React.createElement(AnimatedSeatFrame, { variant: "frame_luna_moth_motion" },
+      React.createElement("Photo")));
+  });
+  try {
+    assert.equal(motion.length, 1);
+    assert.equal(motion[0].useNativeDriver, false);
+  } finally { await act(() => tree.unmount()); }
+  assert.equal(motion.at(-1), "stop");
 });

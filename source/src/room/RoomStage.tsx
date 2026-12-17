@@ -371,7 +371,7 @@ const MicSeat = memo(function MicSeat({
         {person ? (
           <>
             {frame ? (
-              <AnimatedSeatFrame variant={resolveFrameVariant(frame)} size={frameSize} speaking={speaking}>
+              <AnimatedSeatFrame motionEnabled={!quiet} variant={resolveFrameVariant(frame)} size={frameSize} speaking={speaking}>
                 <Avatar
                   name={name!}
                   uri={person.profiles.avatar_url}

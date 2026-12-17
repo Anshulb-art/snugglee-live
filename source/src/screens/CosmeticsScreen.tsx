@@ -1,3 +1,4 @@
+import { EntranceStylePicker, usePresentation } from "../room/EntranceStylePicker";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
@@ -31,6 +32,14 @@ function listingName(item: CatalogItem) {
   return item.sku === 'level_50_signature_entrance' ? item.name + ' · Level 50'
     : item.sku === 'level_100_signature_entrance' ? item.name + ' · Level 100' : item.name;
 }
+const pairedFrame = /^frame_(luna_moth|pearl_tide|solar_regalia|ember_plume)_(motion|still)$/;
+function frameVersions(catalog:CatalogItem[],preview:CatalogItem|null) {
+  if(preview?.type!=="frame")return [];
+  const design=pairedFrame.exec(preview.sku)?.[1];
+  if(!design)return [];
+  return ["still","motion"].flatMap(kind=>catalog.filter(item=>item.active!==false &&
+    item.type==="frame" && item.sku==="frame_"+design+"_"+kind));
+}
 function entranceOrder(item: CatalogItem) {
   const pos = featured.indexOf(item.sku);
   return pos < 0 ? featured.length : pos;
@@ -50,6 +59,7 @@ export function CosmeticsScreen({ navigation, route }: Props) {
   const [loading, setLoading] = useState(true), [error, setError] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const focused = useIsFocused();
+  const presentation = usePresentation(tab==='entrance' ? profile?.id : undefined);
   const [foreground, setForeground] = useState(AppState.currentState === 'active');
   const [selection, selectPreview] = useState<{ item: CatalogItem; owner: string; run: number } | null>(null);
   const nextRun = useRef(0);
@@ -69,6 +79,7 @@ export function CosmeticsScreen({ navigation, route }: Props) {
   useEffect(() => {
     if (!focused || selection && selection.owner !== profile?.id) selectPreview(null);
   }, [focused, profile?.id, selection]);
+  const versions=frameVersions(catalog,preview);
   const [now, setNow] = useState(Date.now());
   const officialAccess = Boolean(profile?.unlimited_system_spend || ['owner', 'super_admin'].includes(String(profile?.role ?? '')));
   const freeAccess = (item: CatalogItem) => officialAccess || (item.type === 'frame' && ['admin', 'official'].includes(String(profile?.role ?? '')));
@@ -156,12 +167,13 @@ export function CosmeticsScreen({ navigation, route }: Props) {
       <View style={s.segments}>{(['owned', 'shop'] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: collection === value }} onPress={() => setCollection(value)} style={[s.segment, collection === value && s.segmentOn]}><Text style={[s.segmentText, collection === value && s.segmentTextOn]}>{value === 'owned' ? 'My collection' : 'Style shop'}</Text></Pressable>)}</View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabs}>{tabs.map(value => <Pressable key={value.key} accessibilityRole="tab" accessibilityState={{ selected: tab === value.key }} onPress={() => setTab(value.key)} style={[s.tab, tab === value.key && s.tabOn]}><Text style={[s.tabText, tab === value.key && s.tabTextOn]}>{value.label}</Text></Pressable>)}</ScrollView>
       {collection === 'owned' ? <View style={s.equippedSummary}><View style={s.equippedDot} /><Text style={s.equippedCopy}>{equipped ? `${equipped.name} equipped` : `No ${friendlyType(tab).toLowerCase()} equipped`}</Text></View> : <View style={s.filters}>{(['all', 'coins', 'crystals'] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: currency === value }} onPress={() => setCurrency(value)} style={[s.filter, currency === value && s.filterOn]}><Text style={[s.filterText, currency === value && { color: t.text }]}>{value === 'all' ? 'All items' : value === 'coins' ? 'Coins' : 'Crystals'}</Text></Pressable>)}</View>}
+      {tab === 'entrance' ? <EntranceStylePicker choice={presentation} /> : null}
       {collection === 'shop' && tab === 'entrance' && !loading && !error && visible.length > 0
         ? <Text style={{ color: t.muted, fontSize: 13, marginTop: 16 }}>
             {visible.length === 1 ? '1 entrance' : visible.length + ' entrances'} · Tap artwork to preview
           </Text> : null}
       {collection === 'owned' && tab === 'entrance' && !loading && !error && style.entrance
-        ? <RoomStyleCard key={profile?.id} paused={!inFront || !!preview} name={profile?.display_name || 'You'} {...style} /> : null}
+        ? <RoomStyleCard key={profile?.id} uri={profile?.avatar_url} mode={presentation.selected} paused={!inFront || !!preview} name={profile?.display_name || 'You'} {...style} /> : null}
       {error ? <View style={s.error}><Text style={s.body}>{error}</Text><Pressable accessibilityRole="button" onPress={() => void load()} style={s.retry}><Text style={s.link}>Retry collection</Text></Pressable></View> : null}
       {loading ? <ActivityIndicator accessibilityLabel="Loading collection" color={t.teal} style={{ marginVertical: 38 }} /> : error && !catalog.length ? null : !visible.length ? <View style={s.empty}><ShieldCheck size={32} color={t.muted} /><Text style={s.emptyTitle}>{collection === 'owned' ? 'Your collection starts here' : 'No matching styles'}</Text><Text style={s.body}>{collection === 'owned' ? 'Frames and effects you receive or purchase will appear here.' : 'Choose another category or currency.'}</Text>{collection === 'owned' ? <Pressable accessibilityRole="button" onPress={() => setCollection('shop')} style={s.emptyAction}><Text style={s.link}>Explore the style shop</Text><ChevronRight size={16} color={t.teal} /></Pressable> : null}</View> : <View style={s.grid}>{visible.map(item => {
         const mine = owned[item.id], isExpired = expired(mine), active = Boolean(mine && !isExpired), isEquipped = active && mine.equipped;
@@ -175,7 +187,21 @@ export function CosmeticsScreen({ navigation, route }: Props) {
       <MembershipDecorations kind="aristocracy" selected={8} current={Number(aristocracy?.tier || 0)} owner={officialAccess} bag />
     </ScrollView>
     <Modal visible={Boolean(preview)} transparent animationType="fade" onRequestClose={closePreview}>
-      <View style={s.modalBackdrop}><View style={[s.modalCard, { maxHeight: '90%', paddingBottom: Math.max(20, insets.bottom) }]}><View style={s.modalTop}><View style={{ flex: 1 }}><Text style={s.kicker}>{preview ? friendlyType(preview.type).toUpperCase() : ''}</Text><Text style={s.modalTitle}>{preview ? listingName(preview) : ''}</Text></View><Pressable accessibilityRole="button" accessibilityLabel="Close preview" onPress={closePreview} style={s.iconButton}><X size={22} color={t.text} /></Pressable></View><ScrollView contentContainerStyle={{ paddingHorizontal: 20 }}><View style={s.largePreview}>{preview ? <CosmeticPreview key={selection?.run} item={preview} name={profile?.display_name || 'You'} uri={profile?.avatar_url} /> : null}</View><Text style={s.body}>{preview?.description || (preview ? `Your ${friendlyType(preview.type).toLowerCase()}, shown as it appears in Snugglee.` : '')}</Text><Text style={s.previewNote}>Previewing does not change your equipped style.</Text>{preview ? <Pressable accessibilityRole="button" disabled={busyId !== null} onPress={() => void (owned[preview.id] && !expired(owned[preview.id]) ? toggle(preview) : confirmPurchase(preview))} style={[s.action, { marginTop: 20 }]}>{busyId === preview.id ? <ActivityIndicator color={t.ink} /> : <Text style={s.actionText}>{itemAction(preview)}{(!owned[preview.id] || expired(owned[preview.id])) && !freeAccess(preview) && !(preview.vip_required && vipTier >= preview.vip_required) ? ` · ${priceLabel(preview)}` : ''}</Text>}</Pressable> : null}</ScrollView></View></View>
+      <View style={s.modalBackdrop}><View style={[s.modalCard, { maxHeight: '90%', paddingBottom: Math.max(20, insets.bottom) }]}><View style={s.modalTop}><View style={{ flex: 1 }}><Text style={s.kicker}>{preview ? friendlyType(preview.type).toUpperCase() : ''}</Text><Text style={s.modalTitle}>{preview ? listingName(preview) : ''}</Text></View><Pressable accessibilityRole="button" accessibilityLabel="Close preview" onPress={closePreview} style={s.iconButton}><X size={22} color={t.text} /></Pressable></View><ScrollView contentContainerStyle={{ paddingHorizontal: 20 }}>{preview?.type==='entrance' && <EntranceStylePicker choice={presentation} preview/>}
+      {versions.length===2 && <View style={{gap:8,marginTop:8}}>
+        <View style={s.segments}>
+          {versions.map(version=>{
+            const selected=version.id===preview?.id;
+            const kind=version.sku.endsWith("_motion")?"Motion":"Static";
+            return <Pressable key={version.id} accessibilityRole="radio" accessibilityLabel={kind+" frame"} accessibilityState={{checked:selected}}
+              disabled={busyId!==null} onPress={()=>{if(!selected)openPreview(version)}}
+              style={[s.segment,selected&&s.segmentOn]}>
+              <Text style={[s.segmentText,selected&&s.segmentTextOn]}>{kind}</Text>
+            </Pressable>;
+          })}
+        </View>
+        <Text style={s.previewNote}>Static and Motion are separate items. Switching previews is free.</Text>
+      </View>}<View style={s.largePreview}>{preview ? <CosmeticPreview key={selection?.run} mode={presentation.selected} frameSku={style.frame?.sku} item={preview} name={profile?.display_name || 'You'} uri={profile?.avatar_url} /> : null}</View><Text style={s.body}>{preview?.description || (preview ? `Your ${friendlyType(preview.type).toLowerCase()}, shown as it appears in Snugglee.` : '')}</Text><Text style={s.previewNote}>Previewing does not change your equipped style.</Text>{preview ? <Pressable accessibilityRole="button" disabled={busyId !== null} onPress={() => void (owned[preview.id] && !expired(owned[preview.id]) ? toggle(preview) : confirmPurchase(preview))} style={[s.action, { marginTop: 20 }]}>{busyId === preview.id ? <ActivityIndicator color={t.ink} /> : <Text style={s.actionText}>{itemAction(preview)}{(!owned[preview.id] || expired(owned[preview.id])) && !freeAccess(preview) && !(preview.vip_required && vipTier >= preview.vip_required) ? ` · ${priceLabel(preview)}` : ''}</Text>}</Pressable> : null}</ScrollView></View></View>
     </Modal>
   </View>;
 }

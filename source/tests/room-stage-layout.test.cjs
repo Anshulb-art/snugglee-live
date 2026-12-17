@@ -201,8 +201,8 @@ test('reconnection, role and level remain accessible within one compact identity
 
 test('compact frame props keep actual standard, sovereign and milestone portrait openings square and fitted',async()=>{
  const path=require('node:path'),cache=new Map();
- const rn={View:'View',Text:'Text',Image:'Image',Pressable:'PortraitButton',StyleSheet:{create:x=>x,absoluteFill:{position:'absolute'}},AccessibilityInfo:{isReduceMotionEnabled:async()=>true,addEventListener:()=>({remove(){}})},Animated:{View:'AnimatedView',Value:class{setValue(){}stopAnimation(){}interpolate(){return 0;}},timing:()=>({start(){}})}};
- const mocks={'react-native':rn,'expo-linear-gradient':{LinearGradient:'Gradient'},'lucide-react-native':new Proxy({},{get:(_,name)=>String(name)}),'./SovereignArtwork':{SOVEREIGN_FRAME:'sovereign.png'},'./PremiumFrameArt':{PremiumFrameArt:'FrameArt'},'./VerificationBadge':{VerificationBadge:'Verification'},'./PhotoLightbox':{PhotoLightbox:'Lightbox'}};
+ const rn={AppState:{currentState:'active',addEventListener:()=>({remove(){}})},View:'View',Text:'Text',Image:'Image',Pressable:'PortraitButton',StyleSheet:{create:x=>x,absoluteFill:{position:'absolute'}},AccessibilityInfo:{isReduceMotionEnabled:async()=>true,addEventListener:()=>({remove(){}})},Animated:{View:'AnimatedView',Value:class{setValue(){}stopAnimation(){}interpolate(){return 0;}},timing:()=>({start(){}})}};
+ const mocks={'react-native':rn,'expo-linear-gradient':{LinearGradient:'Gradient'},'lucide-react-native':new Proxy({},{get:(_,name)=>String(name)}),'./SovereignArtwork':{SOVEREIGN_FRAME:'sovereign.png'},'./JewelFrameArt':{jewelFrame:()=>undefined},'./PremiumFrameArt':{PremiumFrameArt:'FrameArt'},'./VerificationBadge':{VerificationBadge:'Verification'},'./PhotoLightbox':{PhotoLightbox:'Lightbox'}};
  function load(file){
   file=path.resolve(file);if(cache.has(file))return cache.get(file).exports;
   const m={exports:{}};cache.set(file,m);

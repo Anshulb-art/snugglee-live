@@ -1,3 +1,4 @@
+import type { EntranceStyle } from "./entranceStyle";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Crown, Play, Sparkles, X } from "../components/VoiceIcons";
@@ -91,11 +92,15 @@ function Piece({ item }: { item: RoomCosmetic }) {
 
 export function RoomStyleCard({
   name,
+  uri,
+  mode = "ride",
   frame,
   entrance,
   paused = false,
 }: {
   name: string;
+  uri?: string | null;
+  mode?: EntranceStyle;
   frame?: RoomCosmetic;
   entrance?: RoomCosmetic;
   paused?: boolean;
@@ -105,12 +110,14 @@ export function RoomStyleCard({
   const generation = useRef(0);
   const [error, setError] = useState(false);
   const variant = entrance && resolveEntrance(entrance.sku, entrance.name);
-  const subject = JSON.stringify([name, entrance?.sku, entrance?.name, entrance?.expires_at]);
+  const subject = JSON.stringify([name, mode, entrance?.sku, entrance?.name, entrance?.expires_at]);
   const active = !paused && !!entrance && playing?.subject === subject;
   useEffect(() => {
     setError(false);
     setPlaying(null);
-    return () => { generation.current++; };
+    return () => {
+      generation.current++;
+    };
   }, [subject, paused]);
   // A stopped player can still deliver a completion or an error. It cannot
   // close a replay of the same item, or replace its status with an old error.
@@ -147,6 +154,9 @@ export function RoomStyleCard({
         >
           <RoomEntranceReplay
             key={playing.run}
+            mode={mode}
+            uri={uri}
+            frameSku={frame?.sku}
             name={name}
             sku={entrance.sku}
             entranceName={entrance.name}

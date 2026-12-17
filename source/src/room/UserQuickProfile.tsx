@@ -1,3 +1,4 @@
+import { readEntranceStyle, type EntranceStyle } from "./entranceStyle";
 import { RoomStyleCard, useEquippedStyle } from "./RoomStyleCard";
 import React, { useEffect, useState } from "react";
 import { Alert, Text, View } from "react-native";
@@ -55,6 +56,17 @@ export function UserQuickProfile({
   const { frame, entrance } = useEquippedStyle(
     uid === id || (block.blocked === false && !block.loading) ? showcase?.cosmetics : null,
   );
+  const [replayStyle, setReplayStyle] = useState<{ id: string; mode: EntranceStyle } | null>(null);
+  useEffect(() => {
+    if (!entrance) return;
+    let mounted = true;
+    void readEntranceStyle(id).then((mode) => {
+      if (mounted) setReplayStyle({ id, mode: mode ?? "ride" });
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [id, entrance?.sku]);
   const present = snap.members.some((m) => m.user_id === id);
   const canModerate = permissions.moderate && present && !!own;
   const permanent = snap.room.created_by === uid || ["owner", "super_admin"].includes(profile?.role ?? "");
@@ -267,7 +279,13 @@ export function UserQuickProfile({
               account.
             </Text>
           ) : null}
-          <RoomStyleCard name={name} frame={frame} entrance={entrance} />
+          <RoomStyleCard
+            mode={replayStyle?.id === id ? replayStyle.mode : "ride"}
+            uri={target.profiles.avatar_url}
+            name={name}
+            frame={frame}
+            entrance={entrance}
+          />
           {error ? <Text style={s.muted}>{error}</Text> : null}
           {id !== uid && !block.blocked && !block.loading ? (
             <>

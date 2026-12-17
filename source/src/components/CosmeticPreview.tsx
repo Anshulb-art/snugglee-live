@@ -1,3 +1,4 @@
+import type { EntranceStyle } from '../room/entranceStyle';
 import { LinearGradient } from 'expo-linear-gradient';
 import { DoorOpen,Mic2,Sparkles } from 'lucide-react-native';
 import { useState } from "react";
@@ -13,10 +14,10 @@ import { SovereignCrest,sovereign } from './SovereignArtwork';
 import { entranceDurationMs, atlasFrameAspectRatio, entranceContentRect, entranceContentAspectRatio, atlasCropLayout } from './entrancePlayback';
 
 export type CosmeticVisual = { sku: string; name: string; type: string };
-export function CosmeticPreview({ item, name = 'You', uri, thumbnail = false, artworkOnly = false }: {
-  item: CosmeticVisual; name?: string; uri?: string | null; thumbnail?: boolean; artworkOnly?: boolean;
+export function CosmeticPreview({ item, name = 'You', uri, mode='ride', frameSku, thumbnail = false, artworkOnly = false }: {
+  mode?: EntranceStyle; frameSku?: string; item: CosmeticVisual; name?: string; uri?: string | null; thumbnail?: boolean; artworkOnly?: boolean;
 }) {
-  if (item.type === 'frame') return <AnimatedSeatFrame variant={resolveFrameVariant(item.sku, item.name)} size={thumbnail ? 72 : 118}>
+  if (item.type === 'frame') return <AnimatedSeatFrame motionEnabled={!thumbnail} variant={resolveFrameVariant(item.sku, item.name)} size={thumbnail ? 72 : 118}>
     {artworkOnly ? null : <Avatar name={name} uri={uri} size={thumbnail ? 44 : 106}/>}
   </AnimatedSeatFrame>;
   if (item.type === 'chat_bubble') return thumbnail ? <SovereignCrest size={54}/> :
@@ -24,7 +25,7 @@ export function CosmeticPreview({ item, name = 'You', uri, thumbnail = false, ar
   if (item.type === 'entrance') {
     const variant = resolveEntrance(item.sku, item.name);
     if (thumbnail) return variant ? editionPoster(item, variant, true) : <DoorOpen size={30} color={sovereign.gold}/>;
-    return variant ? <EntrancePreview key={item.sku} variant={variant} item={item} name={name}/> : <Text style={s.caption}>Animation unavailable</Text>;
+    return variant ? <EntrancePreview key={item.sku+mode} mode={mode} frameSku={frameSku} uri={uri} variant={variant} item={item} name={name}/> : <Text style={s.caption}>Animation unavailable</Text>;
   }
   if (item.type === 'mic_skin') return <View style={[s.mic, thumbnail && s.micSmall]}>
     {!thumbnail ? <SovereignCrest size={66}/> : null}<Mic2 size={thumbnail ? 27 : 36} color={sovereign.gold}/>
@@ -72,7 +73,8 @@ function editionPoster(item: CosmeticVisual, variant: SequenceEntranceVariant, t
     </Text>}
   </LinearGradient>;
 }
-function EntrancePreview({ variant, item, name }: {
+function EntrancePreview({ variant, item, name, mode, uri, frameSku }: {
+  mode: EntranceStyle; uri?: string|null; frameSku?:string;
   variant: SequenceEntranceVariant;
   item: CosmeticVisual;
   name: string;
@@ -80,7 +82,7 @@ function EntrancePreview({ variant, item, name }: {
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
   if (!done && !error) {
-    return <RoomEntranceReplay name={name} variant={variant} sku={item.sku} entranceName={item.name}
+    return <RoomEntranceReplay uri={uri} mode={mode} frameSku={frameSku} name={name} variant={variant} sku={item.sku} entranceName={item.name}
       onError={setError} onComplete={() => setDone(true)}/>;
   }
   return <View style={{ alignItems: 'center', gap: 8 }}>

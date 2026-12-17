@@ -1,5 +1,13 @@
+import { readEntranceStyle, type EntranceStyle } from "./entranceStyle";
 import { useRoomTone } from "./RoomTone";
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Animated, Pressable, Text, View } from "react-native";
 import type { RoomIdentity, RoomNotice } from "../hooks/useRoomSocial";
 import { supabase } from "../services/supabase";
@@ -40,7 +48,14 @@ type Lookup = {
   cosmetics: Cosmetic | Cosmetic[] | null;
 };
 type Cosmetic = { type: string; sku: string; name: string; active: boolean };
-type Equipped = { sku: string; name: string; variant?: SequenceEntranceVariant; expiresAt: number };
+type Equipped = {
+  style: EntranceStyle;
+  frameSku?: string;
+  sku: string;
+  name: string;
+  variant?: SequenceEntranceVariant;
+  expiresAt: number;
+};
 type Arrival = {
   id: string;
   item?: Equipped;
@@ -50,7 +65,7 @@ type Arrival = {
 const compactDuration = 1600;
 const noticeDuration = 2400;
 
-function equippedEntrance(rows: Lookup[], userId: string): Equipped | undefined {
+function equippedEntrance(rows: Lookup[], userId: string, style: EntranceStyle): Equipped | undefined {
   for (const row of rows) {
     if (row.user_id !== userId || row.equipped !== true) continue;
     const expiresAt = row.expires_at === null ? Infinity : Date.parse(row.expires_at);
@@ -58,10 +73,25 @@ function equippedEntrance(rows: Lookup[], userId: string): Equipped | undefined 
     const entry = Array.isArray(row.cosmetics) ? row.cosmetics[0] : row.cosmetics;
     if (entry?.type !== "entrance" || entry.active !== true || !entry.name?.trim() || !entry.sku?.trim())
       continue;
+    const variant = resolveEntrance(entry.sku, entry.name);
+    const safeUntil = Date.now() + 5000 + entranceDurationMs(variant);
+    const border = rows.find((record) => {
+      const cosmetic = Array.isArray(record.cosmetics) ? record.cosmetics[0] : record.cosmetics;
+      return (
+        record.user_id === userId &&
+        record.equipped === true &&
+        cosmetic?.type === "frame" &&
+        cosmetic.active === true &&
+        !!cosmetic.sku?.trim() &&
+        (record.expires_at === null || Date.parse(record.expires_at) > safeUntil)
+      );
+    })?.cosmetics;
     return {
+      style,
+      frameSku: (Array.isArray(border) ? border[0] : border)?.sku,
       sku: entry.sku,
       name: entry.name.trim(),
-      variant: resolveEntrance(entry.sku, entry.name),
+      variant,
       expiresAt,
     };
   }
@@ -73,11 +103,17 @@ const stages = new Set<symbol>();
 const observers = new Set<() => void>();
 function observeStage(listener: () => void) {
   observers.add(listener);
-  return () => { observers.delete(listener); };
+  return () => {
+    observers.delete(listener);
+  };
 }
 function useFrontStage(hidden: boolean) {
   const [id] = useState(() => Symbol());
-  const front = useSyncExternalStore(observeStage, () => [...stages].at(-1) === id, () => false);
+  const front = useSyncExternalStore(
+    observeStage,
+    () => [...stages].at(-1) === id,
+    () => false,
+  );
   useLayoutEffect(() => {
     if (hidden) return;
     stages.add(id);
@@ -96,6 +132,7 @@ export function RoomJoinEvent({
   quiet = false,
   paused = false,
   onPerson,
+  avatarFor,
   children,
   startedAt,
   visitKey,
@@ -106,6 +143,7 @@ export function RoomJoinEvent({
   paused?: boolean;
   identities?: Record<string, RoomIdentity>;
   onPerson: (id: string) => void;
+  avatarFor?: (id: string) => string | null | undefined;
   children?: React.ReactNode;
   startedAt?: string | null;
   visitKey?: string;
@@ -261,13 +299,17 @@ export function RoomJoinEvent({
       }, 3000);
       void (async () => {
         try {
+          const preference = latest.current.reduced ? null : readEntranceStyle(current.user_id);
           const { data, error } = await supabase
             .from("user_cosmetics")
             .select("user_id,equipped,expires_at,cosmetics(type,sku,name,active)")
             .eq("user_id", current.user_id)
             .eq("equipped", true)
             .or("expires_at.is.null,expires_at.gt." + new Date().toISOString());
-          if (valid()) settle(error ? undefined : equippedEntrance(data ?? [], current.user_id));
+          if (!valid()) return;
+          const style = !error && data?.length ? await preference : null;
+          if (valid())
+            settle(error ? undefined : equippedEntrance(data ?? [], current.user_id, style ?? "ride"));
         } catch {
           settle();
         }
@@ -288,14 +330,117 @@ export function RoomJoinEvent({
   const playing = active?.phase === "playing";
   // Share the banner's native clock. The seats stay mounted and retain their
   // layout while their names and frames dissolve behind the arriving member.
-  const sceneId = playing && !reduced ? active.id : null;
+  const showArt = !reduced && (playing || active?.phase === "loading");
+  const mode = showArt ? (item?.style ?? "ride") : "ride";
+  const banner = mode === "banner";
+  const cinema = mode === "cinematic";
+  const sceneId = playing && !reduced && !banner ? active.id : null;
   const scene = React.useMemo(() => {
     if (!sceneId) return null;
     const phase = new Animated.Value(0);
-    const seats = phase.interpolate({inputRange:[0,.06,.92,1], outputRange:[1,0,0,1]});
-    return {phase,seats};
+    const seats = phase.interpolate({ inputRange: [0, 0.06, 0.92, 1], outputRange: [1, 0, 0, 1] });
+    return { phase, seats };
   }, [sceneId]);
-  const showArt = !reduced && (playing || active?.phase === "loading");
+
+  const overlay =
+    current && active && children && item ? (
+      <View
+        testID="room-entrance-overlay"
+        pointerEvents="none"
+        style={{
+          position: "absolute",
+          top: 0,
+          bottom: 0,
+          left: 0,
+          right: 0,
+          zIndex: 4,
+          overflow: "hidden",
+        }}
+      >
+        <View style={showArt ? { flex: 1 } : { position: "absolute", bottom: 0, left: 10, right: 10 }}>
+          <RoomEntranceBanner
+            key={current.id}
+            name={current.display_name}
+            uri={avatarFor?.(current.user_id)}
+            mode={mode}
+            frameSku={item.frameSku}
+            entranceName={item.name}
+            variant={item.variant}
+            sku={item.sku}
+            scenePhase={scene?.phase}
+            tier={tier}
+            durationMs={active.duration}
+            reducedMotion={reduced || active.phase === "still"}
+            progress={active.phase === "loading" ? 0 : undefined}
+          >
+            {showArt && item.variant ? (
+              <AnimatedEntranceSequence
+                variant={item.variant}
+                cinematic
+                compact={false}
+                loop={false}
+                onStart={startedPlaying}
+                onComplete={completed}
+                onError={artFailed}
+              />
+            ) : null}
+          </RoomEntranceBanner>
+        </View>
+      </View>
+    ) : null;
+  const actions = (
+    <>
+      {current ? (
+        <Pressable
+          style={{ flexShrink: 1 }}
+          accessibilityRole="button"
+          accessibilityLabel={"View " + current.display_name}
+          onPress={() => onPerson(current.user_id)}
+          hitSlop={{ top: 8, bottom: 8 }}
+        >
+          {active && (item || rank) ? (
+            <View
+              style={{
+                backgroundColor: tone.panel,
+                borderRadius: 13,
+                paddingHorizontal: 12,
+                height: 26,
+                justifyContent: "center",
+              }}
+            >
+              <Text numberOfLines={1} style={{ color: tone.accent, fontSize: 12, fontWeight: "600" }}>
+                View profile
+              </Text>
+            </View>
+          ) : (
+            <Text numberOfLines={1} style={{ color: tone.muted, fontSize: 11 }}>
+              <Text style={{ color: tone.accent }}>{current.display_name}</Text>{" "}
+              {suffix[current.kind] ?? "updated their room status"}
+            </Text>
+          )}
+        </Pressable>
+      ) : null}
+      {current && item && showArt && children ? (
+        <Pressable
+          testID="dismiss-entrance"
+          accessibilityRole="button"
+          accessibilityLabel="Skip entrance"
+          onPress={finish}
+          hitSlop={{ top: 9, bottom: 9, left: 4, right: 4 }}
+          style={{
+            marginLeft: "auto",
+            paddingHorizontal: 13,
+            justifyContent: "center",
+            height: 26,
+            borderRadius: 13,
+            backgroundColor: tone.panel,
+          }}
+        >
+          <Text style={{ color: tone.light, fontSize: 12, fontWeight: "700" }}>Skip</Text>
+        </Pressable>
+      ) : null}
+    </>
+  );
   return (
     <>
       <View testID="room-stage-surface" style={{ position: "relative", flexShrink: 1, width: "100%" }}>
@@ -307,48 +452,8 @@ export function RoomJoinEvent({
         >
           {children}
         </Animated.View>
-        {current && active && children && item ? (
-          <View
-            testID="room-entrance-overlay"
-            pointerEvents="none"
-            style={{
-              position: "absolute",
-              top: 0,
-              bottom: 0,
-              left: 0,
-              right: 0,
-              zIndex: 4,
-              overflow: "hidden",
-            }}
-          >
-            <View style={showArt ? { flex: 1 } : { position: "absolute", bottom: 0, left: 10, right: 10 }}>
-              <RoomEntranceBanner
-                key={current.id}
-                name={current.display_name}
-                entranceName={item.name}
-                variant={item.variant}
-                sku={item.sku}
-                scenePhase={scene?.phase}
-                tier={tier}
-                durationMs={active.duration}
-                reducedMotion={reduced || active.phase === "still"}
-                progress={active.phase === "loading" ? 0 : undefined}
-              >
-                {showArt && item.variant ? (
-                  <AnimatedEntranceSequence
-                    variant={item.variant}
-                    cinematic
-                    compact={false}
-                    loop={false}
-                    onStart={startedPlaying}
-                    onComplete={completed}
-                    onError={artFailed}
-                  />
-                ) : null}
-              </RoomEntranceBanner>
-            </View>
-          </View>
-        ) : current && active && children && rank ? (
+        {mode === "ride" && overlay}
+        {current && active && children && !item && rank ? (
           <NobilityArrival
             key={current.id}
             name={current.display_name}
@@ -358,50 +463,83 @@ export function RoomJoinEvent({
           />
         ) : null}
       </View>
-      <View
-        pointerEvents="box-none"
-        style={{ height: 27, alignItems: "center", flexDirection: "row", paddingHorizontal: 16, zIndex: 8 }}
-      >
-        {current ? (
+
+      {banner && current ? (
+        <View
+          testID="room-banner-lane"
+          style={{ height: 76, flexShrink: 0, justifyContent: "center", paddingHorizontal: 6 }}
+        >
+          <View style={{ position: "absolute", left: 4, right: 48, top: 0, bottom: 0 }}>{overlay}</View>
           <Pressable
-            style={{ flexShrink: 1 }}
             accessibilityRole="button"
             accessibilityLabel={"View " + current.display_name}
             onPress={() => onPerson(current.user_id)}
-            hitSlop={{ top: 8, bottom: 8 }}
-          >
-            {active && (item || rank) ? (
-              <View style={{ backgroundColor: tone.panel, borderRadius: 13, paddingHorizontal: 12, height: 26, justifyContent: "center" }}>
-                <Text numberOfLines={1} style={{ color: tone.accent, fontSize: 12, fontWeight: "600" }}>
-                  View profile
-                </Text>
-              </View>
-            ) : <Text numberOfLines={1} style={{ color: tone.muted, fontSize: 11 }}>
-              <Text style={{ color: tone.accent }}>{current.display_name}</Text>{" "}
-              {suffix[current.kind] ?? "updated their room status"}
-            </Text>}
-          </Pressable>
-        ) : null}
-        {current && item && showArt && children ? (
+            style={{ position: "absolute", top: 0, left: 0, right: 52, bottom: 0 }}
+          />
           <Pressable
             testID="dismiss-entrance"
             accessibilityRole="button"
             accessibilityLabel="Skip entrance"
             onPress={finish}
-            hitSlop={{ top: 9, bottom: 9, left: 4, right: 4 }}
             style={{
-              marginLeft: "auto",
-              paddingHorizontal: 13,
+              alignSelf: "flex-end",
+              width: 44,
+              height: 48,
+              alignItems: "center",
               justifyContent: "center",
-              height: 26,
-              borderRadius: 13,
-              backgroundColor: tone.panel,
             }}
           >
-            <Text style={{ color: tone.light, fontSize: 12, fontWeight: "700" }}>Skip</Text>
+            <View
+              style={{
+                borderRadius: 18,
+                backgroundColor: tone.panel,
+                width: 36,
+                height: 36,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Text style={{ fontWeight: "600", color: tone.light, fontSize: 11 }}>Skip</Text>
+            </View>
           </Pressable>
-        ) : null}
-      </View>
+        </View>
+      ) : (
+        <View
+          pointerEvents="box-none"
+          style={{ height: 27, alignItems: "center", flexDirection: "row", paddingHorizontal: 16, zIndex: 8 }}
+        >
+          {!cinema && actions}
+        </View>
+      )}
+      {cinema && (
+        <View
+          testID="room-cinematic-surface"
+          pointerEvents="box-none"
+          style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, zIndex: 16 }}
+        >
+          {playing && (
+            <View
+              pointerEvents="auto"
+              style={{ position: "absolute", top: "12%", bottom: "18%", left: 0, right: 0 }}
+            />
+          )}
+          {overlay}
+          <View
+            pointerEvents="box-none"
+            style={{
+              position: "absolute",
+              left: 22,
+              right: 22,
+              bottom: "21%",
+              zIndex: 8,
+              flexDirection: "row",
+              alignItems: "center",
+            }}
+          >
+            {actions}
+          </View>
+        </View>
+      )}
     </>
   );
 }
