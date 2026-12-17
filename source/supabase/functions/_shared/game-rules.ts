@@ -44,6 +44,11 @@ export type GameState = {
   dealer: number;
   /** Chess: squares of the move just played, for the board to highlight. */
   lastMove?: { from: string; to: string };
+  /**
+   * Grid games: the cell (in Dots, the edge) just played, and what it changed:
+   * the discs it flipped in Reversi, the boxes it closed in Dots.
+   */
+  last?: { cell: number; also?: number[] };
 };
 export const seatsFor = (key: GameKey) => (key === "jackaroo" ? 4 : extraSeats(key));
 const demand = (ok: unknown, message: string): void => {
@@ -422,6 +427,7 @@ export function applyMove(
     }
     demand(cell! >= 0 && s.board[cell!] === -1, "That position is occupied");
     s.board[cell!] = player;
+    s.last = { cell: cell! };
     s.turn = 1 - player;
     const winner = lineWinner(
       s.board,
@@ -441,6 +447,7 @@ export function applyMove(
     demand(flips.length, "Choose a highlighted legal square");
     s.board[m.cell!] = player;
     flips.forEach((i) => (s.board[i] = player));
+    s.last = { cell: m.cell!, also: flips };
     const hasMove = (p: number) =>
       s.board.some((_, i) => reversiFlips(s.board, i, p).length);
     s.turn = hasMove(1 - player) ? 1 - player : player;
@@ -456,11 +463,14 @@ export function applyMove(
     );
     s.edges[m.cell!] = player;
     let taken = 0;
+    const closed: number[] = [];
     for (let b = 0; b < 9; b++)
       if (s.boxes[b] === -1 && boxEdges(b).every((e) => s.edges[e] !== -1)) {
         s.boxes[b] = player;
+        closed.push(b);
         taken++;
       }
+    s.last = { cell: m.cell!, also: closed };
     if (!taken) s.turn = 1 - player;
     if (!s.boxes.includes(-1)) {
       const a = s.boxes.filter((x) => x === 0).length;
