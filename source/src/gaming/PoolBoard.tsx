@@ -4,6 +4,8 @@ import Svg, { Circle, ClipPath, Defs, G, Line, LinearGradient, Path, RadialGradi
 import type { Disc, PoolTable } from "../../shared/game-types";
 import type { BoardProps } from "./BoardPrimitives";
 import { useGameMotion } from "./useGameMotion";
+import { PoolCueArt, PoolCuePreview, usePoolCues } from "./PoolCue";
+import { poolCueStyle } from "./poolCues";
 
 const ballColours = ["#FBF7E9", "#E6B83C", "#3D77BC", "#C54F51", "#8866AB", "#D98740", "#498A75", "#9D4A3B", "#252C35"];
 const pocketNames = ["Top left", "Top right", "Middle left", "Middle right", "Bottom left", "Bottom right"];
@@ -103,6 +105,9 @@ export function PoolBoard({ table, uid, busy, onMove, availableHeight }: BoardPr
   const t = pool.table, me = table.players.findIndex((p) => p.id === uid);
   const prefix = `pool${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const reduced = useGameMotion();
+  // Cues are looks only. Each player's choice is loaded once per table, not per shot.
+  const cues = usePoolCues(), seats = table.players.map((p) => p.id).join(",");
+  useEffect(() => { cues.watch(seats ? seats.split(",") : []); }, [cues, seats]);
   const [angle, setAngle] = useState(-90), [power, setPower] = useState(pool.breakShot ? 1 : 0.65);
   // A soft opening shot fails the four-cushion break requirement.
   useEffect(() => { setPower(pool.breakShot ? 1 : 0.65); }, [pool.breakShot, table.id]);
@@ -173,6 +178,10 @@ export function PoolBoard({ table, uid, busy, onMove, availableHeight }: BoardPr
             {d.id > 8 && !d.pocketed ? <View style={[styles.miniStripe, { backgroundColor: colourOf(d.id) }]} /> : null}<View style={styles.miniNumberDisc}><Text style={styles.miniNumber}>{d.id}</Text></View>
           </View>)}
         </View> : <Text style={styles.openHint}>{pool.breakShot ? "Opening break" : "Groups set after a legal pot"}</Text>}
+        <View style={styles.cueRow}>
+          <View style={styles.cueArt} accessible accessibilityLabel={`Cue: ${poolCueStyle(cues.cueOf(p.id)).name}`}><PoolCuePreview sku={cues.cueOf(p.id)} height={12} /></View>
+          {p.id === uid && cues.open ? <Pressable onPress={cues.open} accessibilityRole="button" accessibilityLabel="Choose your cue" hitSlop={10} style={styles.cueButton}><Text style={styles.cueButtonText}>CUES</Text></Pressable> : null}
+        </View>
       </View>)}
     </View>
     <View style={styles.turnRow}><View style={[styles.turnDot, !play && styles.waitingDot]} /><Text style={styles.turnLabel} accessibilityLiveRegion="polite">{frame ? "Shot in motion" : table.status !== "running" ? "Match complete" : busy && me === table.state.turn ? "Sending shot…" : play ? pool.ballInHand ? "Your turn · ball in hand" : "Your turn" : `${table.players[table.state.turn]?.name || `Seat ${table.state.turn + 1}`}'s turn`}</Text><Text style={styles.tableLabel}>CLASSIC 8-BALL</Text></View>
@@ -187,8 +196,7 @@ export function PoolBoard({ table, uid, busy, onMove, availableHeight }: BoardPr
           <Circle cx={guide.x} cy={guide.y} r={22} fill="none" stroke="#F4EFCE" strokeWidth={1.7} opacity={0.55} />
           {guide.target ? <Line x1={guide.target.x} y1={guide.target.y} x2={guide.target.x + (guide.target.x - guide.x) * 2.6} y2={guide.target.y + (guide.target.y - guide.y) * 2.6} stroke="#CFEBD8" strokeWidth={2} opacity={0.55} /> : null}
           <G transform={`translate(${cue.x} ${cue.y}) rotate(${angle})`}>
-            <Path d={`M${-40 - power * 30} -4L${-350 - power * 30} -8V8L${-40 - power * 30} 4Z`} fill={`url(#${prefix}-cue)`} stroke="#3C3025" strokeWidth={1.1} />
-            <Rect x={-47 - power * 30} y={-4} width={7} height={8} fill="#648D9D" />
+            <PoolCueArt cue={poolCueStyle(cues.cueOf(uid))} tip={-40 - power * 30} length={330} id={`${prefix}-stick`} />
           </G>
         </G> : null}
         {extra.pieces.map((d, index) => {
@@ -237,6 +245,8 @@ export function PoolBoard({ table, uid, busy, onMove, availableHeight }: BoardPr
   </View>;
 }
 const styles = StyleSheet.create({
+  cueRow: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 24 }, cueArt: { flex: 1, minWidth: 0 },
+  cueButton: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 9, borderWidth: 1, borderColor: "#84B59B", backgroundColor: "#223C31" }, cueButtonText: { color: "#DDEFE3", fontSize: 10, fontWeight: "800", letterSpacing: 0.8 },
   container: { gap: 12 }, players: { flexDirection: "row", gap: 8 }, player: { flex: 1, minWidth: 0, padding: 10, gap: 5, borderRadius: 13, borderWidth: 1, borderColor: "#33443F", backgroundColor: "#1B2C27" }, activePlayer: { borderColor: "#84B59B", backgroundColor: "#223C31" }, playerTop: { flexDirection: "row", alignItems: "center", gap: 6 }, playerName: { flex: 1, fontSize: 13, fontWeight: "700", color: "#EBEEE4" }, dot: { width: 6, height: 6, borderRadius: 3 }, group: { fontSize: 9, fontWeight: "700", letterSpacing: 0.6, color: "#B1BEAE" }, ballRow: { flexDirection: "row", flexWrap: "wrap", gap: 3 }, miniBall: { width: 15, height: 15, borderRadius: 8, overflow: "hidden", alignItems: "center", justifyContent: "center", borderWidth: 0.5, borderColor: "#C3C1A4" }, miniStripe: { position: "absolute", width: "100%", height: 8 }, miniNumberDisc: { width: 9, height: 9, borderRadius: 5, backgroundColor: "#FAF3DF", alignItems: "center", justifyContent: "center" }, miniNumber: { fontSize: 6, fontWeight: "800", color: "#252A23" }, openHint: { fontSize: 9, color: "#97AEA2" },
   turnRow: { flexDirection: "row", alignItems: "center", gap: 6 }, turnDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: "#A5D1B5" }, waitingDot: { backgroundColor: "#A79D83" }, turnLabel: { flex: 1, fontSize: 11, color: "#D8DFCF" }, tableLabel: { color: "#A5997D", fontSize: 8, fontWeight: "700", letterSpacing: 1 },
   table: { width: "100%", aspectRatio: 1000 / 1800 }, status: { fontSize: 13, color: "#DDE6D9", lineHeight: 19 }, foul: { color: "#E3B59E" }, instruction: { fontSize: 12, color: "#9FB3A6", lineHeight: 18 }, controls: { padding: 12, borderRadius: 16, backgroundColor: "#1D2C27", gap: 4, borderWidth: 1, borderColor: "#43513A" }, fineAim: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }, fineButton: { width: 48, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: "#2E4238", borderWidth: 1, borderColor: "#4A5B47" }, arrow: { color: "#E1E7D7", fontSize: 24 }, aimLabel: { alignItems: "center", gap: 2 }, controlTitle: { color: "#A7B8AB", fontSize: 10, fontWeight: "700", letterSpacing: 1 }, aimNumber: { color: "#E7EADD", fontSize: 14, fontWeight: "600" }, powerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" }, powerValue: { color: "#DFCF9D", fontSize: 12, fontWeight: "700" }, powerTouch: { height: 44, justifyContent: "center", marginHorizontal: 9 }, powerTrack: { height: 6, borderRadius: 3, overflow: "hidden", backgroundColor: "#0E1C16" }, powerFill: { height: 6, backgroundColor: "#C6B580", borderRadius: 3 }, powerThumb: { position: "absolute", width: 18, height: 18, borderRadius: 9, top: 13, backgroundColor: "#E8DDAC", borderWidth: 3, borderColor: "#77866A" }, shoot: { minHeight: 48, justifyContent: "center", alignItems: "center", borderRadius: 12, backgroundColor: "#C9B580", borderWidth: 1, borderColor: "#DFCC91" }, shootText: { color: "#202D22", fontSize: 15, fontWeight: "700" }, disabled: { opacity: 0.4 }, pockets: { flexDirection: "row", flexWrap: "wrap", gap: 6 }, pocket: { minWidth: "45%", flexGrow: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: "#263B31", borderWidth: 1, borderColor: "#476051" }, selectedPocket: { borderColor: "#D7C38B", backgroundColor: "#4A4A2E" }, pocketText: { fontSize: 11, color: "#E0E8DA" },
