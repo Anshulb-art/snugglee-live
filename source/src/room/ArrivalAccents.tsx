@@ -1,57 +1,8 @@
 import React, { memo, useId } from "react";
 import { Animated, StyleSheet, View } from "react-native";
-import Svg, {
-  Circle,
-  Defs,
-  Ellipse,
-  LinearGradient,
-  Path,
-  RadialGradient,
-  Rect,
-  Stop,
-} from "react-native-svg";
+import Svg, { Circle, Defs, Ellipse, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
 
 type Light = { dark: string; accent: string; highlight: string };
-
-/** Silk behind the member's name and portrait, with a transparent trailing edge. */
-export const ArrivalRibbon = memo(function ArrivalRibbon({ finish }: { finish: Light }) {
-  const key = "ribbon" + useId().replace(/\W/g, "");
-  const url = (id: string) => "url(#" + key + id + ")";
-  const { accent, dark, highlight } = finish;
-  return (
-    <View style={StyleSheet.absoluteFill}>
-      <Svg width="100%" height="100%" viewBox="0 0 360 76" preserveAspectRatio="none">
-        <Defs>
-          <LinearGradient id={key + "body"} x1="0%" x2="100%" y1="0%" y2="0%">
-            <Stop offset="0" stopColor={dark} stopOpacity=".73" />
-            <Stop offset=".18" stopColor="#0E0A14" stopOpacity=".99" />
-            <Stop offset=".56" stopColor="#090B12" stopOpacity=".95" />
-            <Stop offset=".86" stopColor={dark} stopOpacity=".9" />
-            <Stop offset="1" stopColor={dark} stopOpacity=".04" />
-          </LinearGradient>
-          <LinearGradient id={key + "edge"} x1="0%" x2="100%" y1="0%" y2="0%">
-            <Stop offset="0" stopColor={accent} stopOpacity=".21" />
-            <Stop offset=".18" stopColor={highlight} />
-            <Stop offset=".47" stopColor={accent} stopOpacity=".3" />
-            <Stop offset=".69" stopColor={highlight} />
-            <Stop offset="1" stopColor={accent} stopOpacity="0" />
-          </LinearGradient>
-          <RadialGradient id={key + "spark"} cx="50%" cy="50%" rx="50%" ry="50%">
-            <Stop offset="0" stopColor="#FFFFFF" />
-            <Stop offset=".16" stopColor={highlight} stopOpacity=".85" />
-            <Stop offset=".49" stopColor={accent} stopOpacity=".31" />
-            <Stop offset="1" stopColor={accent} stopOpacity="0" />
-          </RadialGradient>
-        </Defs>
-        <Path d="M37 9H352L337 26L359 25L322 68H37Q5 68 5 38T37 9Z" fill={url("body")} />
-        <Path d="M26 10L47 8L360 9L327 10H36Z M23 66L322 66L354 48L325 68H48Z" fill={url("edge")} />
-        <Ellipse cx="83" cy="9" rx="72" ry="5" fill={url("spark")} />
-        <Ellipse cx="227" cy="66" rx="91" ry="6" fill={url("spark")} />
-        <Path d="M240 60Q302 57 354 16Q318 54 240 60Z" fill={url("edge")} opacity=".46" />
-      </Svg>
-    </View>
-  );
-});
 
 const motes = Array.from({ length: 42 }, (_, i) => ({
   x: (i * 191 + 13) % 396,
@@ -72,7 +23,13 @@ export const ArrivalCurtain = memo(function ArrivalCurtain({
   const { dark, accent, highlight } = finish;
   const url = (id: string) => "url(#" + key + id + ")";
   const travel = (x: number[], y: number[], rest: number) =>
-    phase ? phase.interpolate({ inputRange: x, outputRange: y, extrapolate: "clamp" }) : rest;
+    phase
+      ? phase.interpolate({
+          inputRange: x,
+          outputRange: y,
+          extrapolate: "clamp",
+        })
+      : rest;
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <Svg width="100%" height="100%" viewBox="0 0 400 800" preserveAspectRatio="none">
@@ -149,7 +106,11 @@ export const ArrivalCurtain = memo(function ArrivalCurtain({
               [0, 0.76, 0.53, 0.26, 0.4, 0.28, 0.62, 0],
               0.3,
             ),
-            transform: [{ translateX: travel([0, 0.24, 0.68, 1], [-100, -22, 36, 125], 0) }],
+            transform: [
+              {
+                translateX: travel([0, 0.24, 0.68, 1], [-100, -22, 36, 125], 0),
+              },
+            ],
           },
         ]}
       >
@@ -169,3 +130,91 @@ export const ArrivalCurtain = memo(function ArrivalCurtain({
     </View>
   );
 });
+
+// The movie and its surround use the same ink. Feather only the shot's outer
+// edges, so a moving camera never shrinks the artwork into a floating tile.
+export const filmInk = "#080B13";
+export function FilmMatte({ horizontal = false }: { horizontal?: boolean }) {
+  const id = "fade" + useId().replace(/\W/g, "");
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <Svg width="100%" height="100%">
+        <Defs>
+          <LinearGradient
+            id={id}
+            x1="0%"
+            y1="0%"
+            x2={horizontal ? "100%" : "0%"}
+            y2={horizontal ? "0%" : "100%"}
+          >
+            <Stop offset="0" stopColor={filmInk} />
+            <Stop offset={horizontal ? ".21" : ".14"} stopColor={filmInk} stopOpacity="0" />
+            <Stop offset=".8" stopColor={filmInk} stopOpacity="0" />
+            <Stop offset="1" stopColor={filmInk} stopOpacity={horizontal ? 0 : 1} />
+          </LinearGradient>
+          <LinearGradient id={id + "sides"} x1="0%" y1="0%" x2="100%" y2="0%">
+            <Stop offset="0" stopColor={filmInk} />
+            <Stop offset=".075" stopColor={filmInk} stopOpacity="0" />
+            <Stop offset=".925" stopColor={filmInk} stopOpacity="0" />
+            <Stop offset="1" stopColor={filmInk} />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill={"url(#" + id + ")"} />
+        {!horizontal && <Rect width="100%" height="100%" fill={"url(#" + id + "sides)"} />}
+      </Svg>
+    </View>
+  );
+}
+
+// Bridge the image edge and the room with a feathered exposure. The opaque
+// plateau is sized to the actual camera gate, including compact replay cards.
+export function FilmSurround({
+  top,
+  end,
+  accent,
+  full,
+}: {
+  top: number;
+  end: number;
+  accent: string;
+  full: boolean;
+}) {
+  const key = "stage" + useId().replace(/\W/g, "");
+
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Svg width="100%" height="100%">
+        <Defs>
+          <LinearGradient id={key + "bed"} x1="0%" y1="0%" x2="0%" y2="100%">
+            <Stop offset="0" stopColor={filmInk} stopOpacity={full ? 0.38 : 0.5} />
+            <Stop offset={Math.min(top, 0.13)} stopColor={filmInk} stopOpacity={full ? 0.97 : 0.88} />
+            <Stop offset={top} stopColor={filmInk} />
+            <Stop offset={end} stopColor={filmInk} />
+            <Stop
+              offset={Math.min(1, Math.max(end, 0.82))}
+              stopColor={filmInk}
+              stopOpacity={full ? 0.98 : 1}
+            />
+            <Stop offset="1" stopColor={filmInk} stopOpacity={full ? 0.09 : 1} />
+          </LinearGradient>
+          <RadialGradient id={key + "light"} cx="50%" cy="50%" rx="50%" ry="50%">
+            <Stop offset="0" stopColor={accent} stopOpacity={full ? 0.33 : 0.21} />
+            <Stop offset=".54" stopColor={accent} stopOpacity={full ? 0.085 : 0.054} />
+            <Stop offset="1" stopColor={accent} stopOpacity="0" />
+          </RadialGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill={"url(#" + key + "bed)"} />
+        <Ellipse
+          cx="50%"
+          cy={top * 0.48 * 100 + "%"}
+          rx="70%"
+          ry={top * 0.52 * 100 + "%"}
+          fill={"url(#" + key + "light)"}
+        />
+        {full && (
+          <Ellipse cx="50%" cy="100%" rx="67%" ry={100 * (1 - end) + "%"} fill={"url(#" + key + "light)"} />
+        )}
+      </Svg>
+    </View>
+  );
+}

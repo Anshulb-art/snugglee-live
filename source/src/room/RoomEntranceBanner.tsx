@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from "react-native";
 import { Avatar } from "../components/Avatar";
 import { AnimatedSeatFrame, resolveFrameVariant } from "../components/AvatarFrame";
-import { ArrivalRibbon, ArrivalCurtain } from "./ArrivalAccents";
+import { hasArrivalFilm } from "../components/entrancePlayback";
+import { FilmSurround, filmInk, FilmMatte, ArrivalCurtain } from "./ArrivalAccents";
 import { classicEntranceSpec } from "../components/classicEntranceSpecs";
 import type { EntranceStyle } from "./entranceStyle";
 import { EntranceLandscape } from "./EntranceLandscape";
@@ -102,7 +103,10 @@ export function RoomEntranceBanner({
   progress,
   scenePhase,
 }: Props) {
-  const [size, measure] = useState({ width: 370, height: mode === "cinematic" ? 700 : 300 });
+  const [size, measure] = useState({
+    width: 370,
+    height: mode === "cinematic" ? 700 : 300,
+  });
   const preference = useEntranceMotionPreference(reducedMotion === undefined && progress === undefined);
   const still = reducedMotion ?? (progress === undefined && preference !== false);
   const frozen = still || progress !== undefined;
@@ -154,8 +158,18 @@ export function RoomEntranceBanner({
   const full = mode === "cinematic" && !compact;
   const column = full && size.height >= 350;
   const narrow = size.width < 315;
-  const tall = column && size.height > 580;
-  const avatarSize = column ? (tall ? 132 : 79) : slim || compact ? 58 : size.height < 208 ? 48 : 68;
+  const tall = column && size.height >= 620;
+  const avatarSize = column
+    ? tall
+      ? Math.min(119, Math.round(size.height * 0.14))
+      : 71
+    : slim || compact
+      ? narrow
+        ? 46
+        : 54
+      : size.height < 210
+        ? 46
+        : 60;
   const accent = finish.highlight;
   const sign = classicEntranceSpec(variant)?.direction === "left" ? -1 : 1;
   const distance = sign * size.width;
@@ -168,7 +182,12 @@ export function RoomEntranceBanner({
   const portrait = (
     <View
       testID="arrival-portrait"
-      style={{ width: avatarSize, height: avatarSize, alignItems: "center", justifyContent: "center" }}
+      style={{
+        width: avatarSize,
+        height: avatarSize,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
     >
       {frameSku ? (
         <AnimatedSeatFrame
@@ -209,7 +228,8 @@ export function RoomEntranceBanner({
         style={[
           styles.name,
           {
-            fontSize: column ? (tall ? 33 : 24) : slim || compact ? 16 : 19,
+            fontSize: column ? (tall ? 32 : 22) : slim || compact ? 16 : 20,
+            letterSpacing: column ? -0.55 : -0.3,
             lineHeight: column ? (tall ? 40 : 29) : 23,
           },
         ]}
@@ -225,12 +245,12 @@ export function RoomEntranceBanner({
           styles.label,
           {
             color: accent,
-            fontSize: column ? (tall ? 13 : 11) : slim && narrow ? 10 : 11,
-            letterSpacing: column ? 1.8 : slim ? 0.14 : 0.45,
+            fontSize: column ? (tall ? 12 : 10) : 10,
+            letterSpacing: column ? 2 : slim || compact ? 0.1 : 1.25,
           },
         ]}
       >
-        {column ? label.toUpperCase() : label}
+        {slim || compact ? label : label.toUpperCase()}
       </Text>
     </View>
   );
@@ -244,6 +264,38 @@ export function RoomEntranceBanner({
       {children}
     </View>
   );
+  // Camera movement is authored in the frames. A second moving parent would
+  // move the horizon, obscure the vehicle and unseat the member's name.
+  const movie = !compact && hasArrivalFilm(variant);
+  const titleHeight = size.height < 210 ? 50 : 64;
+  const shotWidth = Math.max(
+    1,
+    Math.min(
+      size.width,
+      670,
+      (column ? size.height * (tall ? 0.412 : 0.49) : size.height - titleHeight + 3) * 1.75,
+    ),
+  );
+  const shotHeight = shotWidth / 1.75;
+  const shotTop = column
+    ? size.height * (tall ? 0.535 : 0.68) - shotHeight / 2
+    : titleHeight - 3 + Math.max(0, size.height - titleHeight + 3 - shotHeight) / 2;
+  const bannerShot = Math.min(size.width * 0.42, size.height * 1.75);
+  const shot = movie ? (
+    <View
+      testID="arrival-movie-window"
+      style={{
+        position: "absolute",
+        left: slim ? size.width - bannerShot : (size.width - shotWidth) / 2,
+        top: slim ? (size.height - bannerShot / 1.75) / 2 : shotTop,
+        width: slim ? bannerShot : shotWidth,
+        height: slim ? bannerShot / 1.75 : shotHeight,
+      }}
+    >
+      {subject}
+      <FilmMatte horizontal={slim} />
+    </View>
+  ) : null;
   return (
     <Animated.View
       testID="room-arrival-identity"
@@ -259,7 +311,10 @@ export function RoomEntranceBanner({
       }}
       style={[
         compact ? styles.compact : StyleSheet.absoluteFill,
-        { overflow: "hidden", opacity: tween([0, 0.064, 0.911, 1], [0, 1, 1, 0]) },
+        {
+          overflow: "hidden",
+          opacity: tween([0, 0.058, 0.934, 1], [0, 1, 1, 0]),
+        },
       ]}
     >
       {slim || compact ? (
@@ -269,88 +324,117 @@ export function RoomEntranceBanner({
             styles.ribbon,
             {
               transform: [{ translateX: compact ? 0 : carry }],
-              paddingRight: slim ? "34%" : 18,
+              paddingRight: movie ? bannerShot - 4 : slim ? "34%" : 18,
+              backgroundColor: filmInk,
+              borderRadius: slim ? size.height / 2 : 24,
+              borderColor: finish.accent + "66",
+              borderWidth: 1,
+              overflow: "hidden",
             },
           ]}
         >
-          <ArrivalRibbon finish={finish} />
+          {movie ? (
+            shot
+          ) : slim ? (
+            <View
+              style={{
+                position: "absolute",
+                right: 0,
+                width: "36%",
+                top: 1,
+                bottom: 1,
+              }}
+            >
+              {subject}
+            </View>
+          ) : null}
           {portrait}
           {person}
-          {slim && (
-            <View style={{ position: "absolute", right: 0, width: "36%", top: 1, bottom: 1 }}>{subject}</View>
-          )}
         </Animated.View>
       ) : (
         <>
-          {full && <ArrivalCurtain finish={finish} phase={phase} />}
-          <View
-            style={
-              column
-                ? {
-                    position: "absolute",
-                    left: 0,
-                    right: 0,
-                    top: tall ? "33%" : "34%",
-                    bottom: tall ? "19%" : 0,
-                  }
-                : StyleSheet.absoluteFill
-            }
-          >
-            <EntranceLandscape variant={variant} sku={sku} phase={phase} finish={finish} />
-          </View>
+          {column && !movie && <ArrivalCurtain finish={finish} phase={phase} />}
+          {movie ? (
+            <FilmSurround
+              top={Math.max(0, (shotTop - 1) / size.height)}
+              end={Math.min(1, (shotTop + shotHeight + 1) / size.height)}
+              accent={finish.accent}
+              full={column}
+            />
+          ) : (
+            <View
+              style={
+                column
+                  ? {
+                      position: "absolute",
+                      left: 0,
+                      right: 0,
+                      top: tall ? "33%" : "34%",
+                      bottom: tall ? "19%" : 0,
+                    }
+                  : StyleSheet.absoluteFill
+              }
+            >
+              <EntranceLandscape variant={variant} sku={sku} phase={phase} finish={finish} />
+            </View>
+          )}
           <Animated.View
             testID={full ? "arrival-cinematic" : "arrival-ride"}
-            style={[
-              column
-                ? {
-                    position: "absolute",
-                    left: 0,
-                    right: 0,
-                    top: tall ? "39%" : "43%",
-                    bottom: tall ? "25%" : "6%",
-                  }
-                : { position: "absolute", left: 0, right: 0, top: size.height < 208 ? 47 : 64, bottom: 2 },
-              {
-                transform: [
-                  {
-                    translateX: column
-                      ? 0
-                      : tween(
-                          [0, 0.18, 0.41, 0.72, 0.87, 1],
-                          [-0.12, -0.055, -0.01, 0.028, 0.054, 0.21].map((x) => distance * x),
-                        ),
-                  },
-                  {
-                    scale: column
-                      ? tween(
-                          [0, 0.15, 0.25, 0.5, 0.75, 0.86, 0.96, 1],
-                          [0.48, 0.77, 0.94, 1, 0.95, 1, 1.18, 1.24],
-                        )
-                      : tween([0, 0.22, 0.52, 0.79, 1], [0.8, 0.93, 0.99, 0.94, 1.04]),
-                  },
-                ],
-              },
-            ]}
+            style={
+              movie
+                ? StyleSheet.absoluteFill
+                : [
+                    column
+                      ? {
+                          position: "absolute",
+                          left: 0,
+                          right: 0,
+                          top: tall ? "39%" : "43%",
+                          bottom: tall ? "25%" : "6%",
+                        }
+                      : {
+                          position: "absolute",
+                          left: 0,
+                          right: 0,
+                          top: titleHeight - 4,
+                          bottom: 2,
+                        },
+                    {
+                      transform: [
+                        {
+                          translateX: column
+                            ? 0
+                            : tween(
+                                [0, 0.25, 0.76, 1],
+                                [-0.045, 0, 0, 0.048].map((x) => distance * x),
+                              ),
+                        },
+                        {
+                          scale: tween([0, 0.19, 0.63, 0.88, 1], [0.89, 0.98, 1, 0.993, 1.015]),
+                        },
+                      ],
+                    },
+                  ]
+            }
           >
-            {subject}
+            {movie ? shot : subject}
           </Animated.View>
           {column ? (
             <Animated.View
               testID="arrival-spotlight"
               style={{
                 position: "absolute",
-                top: tall ? "12%" : "5%",
+                top: tall ? "12%" : "3%",
                 left: 12,
                 right: 12,
                 alignItems: "center",
-                opacity: tween([0, 0.06, 0.17, 0.8, 0.94, 1], [0, 0, 1, 1, 0, 0]),
+                opacity: tween([0, 0.035, 0.16, 0.837, 0.94, 1], [0, 0, 1, 1, 0, 0]),
                 transform: [
-                  { translateY: tween([0, 0.075, 0.175, 0.28, 0.67, 0.81, 1], [38, 27, 0, 2, -3, 1, -50]) },
                   {
-                    scale: tween(
-                      [0, 0.07, 0.155, 0.238, 0.57, 0.843, 0.96, 1],
-                      [0.3, 0.51, 1.07, 1, 0.96, 1, 1.25, 1.4],
-                    ),
+                    translateY: tween([0, 0.055, 0.135, 0.21, 0.8, 0.905, 1], [20, 15, 3, 0, 0, -6, -22]),
+                  },
+                  {
+                    scale: tween([0, 0.085, 0.163, 0.223, 0.8, 1], [0.86, 0.94, 0.99, 1, 1, 1.032]),
                   },
                 ],
               }}
@@ -367,18 +451,19 @@ export function RoomEntranceBanner({
                   position: "absolute",
                   top: 0,
                   alignSelf: "center",
-                  height: avatarSize + 2,
-                  width: "79%",
-                  maxWidth: 340,
-                  paddingRight: 26,
+                  height: titleHeight,
+                  width: "96%",
+                  maxWidth: 470,
+                  justifyContent: "center",
+                  opacity: tween([0, 0.07, 0.155, 0.86, 0.956, 1], [0, 0.5, 1, 1, 0, 0]),
                   transform: [
-                    { translateX: carry },
-                    { translateY: tween([0, 0.17, 0.38, 0.55, 0.72, 0.9, 1], [8, 0, 3, -1, 3, 0, -12]) },
+                    {
+                      translateY: tween([0, 0.055, 0.12, 0.19, 0.85, 1], [13, 9, 2, 0, 0, -11]),
+                    },
                   ],
                 },
               ]}
             >
-              <ArrivalRibbon finish={finish} />
               {portrait}
               {person}
             </Animated.View>
@@ -401,10 +486,15 @@ const styles = StyleSheet.create({
   },
   name: {
     color: "#FFF8F0",
-    fontWeight: "800",
+    fontWeight: "700",
     textShadowColor: "#080516",
     textShadowRadius: 5,
     textShadowOffset: { width: 0, height: 1 },
   },
-  label: { fontWeight: "700", lineHeight: 17, textShadowColor: "#050416", textShadowRadius: 4 },
+  label: {
+    fontWeight: "600",
+    lineHeight: 17,
+    textShadowColor: "#050416",
+    textShadowRadius: 4,
+  },
 });

@@ -639,14 +639,6 @@ export const MicSeatGrid = memo(function MicSeatGrid({
       m.seat_number! <= count,
   )?.seat_number;
   const guestSeats = Array.from({ length: count - 1 }, (_, i) => i + 2).filter((n) => n !== hostSeat);
-  // An invitation, lock or pending request is not an available mic.
-  const available = guestSeats.filter(
-    (n) =>
-      !snapshot.members.some((m) => m.seat_number === n) &&
-      !snapshot.seats.some((s) => s.seat_number === n && s.locked) &&
-      !snapshot.invites.some((i) => i.seat_number === n) &&
-      !snapshot.requests.some((r) => r.preferred_seat === n),
-  ).length;
   const voice = useRoomVoice();
   const ids = useMemo(
     () =>
@@ -710,18 +702,6 @@ export const MicSeatGrid = memo(function MicSeatGrid({
     <View testID="room-mic-stage" style={s.stage}>
       {hostSeat != null ? (
         <View testID="room-host-position" style={s.hostPosition}>
-          {width >= 336 && fontScale < 1.4 && count > 1 ? (
-            <View
-              style={[s.availability, { backgroundColor: tone.base + "C9" }]}
-              testID="room-open-count"
-              pointerEvents="none"
-            >
-              <View style={[s.dot, { backgroundColor: available > 0 ? tone.talk : tone.muted }]} />
-              <Text style={[s.availabilityText, { color: tone.text }]} numberOfLines={1}>
-                {available ? available + (available === 1 ? " open mic" : " open mics") : "Full stage"}
-              </Text>
-            </View>
-          ) : null}
           <View style={{ width: width >= 336 && fontScale < 1.4 ? "40%" : "100%" }}>
             {seat(hostSeat, true)}
           </View>
@@ -787,20 +767,6 @@ const s = StyleSheet.create({
   },
   featuredSeat: { flexDirection: "column", alignItems: "center", paddingHorizontal: 0 },
   hostByline: { flexDirection: "row", alignItems: "center", gap: 4 },
-  availability: {
-    position: "absolute",
-    left: 0,
-    maxWidth: "30%",
-    paddingHorizontal: 7,
-    justifyContent: "center",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    minHeight: 31,
-    borderRadius: 17,
-  },
-  dot: { width: 6, height: 6, borderRadius: 3 },
-  availabilityText: { flexShrink: 1, fontSize: 12, fontWeight: "600" },
   portraitRim: {
     alignItems: "center",
     justifyContent: "center",

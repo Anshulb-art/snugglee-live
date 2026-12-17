@@ -2,6 +2,8 @@
 const { classicEntranceSpec } = require('./classicEntranceSpecs');
 exports.classicEntranceSpec = classicEntranceSpec;
 
+exports.hasArrivalFilm = variant => variant === 'blazing_motorcycle';
+
 exports.ENTRANCE_DURATION_MS = 4000;
 exports.frameAt = function frameAt(elapsedMs, fps, count) {
   if (!Number.isFinite(elapsedMs) || !Number.isFinite(fps) || fps <= 0 || !Number.isInteger(count) || count < 1) return 0;

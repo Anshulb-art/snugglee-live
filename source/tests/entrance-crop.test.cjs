@@ -96,14 +96,15 @@ test('each special edition shows only its lead in the thumbnail without starting
   const atlas=source=>({format:'atlas',source,columns:4,rows:4,frameCount:16});
   const mocks={
     'react-native':{Image:'Image',View:'View',Text:'Text',StyleSheet:{create:x=>x}},'expo-linear-gradient':{LinearGradient:'Scene'},
-    './MotorcycleEntrance':{MOTORCYCLE_ART:{blazing_motorcycle:'bike'}},
+    './MotorcycleEntrance':{MOTORCYCLE_ART:{blazing_motorcycle:'old-bike'}},
+    './arrivalFilmAssets':{films:{blazing_motorcycle:{9:'bike-shot'}}},
     '../../assets/entrances/classic/flight-formation.png':'jets',
     './AnimatedEntranceSequence':{ENTRANCE_ASSETS:{blazing_motorcycle:{format:'motorcycle',variant:'blazing_motorcycle'},
       phoenix_rebirth:atlas('bird'),galaxy_portal:atlas('portal'),dragon_rider:atlas('dragon'),thunder_hypercar:atlas('car')}},
     './entranceCatalog':require('../src/components/entranceCatalog'),'./entrancePlayback':require('../src/components/entrancePlayback')
   };
   new Function('module','exports','require',code)(module,module.exports,id=>mocks[id]??(id==='react'||id==='react/jsx-runtime'?require(id):{}));
-  for (const [sku,art] of [['phoenix_pursuit',['bike']],['dragon_crown',['dragon']],['eclipse_run',['car']]]) {
+  for (const [sku,art] of [['phoenix_pursuit',['bike-shot']],['dragon_crown',['dragon']],['eclipse_run',['car']]]) {
     let tree;
     try {
       await act(()=>{tree=create(React.createElement(module.exports.CosmeticPreview,{thumbnail:true,item:{name:'Translated',type:'entrance',sku:'entrance_'+sku}}));});

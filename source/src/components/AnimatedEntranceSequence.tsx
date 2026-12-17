@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, AppState, Easing, Image, ImageSourcePropType, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SovereignEntrance } from './SovereignEntrance';
-import { entranceDurationMs, atlasPreviewDurationMs, cinematicFrameAt, cinematicMotion, entranceFrameAt, fitEntranceArtwork, atlasFrameAspectRatio, entranceTravel, entranceContentRect, entranceContentAspectRatio, atlasCropLayout } from './entrancePlayback';
+import { hasArrivalFilm, entranceDurationMs, atlasPreviewDurationMs, cinematicFrameAt, cinematicMotion, entranceFrameAt, fitEntranceArtwork, atlasFrameAspectRatio, entranceTravel, entranceContentRect, entranceContentAspectRatio, atlasCropLayout } from './entrancePlayback';
 import { MotorcycleEntrance } from './MotorcycleEntrance';
 import { EntranceAtmosphere, PalaceVignette } from './EntranceAtmosphere';
 import { VehicleEntrance } from './VehicleEntrance';
@@ -84,6 +84,14 @@ export function AnimatedEntranceSequence({ variant, cinematic = false, compact =
   onComplete?: () => void;
   onError?: (message: string) => void;
 }) {
+  // Keep the room and replay on the same silent film. Compact catalog loops
+  // keep their small assets and never instantiate the full-resolution sheets.
+  if (cinematic && !compact && !loop && hasArrivalFilm(variant)) {
+    const { ArrivalFilm } = require('./ArrivalFilm') as typeof import('./ArrivalFilm');
+    const { films } = require('./arrivalFilmAssets') as typeof import('./arrivalFilmAssets');
+    return <ArrivalFilm key={variant} sheets={films[variant]} durationMs={entranceDurationMs(variant)}
+      onStart={onStart} onComplete={onComplete} onError={onError} />;
+  }
   const asset = ENTRANCE_ASSETS[variant];
   if (asset.format === 'cinematic') return <VehicleEntrance key={variant} variant={asset.variant} {...{ compact, loop, onStart, onComplete, onError }}/>;
   if (asset.format === 'motorcycle') return <MotorcycleEntrance key={variant} variant={asset.variant} cinematic={cinematic} compact={compact} loop={loop} onStart={onStart} onComplete={onComplete} onError={onError}/>;

@@ -1,3 +1,4 @@
+export function hasArrivalFilm(variant: string): variant is 'blazing_motorcycle';
 export const ENTRANCE_DURATION_MS: 4000;
 export function entranceDurationMs(variant?: string): number;
 export function entranceFrameAt(elapsedMs: number, durationMs: number, count: number, loop?: boolean): number;

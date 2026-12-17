@@ -147,7 +147,7 @@ function runtime({ reduced = false, preference, style, rpcError } = {}) {
         if (id.endsWith("/AvatarFrame")) return {AnimatedSeatFrame:"Frame",resolveFrameVariant:s=>s};
         if (id.endsWith("/classicEntranceSpecs")) return require("../src/components/classicEntranceSpecs");
         if (id === "./entranceStyle") return load("entranceStyle");
-        if (id === "./ArrivalAccents") return {ArrivalRibbon:"Ribbon",ArrivalCurtain:"Curtain"};
+        if (id === "./ArrivalAccents") return {FilmSurround:"Surround",FilmMatte:"Matte",filmInk:"#080B13",ArrivalCurtain:"Curtain"};
         if (id === "./EntranceLandscape") return { EntranceLandscape: "Landscape" };
         if (id === "./NobilityArrival" || id === "./RoomEntranceBanner") return load(id.slice(2));
         throw new Error(id);
@@ -597,7 +597,13 @@ test("New editions share the real lead player, preserve their SKU, and skip only
       assert.equal(clip.cinematic,true);
       assert.equal(clip.loop,false);
       await act(async () => clip.onStart());
-      assert.equal(r.tree.root.findByType("Landscape").props.sku,"entrance_"+edition);
+      if (variant === "blazing_motorcycle") {
+        assert.equal(r.tree.root.findAllByType("Landscape").length,0);
+        assert.equal(r.tree.root.findAllByProps({testID:"arrival-movie-window"}).length,1);
+        assert.equal(r.tree.root.findByType("Surround").props.accent,"#FFBA2E");
+      } else {
+        assert.equal(r.tree.root.findByType("Landscape").props.sku,"entrance_"+edition);
+      }
       assert.equal(r.motion.at(-1).duration,8000);
       assert.equal(r.tree.root.findByType("Stage").parent.props.pointerEvents,"none");
       await act(async () => r.tree.root.findByProps({testID:"dismiss-entrance"}).props.onPress());
@@ -717,6 +723,8 @@ for (const style of ["ride","cinematic","banner"]) {
       assert.equal(r.entranceMounts,1);
       const root=r.tree.root;
       assert.equal(root.findByType("Avatar").props.uri,"portrait-user-a");
+      assert.equal(root.findAllByProps({testID:"arrival-movie-window"}).length,1);
+      assert.equal(root.findAllByType("Landscape").length,0,"the film already contains its own scene");
       assert.equal(root.findByType("Frame").props.variant,"frame_luna_moth_motion");
       assert.equal(root.findAllByProps({testID:"room-banner-lane"}).length,Number(style==="banner"));
       assert.equal(root.findAllByProps({testID:"room-cinematic-surface"}).length,Number(style==="cinematic"));

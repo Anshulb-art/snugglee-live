@@ -1,7 +1,7 @@
 import { supabase } from "../services/supabase";
 
 export const styles = [
-  { id: "ride", name: "Ride", detail: "Your portrait and name travel with the entrance." },
+  { id: "ride", name: "Ride", detail: "Your entrance takes the stage beneath your name and portrait." },
   { id: "cinematic", name: "Full screen", detail: "A full-room reveal with a portrait close-up." },
   { id: "banner", name: "Banner", detail: "A moving ribbon below the microphones. Everyone stays visible." },
 ] as const;

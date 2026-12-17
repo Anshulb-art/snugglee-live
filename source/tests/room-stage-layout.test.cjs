@@ -229,23 +229,50 @@ test('compact frame props keep actual standard, sovereign and milestone portrait
 });
 
 
-test("Open microphone count excludes the reserved host seat, actual speakers, pending seats and locks",async()=>{
- const MicSeatGrid=runtime(390);
- const snapshot={room:{id:"room",created_by:"host",seat_count:9}, settings:{}, members:[{user_id:"host",seat_number:1,profiles:{display_name:"Host"}},{user_id:"guest",seat_number:3,profiles:{display_name:"Member"}}],invites:[{seat_number:5}],requests:[{preferred_seat:6}],seats:[{seat_number:7,locked:true}]};
- let tree;
- await act(()=>{tree=create(React.createElement(MicSeatGrid,{snapshot}));});
- const availability=tree.root.findByProps({testID:'room-open-count'});
- assert.equal(availability.findByType("Text").props.children,"4 open mics");
- await act(()=>tree.unmount());
+test("The host row stays clear as microphones fill and each seat keeps its own status", async () => {
+  const Stage = runtime(390);
+  const snapshot = {
+    room: { id: "room", created_by: "host", seat_count: 7 },
+    settings: {},
+    members: [{ user_id: "host", seat_number: 1, profiles: { display_name: "Mira" } }],
+    invites: [{ seat_number: 5 }],
+    requests: [{ preferred_seat: 6 }],
+    seats: [{ seat_number: 7, locked: true }],
+  };
+  let tree;
+  for (const occupied of [0, 2, 3]) {
+    const members = snapshot.members.concat(Array.from({ length: occupied }, (_, i) => ({
+      user_id: "guest-" + i, seat_number: i + 2, profiles: { display_name: "Guest " + i },
+    })));
+    const view = React.createElement(Stage, { snapshot: { ...snapshot, members } });
+    await act(async () => {
+      if (tree) tree.update(view);
+      else tree = create(view);
+    });
+    const row = tree.root.findByProps({ testID: "room-host-position" });
+    assert.deepEqual(row.findAllByType("Text").map(node => node.props.children), ["Host", "Mira"]);
+    assert.equal(tree.root.findAllByProps({ testID: "room-open-count" }).length, 0);
+    for (const [seat, state] of [[5, "invited"], [6, "requested"], [7, "locked"]]) {
+      const mic = tree.root.findByProps({ testID: "room-mic-seat-" + seat });
+      assert.equal(mic.props.accessibilityLabel, "Mic " + (seat - 1) + ", " + state);
+    }
+  }
+  await act(() => tree.unmount());
 });
 
 test("Stage invitations are separate from mic taps and keep the real host in the middle",async()=>{
  const Stage=runtime(395);
  const snapshot={room:{id:"room",created_by:"host",seat_count:9},settings:{}, members:[{user_id:"host",seat_number:1,profiles:{display_name:"Mira"}}],invites:[],requests:[],seats:[]};
  const calls=[]; let tree;
- await act(()=>{tree=create(React.createElement(Stage,{snapshot,onInvite:()=>calls.push("invite"),onPerson:()=>calls.push("profile")}));});
+ await act(async()=>{tree=create(React.createElement(Stage,{snapshot,onInvite:()=>calls.push("invite"),onPerson:()=>calls.push("profile")}));});
  const invite=tree.root.findByProps({testID:"room-invite"});
  const host=tree.root.findByProps({testID:"room-mic-seat-1"});
+ const row=tree.root.findByProps({testID:"room-host-position"});
+ const anchor=flatten(invite.props.style({pressed:false}));
+ assert.equal(flatten(row.props.style).alignItems,"center");
+ assert.equal(anchor.position,"absolute");
+ assert.equal(anchor.right,0);
+ assert.deepEqual(row.findAllByType("Text").map(node=>node.props.children),["Host","Mira","Invite"]);
  assert.equal(host.findAllByProps({testID:"room-invite"}).length,0);
  assert.equal(host.findAllByType('Svg').length,1);
  await act(()=>{invite.props.onPress();host.props.onPress();});

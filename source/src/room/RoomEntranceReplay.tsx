@@ -1,12 +1,12 @@
 import type { EntranceStyle } from "./entranceStyle";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import {
   AnimatedEntranceSequence,
   type SequenceEntranceVariant,
 } from "../components/AnimatedEntranceSequence";
 import { entranceDurationMs } from "../components/entrancePlayback";
-import { RoomEntranceBanner } from "./RoomEntranceBanner";
+import { RoomEntranceBanner, useEntranceMotionPreference } from "./RoomEntranceBanner";
 
 /** Play the room composition locally. The preview has no membership or arrival transport. */
 export function RoomEntranceReplay({
@@ -31,6 +31,14 @@ export function RoomEntranceReplay({
   onComplete: () => void;
 }) {
   const [started, setStarted] = useState(false);
+  const reduced = useEntranceMotionPreference();
+  const complete = useRef(onComplete);
+  complete.current = onComplete;
+  useEffect(() => {
+    if (!reduced) return;
+    const timeout = setTimeout(() => complete.current(), 2500);
+    return () => clearTimeout(timeout);
+  }, [reduced]);
   return (
     <View
       pointerEvents="none"
@@ -40,6 +48,7 @@ export function RoomEntranceReplay({
         borderRadius: 16,
         overflow: "hidden",
         backgroundColor: "#0C0916",
+        justifyContent: "center",
       }}
     >
       <RoomEntranceBanner
@@ -51,16 +60,19 @@ export function RoomEntranceReplay({
         variant={variant}
         sku={sku}
         durationMs={entranceDurationMs(variant)}
+        reducedMotion={reduced === true}
         progress={started ? undefined : 0}
       >
-        <AnimatedEntranceSequence
-          variant={variant}
-          cinematic
-          loop={false}
-          onStart={() => setStarted(true)}
-          onComplete={onComplete}
-          onError={onError}
-        />
+        {reduced === false ? (
+          <AnimatedEntranceSequence
+            variant={variant}
+            cinematic
+            loop={false}
+            onStart={() => setStarted(true)}
+            onComplete={onComplete}
+            onError={onError}
+          />
+        ) : null}
       </RoomEntranceBanner>
     </View>
   );
