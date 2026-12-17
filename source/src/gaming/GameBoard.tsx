@@ -5,6 +5,7 @@ import { ClassicBoardMaterial, ClassicMark, BrassDot } from "./ClassicBoardMater
 import { gamePresentation, gamePlayerColors } from "./gamePresentation";
 import { BoardDisc } from "./TablePieces";
 import { ChessBoard } from "./ChessBoard";
+import { classicLast, winningCells } from "./classicView";
 import { JackarooTable } from "./JackarooTable";
 import { PlayingCard } from "./PlayingCard";
 import { ExpandedBoard } from "./ExpandedBoard";
@@ -163,6 +164,8 @@ export const GameBoard = React.memo(function GameBoard({
       </View>
     );
   }
+  // The move just played, so a player who looked away can see what changed.
+  const last = classicLast(s);
   if (key === "dots")
     return (
       <View style={[b.boardRail, { backgroundColor: material.raised, borderColor: material.trim }]}><View style={b.dots}>
@@ -188,7 +191,7 @@ export const GameBoard = React.memo(function GameBoard({
                   ? "Dot"
                   : box
                     ? `Box ${owner < 0 ? "unclaimed" : owner + 1}`
-                    : `${r % 2 === 0 ? "Horizontal" : "Vertical"} edge ${edge + 1}`
+                    : `${r % 2 === 0 ? "Horizontal" : "Vertical"} edge ${edge + 1}${last?.cell === edge ? ", last move" : ""}`
               }
               accessibilityState={{disabled:!play || node || box || owner >= 0}}
               disabled={!play || node || box || owner >= 0}
@@ -207,6 +210,7 @@ export const GameBoard = React.memo(function GameBoard({
                       borderColor: owner < 0 ? "transparent" : colors[owner],
                       borderWidth: owner < 0 ? 0 : 1,
                     },
+                    owner >= 0 && last?.also.includes(((r - 1) / 2) * 3 + (c - 1) / 2) && b.lastBox,
                   ]}
                 >
                   <Text style={[b.text, { color: owner === 0 ? "#A1F6FF" : "#FFD4C0", fontSize: 18, fontWeight: "800" }]}>
@@ -226,6 +230,7 @@ export const GameBoard = React.memo(function GameBoard({
                       borderColor: owner < 0 ? "#83B2D329" : ["#B4F9FF", "#FFD8C6"][owner],
                       borderWidth: 1,
                     },
+                    owner >= 0 && last?.cell === edge && (r % 2 === 0 ? b.lastEdgeAcross : b.lastEdgeDown),
                   ]}
                 />
               )}
@@ -235,6 +240,9 @@ export const GameBoard = React.memo(function GameBoard({
       </View></View>
     );
   const cols = key === "connect4" ? 7 : key === "reversi" ? 8 : 3;
+  // Once a line game is over, the winning line stays lit.
+  const won = table.status !== "running" && key !== "reversi"
+    ? winningCells(s.board, key === "connect4" ? 6 : 3, cols, key === "connect4" ? 4 : 3) : [];
   return (
     <View style={[b.boardRail, { backgroundColor: material.raised, borderColor: material.trim }, key === "connect4" && b.connectRail]}><View style={[b.grid, key === "tictactoe" && { borderRadius: 5 }]}>
       <ClassicBoardMaterial game={key} />
@@ -242,11 +250,12 @@ export const GameBoard = React.memo(function GameBoard({
         const legal = key === "connect4" ? s.board[i % 7] === -1
           : p < 0 && (key !== "reversi" || s.legal.some((m) => m.cell === i));
         const landing = key === "connect4" && legal && p < 0 && (i >= 35 || s.board[i + 7] >= 0);
+        const played = p >= 0 && last?.cell === i, turned = key === "reversi" && p >= 0 && !!last?.also.includes(i);
         return (
           <Pressable
             key={i}
             accessibilityRole="button"
-            accessibilityLabel={`${key === "connect4" ? "Column " + ((i % 7) + 1) : "Square " + (i + 1)} ${p < 0 ? "empty" : "player " + (p + 1)}${legal ? "" : " not legal"}`}
+            accessibilityLabel={`${key === "connect4" ? "Column " + ((i % 7) + 1) : "Square " + (i + 1)} ${p < 0 ? "empty" : "player " + (p + 1)}${legal ? "" : " not legal"}${played ? ", last move" : ""}${won.includes(i) ? ", winning line" : ""}`}
             accessibilityState={{ disabled: !play || !legal }}
             accessibilityHint={landing ? "The disc will land here" : undefined}
             disabled={!play || !legal}
@@ -267,6 +276,9 @@ export const GameBoard = React.memo(function GameBoard({
               key === "reversi" && play && legal ? <View style={b.legalReversi} /> :
               landing && play ? <View style={[b.landing,{backgroundColor:colors[seat]}]} /> : null
             )}
+            {turned ? <View style={b.turned} /> : null}
+            {played ? <View style={[b.lastRing, key === "tictactoe" && b.lastSquare]} /> : null}
+            {won.includes(i) ? <View style={[b.winRing, key === "tictactoe" && b.lastSquare]} /> : null}
           </Pressable>
         );
       })}
@@ -356,6 +368,14 @@ const b = StyleSheet.create({
     backgroundColor: "#C6D8AF", borderWidth: 1, borderColor: "#E7EBC5",
   },
   xo: { fontSize: 58, fontWeight: "300" },
+  // Marks sit on top of the piece and never take a tap.
+  lastRing: { position: "absolute", width: "88%", height: "88%", borderRadius: 100, borderWidth: 2.5, borderColor: "#FFFFFF" },
+  winRing: { position: "absolute", width: "96%", height: "96%", borderRadius: 100, borderWidth: 4, borderColor: "#FFD86B" },
+  lastSquare: { borderRadius: 12 },
+  turned: { position: "absolute", width: 7, height: 7, borderRadius: 4, backgroundColor: "#FFD86B", borderWidth: 1, borderColor: "#5A4312" },
+  lastEdgeAcross: { height: 9, borderColor: "#FFFFFF", borderWidth: 2 },
+  lastEdgeDown: { width: 9, borderColor: "#FFFFFF", borderWidth: 2 },
+  lastBox: { borderWidth: 2.5, borderColor: "#FFFFFF" },
   dots: {
     flexDirection: "row",
     flexWrap: "wrap",
