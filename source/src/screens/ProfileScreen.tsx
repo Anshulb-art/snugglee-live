@@ -1,3 +1,4 @@
+import { useAppTheme, useThemeStyles, type AppPalette } from "../theme/appearance";
 import * as Application from "expo-application";
 import { LinearGradient } from "expo-linear-gradient";
 import {
@@ -55,18 +56,6 @@ import { CosmeticPreview } from "../components/CosmeticPreview";
 import { SnuggleeCoin } from "../components/SnuggleeCoin";
 import { Gem, Diamond, Eye, ArrowUpRight } from "lucide-react-native";
 import { useUnreadSummary } from "../hooks/useUnreadSummary";
-const p = {
-  bg: "#F7F6FC",
-  surface: "#FFFFFF",
-  soft: "#F5F3FC",
-  line: "#E8E5F3",
-  text: "#201938",
-  muted: "#5E5870",
-  subtle: "#706A82",
-  accent: "#6543DE",
-  gold: "#956010",
-};
-
 type EquippedStyle = {
   id: string;
   type: string;
@@ -78,6 +67,9 @@ type FeaturedBadge = {
   artwork_key: string;
 };
 export function ProfileScreen() {
+  const { colors: palette, dark, profile: p } = useAppTheme();
+  const s = useThemeStyles(buildStyles);
+
   const nav = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
   const focused = useIsFocused();
@@ -201,7 +193,7 @@ export function ProfileScreen() {
   ] as const;
   return <ProfileTheme.Provider value={p}>
     <View style={[s.root, { paddingTop: insets.top }]}>
-      {focused ? <StatusBar style="dark" /> : null}
+      {focused ? <StatusBar style={dark ? "light":"dark"} /> : null}
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh().catch(() => setIdentityError(true))} tintColor={p.accent} />}>
         <View style={s.cover}>
@@ -290,8 +282,8 @@ export function ProfileScreen() {
               <ChevronRight size={17} color={p.subtle} />
             </Pressable>
             {(owner || vip?.tier || aristocracy?.tier || featuredBadge) ? <View style={s.memberships}>
-              {owner || vip?.tier ? <MembershipBadge appearance="light" kind="vip" tier={owner ? 8 : Number(vip?.tier)} name={owner ? "VIP VIII" : vip?.name ?? undefined} /> : null}
-              {owner || aristocracy?.tier ? <MembershipBadge appearance="light" kind="aristocracy" tier={owner ? 8 : Number(aristocracy?.tier)} name={owner ? "Sovereign" : aristocracy?.name ?? undefined} /> : null}
+              {owner || vip?.tier ? <MembershipBadge appearance={dark?"dark":"light"} kind="vip" tier={owner ? 8 : Number(vip?.tier)} name={owner ? "VIP VIII" : vip?.name ?? undefined} /> : null}
+              {owner || aristocracy?.tier ? <MembershipBadge appearance={dark?"dark":"light"} kind="aristocracy" tier={owner ? 8 : Number(aristocracy?.tier)} name={owner ? "Sovereign" : aristocracy?.name ?? undefined} /> : null}
               {featuredBadge ? <Pressable accessibilityRole="button" accessibilityLabel={`View ${featuredBadge.name} badge`} onPress={() => nav.navigate("Badges")} style={s.featuredBadge}>
                 <BadgeArtwork kind={badgeKind(featuredBadge.artwork_key)} artworkKey={featuredBadge.artwork_key} size={26} /><Text style={s.featuredBadgeText}>{featuredBadge.name}</Text>
               </Pressable> : null}
@@ -302,11 +294,11 @@ export function ProfileScreen() {
         {banner ? <View style={s.banner}><IdentityRibbon item={banner.membership_decorations} name={profile.display_name} /></View> : null}
         <ProfileSection title="Wallet" accessory={<SectionLink label="Manage" onPress={() => nav.navigate("Wallet")} />}>
           <View style={s.wallet}>
-            <WalletUnit tint="#FFF4DF" title="Coins" value={profile.unlimited_system_spend ? "∞" : Number(wallet?.coins ?? 0).toLocaleString()} icon={<SnuggleeCoin size={25} />} onPress={() => nav.navigate("Wallet")} />
+            <WalletUnit tint={dark?"#3B3022":"#FFF4DF"} title="Coins" value={profile.unlimited_system_spend ? "∞" : Number(wallet?.coins ?? 0).toLocaleString()} icon={<SnuggleeCoin size={25} />} onPress={() => nav.navigate("Wallet")} />
             {Number(wallet?.diamonds ?? 0) > 0 ? (
-              <WalletUnit tint="#EDF4FF" title="Diamonds" value={Number(wallet?.diamonds ?? 0).toLocaleString()} icon={<Diamond size={23} color="#3064A5" />} onPress={() => nav.navigate("Payout")} />
+              <WalletUnit tint={dark?"#1D3149":"#EDF4FF"} title="Diamonds" value={Number(wallet?.diamonds ?? 0).toLocaleString()} icon={<Diamond size={23} color={dark?"#AAD3FF":"#3064A5"} />} onPress={() => nav.navigate("Payout")} />
             ) : null}
-            <WalletUnit tint="#F3EDFF" title="Crystals" value={Number(wallet?.crystals ?? 0).toLocaleString()} icon={<Gem size={24} color={p.accent} />} onPress={() => nav.navigate("CrystalCenter")} />
+            <WalletUnit tint={palette.lilac} title="Crystals" value={Number(wallet?.crystals ?? 0).toLocaleString()} icon={<Gem size={24} color={p.accent} />} onPress={() => nav.navigate("CrystalCenter")} />
           </View>
         </ProfileSection>
         <ProfileSection title="Room style" accessory={<SectionLink label="Collection" onPress={() => nav.navigate("Cosmetics")} />}>
@@ -344,23 +336,38 @@ export function ProfileScreen() {
   </ProfileTheme.Provider>;
 }
 function badgeKind(key: string): BadgeArtKind { return key === "verified" ? "verified" : key === "champion" || key === "spark" ? "champion" : key === "gifter" ? "gifter" : "vip"; }
-function AwardIcon() { return <Medal size={22} color={p.accent} />; }
+function AwardIcon() {
+  const { profile: p } = useAppTheme();
+ return <Medal size={22} color={p.accent} />; }
 function WalletUnit({ title, value, icon, onPress, tint }: { tint: string; title: string; value: string; icon: React.ReactNode; onPress: () => void }) {
+  const s = useThemeStyles(buildStyles);
+
   return <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${value}`} onPress={onPress} style={[s.walletUnit, { backgroundColor: tint }]}>{icon}<Text numberOfLines={1} adjustsFontSizeToFit style={s.walletValue}>{value}</Text><Text style={s.walletLabel}>{title}</Text></Pressable>;
 }
 function Signature({ item, name, uri, type, fallback, onPress }: { item?: EquippedStyle; name: string; uri: string | null; type: "frame" | "entrance"; fallback: string; onPress: () => void }) {
+  const { profile: p } = useAppTheme();
+  const s = useThemeStyles(buildStyles);
+
   return <Pressable accessibilityRole="button" onPress={onPress} style={s.signatureItem}><View pointerEvents="none" style={s.signatureArt}>{item ? <CosmeticPreview item={item} name={name} uri={uri} artworkOnly thumbnail /> : type === "frame" ? <View style={s.classicFrame}><UserRoundPlus size={26} color={p.muted} /></View> : <Sparkles size={30} color={p.gold} />}</View><Text style={s.signatureType}>{type === "frame" ? "AVATAR FRAME" : "ENTRANCE"}</Text><Text numberOfLines={2} style={s.signatureName}>{item?.name || fallback}</Text><Text style={s.signatureState}>{item ? "Equipped" : "Personalise"}</Text></Pressable>;
 }
 function MembershipTile({ title, subtitle, icon, onPress }: { title: string; subtitle: string; icon: React.ReactNode; onPress: () => void }) {
+  const { profile: p } = useAppTheme();
+  const s = useThemeStyles(buildStyles);
+
   return <Pressable accessibilityRole="button" onPress={onPress} style={s.membershipTile}>{icon}<Text style={s.membershipTitle}>{title}</Text><Text numberOfLines={2} style={s.membershipSubtitle}>{subtitle}</Text><ArrowUpRight size={15} color={p.subtle} style={s.corner} /></Pressable>;
 }
 function Space({ icon, title, detail, onPress }: { icon: React.ReactNode; title: string; detail: string; onPress: () => void }) {
+  const s = useThemeStyles(buildStyles);
+
   return <Pressable accessibilityRole="button" onPress={onPress} style={s.space}>{icon}<Text style={s.spaceTitle}>{title}</Text><Text style={s.spaceDetail}>{detail}</Text></Pressable>;
 }
 function Menu({ icon, title, onPress }: { icon: React.ReactNode; title: string; onPress: () => void }) {
+  const { profile: p } = useAppTheme();
+  const s = useThemeStyles(buildStyles);
+
   return <Pressable accessibilityRole="button" onPress={onPress} style={s.menu}>{icon}<Text style={s.menuText}>{title}</Text><ChevronRight size={17} color={p.subtle} /></Pressable>;
 }
-const s = StyleSheet.create({
+const buildStyles = ({ colors: palette, profile: p }: AppPalette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: p.bg },
   content: { paddingBottom: 24, width: "100%", maxWidth: 760, alignSelf: "center" },
   cover: { minHeight: 160, paddingBottom: 60, overflow: "hidden", backgroundColor: p.text },
@@ -400,7 +407,7 @@ const s = StyleSheet.create({
   },
   editText: { fontSize: 13, color: p.surface, fontWeight: "700", flexShrink: 1 },
   secondary: {
-    minHeight: 44, paddingHorizontal: 12, borderRadius: 22, backgroundColor: "#EEE9FF",
+    minHeight: 44, paddingHorizontal: 12, borderRadius: 22, backgroundColor: palette.lilac,
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, maxWidth: "100%",
   },
   secondaryText: { fontSize: 13, color: p.accent, fontWeight: "700", flexShrink: 1 },

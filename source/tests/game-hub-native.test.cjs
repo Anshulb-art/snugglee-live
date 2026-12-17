@@ -97,6 +97,7 @@ function runtime(options = {}) {
     const m = { exports: {} };
     cache.set(file, m);
     const req = (id) => {
+      if (id.endsWith("/theme/appearance")) return require("./appearance-fixture.cjs");
       if (id === "react-native") return rn;
       if (id === "expo-linear-gradient")
         return { LinearGradient: "LinearGradient" };
@@ -527,6 +528,12 @@ test("Game centre filters, clears empty searches, opens wallets and preserves th
     await act(async () => { tree = create(React.createElement(Lounge, { navigation, embedded: true })); });
     await click("Cards games");
     assert.equal(tree.root.findByType("List").props.children[1].length, 4);
+    await click("Games for 4 players");
+    assert.equal(tree.root.findByType("List").props.children[1].length, 2);
+    assert.deepEqual(tree.root.findByType("List").props.children[1].map(node=>node.key),["hearts","spades"]);
+    await click("Games for 2 players");
+    assert.equal(tree.root.findByType("List").props.children[1].length, 2);
+    assert.deepEqual(requests, [], "filtering by player count must not begin matchmaking");
     await act(() => tree.root.findByType("TextInput").props.onChangeText("zzzz"));
     assert.match(JSON.stringify(tree.toJSON()), /No games found/);
     await click("Reset game filters");

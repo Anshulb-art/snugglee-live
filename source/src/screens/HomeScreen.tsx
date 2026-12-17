@@ -1,3 +1,4 @@
+import { useAppTheme, useThemeStyles, type AppPalette } from "../theme/appearance";
 import { BrandLogo } from "../components/BrandLogo";
 import { HomeRooms } from "../components/HomeRooms";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -16,8 +17,10 @@ import { GamingLounge } from "../gaming/GamingLounge";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DiscoverRoom, listLiveRooms } from "../services/discovery";
 import { supabase } from "../services/supabase";
-import { clean } from "../theme/clean";
 export function HomeScreen() {
+  const { clean, colors: palette, dark } = useAppTheme();
+  const s = useThemeStyles(buildStyles);
+
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const [homeSection, setHomeSection] = useState<"Rooms" | "Games">("Rooms");
@@ -129,44 +132,21 @@ export function HomeScreen() {
     }
   }
   const gaming = homeSection === "Games";
-  useEffect(() => {
-    navigation.setOptions?.({
-      tabBarStyle: gaming
-        ? {
-            backgroundColor: "#10191F",
-            borderTopColor: "#26373F",
-            height: 64 + Math.max(insets.bottom, 8),
-            paddingBottom: Math.max(insets.bottom, 8),
-          }
-        : {
-            backgroundColor: "#FFFFFF",
-            borderTopColor: "#ECEBF1",
-            borderTopWidth: 1,
-            paddingTop: 5,
-            height: 64 + Math.max(insets.bottom, 8),
-            paddingBottom: Math.max(insets.bottom, 8),
-            elevation: 18,
-          },
-      tabBarActiveTintColor: gaming ? "#8BDAC3" : "#6543DE",
-      tabBarInactiveTintColor: gaming ? "#A6BABF" : "#6A6679",
-    });
-  }, [gaming, navigation, insets.bottom]);
   const openQuick = (key: QuickActionKey) => openScreen(key);
   return (
-    <View style={[s.root, gaming && { backgroundColor: "#10191F" }]}>
-      <StatusBar style={gaming ? "light" : "dark"} />
+    <View style={s.root}>
+      <StatusBar style={dark ? "light" : "dark"} />
       <View
         style={[
           s.header,
           { paddingTop: insets.top + 6 },
-          gaming && { backgroundColor: "#10191F", paddingBottom: 8 },
         ]}
       >
         <View style={s.brandGroup}>
           <BrandLogo height={40} decorative />
           <View style={s.brandCopy}>
             <Text
-              style={[s.brand, gaming && { color: "#F1F3EE" }]}
+              style={s.brand}
               numberOfLines={1}
             >
               Snugglee
@@ -178,27 +158,21 @@ export function HomeScreen() {
             accessibilityRole="button"
             accessibilityLabel="Notifications"
             onPress={() => navigation.navigate("Notifications")}
-            style={[
-              s.icon,
-              gaming && { backgroundColor: "#1C2C34", borderColor: "#2D4048" },
-            ]}
+            style={s.icon}
           >
-            <Bell size={19} color={gaming ? "#DEE8E6" : clean.text} />
+            <Bell size={19} color={clean.text} />
           </Pressable>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Explore people and rooms"
             onPress={() => navigation.navigate("Explore")}
-            style={[
-              s.icon,
-              gaming && { backgroundColor: "#1C2C34", borderColor: "#2D4048" },
-            ]}
+            style={s.icon}
           >
-            <Search size={19} color={gaming ? "#DEE8E6" : clean.text} />
+            <Search size={19} color={clean.text} />
           </Pressable>
         </View>
       </View>
-      <View style={[s.homeTabs, gaming && { borderBottomColor: "#26373F" }]}>
+      <View style={s.homeTabs}>
         {(["Rooms", "Games"] as const).map((tab) => (
           <Pressable
             key={tab}
@@ -209,16 +183,12 @@ export function HomeScreen() {
             style={[
               s.homeTab,
               homeSection === tab && s.homeTabOn,
-              gaming && homeSection === tab && { borderBottomColor: "#8BDAC3" },
             ]}
           >
             <Text
               style={[
                 s.homeTabText,
                 homeSection === tab && s.homeTabTextOn,
-                gaming && {
-                  color: homeSection === tab ? "#F0F5EE" : "#91A8B2",
-                },
               ]}
             >
               {tab}
@@ -228,7 +198,7 @@ export function HomeScreen() {
         {!gaming && (
           <Pressable accessibilityRole="button" accessibilityLabel="Create room"
             onPress={() => navigation.navigate("CreateRoom")} style={s.createRoom}>
-            <Plus size={16} color="#5531C4" strokeWidth={2.5} />
+            <Plus size={16} color={palette.accent} strokeWidth={2.5} />
             <Text style={s.createRoomText}>Start room</Text>
           </Pressable>
         )}
@@ -240,7 +210,7 @@ export function HomeScreen() {
         <ScrollView
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void loadRooms(true)}
-            tintColor="#6543DE" colors={["#6543DE"]} />}
+            tintColor={palette.accent} colors={[palette.accent]} />}
         >
           <HomeRooms rooms={liveRooms} loading={roomsLoading} failed={roomsFailed}
             onJoin={roomId => navigation.navigate("Room", { roomId })}
@@ -256,21 +226,21 @@ export function HomeScreen() {
     </View>
   );
 }
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#F7F6FC" },
+const buildStyles = ({ colors: palette }: AppPalette) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: palette.background },
   header: { paddingHorizontal: 18, paddingBottom: 8, flexDirection: "row", alignItems: "center" },
   brandGroup: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 7, marginRight: 10 },
   brandCopy: { flex: 1, minWidth: 0 },
-  brand: { fontSize: 24, fontWeight: "800", letterSpacing: -0.85, color: "#201938" },
+  brand: { fontSize: 24, fontWeight: "800", letterSpacing: -0.85, color: palette.text },
   headerActions: { flexDirection: "row", gap: 8 },
-  icon: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E9E5F3",
+  icon: { width: 44, height: 44, borderRadius: 22, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line,
     alignItems: "center", justifyContent: "center" },
   homeTabs: { flexDirection: "row", alignItems: "center", paddingHorizontal: 18, gap: 18, flexWrap: "wrap", rowGap: 0 },
   homeTab: { minHeight: 46, justifyContent: "center", borderBottomWidth: 3, borderBottomColor: "transparent" },
-  homeTabOn: { borderBottomColor: "#6543DE" },
-  homeTabText: { fontSize: 19, fontWeight: "600", letterSpacing: -0.45, color: "#6A637B" },
-  homeTabTextOn: { color: "#201938", fontWeight: "800" },
+  homeTabOn: { borderBottomColor: palette.accent },
+  homeTabText: { fontSize: 19, fontWeight: "600", letterSpacing: -0.45, color: palette.muted },
+  homeTabTextOn: { color: palette.text, fontWeight: "800" },
   createRoom: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, minHeight: 44,
-    marginLeft: "auto", paddingHorizontal: 10, borderRadius: 22, backgroundColor: "#EBE5FF" },
-  createRoomText: { color: "#5531C4", fontSize: 13, fontWeight: "700" },
+    marginLeft: "auto", paddingHorizontal: 10, borderRadius: 22, backgroundColor: palette.tint },
+  createRoomText: { color: palette.accent, fontSize: 13, fontWeight: "700" },
 });

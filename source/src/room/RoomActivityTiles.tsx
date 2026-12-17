@@ -13,33 +13,67 @@ const activities = [
 ] as const;
 
 /** Shortcuts only: starting or joining remains an explicit action in the activity panel. */
-export function RoomActivityTiles({ enabled, onActivity }: {
+export function RoomActivityTiles({
+  enabled,
+  onActivity,
+}: {
   enabled: boolean;
   onActivity: (activity: ActivityKey) => void;
 }) {
-  return <ScrollView testID="room-activity-tiles" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.rail} style={s.scroll}>
-    {activities.map(activity => <Pressable
-      key={activity.key}
-      accessibilityRole="button"
-      accessibilityLabel={`Open ${activity.label}`}
-      accessibilityHint={enabled ? "Choose an activity without starting a game" : "Room activities are disabled by the host"}
-      accessibilityState={{ disabled: !enabled }}
-      disabled={!enabled}
-      onPress={() => { if (enabled) onActivity(activity.key); }}
-      style={({ pressed }) => [s.tile, { opacity: !enabled ? 0.4 : pressed ? 0.7 : 1 }]}
+  return (
+    <ScrollView
+      testID="room-activity-tiles"
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={s.rail}
+      style={s.scroll}
     >
-      <View style={[s.square, { backgroundColor: activity.surface }]}>
-        <activity.Icon size={26} color={activity.color} strokeWidth={1.8} accessible={false} />
-      </View>
-      <Text numberOfLines={2} style={s.label}>{activity.label}</Text>
-    </Pressable>)}
-  </ScrollView>;
+      {activities.map((activity) => (
+        <Pressable
+          key={activity.key}
+          accessibilityRole="button"
+          accessibilityLabel={`Open ${activity.label}`}
+          accessibilityHint={
+            enabled
+              ? "Choose an activity without starting a game"
+              : "Room activities are disabled by the host"
+          }
+          accessibilityState={{ disabled: !enabled }}
+          disabled={!enabled}
+          onPress={() => {
+            if (enabled) onActivity(activity.key);
+          }}
+          style={({ pressed }) => [s.tile, { opacity: !enabled ? 0.4 : pressed ? 0.7 : 1 }]}
+        >
+          <View style={[s.chip, { borderColor: activity.color + "30" }]}>
+            <View style={[s.glyph, { backgroundColor: activity.surface }]}>
+              <activity.Icon size={20} color={activity.color} strokeWidth={1.85} accessible={false} />
+            </View>
+            <Text numberOfLines={1} style={s.label}>
+              {activity.label}
+            </Text>
+          </View>
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
 }
 
 const s = StyleSheet.create({
   scroll: { flexGrow: 0, flexShrink: 0 },
-  rail: { paddingHorizontal: 8, paddingTop: 3, paddingBottom: 2, gap: 2, flexGrow: 1, justifyContent: "space-around" },
-  tile: { width: 60, minHeight: 80, alignItems: "center", gap: 5 },
-  square: { width: 48, height: 48, borderRadius: 14, borderWidth: 1, borderColor: "#E6D9F422", backgroundColor: "#FFFFFF0A", alignItems: "center", justifyContent: "center", overflow: "hidden" },
-  label: { color: "#E7DEEF", fontSize: 10, lineHeight: 13, fontWeight: "500", textAlign: "center", minHeight: 26, paddingHorizontal: 1 },
+  rail: { paddingHorizontal: 12, paddingVertical: 2, gap: 7, flexGrow: 1, justifyContent: "space-around" },
+  tile: { minWidth: 62, minHeight: 46, justifyContent: "center" },
+  chip: {
+    flexDirection: "row",
+    gap: 5,
+    minHeight: 38,
+    paddingLeft: 4,
+    paddingRight: 12,
+    borderRadius: 22,
+    borderWidth: 1,
+    backgroundColor: "#161427CD",
+    alignItems: "center",
+  },
+  glyph: { width: 28, height: 28, borderRadius: 14, justifyContent: "center", alignItems: "center" },
+  label: { color: "#FAF6FF", fontSize: 12, lineHeight: 17, fontWeight: "600", paddingVertical: 4 },
 });

@@ -1,3 +1,4 @@
+import { useAppTheme } from "../theme/appearance";
 import React, { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
@@ -7,7 +8,6 @@ import { useAuth } from "../context/AuthContext";
 import { supabase } from "../services/supabase";
 import { Avatar } from "../components/Avatar";
 import { Page, Button, Notice } from "../components/ScreenKit";
-import { clean } from "../theme/clean";
 import { OnlineDot } from "../components/OnlineDot";
 import { OfficialTag, isOfficialIdentity } from "../components/OfficialTag";
 import { useOnlineUsers } from "../hooks/useOnlineUsers";
@@ -16,6 +16,8 @@ export function SocialListScreen({
   route,
   navigation,
 }: NativeStackScreenProps<RootStackParamList, "SocialList">) {
+  const { clean } = useAppTheme();
+
   const { session } = useAuth(),
     uid = session?.user.id,
     kind = route.params.kind;

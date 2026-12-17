@@ -37,6 +37,7 @@ function runtime({ role = 'listener', initialGame, resetBackground = false, dime
   const FlatList = React.forwardRef((props, ref) => { React.useImperativeHandle(ref, () => ({ scrollToEnd() {} })); return React.createElement('List', props); });
   const rn = { AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) }, ActivityIndicator: 'ActivityIndicator', Alert: { alert: (...args) => alerts.push(args) }, ImageBackground: 'Background', Keyboard: { dismiss: () => calls.push(['keyboard-dismiss']) }, KeyboardAvoidingView: 'KeyboardAvoidingView', Platform: { OS: 'android' }, Pressable: 'Button', ScrollView: 'Scroll', Text: 'Text', View: 'View', TextInput: 'Input', FlatList, useWindowDimensions: () => dimensions };
   const mocks = {
+    "../components/Avatar": {Avatar:"Avatar"},
     'react-native': rn, 'expo-status-bar': { StatusBar: 'StatusBar' },
     '@react-navigation/native': { useFocusEffect: fn => React.useEffect(fn, [fn]) },
     'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) },

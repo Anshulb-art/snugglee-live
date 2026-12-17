@@ -20,35 +20,28 @@ import {
 } from "../components/VoiceIcons";
 import { LinearGradient } from "expo-linear-gradient";
 import { Avatar } from "../components/Avatar";
-import {
-  AnimatedSeatFrame,
-  resolveFrameVariant,
-} from "../components/AvatarFrame";
+import { AnimatedSeatFrame, resolveFrameVariant } from "../components/AvatarFrame";
 import { supabase } from "../services/supabase";
 import { RoomPerson, RoomSnapshot } from "./api";
 import { useRoomVoice } from "./LiveRoomProvider";
 import { microphoneLabel } from "./microphoneLabels";
 const speakingColor = "#79F2D2";
 
-export function SpeakingIndicator({
-  volume,
-  size,
-}: {
-  volume: number;
-  size: number;
-}) {
+export function SpeakingIndicator({ volume, size }: { volume: number; size: number }) {
   const progress = useRef(new Animated.Value(0)).current;
   const [reduce, setReduce] = useState(true);
   useEffect(() => {
     let active = true;
-    void AccessibilityInfo.isReduceMotionEnabled().then((value) => {
-      if (active) setReduce(value);
-    }).catch(() => {});
-    const sub = AccessibilityInfo.addEventListener(
-      "reduceMotionChanged",
-      setReduce,
-    );
-    return () => { active = false; sub.remove(); };
+    void AccessibilityInfo.isReduceMotionEnabled()
+      .then((value) => {
+        if (active) setReduce(value);
+      })
+      .catch(() => {});
+    const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduce);
+    return () => {
+      active = false;
+      sub.remove();
+    };
   }, []);
   useEffect(() => {
     Animated.timing(progress, {
@@ -87,19 +80,36 @@ export function SpeakingIndicator({
   );
 }
 /** One quiet circular join target keeps the room focused on its people. */
-const EmptyMicSlot = memo(function EmptyMicSlot({ diameter, waiting, locked }: {
+const EmptyMicSlot = memo(function EmptyMicSlot({
+  diameter,
+  waiting,
+  locked,
+}: {
   diameter: number;
   waiting: boolean;
   locked: boolean;
 }) {
-  const circleSize = diameter - 20;
-  return <LinearGradient
-    pointerEvents="none"
-    accessible={false}
-    colors={locked ? ["#20193880", "#160F2980"] : ["#BFB6F144", "#322B4E9E"]}
-    start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-    style={{ position: "absolute", top: 10, left: 10, width: circleSize, height: circleSize, borderRadius: circleSize / 2, borderWidth: 1, borderColor: waiting ? "#EBCFAEB3" : locked ? "#CDBBDC40" : "#E8E1FF66" }}
-  />;
+  const circleSize = diameter - 18;
+  return (
+    <LinearGradient
+      pointerEvents="none"
+      accessible={false}
+      colors={locked ? ["#100F2599", "#160F2980"] : ["#EEE6FF28", "#3B3B6559"]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={{
+        position: "absolute",
+        top: 9,
+        left: 9,
+        width: circleSize,
+        height: circleSize,
+        borderRadius: circleSize / 2,
+        borderWidth: 1,
+        borderStyle: waiting || locked ? "solid" : "dashed",
+        borderColor: waiting ? "#EBCFAEDD" : locked ? "#CDBBDC45" : "#ECE8FFA1",
+      }}
+    />
+  );
 });
 const MicSeat = memo(function MicSeat({
   person,
@@ -116,10 +126,12 @@ const MicSeat = memo(function MicSeat({
   columns,
   size,
   featured = false,
+  available,
 }: {
   columns: number;
   size: number;
   featured?: boolean;
+  available?: number;
   person?: RoomPerson;
   number: number;
   host?: boolean;
@@ -149,15 +161,21 @@ const MicSeat = memo(function MicSeat({
           ? `${name}, ${host ? "Host microphone" : admin ? "admin" : microphoneLabel(number)}, ${muted ? "muted" : "microphone on"}${person.profiles.level ? `, level ${person.profiles.level}` : ""}${reconnecting ? ", reconnecting" : speaking ? ", speaking" : ""}`
           : `${microphoneLabel(number)}, ${locked ? "locked" : invited ? "invited" : requested ? "requested" : "empty"}`
       }
-      accessibilityHint={person
-        ? "Open member profile and microphone controls"
-        : locked
-          ? "Open seat controls"
-          : "Ask to join the conversation on this microphone"}
+      accessibilityHint={
+        person
+          ? "Open member profile and microphone controls"
+          : locked
+            ? "Open seat controls"
+            : "Ask to join the conversation on this microphone"
+      }
       onPress={() => (person ? onPerson(person) : onSeat(number))}
       onLongPress={() => onSeat(number)}
       testID={`room-mic-seat-${number}`}
-      style={[s.seat, { width: `${100 / columns}%`, minHeight: size + (featured ? 36 : 34) }, featured && s.featuredSeat]}
+      style={[
+        s.seat,
+        { width: `${100 / columns}%`, minHeight: size + (featured ? 20 : 37) },
+        featured && s.featuredSeat,
+      ]}
     >
       <View
         testID={`room-seat-art-${number}`}
@@ -168,16 +186,14 @@ const MicSeat = memo(function MicSeat({
           justifyContent: "center",
         }}
       >
-        {!person ? <EmptyMicSlot diameter={diameter} waiting={!locked && !!(invited || requested)} locked={locked} /> : null}
+        {!person ? (
+          <EmptyMicSlot diameter={diameter} waiting={!locked && !!(invited || requested)} locked={locked} />
+        ) : null}
         <SpeakingIndicator size={size + 12} volume={speaking ? volume : 0} />
         {person ? (
           <>
             {frame ? (
-              <AnimatedSeatFrame
-                variant={resolveFrameVariant(frame)}
-                size={frameSize}
-                speaking={speaking}
-              >
+              <AnimatedSeatFrame variant={resolveFrameVariant(frame)} size={frameSize} speaking={speaking}>
                 <Avatar
                   name={name!}
                   uri={person.profiles.avatar_url}
@@ -188,7 +204,15 @@ const MicSeat = memo(function MicSeat({
             ) : (
               <View
                 testID={`room-seat-portrait-rim-${number}`}
-                style={[s.portraitRim, { width: size + 6, height: size + 6, borderRadius: (size + 6) / 2, borderColor: host ? "#F3D9B18C" : "#F1CCE078" }]}
+                style={[
+                  s.portraitRim,
+                  {
+                    width: size + 6,
+                    height: size + 6,
+                    borderRadius: (size + 6) / 2,
+                    borderColor: host ? "#F3D9B18C" : "#F1CCE078",
+                  },
+                ]}
               >
                 <Avatar
                   name={name!}
@@ -200,10 +224,7 @@ const MicSeat = memo(function MicSeat({
             )}
             {muted ? (
               <View style={s.micState}>
-                <MicOff
-                  size={12}
-                  color={person.moderation_muted ? "#FFB7CF" : "#E8E0FF"}
-                />
+                <MicOff size={12} color={person.moderation_muted ? "#FFB7CF" : "#E8E0FF"} />
               </View>
             ) : speaking ? (
               <View style={[s.micState, s.speaking]} pointerEvents="none" accessible={false}>
@@ -213,20 +234,62 @@ const MicSeat = memo(function MicSeat({
           </>
         ) : (
           <>
-            <View pointerEvents="none" accessible={false} style={{ width: diameter, height: diameter, alignItems: "center", justifyContent: "center" }}>
-              {locked ? <LockKeyhole color="#C8C7DB" size={size * .43} /> : <JoinSeat color="#FEF9FF" accent="#D2C6FC" size={Math.max(23, size * .56)} strokeWidth={2.2} />}
+            <View
+              pointerEvents="none"
+              accessible={false}
+              style={{ width: diameter, height: diameter, alignItems: "center", justifyContent: "center" }}
+            >
+              {locked ? (
+                <LockKeyhole color="#C8C7DB" size={size * 0.43} />
+              ) : (
+                <JoinSeat
+                  color="#FFF7FC"
+                  accent="#D2C6FC"
+                  size={Math.max(23, size * 0.54)}
+                  strokeWidth={2.2}
+                />
+              )}
             </View>
-            {!locked && (invited || requested) ? <View pointerEvents="none" accessible={false} style={s.pendingMarker}>
-              {invited ? <Hourglass color="#EBCFAE" size={12} /> : <Hand color="#EBCFAE" size={12} />}
-            </View> : null}
+            {!locked && (invited || requested) ? (
+              <View pointerEvents="none" accessible={false} style={s.pendingMarker}>
+                {invited ? <Hourglass color="#EBCFAE" size={12} /> : <Hand color="#EBCFAE" size={12} />}
+              </View>
+            ) : null}
           </>
         )}
       </View>
       <View testID={`room-seat-identity-${number}`} style={[s.identity, featured && s.featuredIdentity]}>
-        {host ? <Crown size={12} color="#FFE2A3" /> : admin ? <Shield size={11} color="#DACBFF" /> : null}
-        <Text numberOfLines={1} style={[s.name, !person && s.emptyName, featured && s.featuredName]}>{name ?? (locked ? `Locked · ${guestNumber}` : invited ? `Invited · ${guestNumber}` : requested ? `Requested · ${guestNumber}` : guestNumber)}</Text>
-        {reconnecting ? <Hourglass size={11} color="#FFE2A3" /> : host ? <Text numberOfLines={1} style={s.roleText}>Host</Text> : null}
+        {featured && host ? (
+          <View style={s.hostByline}>
+            <Crown size={13} color="#FFDA97" />
+            <Text style={s.roleText} numberOfLines={1}>
+              Host
+            </Text>
+            {reconnecting ? <Hourglass size={12} color="#FFE2A3" /> : null}
+          </View>
+        ) : admin ? (
+          <Shield size={12} color="#DACBFF" />
+        ) : null}
+        <Text numberOfLines={1} style={[s.name, !person && s.emptyName, featured && s.featuredName]}>
+          {name ??
+            (locked
+              ? `Locked · ${guestNumber}`
+              : invited
+                ? `Invited · ${guestNumber}`
+                : requested
+                  ? `Requested · ${guestNumber}`
+                  : guestNumber)}
+        </Text>
+        {!featured && reconnecting ? <Hourglass size={11} color="#FFE2A3" /> : null}
       </View>
+      {featured && available != null ? (
+        <View style={s.availability} testID="room-open-count" pointerEvents="none">
+          <View style={[s.dot, { backgroundColor: available > 0 ? "#81EFD2" : "#C5BBD4" }]} />
+          <Text style={s.availabilityText} numberOfLines={1}>
+            {available ? available + (available === 1 ? " open mic" : " open mics") : "Full stage"}
+          </Text>
+        </View>
+      ) : null}
     </Pressable>
   );
 });
@@ -245,12 +308,25 @@ export const MicSeatGrid = memo(function MicSeatGrid({
   const columns = width < 300 || fontScale >= 1.7 ? 3 : 4;
   // Leave room for the frame/speaking ring plus the seat's horizontal padding.
   const compact = height < 720 && fontScale < 1.4;
-  const avatarSize = Math.max(24, Math.min(compact ? 38 : 42, (width - 24) / columns - 26));
+  const avatarSize = Math.max(24, Math.min(compact ? 38 : 49, (width - 24) / columns - 26));
   // Server seat 1 remains reserved for the host even while the host is away.
   // Keep actual server IDs for every control and move operation.
-  const hostSeat = snapshot.members.find((m) => m.user_id === snapshot.room.created_by &&
-    Number.isInteger(m.seat_number) && m.seat_number! >= 1 && m.seat_number! <= count)?.seat_number;
+  const hostSeat = snapshot.members.find(
+    (m) =>
+      m.user_id === snapshot.room.created_by &&
+      Number.isInteger(m.seat_number) &&
+      m.seat_number! >= 1 &&
+      m.seat_number! <= count,
+  )?.seat_number;
   const guestSeats = Array.from({ length: count - 1 }, (_, i) => i + 2).filter((n) => n !== hostSeat);
+  // An invitation, lock or pending request is not an available mic.
+  const available = guestSeats.filter(
+    (n) =>
+      !snapshot.members.some((m) => m.seat_number === n) &&
+      !snapshot.seats.some((s) => s.seat_number === n && s.locked) &&
+      !snapshot.invites.some((i) => i.seat_number === n) &&
+      !snapshot.requests.some((r) => r.preferred_seat === n),
+  ).length;
   const voice = useRoomVoice(),
     [frames, setFrames] = useState<Record<string, string>>({});
   const ids = snapshot.members
@@ -274,9 +350,7 @@ export const MicSeatGrid = memo(function MicSeatGrid({
       if (active && !error) {
         const next: Record<string, string> = {};
         for (const row of data ?? []) {
-          const item: any = Array.isArray(row.cosmetics)
-            ? row.cosmetics[0]
-            : row.cosmetics;
+          const item: any = Array.isArray(row.cosmetics) ? row.cosmetics[0] : row.cosmetics;
           if (item?.type === "frame") next[row.user_id] = item.sku;
         }
         setFrames(next);
@@ -284,7 +358,14 @@ export const MicSeatGrid = memo(function MicSeatGrid({
     };
     void load();
     const timer = setInterval(() => void load(), 30000);
-    const channel = supabase.channel("room-seat-cosmetics:" + snapshot.room.id).on("postgres_changes", { event: "*", schema: "public", table: "user_cosmetics", filter: "user_id=in.(" + ids + ")" }, () => void load()).subscribe();
+    const channel = supabase
+      .channel("room-seat-cosmetics:" + snapshot.room.id)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "user_cosmetics", filter: "user_id=in.(" + ids + ")" },
+        () => void load(),
+      )
+      .subscribe();
     return () => {
       active = false;
       clearInterval(timer);
@@ -297,14 +378,18 @@ export const MicSeatGrid = memo(function MicSeatGrid({
       state = snapshot.seats.find((s) => s.seat_number === n);
     // Both voice engines report active IDs. A cached level alone can outlast a speaker.
     const publicId = Number(person?.profiles.public_id);
-    const active = voice.joined && voice.network !== "connecting" && voice.network !== "offline" &&
+    const active =
+      voice.joined &&
+      voice.network !== "connecting" &&
+      voice.network !== "offline" &&
       voice.activeSpeakerUids.includes(publicId);
     return (
       <MicSeat
         key={n}
         columns={featured ? 1 : columns}
-        size={featured ? Math.max(avatarSize, Math.min(compact ? 44 : 48, width - 80)) : avatarSize}
+        size={featured ? Math.max(avatarSize, Math.min(compact ? 46 : 58, width - 80)) : avatarSize}
         featured={featured}
+        available={featured && width >= 336 && fontScale < 1.4 && count > 1 ? available : undefined}
         person={person}
         number={n}
         host={host}
@@ -328,14 +413,28 @@ export const MicSeatGrid = memo(function MicSeatGrid({
   };
   return (
     <View testID="room-mic-stage" style={s.stage}>
-      {hostSeat != null ? <View testID="room-host-position" style={s.hostPosition}>{seat(hostSeat, true)}</View> : null}
-      <View testID="room-guest-seats" style={s.grid}>{guestSeats.map((n) => seat(n))}</View>
+      {hostSeat != null ? (
+        <View testID="room-host-position" style={s.hostPosition}>
+          {seat(hostSeat, true)}
+        </View>
+      ) : null}
+      <View testID="room-guest-seats" style={s.grid}>
+        {guestSeats.map((n) => seat(n))}
+      </View>
     </View>
   );
 });
 const s = StyleSheet.create({
-  stage: { paddingTop: 2, paddingHorizontal: 12, paddingBottom: 2 },
-  hostPosition: { width: "100%", alignItems: "center", marginBottom: 2 },
+  stage: { paddingTop: 6, paddingHorizontal: 12, paddingBottom: 5 },
+  hostPosition: {
+    width: "100%",
+    alignItems: "center",
+    marginBottom: 6,
+    backgroundColor: "#19182D91",
+    borderRadius: 26,
+    borderWidth: 1,
+    borderColor: "#EBD3CF25",
+  },
   grid: { width: "100%", flexDirection: "row", flexWrap: "wrap", justifyContent: "center" },
   seat: {
     width: "25%",
@@ -344,14 +443,48 @@ const s = StyleSheet.create({
     paddingHorizontal: 3,
     paddingBottom: 0,
   },
-  featuredSeat: { maxWidth: 190, alignSelf: "center", paddingBottom: 0 },
-  portraitRim: { alignItems: "center", justifyContent: "center", borderWidth: 1, backgroundColor: "#FFF0F60A" },
-  identity: { maxWidth: "100%", minHeight: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 3, paddingHorizontal: 1, marginTop: 0 },
-  featuredIdentity: { minHeight: 16 },
+  featuredSeat: { flexDirection: "row", alignItems: "center", paddingHorizontal: 6, gap: 5 },
+  hostByline: { flexDirection: "row", alignItems: "center", gap: 4 },
+  availability: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 10,
+    minHeight: 31,
+    marginRight: 6,
+    borderRadius: 17,
+    backgroundColor: "#100D2299",
+  },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  availabilityText: { color: "#F3EEFF", fontSize: 12, fontWeight: "500" },
+  portraitRim: {
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    backgroundColor: "#FFF0F60A",
+  },
+  identity: {
+    maxWidth: "100%",
+    minHeight: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 3,
+    paddingHorizontal: 1,
+    marginTop: 0,
+  },
+  featuredIdentity: {
+    flex: 1,
+    minWidth: 0,
+    alignItems: "flex-start",
+    flexDirection: "column",
+    gap: 2,
+    paddingVertical: 6,
+  },
   name: {
     color: "#FFFFFF",
-    fontSize: 12,
-    lineHeight: 14,
+    fontSize: 13,
+    lineHeight: 16,
     fontWeight: "600",
     maxWidth: "100%",
     flexShrink: 1,
@@ -361,8 +494,20 @@ const s = StyleSheet.create({
     textShadowOffset: { width: 0, height: 1 },
   },
   emptyName: { color: "#EEE9FF", fontSize: 11, fontWeight: "500" },
-  featuredName: { fontSize: 13, lineHeight: 16, fontWeight: "700" },
-  pendingMarker: { position: "absolute", right: 4, top: 6, width: 17, height: 17, borderRadius: 10, backgroundColor: "#35243F", borderWidth: 1, borderColor: "#EBCFAE3D", alignItems: "center", justifyContent: "center" },
+  featuredName: { fontSize: 18, lineHeight: 23, fontWeight: "700" },
+  pendingMarker: {
+    position: "absolute",
+    right: 4,
+    top: 6,
+    width: 17,
+    height: 17,
+    borderRadius: 10,
+    backgroundColor: "#35243F",
+    borderWidth: 1,
+    borderColor: "#EBCFAE3D",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   micState: {
     position: "absolute",
     bottom: 6,
@@ -377,5 +522,14 @@ const s = StyleSheet.create({
     borderColor: "#DACBFF80",
   },
   speaking: { backgroundColor: speakingColor, borderColor: "#201938" },
-  roleText: { color: "#FFE2A3", fontSize: 10, lineHeight: 14, fontWeight: "700", flexShrink: 0, textShadowColor: "#0B0C1F", textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } },
+  roleText: {
+    color: "#FFE2A3",
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "700",
+    flexShrink: 0,
+    textShadowColor: "#0B0C1F",
+    textShadowRadius: 3,
+    textShadowOffset: { width: 0, height: 1 },
+  },
 });

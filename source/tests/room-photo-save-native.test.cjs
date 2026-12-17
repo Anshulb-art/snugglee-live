@@ -18,7 +18,7 @@ function runtime({ loseResponse = false, refreshFails = false } = {}) {
   const mocks = {
     'react-native': { Image: 'Image', Modal: 'Modal', Text: 'Text', View: 'View' },
     'expo-image-picker': { launchImageLibraryAsync: async () => ({ canceled: false, assets: [{ uri: 'file:///new-photo.jpg', mimeType: 'image/jpeg' }] }) },
-    './ScreenKit': { Button: 'Button', Field: 'Field', Notice: 'Notice', Page: 'Page', ui: {} },
+    './ScreenKit': { Button: 'Button', Field: 'Field', Notice: 'Notice', Page: 'Page', useScreenStyles:()=>({}) },
     '../services/supabase': { supabase: {
       storage: { from: name => { assert.equal(name, 'room-backgrounds'); return storage; } },
       rpc: async (name, args) => {

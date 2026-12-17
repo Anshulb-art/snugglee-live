@@ -4,13 +4,15 @@ import {useFocusEffect} from '@react-navigation/native';
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {RootStackParamList} from '../navigation/RootNavigator';
 import {useAuth} from '../context/AuthContext';
-import {Button, Field, Notice, Page, ui} from '../components/ScreenKit';
+import {Button, Field, Notice, Page, useScreenStyles} from '../components/ScreenKit';
 import {Avatar} from '../components/Avatar';
 import {SharedDeviceSummary} from '../components/SupportDevicePanel';
 import {ownerSecurity, SupportDetail} from '../services/accountSupport';
 import {SecurityLoginRecord} from '../components/SecurityLoginRecord';
 
 export function AdminAccountScreen({navigation,route}: NativeStackScreenProps<RootStackParamList,'AdminAccount'>) {
+  const ui = useScreenStyles();
+
   const {profile,session}=useAuth();
   const allowed=profile?.role==='owner';
   const [reason,setReason]=useState(''),[detail,setDetail]=useState<SupportDetail|null>(null);

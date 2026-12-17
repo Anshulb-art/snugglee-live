@@ -1,3 +1,4 @@
+import { useAppTheme, useThemeStyles, type AppPalette } from "../theme/appearance";
 import React, { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -25,7 +26,7 @@ import { PremiumHeader } from "../components/PremiumHeader";
 import { RootStackParamList } from "../navigation/RootNavigator";
 import { supabase } from "../services/supabase";
 import { useAuth } from "../context/AuthContext";
-import { colors, spacing } from "../theme/tokens";
+import { spacing } from "../theme/tokens";
 import { safeRNChild } from "../components/SafeRNChild";
 type Daily = {
   claimedToday: boolean;
@@ -58,6 +59,9 @@ type Item = {
 export function CrystalCenterScreen({
   navigation,
 }: NativeStackScreenProps<RootStackParamList, "CrystalCenter">) {
+  const { tokens: colors } = useAppTheme();
+  const s = useThemeStyles(buildStyles);
+
   const { wallet, session, refreshAccount } = useAuth();
   const user = session?.user.id;
   const [items, setItems] = useState<Item[]>([]);
@@ -219,7 +223,7 @@ export function CrystalCenterScreen({
                     {item.description}
                   </Text>
                   <View style={s.priceRow}>
-                    <Gem size={13} color="#A9D4DE" />
+                    <Gem size={13} color={colors.cyan} />
                     <Text style={s.price}>
                       {item.crystal_price.toLocaleString()}
                     </Text>
@@ -272,14 +276,14 @@ function icon(c: string) {
   if (c === "boost") return <Zap size={23} color="#8FC2C9" />;
   return <Sparkles size={23} color="#D4A6B1" />;
 }
-const s = StyleSheet.create({
+const buildStyles = ({ tokens: colors }: AppPalette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: spacing.md },
   balance: {
     minHeight: 150,
     borderRadius: 26,
     padding: 20,
-    backgroundColor: "#172024",
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: "rgba(142,195,206,.18)",
     flexDirection: "row",
@@ -287,7 +291,7 @@ const s = StyleSheet.create({
     justifyContent: "space-between",
   },
   kicker: {
-    color: "#8EC3CE",
+    color: colors.cyan,
     fontSize: 13,
     fontWeight: "900",
     letterSpacing: 1.4,
@@ -309,17 +313,17 @@ const s = StyleSheet.create({
     minHeight: 72,
     borderRadius: 20,
     padding: 14,
-    backgroundColor: "#201A39",
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: "rgba(139,92,246,.35)",
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
   },
-  dailyTitle: { color: "#C9B8FF", fontSize: 13, fontWeight: "900", letterSpacing: 1 },
+  dailyTitle: { color: colors.primary2, fontSize: 13, fontWeight: "900", letterSpacing: 1 },
   dailyText: { color: colors.text2, fontSize: 13, marginTop: 5 },
   dailyButton: { minWidth: 98, minHeight: 46, borderRadius: 13, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
-  dailyDone: { backgroundColor: colors.surface3 },
+  dailyDone: { backgroundColor: "#434250" },
   dailyButtonText: { color: "#fff", fontSize: 13, fontWeight: "900", letterSpacing: .7 },
   sectionTitle: {
     color: colors.text,
@@ -330,7 +334,7 @@ const s = StyleSheet.create({
   },
   track: { height: 8, backgroundColor: "#342D46", borderRadius: 8, overflow: "hidden" },
   fill: { height: 8, backgroundColor: "#9CE9DC", borderRadius: 8 },
-  feedback: { color: "#A9E9DE", fontSize: 14, lineHeight: 20, marginTop: 14 },
+  feedback: { color: colors.green, fontSize: 14, lineHeight: 20, marginTop: 14 },
   rules: {
     marginTop: 14,
     borderRadius: 17,
@@ -383,7 +387,7 @@ const s = StyleSheet.create({
     gap: 5,
     marginTop: 10,
   },
-  price: { color: "#A9D4DE", fontSize: 13, fontWeight: "900" },
+  price: { color: colors.cyan, fontSize: 13, fontWeight: "900" },
   duration: { color: colors.text3, fontSize: 13, marginLeft: "auto" },
   buy: {
     height: 33,
@@ -393,7 +397,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
     marginTop: 10,
   },
-  disabled: { backgroundColor: "#252930" },
+  disabled: { backgroundColor: colors.surface3 },
   buyText: {
     color: "#171717",
     fontSize: 13,

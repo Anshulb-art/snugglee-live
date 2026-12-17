@@ -1,3 +1,4 @@
+import { useThemeStyles, type AppPalette, useAppTheme } from "../theme/appearance";
 import React, { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -42,7 +43,6 @@ type Filter = (typeof filters)[number];
 type Team = { title: string; body: string; created_at: string; unread: number };
 const mediaIcons = { image: Photo, video: Video, voice: Mic, audio: FileAudio, gift: Gift };
 const accent = "#FF8066";
-const ivory = "#FFF9F2";
 
 function normalize(value: string) {
   return value
@@ -70,6 +70,8 @@ function formatTime(value?: string | null) {
 }
 
 function Count({ n }: { n: number }) {
+  const s = useThemeStyles(buildStyles);
+
   return n > 0 ? (
     <View style={s.badge}>
       <Text style={s.badgeText}>{n > 99 ? "99+" : n}</Text>
@@ -85,6 +87,9 @@ export function MessagesScreen() {
 }
 
 function Inbox({ user }: { user: string }) {
+  const { colors: palette, dark } = useAppTheme();
+  const s = useThemeStyles(buildStyles);
+
   const insets = useSafeAreaInsets();
   const nav = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [items, setItems] = useState<InboxConversation[]>([]);
@@ -243,7 +248,7 @@ function Inbox({ user }: { user: string }) {
             <Text style={[s.time, unread && s.now]}>{formatTime(lastMessageAt)}</Text>
           </View>
           <View style={s.line}>
-            {Attachment ? <Attachment color={unread ? accent : "#B3B3C0"} size={18} /> : null}
+            {Attachment ? <Attachment color={unread ? accent : palette.muted} size={18} /> : null}
             <Text style={[s.preview, unread && s.bold]} numberOfLines={1}>
               {lastMessage}
             </Text>
@@ -261,7 +266,7 @@ function Inbox({ user }: { user: string }) {
 
   return (
     <View style={[s.root, { paddingTop: insets.top + 10 }]}>
-      <StatusBar style="light" />
+      <StatusBar style={dark ? "light":"dark"} />
       <View style={s.head}>
         <Text style={s.title} accessibilityRole="header">
           Messages
@@ -277,7 +282,7 @@ function Inbox({ user }: { user: string }) {
         </Pressable>
       </View>
       <View style={s.search}>
-        <Search size={22} color="#BCBBC7" />
+        <Search size={22} color={palette.muted} />
         <TextInput
           value={query}
           onChangeText={(value) => {
@@ -286,11 +291,11 @@ function Inbox({ user }: { user: string }) {
           }}
           style={s.input}
           placeholder="Search chats, names or IDs"
-          placeholderTextColor="#ABAAB9"
+          placeholderTextColor={palette.muted}
           accessibilityLabel="Search conversations"
           autoCapitalize="none"
           autoCorrect={false}
-          keyboardAppearance="dark"
+          keyboardAppearance={dark ? "dark" : "light"}
           returnKeyType="search"
           maxLength={100}
         />
@@ -304,7 +309,7 @@ function Inbox({ user }: { user: string }) {
             accessibilityRole="button"
             accessibilityLabel="Clear search"
           >
-            <X size={19} color={ivory} />
+            <X size={19} color={palette.text} />
           </Pressable>
         ) : null}
       </View>
@@ -377,7 +382,7 @@ function Inbox({ user }: { user: string }) {
                     <Text style={s.name} numberOfLines={1}>
                       Snugglee Team
                     </Text>
-                    <Shield size={17} color="#FFB69F" />
+                    <Shield size={17} color={palette.accent} />
                     <Text style={[s.time, !!team?.unread && s.now]}>{formatTime(team?.created_at)}</Text>
                   </View>
                   <View style={s.line}>
@@ -396,7 +401,7 @@ function Inbox({ user }: { user: string }) {
             <ActivityIndicator style={s.spinner} color={accent} />
           ) : failed || (showTeam && (!!term || filter === "Unread")) ? null : (
             <View style={s.empty}>
-              <MessageCircle size={42} color="#FFC1B3" accent={accent} />
+              <MessageCircle size={42} color={palette.accent} accent={accent} />
               <Text style={s.emptyTitle}>{empty}</Text>
               <Pressable
                 accessibilityRole="button"
@@ -413,8 +418,8 @@ function Inbox({ user }: { user: string }) {
   );
 }
 
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#101117" },
+const buildStyles = ({ colors: palette }: AppPalette) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: palette.background },
   head: {
     marginHorizontal: 18,
     flexDirection: "row",
@@ -422,7 +427,7 @@ const s = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
   },
-  title: { flexShrink: 1, color: ivory, fontSize: 32, fontWeight: "800", letterSpacing: -1 },
+  title: { flexShrink: 1, color: palette.text, fontSize: 32, fontWeight: "800", letterSpacing: -1 },
   compose: {
     minHeight: 44,
     paddingHorizontal: 15,
@@ -438,17 +443,17 @@ const s = StyleSheet.create({
     marginTop: 16,
     minHeight: 48,
     borderRadius: 16,
-    borderColor: "#30313D",
+    borderColor: palette.line,
     borderWidth: 1,
-    backgroundColor: "#1C1D27",
+    backgroundColor: palette.raised,
     paddingLeft: 14,
     gap: 9,
     flexDirection: "row",
     alignItems: "center",
   },
-  input: { flex: 1, minHeight: 46, paddingVertical: 8, paddingRight: 8, color: ivory, fontSize: 16 },
+  input: { flex: 1, minHeight: 46, paddingVertical: 8, paddingRight: 8, color: palette.text, fontSize: 16 },
   clear: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  tabs: { marginTop: 9, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#373844" },
+  tabs: { marginTop: 9, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: palette.line },
   filters: { flexGrow: 1, paddingHorizontal: 18, gap: 19, justifyContent: "space-between" },
   tab: {
     flexDirection: "row",
@@ -461,8 +466,8 @@ const s = StyleSheet.create({
     borderBottomColor: "transparent",
   },
   selected: { borderBottomColor: accent },
-  tabText: { fontWeight: "600", color: "#ADAEBF", fontSize: 15 },
-  active: { color: ivory, fontWeight: "800" },
+  tabText: { fontWeight: "600", color: palette.muted, fontSize: 15 },
+  active: { color: palette.text, fontWeight: "800" },
   dot: { height: 6, width: 6, borderRadius: 3, backgroundColor: accent },
   row: { flexDirection: "row", alignItems: "center", gap: 13 },
   portrait: { width: 55, position: "relative", alignItems: "center" },
@@ -474,16 +479,16 @@ const s = StyleSheet.create({
     justifyContent: "center",
     gap: 5,
     paddingVertical: 14,
-    borderBottomColor: "#31313C",
+    borderBottomColor: palette.line,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   line: { flexDirection: "row", alignItems: "center", gap: 6 },
-  name: { color: ivory, fontWeight: "700", fontSize: 17, letterSpacing: -0.25, flexShrink: 1 },
-  time: { color: "#A4A6B7", fontSize: 12, marginLeft: "auto", fontVariant: ["tabular-nums"] },
-  now: { color: "#FFAA91", fontWeight: "600" },
-  preview: { color: "#A8ABBD", flex: 1, fontSize: 15, lineHeight: 21 },
-  bold: { color: "#EEEAF2", fontWeight: "600" },
-  identity: { color: "#AAAABD", fontSize: 13 },
+  name: { color: palette.text, fontWeight: "700", fontSize: 17, letterSpacing: -0.25, flexShrink: 1 },
+  time: { color: palette.muted, fontSize: 12, marginLeft: "auto", fontVariant: ["tabular-nums"] },
+  now: { color: palette.accent, fontWeight: "600" },
+  preview: { color: palette.muted, flex: 1, fontSize: 15, lineHeight: 21 },
+  bold: { color: palette.text, fontWeight: "600" },
+  identity: { color: palette.muted, fontSize: 13 },
   badge: {
     backgroundColor: accent,
     height: 22,
@@ -496,7 +501,7 @@ const s = StyleSheet.create({
   badgeText: { color: "#2A140F", fontSize: 12, fontWeight: "800" },
   spinner: { marginTop: 40 },
   empty: { alignItems: "center", marginTop: 46, gap: 10 },
-  emptyTitle: { color: ivory, fontSize: 18, textAlign: "center", fontWeight: "700" },
+  emptyTitle: { color: palette.text, fontSize: 18, textAlign: "center", fontWeight: "700" },
   retry: { minHeight: 48, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
-  link: { color: "#FFA68F", fontWeight: "700", fontSize: 15, textAlign: "center" },
+  link: { color: palette.accent, fontWeight: "700", fontSize: 15, textAlign: "center" },
 });

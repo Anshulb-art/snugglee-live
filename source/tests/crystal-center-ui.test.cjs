@@ -44,6 +44,7 @@ async function mount(name, options = {}) {
     },
   };
   const mocks = {
+    "../theme/appearance":require("./appearance-fixture.cjs"),
     "react-native":{
       ActivityIndicator:"Spinner", RefreshControl:"Refresh", View:"View", Text:"Text",
       ScrollView:"Scroll", Pressable:"Button", TextInput:"Input", StyleSheet:{create:x=>x},

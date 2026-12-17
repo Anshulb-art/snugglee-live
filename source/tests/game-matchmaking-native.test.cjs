@@ -20,6 +20,7 @@ function harness(handler,options={}){
   if(cache.has(file))return cache.get(file).exports;
   const m={exports:{}};cache.set(file,m);
   const req=(id)=>{
+   if(id.endsWith('/theme/appearance'))return require('./appearance-fixture.cjs');
    if(id==='react')return React;
    if(id==='react-native')return {ActivityIndicator:'Spinner',AppState:appState,Modal:({visible,children})=>visible?React.createElement('Modal',null,children):null,Pressable:'Button',ScrollView:'Scroll',StyleSheet:{create:x=>x},Text:'Text',View:'View'};
    if(id==='react-native-safe-area-context')return {useSafeAreaInsets:()=>({top:20,bottom:10})};
@@ -81,4 +82,15 @@ test('a failed old join does not attach an error to a newly selected game',async
 });
 test('repeated matched polls notify the parent only once',async()=>{
  const h=harness(async()=>matched('pool'),{game:'pool'});try{await h.mount();await h.tick();await h.tick();assert.deepEqual(h.calls.matched,['pool']);assert.equal(h.boards[0].props.initialGame,'pool')}finally{await h.close()}
+});
+
+test('a pending queue displays its server game and fee even after opening another title', async()=>{
+ const h=harness(async()=>waiting('pool','coins'),{game:'chess'});
+ try {
+  await h.mount();
+  assert.match(h.text,/8-Ball Pool/);
+  assert.match(h.text,/39 coins per player/);
+  assert.doesNotMatch(h.text,/Chess/);
+  assert.equal(h.requests.length,1);
+ } finally {await h.close()}
 });

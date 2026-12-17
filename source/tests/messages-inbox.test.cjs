@@ -37,6 +37,7 @@ async function mount(t, options = {}) {
       data.length?data.map(item=>React.createElement(React.Fragment,{key:item.id},renderItem({item}))):ListEmptyComponent));
   const module={exports:{}};
   const mocks=id=>{
+    if(id==="../theme/appearance") return require("./appearance-fixture.cjs");
     if(id==="react" || id==="react/jsx-runtime") return require(id);
     if(id==="react-native")return new Proxy({ FlatList,StyleSheet:{create:x=>x} },{get:(o,k)=>o[k]||k});
     if(id==="react-native-safe-area-context")return {useSafeAreaInsets:()=>({top:10,bottom:9})};

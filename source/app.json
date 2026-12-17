@@ -6,7 +6,7 @@
     "version": "3.9.10",
     "icon": "./assets/app-icon.png",
     "orientation": "portrait",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
     "platforms": [
       "ios",
       "android"

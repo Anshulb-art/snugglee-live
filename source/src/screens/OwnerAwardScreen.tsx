@@ -5,7 +5,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../services/supabase';
-import { Button, Field, Notice, Page, ui } from '../components/ScreenKit';
+import { Button, Field, Notice, Page, useScreenStyles } from '../components/ScreenKit';
 import { CosmeticPreview } from '../components/CosmeticPreview';
 import { BadgeArtwork } from '../components/PremiumArt';
 
@@ -22,6 +22,8 @@ type Grant = {
 };
 
 export function OwnerAwardScreen({ route, navigation }: NativeStackScreenProps<RootStackParamList, 'OwnerAward'>) {
+  const ui = useScreenStyles();
+
   const { profile } = useAuth();
   const { userId } = route.params;
   const [name, setName] = useState('');

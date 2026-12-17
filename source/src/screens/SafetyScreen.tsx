@@ -2,12 +2,14 @@ import React, { useState, useRef } from "react";
 import { Text, View, Pressable } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../navigation/RootNavigator";
-import { Button, Field, Notice, Page, ui } from "../components/ScreenKit";
+import { Button, Field, Notice, Page, useScreenStyles } from "../components/ScreenKit";
 import { releaseAction } from "../services/release";
 export function SafetyScreen({
   navigation,
   route,
 }: NativeStackScreenProps<RootStackParamList, "Safety">) {
+  const ui = useScreenStyles();
+
   const [category, setCategory] = useState("harassment"),
     [note, setNote] = useState(""),
     [busy, setBusy] = useState(false),

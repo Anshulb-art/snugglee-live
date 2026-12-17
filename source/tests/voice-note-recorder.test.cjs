@@ -52,6 +52,7 @@ async function setup(t, overrides = {}) {
   };
   const module = {exports:{}};
   const mockRequire = id => {
+    if(id==="../theme/appearance") return require("./appearance-fixture.cjs");
     if (id === "react" || id === "react/jsx-runtime") return require(id);
     if (id === "react-native") return {
       AppState:app, Platform:{OS:env.os}, Text:"Text", Pressable:"Pressable", View:"View",

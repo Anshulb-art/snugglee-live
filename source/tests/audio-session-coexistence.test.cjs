@@ -52,6 +52,7 @@ function runtime() {
     if (id === 'expo-video') return {};
     if (id === '@react-navigation/native') return { useIsFocused: () => focused };
     if (id === '@react-native-async-storage/async-storage') return { getItem: async () => 'on', setItem: async () => {} };
+    if(id==="../theme/appearance") return require("./appearance-fixture.cjs");
     if (id === './ScreenKit') return { Notice: 'Notice', Button: 'Button' };
     if (id === './PhotoLightbox') return { PhotoLightbox: 'PhotoLightbox' };
     if (id === '../room/LiveRoomProvider') return { useLiveRoom: () => ({ active: null }) };

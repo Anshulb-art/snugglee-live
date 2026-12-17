@@ -18,6 +18,7 @@ function runtime({ os = 'android', roomAction = async () => ({ roomId: 'new-room
     if (cache.has(file)) return cache.get(file).exports;
     const m = { exports: {} }; cache.set(file, m);
     const req = id => {
+    if(id==="../theme/appearance") return require("./appearance-fixture.cjs");
       if (id === 'react-native') return native;
       if (id === 'react-native-safe-area-context') return { useSafeAreaInsets: () => ({ top: 47, bottom: 34, left: 0, right: 0 }) };
       if (id === 'expo-status-bar') return { StatusBar: 'StatusBar' };

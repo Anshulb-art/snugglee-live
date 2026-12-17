@@ -1,8 +1,9 @@
+import { useAppTheme, useThemeStyles, type AppPalette } from "../theme/appearance";
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { supabase } from '../services/supabase';
 import { useAuth } from '../context/AuthContext';
-import { colors, radius, spacing } from '../theme/tokens';
+import { radius, spacing } from '../theme/tokens';
 
 const digits = (value: string, max: number) => value.replace(/\D/g, '').slice(0, max);
 
@@ -17,6 +18,9 @@ export function toIsoBirthDate(day: string, month: string, year: string): string
 }
 
 export function AgeGateScreen() {
+  const { tokens: colors } = useAppTheme();
+  const styles = useThemeStyles(buildStyles);
+
   const { refreshAccount, signOut } = useAuth();
   const [day, setDay] = useState('');
   const [month, setMonth] = useState('');
@@ -62,7 +66,7 @@ export function AgeGateScreen() {
   </View></View>;
 }
 
-const styles = StyleSheet.create({
+const buildStyles = ({ tokens: colors }: AppPalette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   content: { flex: 1, padding: spacing.lg, paddingTop: 88 },
   eyebrow: { color: colors.primary2, fontSize: 10, fontWeight: '900', letterSpacing: 1.5 },

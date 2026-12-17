@@ -4,12 +4,14 @@ import { Alert, Text, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../navigation/RootNavigator";
-import { Button, Field, Notice, Page, ui } from "../components/ScreenKit";
+import { Button, Field, Notice, Page, useScreenStyles } from "../components/ScreenKit";
 import { useAuth } from "../context/AuthContext";
 import { releaseAction } from "../services/release";
 export function AdminScreen({
   navigation,
 }: NativeStackScreenProps<RootStackParamList, "Admin">) {
+  const ui = useScreenStyles();
+
   const { profile } = useAuth(),
     allowed = ["owner", "super_admin", "admin"].includes(profile?.role || "");
   const [data, setData] = useState<any>({}),

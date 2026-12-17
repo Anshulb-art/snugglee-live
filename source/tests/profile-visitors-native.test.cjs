@@ -18,6 +18,7 @@ function fixture(respond) {
     },
   };
   const modules = {
+    "../theme/appearance":require("./appearance-fixture.cjs"),
     react: React,
     "react-native": { ActivityIndicator: "ActivityIndicator", Pressable: "Pressable", Text: "Text", View: "View" },
     "@react-navigation/native": { useFocusEffect: callback => React.useEffect(callback, [callback]) },

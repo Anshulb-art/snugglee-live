@@ -1,3 +1,4 @@
+import { useAppTheme } from "../theme/appearance";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
@@ -24,6 +25,7 @@ export type MainTabParamList = {
 };
 const Tab = createBottomTabNavigator<MainTabParamList>();
 export function MainTabs() {
+  const {colors} = useAppTheme();
   const insets = useSafeAreaInsets();
   const unread = useUnreadSummary();
   const bottom = Math.max(insets.bottom, 8);
@@ -37,10 +39,10 @@ export function MainTabs() {
         tabBarItemStyle: { paddingVertical: 2 },
         tabBarStyle: [
           styles.bar,
-          { height: 64 + bottom, paddingBottom: bottom },
+          { height: 64 + bottom, paddingBottom: bottom, backgroundColor: colors.background, borderTopColor: colors.line },
         ],
-        tabBarActiveTintColor: "#6543DE",
-        tabBarInactiveTintColor: "#6A6679",
+        tabBarActiveTintColor: colors.accent,
+        tabBarInactiveTintColor: colors.muted,
         tabBarLabelStyle: styles.label,
         tabBarIcon: ({ color, size, focused }) => {
           const props = {
@@ -62,7 +64,7 @@ export function MainTabs() {
               <View>
                 <MessageCircle {...props} />
                 {unread.messageUnread > 0 ? (
-                  <View style={styles.badge}>
+                  <View style={[styles.badge,{borderColor: colors.background}]}>
                     <Text style={styles.badgeText}>
                       {unread.messageUnread > 99 ? "99+" : unread.messageUnread}
                     </Text>
@@ -73,7 +75,7 @@ export function MainTabs() {
           return (
             <View>
               <UserRound {...props} />
-              {unread.bagUnread > 0 ? <View style={styles.dot} /> : null}
+              {unread.bagUnread > 0 ? <View style={[styles.dot,{borderColor: colors.background}]} /> : null}
             </View>
           );
         },
@@ -115,8 +117,6 @@ const styles = StyleSheet.create({
     borderColor: "#fff",
   },
   bar: {
-    backgroundColor: "#FFFFFF",
-    borderTopColor: "#ECEBF1",
     borderTopWidth: 1,
     paddingTop: 5,
     elevation: 18,

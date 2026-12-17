@@ -53,7 +53,7 @@ export function ScoreRow({ table }: { table: Table }) {
     <View style={ui.row}>
       {table.state.extra!.scores.map((score, i) => (
         <View key={i} style={[ui.score, { backgroundColor: material.surface, borderColor: table.state.turn === i ? colors[i % colors.length] : material.trim + '32' }]}>
-          <Text style={[ui.small, { color: material.muted }]} numberOfLines={1}>
+          <Text style={[ui.small, { color: material.muted, fontSize:12, fontWeight:"600" }]} numberOfLines={1}>
             {table.players[i]?.name || `Seat ${i + 1}`}
           </Text>
           <Text style={[ui.scoreNumber, { color: material.light }]}>{score}</Text>
@@ -109,8 +109,9 @@ export const ui = StyleSheet.create({
   },
   scoreNumber: {
     color: "#DCC899",
-    fontSize: 20,
+    fontSize: 21,
     fontWeight: "700",
+    fontVariant:["tabular-nums"],
     marginTop: 3,
   },
   input: {

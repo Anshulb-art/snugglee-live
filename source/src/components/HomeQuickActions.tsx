@@ -1,7 +1,7 @@
+import { useAppTheme, useThemeStyles, type AppPalette } from "../theme/appearance";
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CalendarDays, ChevronDown, Crown, Gem, Gift, Images, PackageOpen, Trophy, WalletCards } from 'lucide-react-native';
-import { clean } from '../theme/clean';
 
 export type QuickActionKey = 'Rankings' | 'Wallet' | 'VIP' | 'Aristocracy' | 'CrystalCenter' | 'Cosmetics' | 'Moments' | 'Events';
 type Action = {
@@ -23,6 +23,9 @@ const secondary: Action[] = [
 ];
 
 export function HomeQuickActions({ onPress }: { onPress: (key: QuickActionKey) => void }) {
+  const { clean } = useAppTheme();
+  const s = useThemeStyles(buildStyles);
+
     const [expanded, setExpanded] = useState(false);
     const action = ({ key, label, icon: Icon }: Action) => (
         <Pressable key={key} accessibilityRole="button" accessibilityLabel={label === 'Recharge' ? 'Recharge wallet' : label}
@@ -46,11 +49,11 @@ export function HomeQuickActions({ onPress }: { onPress: (key: QuickActionKey) =
         </View>
     );
 }
-const s = StyleSheet.create({
-    wrap: { marginHorizontal: 18, marginTop: 22, paddingTop: 18, borderTopWidth: 1, borderTopColor: '#E4E1DA' },
+const buildStyles = ({ clean }: AppPalette) => StyleSheet.create({
+    wrap: { marginHorizontal: 18, marginTop: 22, paddingTop: 18, borderTopWidth: 1, borderTopColor: clean.line },
     title: { color: clean.text, fontSize: 17, fontWeight: '700', marginBottom: 10 },
     row: { flexDirection: 'row', alignItems: 'center' },
     action: { flex: 1, minHeight: 68, minWidth: 60, alignItems: 'center', justifyContent: 'center', gap: 7 },
     label: { color: clean.text2, fontSize: 12, fontWeight: '500' },
-    expanded: { flexDirection: 'row', flexWrap: 'wrap', borderTopWidth: 1, borderTopColor: '#E4E1DA', paddingTop: 8, marginTop: 8 },
+    expanded: { flexDirection: 'row', flexWrap: 'wrap', borderTopWidth: 1, borderTopColor: clean.line, paddingTop: 8, marginTop: 8 },
 });

@@ -1,3 +1,4 @@
+import { useAppTheme, useThemeStyles, type AppPalette } from "../theme/appearance";
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -7,12 +8,14 @@ import { ArrowLeft, ChevronRight, Diamond, Gem, History, ShieldCheck, TrendingUp
 import { LinearGradient } from 'expo-linear-gradient';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { useAuth } from '../context/AuthContext';
-import { clean } from '../theme/clean';
 import { SnuggleeCoin } from '../components/SnuggleeCoin';
 import { supabase } from '../services/supabase';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Wallet'>;
 export function WalletScreen({ navigation }: Props) {
+  const { clean, dark } = useAppTheme();
+  const s = useThemeStyles(buildStyles);
+
   const { wallet, profile } = useAuth();
   const insets = useSafeAreaInsets();
   const userId = profile?.id;
@@ -38,7 +41,7 @@ export function WalletScreen({ navigation }: Props) {
 
   return (
     <ScrollView style={s.root} contentContainerStyle={[s.content, { paddingTop: insets.top + 10, paddingBottom: insets.bottom + 28 }]}>
-      <StatusBar style="dark" />
+      <StatusBar style={dark ? "light":"dark"} />
       <View style={s.head}>
         <Pressable onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back" style={s.back}>
           <ArrowLeft size={23} color={clean.text} />
@@ -73,6 +76,8 @@ function CurrencyCard({ title, value, colors, tint, icon, action, onPress }: {
   title: string; value: string; colors: [string, string]; tint: string;
   icon: React.ReactNode; action: string; onPress: () => void;
 }) {
+  const s = useThemeStyles(buildStyles);
+
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={[value, title, action].join(', ')} onPress={onPress}>
       <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.currencyCard}>
@@ -91,6 +96,9 @@ function CurrencyCard({ title, value, colors, tint, icon, action, onPress }: {
 }
 
 function Action({ icon, title, sub, onPress }: { icon: React.ReactNode; title: string; sub: string; onPress: () => void }) {
+  const { clean } = useAppTheme();
+  const s = useThemeStyles(buildStyles);
+
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={s.action}>
       <View style={s.actionIcon}>{icon}</View>
@@ -103,7 +111,7 @@ function Action({ icon, title, sub, onPress }: { icon: React.ReactNode; title: s
   );
 }
 
-const s = StyleSheet.create({
+const buildStyles = ({ clean }: AppPalette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: clean.bg },
   content: { paddingHorizontal: 20 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 },

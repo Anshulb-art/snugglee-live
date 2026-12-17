@@ -3,13 +3,15 @@ import { Text } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../navigation/RootNavigator";
-import { Button, Field, Notice, Page, ui } from "../components/ScreenKit";
+import { Button, Field, Notice, Page, useScreenStyles } from "../components/ScreenKit";
 import { releaseAction } from "../services/release";
 import { supabase } from "../services/supabase";
 import { useAuth } from "../context/AuthContext";
 export function VerificationScreen({
   navigation,
 }: NativeStackScreenProps<RootStackParamList, "Verification">) {
+  const ui = useScreenStyles();
+
   const { session, profile } = useAuth();
   const [request, setRequest] = useState<any>(null),
     [note, setNote] = useState(""),

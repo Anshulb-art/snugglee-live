@@ -21,6 +21,7 @@ function runtime() {
   };
   const voice = { joined: true, muted: false, network: 'good', toggleMute: async () => calls.push('toggle') };
   const mocks = {
+    "../components/Avatar": {Avatar:"Avatar"},
     'react-native': { View: 'View', Text: 'Text', Pressable: 'Pressable', TextInput: 'TextInput', Platform: { OS: 'android' }, FlatList: 'FlatList', Alert: { alert() {} } },
     'expo-linear-gradient': { LinearGradient: 'LinearGradient' },
     'lucide-react-native': new Proxy({}, { get: (_, name) => name }),

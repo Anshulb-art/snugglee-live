@@ -73,5 +73,5 @@ test('native iOS prebuild contains actual voice, sign-in, push and room link ent
   if (!fs.existsSync(path.join(root, 'ios'))) return t.skip('Run npx expo prebuild --platform ios --no-install to verify generated native configuration.');
   const report = verifyPrebuild(root); assert.equal(report.appleSignIn, true); assert.equal(report.backgroundAudio, true);
   const generated = plist.parse(fs.readFileSync(path.join(root, 'ios/Snugglee/Info.plist'), 'utf8'));
-  assert.equal(generated.UIUserInterfaceStyle, 'Dark'); assert.equal(generated.NSLocalNetworkUsageDescription, undefined); assert.equal(generated.NSBonjourServices, undefined);
+  assert.equal(generated.UIUserInterfaceStyle, 'Automatic', 'Follow phone requires the iOS appearance override to be automatic'); assert.equal(generated.NSLocalNetworkUsageDescription, undefined); assert.equal(generated.NSBonjourServices, undefined);
 });

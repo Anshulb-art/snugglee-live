@@ -13,6 +13,7 @@ function renderProfile(photos = {}) {
     gender: "female", show_gender: false, bio: "Music after midnight", ...photos,
   };
   const modules = {
+    "../theme/appearance":require("./appearance-fixture.cjs"),
     react: React,
     "react/jsx-runtime": require("react/jsx-runtime"),
     "react-native": {

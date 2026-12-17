@@ -1,7 +1,7 @@
 import { BrandLogo } from './BrandLogo';
 import React from "react";
 import { Text, View } from "react-native";
-import { Button, ui } from "./ScreenKit";
+import { Button, useScreenStyles } from "./ScreenKit";
 export class AppErrorBoundary extends React.Component<
   { children: React.ReactNode },
   { failed: boolean }
@@ -15,6 +15,14 @@ export class AppErrorBoundary extends React.Component<
   }
   render() {
     if (this.state.failed)
+      return <Recovery onRetry={() => this.setState({failed:false})}/>;
+    return this.props.children;
+  }
+}
+
+function Recovery({onRetry}: {onRetry:()=>void}){
+  const ui = useScreenStyles();
+
       return (
         <View style={[ui.root, { padding: 24, justifyContent: "center" }]}>
           <BrandLogo height={96} style={{ marginBottom: 20 }} />
@@ -25,10 +33,8 @@ export class AppErrorBoundary extends React.Component<
           </Text>
           <Button
             title="Try again"
-            onPress={() => this.setState({ failed: false })}
+            onPress={onRetry}
           />
         </View>
       );
-    return this.props.children;
-  }
 }

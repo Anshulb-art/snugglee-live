@@ -21,7 +21,10 @@ async function setup(t) {
   await db.query("insert into public.friendships(user_a,user_b,requested_by,status) values($1,$2,$1,'accepted')",[a,b].sort());
   await db.query('insert into public.conversations(id) values($1)',[conversation]);
   await db.query('insert into public.conversation_members(conversation_id,user_id)values($1,$2),($1,$3)',[conversation,a,b]);
-  const send = (id,body) => db.query('insert into public.direct_messages(conversation_id,sender_id,body) values($1,$2,$3)', [conversation,id,body]);
+  // PGlite can process consecutive inserts within the same clock tick. Give
+  // each fixture a distinct time so UUID ordering cannot change the last 12.
+  let order = 0;
+  const send = (id,body) => db.query("insert into public.direct_messages(conversation_id,sender_id,body,created_at) values($1,$2,$3,timestamptz '2026-01-01 10:00:00+00' + $4::int * interval '1 second')", [conversation,id,body,order++]);
   const action = (id,op='preview',hash=null) => asUser(db,id,async()=>(
     await db.query('select public.assist_chat($1,$2,$3) r',[conversation,op,hash])).rows[0].r);
   await send(a,'Tonight?');

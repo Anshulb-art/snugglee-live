@@ -7,7 +7,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../services/supabase';
-import { Button, Field, Notice, Page, ui } from '../components/ScreenKit';
+import { Button, Field, Notice, Page, useScreenStyles } from '../components/ScreenKit';
 type EventRow = { id: string; title: string; description: string | null; starts_at: string; ends_at: string | null; language_code: string; status: string; host_id: string; room_id: string | null; version: number };
 const languages = [['en', 'English'], ['hi', 'Hindi'], ['ar', 'Arabic'], ['de', 'German'], ['id', 'Indonesian']];
 async function eventAction(action: string, payload: Record<string, unknown>) {
@@ -16,6 +16,8 @@ async function eventAction(action: string, payload: Record<string, unknown>) {
   return data;
 }
 export function EventsScreen({ navigation }: NativeStackScreenProps<RootStackParamList, 'Events'>) {
+  const ui = useScreenStyles();
+
   const { session } = useAuth(), uid = session?.user.id;
   const [items, setItems] = useState<EventRow[]>([]), [reminders, setReminders] = useState<Set<string>>(new Set()), [rooms, setRooms] = useState<any[]>([]);
   const [editing, setEditing] = useState<EventRow | null>(null), [error, setError] = useState(''), [editorError, setEditorError] = useState(''), [busy, setBusy] = useState(false);

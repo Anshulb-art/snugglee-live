@@ -1,3 +1,4 @@
+import { useThemeStyles, type AppPalette, useAppTheme } from "../theme/appearance";
 import React, { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -49,6 +50,8 @@ type Props = {
 };
 
 export function HomeRooms({ rooms, loading, failed, onJoin, onStart, onRetry }: Props) {
+  const s = useThemeStyles(buildStyles);
+
   const [filterKey, setFilterKey] = useState(all.key);
   const filters = useMemo(() => availableFilters(rooms), [rooms]);
   const active = filters.find(f => f.key === filterKey) || all;
@@ -117,6 +120,9 @@ function Scene({ themeKey }: { themeKey: string }) {
 }
 
 function RoomCard({ room, onJoin, spotlight }: Pick<Props, "onJoin"> & { room: DiscoverRoom; spotlight?: boolean }) {
+  const { colors: palette } = useAppTheme();
+  const s = useThemeStyles(buildStyles);
+
   const host = room.creator?.display_name?.trim();
   const byline = host ? "With " + host : "Room " + room.publicId;
   const details = [language(room), room.category].filter(Boolean).join("  ·  ");
@@ -176,21 +182,21 @@ function RoomCard({ room, onJoin, spotlight }: Pick<Props, "onJoin"> & { room: D
           <Users size={14} color="#176651" />
           <Text style={s.countText}>{room.listenerCount}</Text>
         </View>
-        <ChevronRight size={18} color="#766C8D" />
+        <ChevronRight size={18} color={palette.muted} />
       </View>
     </Pressable>
   );
 }
 
-const s = StyleSheet.create({
+const buildStyles = ({ colors: palette }: AppPalette) => StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   pressed: { opacity: 0.82 },
   filters: { paddingHorizontal: 18, gap: 8, paddingTop: 6 },
   hitArea: { minHeight: 44, justifyContent: "center" },
   chip: { minHeight: 35, maxWidth: 200, paddingHorizontal: 15, paddingVertical: 6, borderRadius: 22,
-    alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#E3DFEE", backgroundColor: "white" },
+    alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface },
   selected: { backgroundColor: "#6543DE", borderColor: "#6543DE" },
-  chipText: { color: "#575168", fontSize: 13, fontWeight: "600" },
+  chipText: { color: palette.muted, fontSize: 13, fontWeight: "600" },
   selectedText: { color: "white" },
   spotlight: { borderRadius: 24, overflow: "hidden", backgroundColor: "#201938", padding: 18,
     marginHorizontal: 16, marginTop: 10 },
@@ -213,12 +219,12 @@ const s = StyleSheet.create({
   people: { color: "white", fontWeight: "700", fontSize: 13 },
   stage: { color: "#ECE7FF", fontSize: 12, marginTop: 2 },
   list: { marginHorizontal: 16, marginTop: 22 },
-  heading: { fontWeight: "700", fontSize: 21, letterSpacing: -0.55, color: "#201938", marginLeft: 2, marginBottom: 2 },
-  row: { backgroundColor: "white", marginTop: 10, borderWidth: 1, borderColor: "#EBE7F4", borderRadius: 20,
+  heading: { fontWeight: "700", fontSize: 21, letterSpacing: -0.55, color: palette.text, marginLeft: 2, marginBottom: 2 },
+  row: { backgroundColor: palette.surface, marginTop: 10, borderWidth: 1, borderColor: palette.line, borderRadius: 20,
     padding: 12, flexDirection: "row", alignItems: "center", gap: 12, minHeight: 94 },
-  rowTitle: { color: "#201938", fontSize: 16, letterSpacing: -0.25, fontWeight: "700" },
-  byline: { color: "#605972", fontSize: 13, marginTop: 4 },
-  meta: { color: "#6344C6", fontSize: 12, fontWeight: "600", marginTop: 6 },
+  rowTitle: { color: palette.text, fontSize: 16, letterSpacing: -0.25, fontWeight: "700" },
+  byline: { color: palette.muted, fontSize: 13, marginTop: 4 },
+  meta: { color: palette.violet, fontSize: 12, fontWeight: "600", marginTop: 6 },
   rowEnd: { gap: 9, alignItems: "flex-end" },
   count: { flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 9, backgroundColor: "#DEF7EE", paddingVertical: 4, paddingHorizontal: 7 },
   countText: { color: "#176651", fontSize: 12, fontWeight: "700" },

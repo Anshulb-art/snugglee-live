@@ -1,3 +1,4 @@
+import { useAppTheme, useThemeStyles, type AppPalette } from "../theme/appearance";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -33,7 +34,6 @@ const LIMIT_SECONDS = 120;
 const MIN_MS = 1000;
 const BARS = 24;
 const coral = "#FF8066";
-const ivory = "#FFF9F2";
 
 // Downsample the same microphone levels used by the local preview. Only
 // 24 four-bit peaks travel with the clip. Missing metering gets no waveform.
@@ -63,6 +63,9 @@ function time(ms: number) {
 }
 
 function Wave({ values, elapsed = 1 }: { values: number[]; elapsed?: number }) {
+  const { colors: palette } = useAppTheme();
+  const s = useThemeStyles(buildStyles);
+
   // Pool actual peak levels across the whole take for playback. Live view
   // passes just its last 24 samples so each new measurement scrolls in.
   const width = Math.max(1, values.length / BARS);
@@ -80,7 +83,7 @@ function Wave({ values, elapsed = 1 }: { values: number[]; elapsed?: number }) {
               {
                 height: 3 + peak * 26,
                 backgroundColor:
-                  slice.length && i / Math.min(BARS, values.length) < elapsed ? coral : "#565764",
+                  slice.length && i / Math.min(BARS, values.length) < elapsed ? palette.accent : palette.line,
               },
             ]}
           />
@@ -103,6 +106,8 @@ function Action({
   disabled?: boolean;
   children: React.ReactNode;
 }) {
+  const s = useThemeStyles(buildStyles);
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -117,6 +122,9 @@ function Action({
 }
 
 export function VoiceNoteRecorder({ onCancel, onSend }: Props) {
+  const { colors: palette } = useAppTheme();
+  const s = useThemeStyles(buildStyles);
+
   const room = useLiveRoom();
   const game = useGameVoiceAudioActive();
   const focused = useIsFocused();
@@ -162,7 +170,7 @@ export function VoiceNoteRecorder({ onCancel, onSend }: Props) {
       {warning ? (
         <View style={s.row}>
           <Action label="Close voice note" doIt={close}>
-            <X size={21} color={ivory} />
+            <X size={21} color={palette.text} />
           </Action>
           <Text style={s.feedback} accessibilityRole="alert">
             {warning}
@@ -217,6 +225,9 @@ type CaptureProps = {
 };
 
 function Capture(props: CaptureProps) {
+  const { colors: palette } = useAppTheme();
+  const s = useThemeStyles(buildStyles);
+
   const [elapsed, setElapsed] = useState<number | null>(null);
   const [levels, setLevels] = useState<number[]>([]);
   const done = useRef<() => void>(() => {});
@@ -380,7 +391,7 @@ function Capture(props: CaptureProps) {
   return (
     <View style={s.row}>
       <Action label="Discard recording" doIt={props.onCancel}>
-        <Trash2 size={20} color={ivory} />
+        <Trash2 size={20} color={palette.text} />
       </Action>
       <View style={s.center}>
         <View style={s.between}>
@@ -404,6 +415,9 @@ function Capture(props: CaptureProps) {
 }
 
 function Preview({ take, onSend, onCancel }: Props & { take: Take }) {
+  const { colors: palette } = useAppTheme();
+  const s = useThemeStyles(buildStyles);
+
   const { clip, samples } = take;
   const player = useAudioPlayer(clip.uri, { keepAudioSessionActive: true, updateInterval: 100 });
   const status = useAudioPlayerStatus(player);
@@ -462,7 +476,7 @@ function Preview({ take, onSend, onCancel }: Props & { take: Take }) {
     <>
       <View style={s.row}>
         <Action label="Discard voice note" disabled={sending} doIt={onCancel}>
-          <Trash2 size={20} color={ivory} />
+          <Trash2 size={20} color={palette.text} />
         </Action>
         <Action
           label={status.playing ? "Pause preview" : "Play preview"}
@@ -470,9 +484,9 @@ function Preview({ take, onSend, onCancel }: Props & { take: Take }) {
           doIt={() => void toggle()}
         >
           {status.playing ? (
-            <Pause color={ivory} size={19} fill={ivory} />
+            <Pause color={palette.text} size={19} fill={palette.text} />
           ) : (
-            <Play color={ivory} size={19} fill={ivory} />
+            <Play color={palette.text} size={19} fill={palette.text} />
           )}
         </Action>
         <View style={s.center}>
@@ -497,13 +511,13 @@ function Preview({ take, onSend, onCancel }: Props & { take: Take }) {
   );
 }
 
-const s = StyleSheet.create({
+const buildStyles = ({ colors: palette }: AppPalette) => StyleSheet.create({
   tray: {
     flex: 1,
     minWidth: 0,
     borderRadius: 24,
-    backgroundColor: "#181922",
-    borderColor: "#353643",
+    backgroundColor: palette.surface,
+    borderColor: palette.raised,
     borderWidth: 1,
     padding: 9,
     gap: 7,
@@ -524,15 +538,15 @@ const s = StyleSheet.create({
     borderRadius: 22,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#2A2B38",
+    backgroundColor: palette.raised,
   },
   primary: { backgroundColor: coral },
   settings: { minHeight: 44, justifyContent: "center", paddingHorizontal: 6 },
   dim: { opacity: 0.6 },
   wave: { flexDirection: "row", alignItems: "center", gap: 2, height: 30, overflow: "hidden" },
   bar: { flex: 1, maxWidth: 5, borderRadius: 4 },
-  label: { color: ivory, fontSize: 13, fontWeight: "700" },
-  feedback: { flexShrink: 1, color: ivory, fontSize: 14, lineHeight: 20, paddingHorizontal: 4 },
-  time: { fontSize: 12, color: "#CFCDDC", fontVariant: ["tabular-nums"] },
-  link: { fontSize: 14, color: coral, fontWeight: "700" },
+  label: { color: palette.text, fontSize: 13, fontWeight: "700" },
+  feedback: { flexShrink: 1, color: palette.text, fontSize: 14, lineHeight: 20, paddingHorizontal: 4 },
+  time: { fontSize: 12, color: palette.muted, fontVariant: ["tabular-nums"] },
+  link: { fontSize: 14, color: palette.accent, fontWeight: "700" },
 });

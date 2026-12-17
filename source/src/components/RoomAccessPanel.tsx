@@ -2,9 +2,11 @@ import {useAuth} from '../context/AuthContext';
 import React, { useEffect, useState } from 'react';
 import { Modal, Switch, Text, View } from 'react-native';
 import { DoorOpen, LockKeyhole, CloudOff } from 'lucide-react-native';
-import { Button, Field, Notice, Page, ui } from './ScreenKit';
+import { Button, Field, Notice, Page, useScreenStyles } from './ScreenKit';
 import { roomAction } from '../services/roomSession';
 export function RoomAdmission({ busy, error, code, onJoin, onBack }: { busy?: boolean; error?: string; code?: string; onJoin: (password: string) => void; onBack: () => void }) {
+  const ui = useScreenStyles();
+
   const [password, setPassword] = useState('');
   useEffect(() => { if (code !== 'access') setPassword(''); }, [code]);
   const restricted = code === 'access', updating = code === 'server_update';
@@ -21,6 +23,8 @@ export function RoomAdmission({ busy, error, code, onJoin, onBack }: { busy?: bo
   </Page>;
 }
 export function RoomAccessPanel({ roomId, visible, onClose }: { roomId: string; visible: boolean; onClose: () => void }) {
+  const ui = useScreenStyles();
+
   const {profile}=useAuth();const owner=profile?.role==='owner';
   const [privateRoom, setPrivate] = useState(false), [password, setPassword] = useState(''), [publicId, setPublicId] = useState('');
   const [hasPassword, setHasPassword] = useState(false), [invitations, setInvitations] = useState<any[]>([]), [stats, setStats] = useState<any>(null);

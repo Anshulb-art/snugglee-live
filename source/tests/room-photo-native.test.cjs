@@ -91,6 +91,7 @@ const rn = {
 function photoLoader(extra = {}) {
   return loader({
     'react-native': rn,
+    "../theme/appearance":require("./appearance-fixture.cjs"),
     'expo-linear-gradient': { LinearGradient: 'Gradient' },
     './LiveRoomBackdrop': { LiveRoomBackdrop: 'Backdrop' },
     'lucide-react-native': new Proxy({}, { get: (_, name) => String(name) }),

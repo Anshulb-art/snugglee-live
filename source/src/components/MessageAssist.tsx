@@ -1,3 +1,5 @@
+import { AssistPlans, useAssistStatus } from "./AssistMembership";
+import { useAppTheme } from "../theme/appearance";
 import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { Sparkles } from "./VoiceIcons";
@@ -16,6 +18,7 @@ type Preview = {
 type Props = {
   conversationId: string;
   uid: string;
+  onDismiss?: () => void;
   draft: string;
   messages: DirectMessage[];
   onUse: (draft: string) => void;
@@ -28,9 +31,17 @@ export function MessageAssist(props: Props) {
 }
 
 function AssistSession(props: Props) {
+  const { dark, colors } = useAppTheme();
+  const s = React.useMemo(() => makeStyles(colors), [colors]);
+  const status = useAssistStatus(props.uid);
+  const premium = status.plan?.pro === true && status.plan.enabled;
+  const canAsk = status.plan?.enabled === true && status.plan.remaining > 0;
   const [task, setTask] = useState<Task>(props.draft.trim() ? "rewrite" : "reply");
   const [notes, setNotes] = useState("");
   const [tone, setTone] = useState("Natural");
+  useEffect(() => {
+    if (!premium && ["Warm", "Direct"].includes(tone)) setTone("Natural");
+  }, [premium, tone]);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [checking, setChecking] = useState(false);
@@ -121,6 +132,7 @@ function AssistSession(props: Props) {
 
   return (
     <View>
+      <AssistPlans uid={props.uid} status={status} onDismiss={props.onDismiss} />
       <View style={s.tabs}>
         {(Object.keys(tasks) as Task[]).map((t) => (
           <Pressable
@@ -171,8 +183,8 @@ function AssistSession(props: Props) {
                   value={notes}
                   onChangeText={setNotes}
                   placeholder="After dinner works. Ask which room."
-                  placeholderTextColor="#A6A3A6"
-                  keyboardAppearance="dark"
+                  placeholderTextColor={colors.muted}
+                  keyboardAppearance={dark ? "dark" : "light"}
                 />
                 <Text style={s.note}>
                   Jot down the gist in your own words. Leave it blank for an idea based on the chat.
@@ -181,7 +193,7 @@ function AssistSession(props: Props) {
             )}
             {(!!draft || !!selection) && !reason && (
               <View style={s.tones}>
-                {["Natural", "Playful", "Polite"].map((item) => (
+                {["Natural", "Playful", "Polite", ...(premium ? ["Warm", "Direct"] : [])].map((item) => (
                   <Pressable
                     key={item}
                     accessibilityRole="radio"
@@ -306,6 +318,8 @@ function AssistSession(props: Props) {
         ) : !checking && (task !== "summarize" || selection) ? (
           <Actions
             key={JSON.stringify([task, draft, tone, version, selection?.fingerprint])}
+            canAsk={canAsk}
+            refreshPlan={status.refresh}
             tone={tone}
             task={task}
             conversationId={props.conversationId}
@@ -357,6 +371,8 @@ function localReply(latest: string, tone: string) {
 // A changed draft, conversation or selection unmounts this action and invalidates
 // the response. No prompt or result is persisted, and this component cannot send.
 function Actions({
+  canAsk,
+  refreshPlan,
   tone,
   task,
   conversationId,
@@ -367,6 +383,8 @@ function Actions({
   onExpired,
   onUse,
 }: {
+  canAsk: boolean;
+  refreshPlan: () => void;
   tone: string;
   task: Task;
   selection: Preview | null;
@@ -377,6 +395,8 @@ function Actions({
   hasDraft: boolean;
   recent: { id: string; mine: boolean; text: string }[];
 }) {
+  const { colors } = useAppTheme();
+  const s = React.useMemo(() => makeStyles(colors), [colors]);
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -406,7 +426,7 @@ function Actions({
   }
 
   async function ask() {
-    if ((!draft && !selection) || inflight.current) return;
+    if (!canAsk || (!draft && !selection) || inflight.current) return;
     const controller = new AbortController();
     inflight.current = controller;
     setBusy(true);
@@ -435,9 +455,9 @@ function Actions({
         }
         setError(
           status === 429
-            ? "The daily limit was reached. Basic tools are still available."
+            ? "Your Gemini allowance is used up. On-device tools are still available."
             : status === 403
-              ? "Gemini requires an adult account with access to this chat."
+              ? "Check your plan, age eligibility and conversation access."
               : status === 422
                 ? "No complete suggestion was available. Try different wording."
                 : "Gemini couldn’t connect. Try again or use the basic option.",
@@ -464,13 +484,14 @@ function Actions({
       if (inflight.current === controller) {
         inflight.current = null;
         setBusy(false);
+        refreshPlan();
       }
     }
   }
 
   return (
     <>
-      {draft || selection ? (
+      {(canAsk || busy) && (draft || selection) ? (
         <>
           <Text style={s.note}>
             {selection
@@ -533,94 +554,101 @@ function Actions({
   );
 }
 
-const s = StyleSheet.create({
-  tabs: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    backgroundColor: "#101116",
-    borderRadius: 17,
-    padding: 4,
-    gap: 3,
-  },
-  tab: {
-    flexGrow: 1,
-    minHeight: 44,
-    paddingHorizontal: 7,
-    paddingVertical: 8,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 13,
-  },
-  active: { backgroundColor: "#35343C" },
-  tabText: { color: "#B8B8BF", fontSize: 14, fontWeight: "600" },
-  activeText: { color: "#FFF9EF" },
-  card: { paddingTop: 16, paddingHorizontal: 2 },
-  input: {
-    color: "#FFF9EF",
-    marginTop: 10,
-    padding: 14,
-    backgroundColor: "#101116",
-    borderWidth: 1,
-    borderColor: "#3E3E48",
-    borderRadius: 16,
-    minHeight: 86,
-    maxHeight: 150,
-    fontSize: 16,
-    lineHeight: 23,
-    textAlignVertical: "top",
-  },
-  heading: {
-    color: "#FFF9EF",
-    fontWeight: "700",
-    fontSize: 18,
-    lineHeight: 23,
-    letterSpacing: -0.3,
-    marginTop: 3,
-  },
-  tones: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 14 },
-  tone: { backgroundColor: "#25252E", borderRadius: 24, borderWidth: 1, borderColor: "#383842" },
-  chosen: { backgroundColor: "#412B2A", borderColor: "#905447" },
-  selected: { color: "#FFA28D" },
-  note: { color: "#C1BFC5", fontSize: 14, lineHeight: 20, marginTop: 8 },
-  feedback: { color: "#FFE1AC", fontSize: 14, lineHeight: 20, marginVertical: 6 },
-  message: { marginTop: 11, paddingLeft: 12, borderLeftWidth: 2, borderColor: "#85594E", minHeight: 44 },
-  label: { color: "#FF9F88", fontSize: 12, fontWeight: "700", letterSpacing: 1.15 },
-  speaker: { color: "#FFB39E", fontSize: 13, fontWeight: "700" },
-  copy: { color: "#FFF9EF", fontSize: 16, marginTop: 5, lineHeight: 23 },
-  ask: {
-    paddingVertical: 12,
-    paddingHorizontal: 10,
-    minHeight: 50,
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#FF8066",
-    gap: 9,
-    borderRadius: 16,
-    justifyContent: "center",
-    marginTop: 14,
-  },
-  action: { fontSize: 15, color: "#211414", fontWeight: "700", flexShrink: 1, textAlign: "center" },
-  basic: { minHeight: 44, alignItems: "center", justifyContent: "center", marginTop: 4 },
-  link: { fontSize: 15, color: "#FFC0AE", fontWeight: "600", textAlign: "center" },
-  subtle: { fontSize: 14, color: "#D4D3D7", fontWeight: "600", textAlign: "center" },
-  result: {
-    padding: 16,
-    backgroundColor: "#28282F",
-    borderRadius: 19,
-    marginVertical: 12,
-    borderWidth: 1,
-    borderColor: "#3C3B41",
-  },
-  sharing: { marginTop: 12 },
-  review: {
-    minHeight: 46,
-    padding: 10,
-    borderRadius: 14,
-    backgroundColor: "#302728",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 6,
-    marginBottom: 4,
-  },
-  excerpt: { paddingVertical: 7, fontSize: 15, lineHeight: 22, color: "#F8F3EC" },
-});
+const makeStyles = (colors: ReturnType<typeof useAppTheme>["colors"]) =>
+  StyleSheet.create({
+    tabs: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      backgroundColor: colors.background,
+      borderRadius: 17,
+      padding: 4,
+      gap: 3,
+    },
+    tab: {
+      flexGrow: 1,
+      minHeight: 44,
+      paddingHorizontal: 7,
+      paddingVertical: 8,
+      alignItems: "center",
+      justifyContent: "center",
+      borderRadius: 13,
+    },
+    active: { backgroundColor: colors.raised },
+    tabText: { color: colors.muted, fontSize: 14, fontWeight: "600" },
+    activeText: { color: colors.text },
+    card: { paddingTop: 16, paddingHorizontal: 2 },
+    input: {
+      color: colors.text,
+      marginTop: 10,
+      padding: 14,
+      backgroundColor: colors.background,
+      borderWidth: 1,
+      borderColor: colors.line,
+      borderRadius: 16,
+      minHeight: 86,
+      maxHeight: 150,
+      fontSize: 16,
+      lineHeight: 23,
+      textAlignVertical: "top",
+    },
+    heading: {
+      color: colors.text,
+      fontWeight: "700",
+      fontSize: 18,
+      lineHeight: 23,
+      letterSpacing: -0.3,
+      marginTop: 3,
+    },
+    tones: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 14 },
+    tone: { backgroundColor: colors.surface, borderRadius: 24, borderWidth: 1, borderColor: colors.line },
+    chosen: { backgroundColor: colors.tint, borderColor: colors.accent },
+    selected: { color: colors.accent },
+    note: { color: colors.muted, fontSize: 14, lineHeight: 20, marginTop: 8 },
+    feedback: { color: colors.gold, fontSize: 14, lineHeight: 20, marginVertical: 6 },
+    message: {
+      marginTop: 11,
+      paddingLeft: 12,
+      borderLeftWidth: 2,
+      borderColor: colors.accent,
+      minHeight: 44,
+    },
+    label: { color: colors.accent, fontSize: 12, fontWeight: "700", letterSpacing: 1.15 },
+    speaker: { color: colors.accent, fontSize: 13, fontWeight: "700" },
+    copy: { color: colors.text, fontSize: 16, marginTop: 5, lineHeight: 23 },
+    ask: {
+      paddingVertical: 12,
+      paddingHorizontal: 10,
+      minHeight: 50,
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: "#FF8066",
+      gap: 9,
+      borderRadius: 16,
+      justifyContent: "center",
+      marginTop: 14,
+    },
+    action: { fontSize: 15, color: "#211414", fontWeight: "700", flexShrink: 1, textAlign: "center" },
+    basic: { minHeight: 44, alignItems: "center", justifyContent: "center", marginTop: 4 },
+    link: { fontSize: 15, color: colors.accent, fontWeight: "600", textAlign: "center" },
+    subtle: { fontSize: 14, color: colors.muted, fontWeight: "600", textAlign: "center" },
+    result: {
+      padding: 16,
+      backgroundColor: colors.raised,
+      borderRadius: 19,
+      marginVertical: 12,
+      borderWidth: 1,
+      borderColor: colors.line,
+    },
+    sharing: { marginTop: 12 },
+    review: {
+      minHeight: 46,
+      padding: 10,
+      borderRadius: 14,
+      backgroundColor: colors.tint,
+      alignItems: "center",
+      justifyContent: "center",
+      marginTop: 6,
+      marginBottom: 4,
+    },
+    excerpt: { paddingVertical: 7, fontSize: 15, lineHeight: 22, color: colors.text },
+  });

@@ -34,6 +34,7 @@ import {
   Table,
 } from "./catalog";
 import { GameArtwork } from "./GameArtwork";
+import { discoverGames, gameCategories, type GameCategory } from "./discovery";
 import { GameBoard } from "./GameBoard";
 import { useGameMusic } from "./useGameMusic";
 import { GameVoiceControls } from "./GameVoiceControls";
@@ -92,7 +93,7 @@ export function BoardGameHub({
   const [search, setSearch] = useState(
       initialGame ? gameInfo(initialGame).title : "",
     ),
-    [category, setCategory] = useState("All"),
+    [category, setCategory] = useState<GameCategory>("All"),
     [review, setReview] = useState(false);
   const active = useRef(false),
     inFlight = useRef(false),
@@ -250,6 +251,7 @@ export function BoardGameHub({
           ),
         )
       : 0;
+  const roomGames = React.useMemo(() => discoverGames(search, category), [search, category]);
   const materialKey = table?.game_key ?? initialGame ?? 'pool';
   const material = gamePresentation(materialKey), seatColors = gamePlayerColors(materialKey);
   return (
@@ -278,9 +280,9 @@ export function BoardGameHub({
           </Pressable>
           {info ? <View style={{ width: 44, height: 44, borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: material.trim + '65' }}><GameArtwork game={materialKey} height={44}/></View> : null}
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={[s.brand, { color: material.trim }]}>SNUGGLEE PLAY</Text>
+            <Text style={[s.brand, { color: material.trim }]}>{roomId ? "IN THIS ROOM" : "MATCH"}</Text>
             <Text style={[s.title, { color: material.text }]} numberOfLines={2}>
-              {info?.title || "The games lounge"}
+              {info?.title || "Games"}
             </Text>
           </View>
           <Pressable
@@ -362,14 +364,7 @@ export function BoardGameHub({
             </View> : <Text style={s.muted}>{error ? "Reconnect to restore your table." : "Connecting to your table…"}</Text>
           ) : !hasTable ? (
             <>
-              <View style={s.intro}>
-                <Text style={s.eyebrow}>A REAL TABLE. YOUR PEOPLE.</Text>
-                <Text style={s.introTitle}>A good game, together.</Text>
-                <Text style={s.muted}>
-                  Live turns, private hands and shared results. Choose a game,
-                  invite the room and play.
-                </Text>
-              </View>
+
               {table?.state.result ? (
                 <View style={s.result}>
                   <Text style={s.sectionTitle}>
@@ -432,12 +427,12 @@ export function BoardGameHub({
                   </Text>
                 </View>
               </View>
-              <View style={s.segment}>
+              <View style={s.segment} accessibilityRole="radiogroup" accessibilityLabel="Room entry mode">
                 {(["free", "coins", "crystals"] as EntryMode[]).map((mode) => (
                   <Pressable
                     key={mode}
                     accessibilityRole="radio"
-                    accessibilityState={{ selected: currency === mode }}
+                    accessibilityState={{ checked: currency === mode }}
                     onPress={() => setCurrency(mode)}
                     style={[s.segmentItem, currency === mode && s.segmentOn]}
                   >
@@ -453,10 +448,10 @@ export function BoardGameHub({
                 ))}
               </View>
               <Text style={s.muted}>
-                {available
-                  ? fee(currency, price) +
-                    " · charged only when the match starts."
-                  : "Coins and Crystals entry is awaiting operator activation. Free games are available."}
+                {currency === "free"
+                  ? data?.canHost ? "Open a free table for your room." : "Ask the host to open a table for your room."
+                  : available ? fee(currency, price) + " · charged only when the match starts."
+                  : "This entry mode is currently unavailable. You can play for free."}
               </Text>
               <TextInput
                 accessibilityLabel="Search games"
@@ -478,7 +473,7 @@ export function BoardGameHub({
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={{ gap: 8, paddingVertical: 12 }}
               >
-                {["All", "Board", "Cards", "Party", "Arcade"].map((c) => (
+                {gameCategories.map((c) => (
                   <Pressable
                     key={c}
                     accessibilityRole="tab"
@@ -499,14 +494,11 @@ export function BoardGameHub({
                 ))}
               </ScrollView>
               <View style={s.catalog}>
-                {games
-                  .filter(
-                    (g) =>
-                      (category === "All" ||
-                        gameCategory(g.key) === category) &&
-                      g.title.toLowerCase().includes(search.toLowerCase()),
-                  )
-                  .map((game) => (
+                {!roomGames.length && <View style={{width:"100%",paddingVertical:8}}>
+                  <Text style={s.sectionTitle}>No games found</Text>
+                  <Action title="Show all games" secondary onPress={()=>{setCategory("All");setSearch("");}}/>
+                </View>}
+                {roomGames.map((game) => (
                     <View key={game.key} style={s.gameCard}>
                       <View
                         style={{
@@ -565,8 +557,7 @@ export function BoardGameHub({
               <View style={s.note}>
                 <ShieldCheck color="#98B8A5" size={18} />
                 <Text style={[s.small, { flex: 1 }]}>
-                  {games.length} games to share. Read the rules before joining;
-                  house variants are labelled.
+                  Check the table rules before you join. Some games use house rules.
                 </Text>
               </View>
             </>
@@ -581,6 +572,8 @@ export function BoardGameHub({
                       : sTurn(table, uid)}
                 </Text>
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Show game rules"
                   onPress={() => Alert.alert(info!.title, info!.rules)}
                   style={s.ruleButton}
                 >
@@ -588,12 +581,17 @@ export function BoardGameHub({
                   <Info size={15} color="#A3B7AB" />
                 </Pressable>
               </View>
-              <Text style={s.muted}>
-                {fee(table.currency, table.price)} ·{" "}
-                {table.status === "lobby"
-                  ? "No charge yet"
-                  : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")} turn inactivity limit`}
-              </Text>
+              <View style={s.status}>
+                <Text style={[s.muted,{flex:1,color:material.muted}]}>{fee(table.currency,table.price)}</Text>
+                {table.status==="lobby" ?
+                  <Text style={[s.muted,{color:material.muted}]}>{table.currency==="free"?"No entry fee":"No charge yet"}</Text> :
+                  Number.isFinite(seconds) && <View style={[s.clock,{backgroundColor:seconds<=15?"#492A2F":material.surface}]}>
+                    <Text style={[s.small,{color:seconds<=15?"#FFC2B3":material.muted}]}>Turn limit</Text>
+                    <Text style={[s.countdown,{color:seconds<=15?"#FFB399":material.light}]}>
+                      {`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2,"0")}`}
+                    </Text>
+                  </View>}
+              </View>
               {table.game_key !== "jackaroo" || table.status === "lobby" ? (
                 <View style={s.players}>
                   {Array.from({ length: info!.seats }, (_, i) => {
@@ -612,21 +610,16 @@ export function BoardGameHub({
                           },
                         ]}
                       >
-                        <View
-                          style={[
-                            s.playerDot,
-                            {
-                              backgroundColor: player
-                                ? seatColors[i % seatColors.length]
-                                : material.raised,
-                            },
-                          ]}
-                        />
+                        <View style={[s.seatIcon,{backgroundColor:player?seatColors[i%seatColors.length]:material.raised}]}>
+                          <Text style={[s.seatInitial,{color:player?"#18141F":material.muted}]}>
+                            {player ? (Array.from(player.name.trim())[0] || String(i+1)).toUpperCase() : "+"}
+                          </Text>
+                        </View>
                         <Text
                           numberOfLines={1}
                           style={[
                             s.small,
-                            { flex: 1, color: player ? "#E0E9E2" : "#7D9185" },
+                            { flex:1, fontSize:13, fontWeight:running&&table.state.turn===i?"700":"500", color:player?material.text:material.muted },
                           ]}
                         >
                           {player
@@ -751,13 +744,6 @@ export function BoardGameHub({
     </GamePresentationProvider>
   );
 }
-function gameCategory(key: GameKey) {
-  if (["jackaroo", "crazy8", "hearts", "spades"].includes(key)) return "Cards";
-  if (["draw", "spy"].includes(key)) return "Party";
-  if (["fruit", "greedy", "roulette", "dice", "mines", "memory"].includes(key))
-    return "Arcade";
-  return "Board";
-}
 function sTurn(table: Table, uid: string) {
   if (table.game_key === "draw")
     return table.players[table.state.turn]?.id === uid
@@ -838,7 +824,7 @@ const s = StyleSheet.create({
     alignSelf: "center",
   },
   row: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginVertical: 8 },
-  intro: { paddingVertical: 14, gap: 10 },
+
   eyebrow: {
     fontSize: 10,
     letterSpacing: 1.4,
@@ -932,14 +918,18 @@ const s = StyleSheet.create({
   player: {
     width: "48%",
     flexGrow: 1,
-    padding: 12,
+    padding: 8,
     borderWidth: 1.5,
     borderRadius: 12,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
   },
-  playerDot: { width: 9, height: 9, borderRadius: 5, borderWidth: 1, borderColor: '#FBF3E3B0' },
+  seatIcon: {width:27,height:27,borderRadius:14,alignItems:"center",justifyContent:"center"},
+  seatInitial:{fontSize:13,fontWeight:"800"},
+  status:{flexDirection:"row",alignItems:"center",gap:6},
+  clock:{flexDirection:"row",alignItems:"center",gap:6,paddingHorizontal:10,minHeight:31,borderRadius:12},
+  countdown:{fontSize:15,fontWeight:"700",fontVariant:["tabular-nums"]},
   lobby: {
     padding: 16,
     alignItems: "center",

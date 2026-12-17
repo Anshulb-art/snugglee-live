@@ -1,3 +1,4 @@
+import { useAppTheme, useThemeStyles, type AppPalette } from "../theme/appearance";
 import { safeRNChild } from '../components/SafeRNChild';
 import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -8,7 +9,6 @@ import { PremiumHeader } from '../components/PremiumHeader';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../services/supabase';
-import { clean } from '../theme/clean';
 type Currency = 'coins' | 'diamonds' | 'crystals';
 type LedgerRow = {
     id: string;
@@ -24,6 +24,9 @@ const filters: {
     value: 'all' | Currency;
 }[] = [{ label: 'All', value: 'all' }, { label: 'Coins', value: 'coins' }, { label: 'Diamonds', value: 'diamonds' }, { label: 'Crystals', value: 'crystals' }];
 export function TransactionsScreen({ navigation, route }: NativeStackScreenProps<RootStackParamList, 'Transactions'>) {
+  const { clean } = useAppTheme();
+  const s = useThemeStyles(buildStyles);
+
     const { profile } = useAuth();
     const [rows, setRows] = useState<LedgerRow[]>([]);
     const [loading, setLoading] = useState(true);
@@ -52,4 +55,4 @@ function icon(c: Currency) { if (c === 'coins')
     return <Gem size={18} color="#1596BB"/>; return <Sparkles size={18} color="#9850BB"/>; }
 function tone(c: Currency) { return c === 'coins' ? '#FFF3DA' : c === 'diamonds' ? '#E6F7FC' : '#F7E9FF'; }
 function human(v: string) { return String(v || 'Wallet activity').replaceAll('_', ' ').replace(/\b\w/g, m => m.toUpperCase()); }
-const s = StyleSheet.create({ root: { flex: 1, backgroundColor: clean.bg }, content: { paddingHorizontal: 18 }, filters: { gap: 7, paddingVertical: 12 }, filter: { height: 35, borderRadius: 18, paddingHorizontal: 14, backgroundColor: clean.card, borderWidth: 1, borderColor: clean.line, alignItems: 'center', justifyContent: 'center' }, filterOn: { backgroundColor: clean.purple, borderColor: clean.purple }, filterText: { color: clean.text2, fontSize: 10, fontWeight: '900' }, filterTextOn: { color: '#fff' }, row: { minHeight: 82, borderRadius: 18, backgroundColor: clean.card, borderWidth: 1, borderColor: clean.line, padding: 12, marginBottom: 9, flexDirection: 'row', alignItems: 'center', gap: 10 }, icon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' }, reason: { color: clean.text, fontSize: 11.5, fontWeight: '900' }, meta: { color: clean.text3, fontSize: 8.3, marginTop: 4 }, balance: { color: clean.text2, fontSize: 8.5, marginTop: 4 }, amountWrap: { minWidth: 82, alignItems: 'flex-end' }, amount: { color: clean.green, fontSize: 13, fontWeight: '900' }, currency: { color: clean.text3, fontSize: 6.8, fontWeight: '900', letterSpacing: .8, marginTop: 2 }, center: { minHeight: 220, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 25 }, emptyTitle: { color: clean.text, fontSize: 15, fontWeight: '900' }, emptyText: { color: clean.text3, fontSize: 10.5, lineHeight: 16, textAlign: 'center', marginTop: 6 }, retry: { height: 38, borderRadius: 19, backgroundColor: clean.purple, paddingHorizontal: 17, alignItems: 'center', justifyContent: 'center', marginTop: 12 }, retryText: { color: '#fff', fontSize: 10, fontWeight: '900' } });
+const buildStyles = ({ clean }: AppPalette) => StyleSheet.create({ root: { flex: 1, backgroundColor: clean.bg }, content: { paddingHorizontal: 18 }, filters: { gap: 7, paddingVertical: 12 }, filter: { height: 35, borderRadius: 18, paddingHorizontal: 14, backgroundColor: clean.card, borderWidth: 1, borderColor: clean.line, alignItems: 'center', justifyContent: 'center' }, filterOn: { backgroundColor: clean.purple, borderColor: clean.purple }, filterText: { color: clean.text2, fontSize: 10, fontWeight: '900' }, filterTextOn: { color: '#fff' }, row: { minHeight: 82, borderRadius: 18, backgroundColor: clean.card, borderWidth: 1, borderColor: clean.line, padding: 12, marginBottom: 9, flexDirection: 'row', alignItems: 'center', gap: 10 }, icon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' }, reason: { color: clean.text, fontSize: 11.5, fontWeight: '900' }, meta: { color: clean.text3, fontSize: 8.3, marginTop: 4 }, balance: { color: clean.text2, fontSize: 8.5, marginTop: 4 }, amountWrap: { minWidth: 82, alignItems: 'flex-end' }, amount: { color: clean.green, fontSize: 13, fontWeight: '900' }, currency: { color: clean.text3, fontSize: 6.8, fontWeight: '900', letterSpacing: .8, marginTop: 2 }, center: { minHeight: 220, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 25 }, emptyTitle: { color: clean.text, fontSize: 15, fontWeight: '900' }, emptyText: { color: clean.text3, fontSize: 10.5, lineHeight: 16, textAlign: 'center', marginTop: 6 }, retry: { height: 38, borderRadius: 19, backgroundColor: clean.purple, paddingHorizontal: 17, alignItems: 'center', justifyContent: 'center', marginTop: 12 }, retryText: { color: '#fff', fontSize: 10, fontWeight: '900' } });

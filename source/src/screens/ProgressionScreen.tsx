@@ -1,3 +1,4 @@
+import { useAppTheme, useThemeStyles, type AppPalette } from "../theme/appearance";
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -6,7 +7,7 @@ import { PremiumHeader } from '../components/PremiumHeader';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { supabase } from '../services/supabase';
 import { useAuth } from '../context/AuthContext';
-import { colors, spacing } from '../theme/tokens';
+import { spacing } from '../theme/tokens';
 
 type Rule = {
   code: string;
@@ -37,7 +38,7 @@ function isSupplementary(rule: Rule) {
   return true;
 }
 
-function trackIcon(track: string) {
+function trackIcon(colors: AppPalette["tokens"], track: string) {
   switch (track) {
     case 'gifter': return <Gift size={20} color={colors.goldSoft} />;
     case 'host': return <Mic2 size={20} color="#86DED1" />;
@@ -49,6 +50,9 @@ function trackIcon(track: string) {
 }
 
 export function ProgressionScreen({ navigation }: NativeStackScreenProps<RootStackParamList, 'Progression'>) {
+  const { tokens: colors } = useAppTheme();
+  const s = useThemeStyles(buildStyles);
+
   const { levels } = useAuth();
   const [rules, setRules] = useState<Rule[]>([]);
   const [thresholds, setThresholds] = useState<Threshold[]>([]);
@@ -118,7 +122,7 @@ export function ProgressionScreen({ navigation }: NativeStackScreenProps<RootSta
         <Text accessibilityRole="header" style={s.heading}>How to earn XP</Text>
         <View style={s.card}>
           <View style={s.row}>
-            {trackIcon('gifter')}
+            {trackIcon(colors, 'gifter')}
             <Text style={s.title}>Gifts in rooms and Moments</Text>
           </View>
           <Text style={s.body}>Sending gifts builds Gifter XP. Receiving gifts builds Host XP.</Text>
@@ -129,7 +133,7 @@ export function ProgressionScreen({ navigation }: NativeStackScreenProps<RootSta
         </View>
         <View style={s.card}>
           <View style={s.row}>
-            {trackIcon('crystal')}
+            {trackIcon(colors, 'crystal')}
             <Text style={s.title}>Daily check-in</Text>
           </View>
           <Text style={s.aqua}>50 User XP and 50 free Crystals</Text>
@@ -144,7 +148,7 @@ export function ProgressionScreen({ navigation }: NativeStackScreenProps<RootSta
         {rules.map(rule => (
           <View key={rule.code} style={s.card}>
             <View style={s.row}>
-              {trackIcon(rule.track)}
+              {trackIcon(colors, rule.track)}
               <Text style={s.title}>{rule.source}</Text>
             </View>
             <Text style={s.body}>{rule.description}</Text>
@@ -183,7 +187,7 @@ export function ProgressionScreen({ navigation }: NativeStackScreenProps<RootSta
   );
 }
 
-const s = StyleSheet.create({
+const buildStyles = ({ tokens: colors }: AppPalette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: spacing.md },
   tabs: { flexDirection: 'row', gap: 7 },

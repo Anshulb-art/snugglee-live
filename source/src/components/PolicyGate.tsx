@@ -2,9 +2,11 @@ import React, {useEffect,useRef,useState} from 'react';
 import {ActivityIndicator,Linking,Pressable,ScrollView,Text} from 'react-native';
 import {supabase} from '../services/supabase';
 import {BrandLogo} from './BrandLogo';
-import {Button,Notice,ui} from './ScreenKit';
+import {Button,Notice,useScreenStyles} from './ScreenKit';
 import policies from '../content/legalPolicies.json';
 export function PolicyGate({userId,onSignOut,children}:{userId:string;onSignOut:()=>Promise<void>;children:React.ReactNode}) {
+  const ui = useScreenStyles();
+
  const [checked,setChecked]=useState(false),[accepted,setAccepted]=useState(false),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[attempt,setAttempt]=useState(0);
  const alive=useRef(true),inFlight=useRef(false);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);

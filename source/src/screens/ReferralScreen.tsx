@@ -1,3 +1,4 @@
+import { useThemeStyles, type AppPalette } from "../theme/appearance";
 import React, { useCallback, useRef, useState } from "react";
 import { Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
@@ -7,9 +8,11 @@ import { PremiumHeader } from "../components/PremiumHeader";
 import { RootStackParamList } from "../navigation/RootNavigator";
 import { useAuth } from "../context/AuthContext";
 import { supabase } from "../services/supabase";
-import { colors, spacing } from "../theme/tokens";
+import { spacing } from "../theme/tokens";
 
 export function ReferralScreen({ navigation }: NativeStackScreenProps<RootStackParamList, "Referral">) {
+  const s = useThemeStyles(buildStyles);
+
   const { session } = useAuth();
   const user = session?.user.id;
   const [code, setCode] = useState("");
@@ -110,7 +113,7 @@ export function ReferralScreen({ navigation }: NativeStackScreenProps<RootStackP
     </Pressable>
   </ScrollView>;
 }
-const s = StyleSheet.create({
+const buildStyles = ({ tokens: colors }: AppPalette) => StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
   card: { marginHorizontal: spacing.md, marginVertical: 8, padding: 20, gap: 14, borderRadius: 22, backgroundColor: colors.surface },
   title: { color: colors.text, fontSize: 20, fontWeight: "800" },

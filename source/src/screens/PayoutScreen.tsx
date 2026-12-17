@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/RootNavigator';
-import { Button, Notice, Page, ui } from '../components/ScreenKit';
+import { Button, Notice, Page, useScreenStyles } from '../components/ScreenKit';
 import { supabase } from '../services/supabase';
 import { useAuth } from '../context/AuthContext';
 
@@ -24,6 +24,8 @@ const reasons: Record<string, string> = {
 
 // Keep the old navigation route so saved links still open a read-only history.
 export function PayoutScreen({ navigation }: NativeStackScreenProps<RootStackParamList, 'Payout'>) {
+  const ui = useScreenStyles();
+
   const { session, wallet } = useAuth();
   const userId = session?.user.id;
   const [page, setPage] = useState(0);

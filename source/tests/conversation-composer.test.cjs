@@ -72,6 +72,7 @@ async function mount(t, config = {}) {
     if(id==="../components/ChatAttachment")return {ChatAttachment:"Attachment",mediaSize:n=>n?String(n):""};
     if(id==="../components/MessageAssist")return {MessageAssist:"MessageAssist"};
     if(id==="../components/Avatar")return {Avatar:"Avatar"};
+    if(id==="../theme/appearance") return require("./appearance-fixture.cjs");
     if(id==="../components/ScreenKit")return {Button:"Button"};
     if(id==="../hooks/useFriendship")return {useFriendship:()=>({accepted:env.accepted,label:"Become friends to chat"})};
     if(id==="../hooks/useKeyboardVisible")return {useKeyboardVisible:()=>false};

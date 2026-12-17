@@ -28,15 +28,15 @@ test('all six vector shortcuts only open the selected activity', async () => {
     const buttons = tree.root.findAllByType('Button'); assert.equal(buttons.length, 6);
     for (const button of buttons) {
       const target = flat(button.props.style({ pressed: false }));
-      assert.ok(target.width >= 44 && target.minHeight >= 44);
-      const square = flat(button.findByType('View').props.style);
-      assert.equal(square.width, 48); assert.equal(square.height, square.width);
+      assert.ok(target.minWidth >= 44 && target.minHeight >= 44);
+      const [chip,glyph]=button.findAllByType('View').map(v=>flat(v.props.style));
+      assert.equal(chip.flexDirection,'row'); assert.equal(glyph.height,glyph.width); assert.equal(glyph.width,28);
       await act(() => button.props.onPress());
     }
     assert.deepEqual(calls, ['games', 'pk', 'lucky', 'dice', 'truth', 'ludo']);
     assert.equal(tree.root.findAllByType('Image').length, 0);
     for (const [i, title] of ['Gamepad2','Swords','Gift','Dice','MessagesSquare','Ludo'].entries()) {
-      assert.equal(buttons[i].findByType(title).props.size,26);
+      assert.equal(buttons[i].findByType(title).props.size,20);
     }
     await act(() => tree.update(React.createElement(RoomActivityTiles, { enabled: false, onActivity: key => calls.push(key) })));
     for (const button of tree.root.findAllByType('Button')) {

@@ -50,6 +50,7 @@ function runtime(t, overrides={}) {
     return player;
   }
   const modules = {
+    "../theme/appearance":require("./appearance-fixture.cjs"),
     react:React, "react/jsx-runtime":require("react/jsx-runtime"),
     "react-native":{
       Platform:{OS:host.os}, StyleSheet:{create:s=>s}, ActivityIndicator:"ActivityIndicator",

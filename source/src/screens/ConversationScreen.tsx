@@ -1,3 +1,4 @@
+import { useAppTheme, useThemeStyles, type AppPalette } from "../theme/appearance";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -63,7 +64,6 @@ type Upload = Omit<Parameters<typeof uploadMessageAttachment>[0], "userId" | "co
 type Kind = Upload["type"];
 type Cache = Record<string, { url: string; issued: number }>;
 const coral = "#FF9278";
-const ivory = "#FFF9F2";
 const languages = [
   ["en", "English"],
   ["tl", "Filipino"],
@@ -83,6 +83,9 @@ export function ConversationScreen(props: Props) {
   return <ConversationPanel key={session?.user.id + ":" + props.route.params.conversationId} {...props} />;
 }
 function ConversationPanel({ navigation, route }: Props) {
+  const { colors: palette, dark } = useAppTheme();
+  const s = useThemeStyles(buildStyles);
+
   const { session } = useAuth();
   const insets = useSafeAreaInsets();
   const focused = useIsFocused();
@@ -386,7 +389,7 @@ function ConversationPanel({ navigation, route }: Props) {
           style={s.hit}
           onPress={() => navigation.goBack()}
         >
-          <ArrowLeft color={ivory} size={23} />
+          <ArrowLeft color={palette.text} size={23} />
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -414,7 +417,7 @@ function ConversationPanel({ navigation, route }: Props) {
             setAssistOpen(true);
           }}
         >
-          <Sparkles color="#FFAA90" accent="#FFE5B1" size={23} />
+          <Sparkles color={palette.accent} accent={palette.gold} size={23} />
           {width >= 350 && <Text style={s.assistLabel}>Assist</Text>}
         </Pressable>
         <Pressable
@@ -423,7 +426,7 @@ function ConversationPanel({ navigation, route }: Props) {
           style={s.hit}
           onPress={() => navigation.navigate("Safety", { userId: peerId })}
         >
-          <MoreHorizontal color={ivory} size={23} />
+          <MoreHorizontal color={palette.text} size={23} />
         </Pressable>
       </View>
       {loadError ? (
@@ -450,7 +453,7 @@ function ConversationPanel({ navigation, route }: Props) {
         }}
       >
         {loading ? (
-          <ActivityIndicator color={coral} />
+          <ActivityIndicator color={palette.accent} />
         ) : messages.length === 0 && !loadError ? (
           <View style={s.empty}>
             <Avatar name={displayName} uri={peer?.avatar_url} size={72} />
@@ -521,7 +524,7 @@ function ConversationPanel({ navigation, route }: Props) {
                       style={s.join}
                       onPress={() => navigation.navigate("SharedRoom", link)}
                     >
-                      <Radio size={20} color={coral} />
+                      <Radio size={20} color={palette.accent} />
                       <Text style={s.assistLabel}>Join room</Text>
                     </Pressable>
                   )}
@@ -600,7 +603,7 @@ function ConversationPanel({ navigation, route }: Props) {
                 setIssue("");
               }}
             >
-              <X color={ivory} size={21} />
+              <X color={palette.text} size={21} />
             </Pressable>
             <View style={s.flex}>
               <Text numberOfLines={1} style={s.main}>
@@ -657,9 +660,9 @@ function ConversationPanel({ navigation, route }: Props) {
             }}
           >
             {picking ? (
-              <ActivityIndicator color={coral} />
+              <ActivityIndicator color={palette.accent} />
             ) : (
-              <Plus color={ivory} size={23} strokeWidth={2.2} />
+              <Plus color={palette.text} size={23} strokeWidth={2.2} />
             )}
           </Pressable>
           <View style={s.inputWrap}>
@@ -675,11 +678,11 @@ function ConversationPanel({ navigation, route }: Props) {
                 scroll.current?.scrollToEnd({ animated: false });
               }}
               multiline
-              keyboardAppearance="dark"
+              keyboardAppearance={dark ? "dark" : "light"}
               placeholder="Message…"
-              placeholderTextColor="#ABA8B7"
-              cursorColor={coral}
-              selectionColor={coral}
+              placeholderTextColor={palette.muted}
+              cursorColor={palette.accent}
+              selectionColor={palette.accent}
               style={s.input}
             />
             {!text.trim() && (
@@ -691,7 +694,7 @@ function ConversationPanel({ navigation, route }: Props) {
                   disabled={busy}
                   onPress={() => void pick("image")}
                 >
-                  <Photo color="#DBD8E6" size={23} accent="#FFAC85" />
+                  <Photo color={palette.text} size={23} accent={palette.accent} />
                 </Pressable>
                 {width >= 380 && (
                   <Pressable
@@ -701,7 +704,7 @@ function ConversationPanel({ navigation, route }: Props) {
                     disabled={busy}
                     onPress={() => void pick("video")}
                   >
-                    <Video color="#DBD8E6" size={22} accent="#FFAC85" />
+                    <Video color={palette.text} size={22} accent={palette.accent} />
                   </Pressable>
                 )}
               </>
@@ -751,7 +754,7 @@ function ConversationPanel({ navigation, route }: Props) {
               onPress={() => setAttachOpen(false)}
               style={s.hit}
             >
-              <X color={ivory} />
+              <X color={palette.text} />
             </Pressable>
           </View>
           <View style={s.tools}>
@@ -766,7 +769,7 @@ function ConversationPanel({ navigation, route }: Props) {
               >
                 <t.icon
                   size={29}
-                  color={t.kind === "video" ? "#BEB3FF" : t.kind === "image" ? coral : "#87E5CD"}
+                  color={t.kind === "video" ? palette.violet : t.kind === "image" ? coral : (dark?"#87E5CD":"#146855")}
                 />
                 <Text style={s.toolText}>{t.title}</Text>
               </Pressable>
@@ -782,7 +785,7 @@ function ConversationPanel({ navigation, route }: Props) {
               voice();
             }}
           >
-            <Mic size={24} color={coral} />
+            <Mic size={24} color={palette.accent} />
             <Text style={s.main}>Record a voice note</Text>
           </Pressable>
           <Text style={s.sub}>Up to 50 MB per file. Review before sending.</Text>
@@ -807,7 +810,7 @@ function ConversationPanel({ navigation, route }: Props) {
           <View style={[s.sheet, { paddingBottom: insets.bottom + 12 }]}>
             <View style={s.handle} />
             <View style={s.draftHead}>
-              <Sparkles color={coral} accent="#FFDC9D" size={28} />
+              <Sparkles color={palette.accent} accent={palette.gold} size={28} />
               <Text style={[s.title, s.flex]}>Message Assist</Text>
               <Pressable
                 accessibilityRole="button"
@@ -815,12 +818,13 @@ function ConversationPanel({ navigation, route }: Props) {
                 style={s.hit}
                 onPress={() => setAssistOpen(false)}
               >
-                <X color={ivory} size={22} />
+                <X color={palette.text} size={22} />
               </Pressable>
             </View>
             <ScrollView keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }}>
               {assistOpen && friendship.accepted && uid ? (
                 <MessageAssist
+                  onDismiss={() => setAssistOpen(false)}
                   key={uid + ":" + conversationId}
                   conversationId={conversationId}
                   uid={uid}
@@ -836,7 +840,7 @@ function ConversationPanel({ navigation, route }: Props) {
                 <Text style={s.muted}>Connect with this person to use Assist.</Text>
               )}
               <View style={s.languages}>
-                <Languages color={ivory} size={22} />
+                <Languages color={palette.text} size={22} />
                 <Text style={[s.main, s.flex]}>Translate messages into</Text>
               </View>
               <Text style={s.sub}>Hold a text message to translate it.</Text>
@@ -849,7 +853,7 @@ function ConversationPanel({ navigation, route }: Props) {
                     onPress={() => setLanguage(code)}
                     style={[s.lang, language === code && s.selected]}
                   >
-                    <Text style={[s.toolText, language === code && { color: coral }]}>{label}</Text>
+                    <Text style={[s.toolText, language === code && { color: palette.accent }]}>{label}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -860,22 +864,22 @@ function ConversationPanel({ navigation, route }: Props) {
     </KeyboardAvoidingView>
   );
 }
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#101117" },
+const buildStyles = ({ colors: palette, dark }: AppPalette) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: palette.background },
   header: {
     paddingHorizontal: 6,
     minHeight: 70,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#16171E",
-    borderBottomColor: "#2A2A34",
+    backgroundColor: palette.surface,
+    borderBottomColor: palette.line,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   hit: { width: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
   peer: { minHeight: 50, flex: 1, flexDirection: "row", gap: 9, alignItems: "center", marginRight: 6 },
   flex: { flex: 1, minWidth: 0 },
-  name: { fontSize: 17, fontWeight: "700", letterSpacing: -0.35, color: ivory },
-  sub: { fontSize: 13, lineHeight: 18, color: "#B6B4C2", marginTop: 2 },
+  name: { fontSize: 17, fontWeight: "700", letterSpacing: -0.35, color: palette.text },
+  sub: { fontSize: 13, lineHeight: 18, color: palette.muted, marginTop: 2 },
   assist: {
     minWidth: 44,
     minHeight: 44,
@@ -885,24 +889,24 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 4,
-    backgroundColor: "#352529",
+    backgroundColor: palette.tint,
   },
-  assistLabel: { color: "#FFB496", fontSize: 14, fontWeight: "700" },
+  assistLabel: { color: palette.accent, fontSize: 14, fontWeight: "700" },
   list: { flexGrow: 1, paddingHorizontal: 15, paddingBottom: 12 },
-  date: { marginVertical: 21, textAlign: "center", color: "#B2AEBD", fontSize: 13, fontWeight: "500" },
+  date: { marginVertical: 21, textAlign: "center", color: palette.muted, fontSize: 13, fontWeight: "500" },
   wrap: { marginTop: 11, maxWidth: "85%" },
   right: { alignSelf: "flex-end" },
   left: { alignSelf: "flex-start" },
   bubble: { borderRadius: 21, paddingHorizontal: 15, paddingTop: 11, paddingBottom: 8, minWidth: 78 },
   mine: {
-    backgroundColor: "#563037",
+    backgroundColor: (dark?"#563037":"#FFE3D9"),
     borderBottomRightRadius: 6,
-    borderColor: "#744049",
+    borderColor: (dark?"#744049":"#FAD1C3"),
     borderWidth: StyleSheet.hairlineWidth,
   },
-  theirs: { backgroundColor: "#232530", borderBottomLeftRadius: 6 },
+  theirs: { backgroundColor: palette.raised, borderBottomLeftRadius: 6 },
   mediaBubble: { paddingTop: 5, paddingHorizontal: 5 },
-  body: { fontSize: 16, lineHeight: 22, color: ivory },
+  body: { fontSize: 16, lineHeight: 22, color: palette.text },
   meta: {
     flexDirection: "row",
     alignItems: "center",
@@ -912,20 +916,20 @@ const s = StyleSheet.create({
     gap: 12,
     marginTop: 5,
   },
-  time: { fontSize: 11.5, lineHeight: 15, fontVariant: ["tabular-nums"], color: "#D9CBD0" },
+  time: { fontSize: 11.5, lineHeight: 15, fontVariant: ["tabular-nums"], color: palette.muted },
   translation: {
     fontSize: 15,
     lineHeight: 21,
     marginTop: 8,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: "#FFFFFF29",
-    color: "#AEECD5",
+    borderTopColor: (dark?"#FFFFFF29":"#421F2429"),
+    color: (dark?"#AEECD5":"#0D6250"),
   },
   join: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 },
   empty: { flex: 1, gap: 13, alignItems: "center", justifyContent: "center", paddingHorizontal: 26 },
-  muted: { fontSize: 15, lineHeight: 22, color: "#C5C2D0", textAlign: "center" },
-  title: { fontSize: 21, fontWeight: "700", letterSpacing: -0.5, color: ivory },
+  muted: { fontSize: 15, lineHeight: 22, color: palette.muted, textAlign: "center" },
+  title: { fontSize: 21, fontWeight: "700", letterSpacing: -0.5, color: palette.text },
   pad: { padding: 16 },
   composer: {
     paddingVertical: 11,
@@ -933,8 +937,8 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-end",
     gap: 8,
-    backgroundColor: "#16171E",
-    borderTopColor: "#35343E",
+    backgroundColor: palette.surface,
+    borderTopColor: palette.line,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   add: {
@@ -942,7 +946,7 @@ const s = StyleSheet.create({
     height: 46,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#2B2C37",
+    backgroundColor: palette.raised,
     borderRadius: 23,
   },
   inputWrap: {
@@ -952,12 +956,12 @@ const s = StyleSheet.create({
     borderRadius: 23,
     flexDirection: "row",
     paddingHorizontal: 4,
-    backgroundColor: "#272933",
+    backgroundColor: palette.raised,
   },
   input: {
     flex: 1,
     minWidth: 0,
-    color: ivory,
+    color: palette.text,
     fontSize: 16,
     lineHeight: 21,
     paddingHorizontal: 10,
@@ -974,7 +978,7 @@ const s = StyleSheet.create({
   },
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: "#06060AA6" },
   sheet: {
-    backgroundColor: "#191A22",
+    backgroundColor: palette.surface,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     padding: 18,
@@ -983,29 +987,29 @@ const s = StyleSheet.create({
     flexShrink: 1,
   },
   handle: { height: 4, width: 38, borderRadius: 2, alignSelf: "center", backgroundColor: "#51505C" },
-  draft: { padding: 12, borderTopColor: "#34353F", borderTopWidth: 1, gap: 9, backgroundColor: "#191A22" },
+  draft: { padding: 12, borderTopColor: palette.line, borderTopWidth: 1, gap: 9, backgroundColor: palette.surface },
   draftHead: { flexDirection: "row", alignItems: "center", gap: 10 },
   tools: { flexDirection: "row", flexWrap: "wrap", gap: 9, marginVertical: 10 },
   tile: {
     borderRadius: 18,
-    backgroundColor: "#292A35",
+    backgroundColor: palette.raised,
     minHeight: 90,
     gap: 8,
     alignItems: "center",
     justifyContent: "center",
     flex: 1,
   },
-  main: { fontSize: 16, fontWeight: "600", color: ivory },
+  main: { fontSize: 16, fontWeight: "600", color: palette.text },
   languages: { marginTop: 23, gap: 10, flexDirection: "row", alignItems: "center" },
   lang: {
     paddingHorizontal: 14,
     minHeight: 44,
     justifyContent: "center",
     borderRadius: 14,
-    backgroundColor: "#282934",
+    backgroundColor: palette.raised,
   },
-  selected: { backgroundColor: "#432B32" },
-  toolText: { color: ivory, fontSize: 14, fontWeight: "600" },
-  error: { backgroundColor: "#42242D", padding: 13 },
-  warning: { fontSize: 14, color: "#FFBDAD" },
+  selected: { backgroundColor: palette.tint },
+  toolText: { color: palette.text, fontSize: 14, fontWeight: "600" },
+  error: { backgroundColor: palette.tint, padding: 13 },
+  warning: { fontSize: 14, color: palette.accent },
 });

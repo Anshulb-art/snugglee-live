@@ -1,3 +1,4 @@
+import { useThemeStyles, type AppPalette } from "../theme/appearance";
 import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
@@ -17,7 +18,6 @@ type Props = {
   onRetry?: () => void;
 };
 const peach = "#FFA98E";
-const light = "#FFF6F1";
 
 export function mediaSize(bytes?: number | null) {
   if (!bytes) return "";
@@ -31,6 +31,8 @@ function clock(seconds: number) {
 }
 
 function Reload({ retry }: { retry?: () => void }) {
+  const s = useThemeStyles(buildStyles);
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -48,6 +50,8 @@ function Reload({ retry }: { retry?: () => void }) {
 // Instantiate a native audio player only after a tap. One tile in the
 // conversation owns playback. Changing tiles releases the earlier player.
 function Playback({ uri, onRetry }: { uri: string; onRetry?: () => void }) {
+  const s = useThemeStyles(buildStyles);
+
   const player = useAudioPlayer(uri, { keepAudioSessionActive: true, updateInterval: 200 });
   const state = useAudioPlayerStatus(player);
   const focused = useIsFocused();
@@ -191,6 +195,8 @@ export function ChatAttachment({
   peaks,
   durationMs,
 }: Props) {
+  const s = useThemeStyles(buildStyles);
+
   if (uri === undefined)
     return (
       <View style={s.row}>
@@ -248,7 +254,7 @@ export function ChatAttachment({
   );
 }
 
-const s = StyleSheet.create({
+const buildStyles = ({ colors: palette }: AppPalette) => StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -256,9 +262,9 @@ const s = StyleSheet.create({
     padding: 7,
     minHeight: 58,
     borderRadius: 17,
-    backgroundColor: "#191925",
+    backgroundColor: palette.raised,
   },
-  main: { fontSize: 15, fontWeight: "600", color: light, flexShrink: 1 },
+  main: { fontSize: 15, fontWeight: "600", color: palette.text, flexShrink: 1 },
   wave: {
     flexDirection: "row",
     height: 25,
@@ -266,8 +272,8 @@ const s = StyleSheet.create({
     justifyContent: "space-between",
     marginRight: 5,
   },
-  peak: { width: "2.2%", maxWidth: 4, borderRadius: 3, backgroundColor: peach },
-  meta: { fontSize: 12, color: "#C1BDCC", marginTop: 2 },
+  peak: { width: "2.2%", maxWidth: 4, borderRadius: 3, backgroundColor: palette.accent },
+  meta: { fontSize: 12, color: palette.muted, marginTop: 2 },
   play: {
     width: 44,
     height: 44,
@@ -277,9 +283,9 @@ const s = StyleSheet.create({
     backgroundColor: peach,
   },
   track: { flex: 1, minHeight: 46, justifyContent: "center", gap: 7 },
-  rail: { height: 5, borderRadius: 3, backgroundColor: "#494454", overflow: "hidden" },
-  progress: { backgroundColor: peach, height: 5, borderRadius: 3 },
-  duration: { fontSize: 11, color: light, fontVariant: ["tabular-nums"] },
+  rail: { height: 5, borderRadius: 3, backgroundColor: palette.line, overflow: "hidden" },
+  progress: { backgroundColor: palette.accent, height: 5, borderRadius: 3 },
+  duration: { fontSize: 11, color: palette.text, fontVariant: ["tabular-nums"] },
   speed: { minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" },
-  rate: { fontSize: 13, fontWeight: "700", color: peach },
+  rate: { fontSize: 13, fontWeight: "700", color: palette.accent },
 });

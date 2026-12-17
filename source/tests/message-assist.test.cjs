@@ -43,11 +43,11 @@ function edge(options = {}) {
     },
     rpc(...args) {
       if (args[0]==="assist_chat") {
-        assert.deepEqual(args[1], {p_action:"use", p_conversation:conversationId,p_fingerprint:"a".repeat(64)});
+        assert.deepEqual(args[1], {p_action:"use_plan", p_conversation:conversationId,p_fingerprint:"a".repeat(64)});
         return options.limited ? {error:{code:"PT429"}} : {data:options.chat};
       }
       reservations.push(args);
-      return {error: options.limited ? Error("blocked") : null};
+      return {error:options.freeTone?{code:"PT403"}: options.limited ? Error("blocked") : null};
     },
   };
   load("supabase/functions/assist-message/index.ts", {
@@ -104,7 +104,7 @@ test("Gemini sees only the selected text and tone, never IDs or history", async 
       {table:"account_age_confirmations", filters:{user_id:"me"}},
       {table:"conversation_members", filters:{user_id:"me",conversation_id:conversationId}}
     ]);
-    assert.deepEqual(t.reservations, [["reserve_provider_usage",{p_scope:"assist"}]]);
+    assert.deepEqual(t.reservations, [["reserve_provider_usage",{p_scope:"assist_plan"}]]);
     assert.equal(t.calls.length, 1);
     const [{url, init}] = t.calls;
     assert.equal(url, "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent");
@@ -133,12 +133,14 @@ test("Timeouts and provider errors are scrubbed, safety blocks never generate fa
 const allow = "Allow once and ask Gemini";
 const summarize = "Allow once and summarize with Gemini";
 const basic = "Use basic tools on this device";
-async function panel(draft = "", response = () => ({data:{provider:"gemini", text:"Hey!"}}), rpc = async()=>({error:true})) {
+async function panel(draft = "", response = () => ({data:{provider:"gemini", text:"Hey!"}}), rpc = async()=>({error:true}), options={}) {
   const calls = [], applied = [];
   const {MessageAssist} = load("src/components/MessageAssist.tsx", {
     "react-native": {ActivityIndicator:"Spinner", Pressable:"Button", View:"View", Text:"Text",
       TextInput:"Input", StyleSheet:{create:x=>x}},
     "./VoiceIcons": {Sparkles:"Sparkles"},
+    "./AssistMembership": {AssistPlans:()=>null,useAssistStatus:()=>({plan:{enabled:true,pro:false,remaining:3,...options},refresh:()=>{}})},
+    "../theme/appearance": {useAppTheme:()=>({dark:true,colors:{}})},
     "../services/supabase": {supabase:{rpc,functions:{invoke:(...args)=>{calls.push(args);return response();}}}},
     "../theme/tokens": {colors:{}},
   });
@@ -218,7 +220,8 @@ test("A shared summary or reply uses only the approved text and speaker labels",
     assert.equal(t.reservations.length,0); // Database handles quota within assist_chat.
     assert.equal(t.calls.length,1);
     const payload=JSON.parse(t.calls[0].init.body);
-    assert.equal(payload.generationConfig.thinkingConfig.thinkingLevel,task==="summarize"?"MEDIUM":"LOW");
+    assert.equal(payload.generationConfig.thinkingConfig.thinkingLevel,"LOW");
+    assert.equal(payload.generationConfig.maxOutputTokens,task==="summarize"?768:512);
     assert.equal(payload.generationConfig.temperature,undefined);
     assert.deepEqual(JSON.parse(payload.contents[0].parts[0].text),{excerpts:[{speaker:"them",text:"How about 8?"},{speaker:"me",text:"Maybe 9"}]});
     assert.doesNotMatch(t.calls[0].init.body,/must-not-send|private id|01234567-89ab-cdef|a{64}/);
@@ -294,4 +297,26 @@ test("Withdrawal retry only appears if withdrawal failed, and clears on success"
   assert.equal(p.button("Withdraw permission"),undefined);
   assert.match(p.visible(),/Permission withdrawn/);
   await p.close();
+});
+
+test("Free counts only Gemini requests and retains on-device editing at the limit",async()=>{
+ const p=await panel("say hi",undefined,undefined,{remaining:0});
+ assert.equal(p.button(allow),undefined);
+ assert.equal(p.button("Warm tone"),undefined);
+ await p.press(basic);
+ assert.match(p.visible(),/Tidied draft/);
+ assert.equal(p.calls.length,0);
+ await p.close();
+});
+test("Pro tones use the verified quota path and cannot be submitted by a free account",async()=>{
+ const p=await panel("see you soon",undefined,undefined,{pro:true});
+ assert.ok(p.button("Direct tone"));
+ await p.press("Warm tone");
+ await p.press(allow);
+ assert.equal(p.calls[0][1].body.tone,"Warm");
+ await p.close();
+ const t=edge({freeTone:true});
+ assert.equal((await t.send({...request,tone:"Warm"})).status,403);
+ assert.deepEqual(t.reservations,[["reserve_provider_usage",{p_scope:"assist_plan_pro"}]]);
+ assert.equal(t.calls.length,0);
 });
