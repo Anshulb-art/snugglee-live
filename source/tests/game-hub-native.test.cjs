@@ -48,6 +48,7 @@ function runtime(options = {}) {
     Text: "Text",
     Pressable: "Button",
     ScrollView: "Scroll",
+    RefreshControl: "RefreshControl",
     KeyboardAvoidingView: "KeyboardAvoidingView",
     TextInput: "TextInput",
     Switch: "Switch",
@@ -114,11 +115,11 @@ function runtime(options = {}) {
       if (id.endsWith("/services/discovery"))
         return { listLiveRooms: async () => [], roomKind: () => "" };
       if (
-        /\/(BrandLogo|HomeHeroCarousel|HomeRankingStrip|RoomCoverArt)$/.test(id)
+        /\/(BrandLogo|HomeHeroCarousel|HomeRankingStrip|RoomCoverArt|Avatar)$/.test(id)
       )
         return new Proxy({}, { get: () => () => null });
-      if (id.endsWith("/components/LiveRoomBackdrop"))
-        return { LIVE_THEMES: [] };
+      if (id.endsWith("/LiveRoomBackdrop"))
+        return { LIVE_THEMES: [], LiveRoomBackdrop: "Backdrop" };
       if (id.endsWith("/components/RoomThemePicker"))
         return { RoomThemePicker: "RoomThemePicker" };
       if (id === "react-native-svg")

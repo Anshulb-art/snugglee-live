@@ -32,7 +32,7 @@ export const RoomHeader = memo(function RoomHeader({
           <RoomPhoto uri={snapshot.room.cover_url} category={snapshot.room.category} size={34} borderRadius={10} />
         </View>
         <View style={h.copy}>
-          <Text numberOfLines={1} style={h.title}>{snapshot.room.name}</Text>
+          <Text numberOfLines={2} style={h.title}>{snapshot.room.name}</Text>
           <Text numberOfLines={1} style={h.metadataText}>{metadata}</Text>
         </View>
       </Pressable>
@@ -50,11 +50,11 @@ export const RoomHeader = memo(function RoomHeader({
 const h = StyleSheet.create({
   root: { paddingHorizontal: 6, paddingTop: 2, paddingBottom: 2 },
   primary: { flexDirection: "row", alignItems: "center", gap: 1, minHeight: 46 },
-  identity: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 5, paddingVertical: 4, borderRadius: 13, backgroundColor: "#13102235" },
+  identity: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 5, paddingVertical: 4, borderRadius: 15, backgroundColor: "#18132EB8" },
   coverRim: { width: 36, height: 36, borderRadius: 11, padding: 1, flexShrink: 0, backgroundColor: "#FFFFFF25" },
   copy: { flex: 1, minWidth: 0 },
-  title: { fontSize: 14, fontWeight: "700", color: "#FFF9FD", letterSpacing: -.15 },
-  metadataText: { color: "#D6CCDFF2", fontSize: 9, marginTop: 2, flexShrink: 1 },
+  title: { fontSize: 15, fontWeight: "700", color: "#FFFFFF", letterSpacing: -.15 },
+  metadataText: { color: "#E0D9F5", fontSize: 11, marginTop: 2, flexShrink: 1 },
   audience: { width: 44, minHeight: 44, alignItems: "center", justifyContent: "center", gap: 1 },
-  audienceText: { color: "#EEE5F5", fontSize: 9, lineHeight: 12, fontWeight: "500", maxWidth: "100%" },
+  audienceText: { color: "#FFFFFF", fontSize: 12, lineHeight: 15, fontWeight: "700", maxWidth: "100%" },
 });
