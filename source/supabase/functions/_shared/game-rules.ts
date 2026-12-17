@@ -42,6 +42,8 @@ export type GameState = {
   deck: number[];
   discarded: number[];
   dealer: number;
+  /** Chess: squares of the move just played, for the board to highlight. */
+  lastMove?: { from: string; to: string };
 };
 export const seatsFor = (key: GameKey) => (key === "jackaroo" ? 4 : extraSeats(key));
 const demand = (ok: unknown, message: string): void => {
@@ -375,12 +377,20 @@ export function applyMove(
           ["q", "r", "b", "n"].includes(m.promotion)),
       "Choose a legal chess move",
     );
-    const move = c.move({
-      from: m.from!,
-      to: m.to!,
-      promotion: m.promotion || "q",
-    });
+    const move = (() => {
+      try {
+        return c.move({
+          from: m.from!,
+          to: m.to!,
+          promotion: m.promotion || "q",
+        });
+      } catch {
+        // The library's own message quotes the raw request, which is not for players.
+        throw new Error("That move is not legal in this position");
+      }
+    })();
     s.moves.push(move.san);
+    s.lastMove = { from: move.from, to: move.to };
     s.turn = 1 - player;
     if (c.isCheckmate()) win(s, [player], "Checkmate");
     else if (c.isDraw())
