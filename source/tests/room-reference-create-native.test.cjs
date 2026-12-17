@@ -57,7 +57,7 @@ test('room essentials stay compact, with safe areas and create action outside th
     assert.equal(tree.root.findAllByType('Input').length, 1);
     assert.equal(input(tree, 'Room name').props.editable, true);
     assert.equal(tree.root.findAllByType('ThemePicker').length, 1);
-    assert.equal(tree.root.findByType('ThemePicker').props.value, 'midnight');
+    assert.equal(tree.root.findByType('ThemePicker').props.value, 'phoenix');
     assert.equal(button(tree, 'Room options').props.accessibilityState.expanded, false);
     for (const seats of [4, 6, 8, 12]) {
       const b = button(tree, `${seats} guest mic seats`);

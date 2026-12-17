@@ -7,13 +7,14 @@ const { act, create } = require("react-test-renderer");
 global.IS_REACT_ACT_ENVIRONMENT = true;
 const free = {
   enabled: true,
+  tier: "free",
   salesEnabled: true,
   pro: false,
   limit: 3,
   remaining: 2,
   resetsAt: "2031-01-01T00:00:00Z",
 };
-const pro = { ...free, pro: true, limit: 5, remaining: 5, expiresAt: "2031-01-01T00:00:00Z" };
+const pro = { ...free, tier: "pro", pro: true, limit: 60, remaining: 60, expiresAt: "2031-01-01T00:00:00Z" };
 const source = ts.transpileModule(fs.readFileSync("src/components/AssistMembership.tsx", "utf8"), {
   compilerOptions: {
     module: ts.ModuleKind.CommonJS,
@@ -25,7 +26,10 @@ const source = ts.transpileModule(fs.readFileSync("src/components/AssistMembersh
 async function fixture(t, overrides = {}) {
   const service = {
     getAssistPlan: async () => free,
-    getAssistOffer: async () => ({ priceString: "₹199", productId: "sample" }),
+    getAssistOffers: async () => [
+      { tier: "pro", priceString: "₹199", productId: "sample" },
+      { tier: "assist", priceString: "$19.99", introPriceString: "$9.99", productId: "standard" },
+    ],
     purchaseAssist: async () => pro,
     restoreAssist: async () => free,
     ...overrides,
@@ -112,7 +116,7 @@ test("Free only loads a store offer after expansion, charges only on tap and sho
   assert.doesNotMatch(p.visible(), /€1\.99/);
   assert.equal(p.calls.length, 2);
   await p.press("Subscribe to Assist Pro for ₹199 per month");
-  assert.match(p.visible(), /5 of 5/);
+  assert.match(p.visible(), /60 of 60/);
   assert.equal(p.calls.filter((c) => c[0] === "purchaseAssist").length, 1);
   assert.equal(p.button("Subscribe to Assist Pro for ₹199 per month"), undefined);
   await p.press("Manage subscription");
@@ -125,7 +129,7 @@ test("Disabled sales never load a store or enable purchase and restore", async (
   const p = await fixture(t, { getAssistPlan: async () => ({ ...free, salesEnabled: false }) });
   await p.press("Assist plans");
   assert.equal(p.calls.length, 1);
-  assert.doesNotMatch(p.visible(), /Subscribe for|Restore purchases/);
+  assert.doesNotMatch(p.visible(), /Subscribe to|Restore purchases/);
 });
 test("A pending purchase cannot be repeated from the panel and requires verified restoration", async (t) => {
   const p = await fixture(t, { purchaseAssist: async () => free, restoreAssist: async () => pro });
@@ -137,9 +141,9 @@ test("A pending purchase cannot be repeated from the panel and requires verified
   });
   assert.equal(p.calls.filter((c) => c[0] === "purchaseAssist").length, 1);
   assert.match(p.visible(), /Waiting for store confirmation/);
-  assert.doesNotMatch(p.visible(), /Subscribe for/);
+  assert.doesNotMatch(p.visible(), /Subscribe to/);
   await p.press("Restore purchases");
-  assert.match(p.visible(), /5 of 5/);
+  assert.match(p.visible(), /60 of 60/);
 });
 test("Late account results cannot change the active user's plan", async (t) => {
   let finish;
@@ -154,5 +158,23 @@ test("Late account results cannot change the active user's plan", async (t) => {
   await p.switchTo("second");
   await act(async () => finish(pro));
   assert.match(p.visible(), /2 of 3/);
-  assert.doesNotMatch(p.visible(), /5 of 5/);
+  assert.doesNotMatch(p.visible(), /60 of 60/);
+});
+
+test("Only a verified one-month introductory price is presented, including renewal price", async (t) => {
+  const p = await fixture(t, {
+    purchaseAssist: async () => ({ ...free, tier: "assist", limit: 20, remaining: 20 }),
+  });
+  await p.press("Assist plans");
+  assert.doesNotMatch(p.visible(), /Gemini|Google|RevenueCat|Supabase/i);
+  await p.press("Subscribe to Assist for $9.99 for the first month, then $19.99 per month");
+  assert.match(p.visible(), /20 of 20/);
+  assert.equal(p.button("Subscribe to Assist Pro for ₹199 per month"), undefined);
+  assert.ok(p.button("Manage subscription"));
+  const full = await fixture(t, {
+    getAssistOffers: async () => [{ tier: "assist", priceString: "$19.99", productId: "standard" }],
+  });
+  await full.press("Assist plans");
+  assert.ok(full.button("Subscribe to Assist for $19.99 per month"));
+  assert.doesNotMatch(full.visible(), /first month/);
 });

@@ -1,4 +1,5 @@
 import type { GameKey, GameState, Move } from "./game-rules.ts";
+import type { Stroke } from "../../../shared/game-types.ts";
 import {
   need,
   int,
@@ -86,8 +87,27 @@ const clean = (v: unknown, max: number) =>
         .trim()
         .replace(/[\u0000-\u001f\u007f]/g, "")
         .slice(0, max)
+        // JSONB rejects lone surrogates, including an emoji split by slice.
+        .replace(/[\ud800-\udfff]/gu, "")
     : "";
 const normal = (v: string) => v.toLowerCase().replace(/[^a-z]/g, "");
+
+// Both commit RPCs cap the whole JSONB match at 64 KiB. At 14 bytes per
+// [1000, 1000] sample, 3,250 points leave room for all guesses and metadata.
+// Only thin older long lines. The latest stays exact for client acknowledgement.
+function fitCanvas(strokes: Stroke[]) {
+  let count = strokes.reduce((sum, line) => sum + line.points.length, 0);
+  for (let i = 0; count > 3250 && i < strokes.length - 1; i++) {
+    const points = strokes[i].points;
+    if (points.length <= 40) continue;
+    // The client samples along arc length. Retain both endpoints.
+    strokes[i].points = Array.from(
+      { length: 40 },
+      (_, n) => points[Math.round((n * (points.length - 1)) / 39)],
+    );
+    count -= points.length - 40;
+  }
+}
 function drawRound(s: GameState, random: () => number, now: number) {
   const x = s.extra!;
   s.turn = (x.round - 1) % 4;
@@ -265,6 +285,7 @@ export function partyApply(
         "Invalid stroke or canvas full",
       );
       x.strokes.push({ points: m.points!, colour: m.colour!, width: m.width! });
+      fitCanvas(x.strokes);
     } else if (m.action === "clear") {
       need(p === s.turn, "Only the drawer can clear");
       need(x.counters[p] < 8, "Canvas clear limit reached");
@@ -298,7 +319,9 @@ export function partyApply(
         p === x.secret.spy && x.phase === "discuss",
         "Only the spy can guess during discussion",
       );
-      const correct = normal(clean(m.text, 50)) === normal(x.secret.word);
+      const text = clean(m.text, 50);
+      need(text, "Enter a guess");
+      const correct = normal(text) === normal(x.secret.word);
       finish(
         s,
         correct ? [p] : seq(4).filter((i) => i !== p),

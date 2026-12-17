@@ -2,6 +2,8 @@ import { AssistPlans, useAssistStatus } from "./AssistMembership";
 import { useAppTheme } from "../theme/appearance";
 import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { useNavigation, type NavigationProp } from "@react-navigation/native";
+import type { RootStackParamList } from "../navigation/RootNavigator";
 import { Sparkles } from "./VoiceIcons";
 import type { DirectMessage } from "../services/messaging";
 import { supabase } from "../services/supabase";
@@ -33,15 +35,22 @@ export function MessageAssist(props: Props) {
 function AssistSession(props: Props) {
   const { dark, colors } = useAppTheme();
   const s = React.useMemo(() => makeStyles(colors), [colors]);
+  const navigation = useNavigation<NavigationProp<RootStackParamList>>();
+  const openPrivacy = () => {
+    props.onDismiss?.();
+    navigation.navigate("Privacy");
+  };
   const status = useAssistStatus(props.uid);
   const premium = status.plan?.pro === true && status.plan.enabled;
+  const paid = premium || (status.plan?.tier === "assist" && status.plan.enabled);
   const canAsk = status.plan?.enabled === true && status.plan.remaining > 0;
   const [task, setTask] = useState<Task>(props.draft.trim() ? "rewrite" : "reply");
   const [notes, setNotes] = useState("");
   const [tone, setTone] = useState("Natural");
   useEffect(() => {
-    if (!premium && ["Warm", "Direct"].includes(tone)) setTone("Natural");
-  }, [premium, tone]);
+    if ((!paid && ["Warm", "Direct"].includes(tone)) || (!premium && ["Witty", "Concise"].includes(tone)))
+      setTone("Natural");
+  }, [premium, paid, tone]);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [checking, setChecking] = useState(false);
@@ -193,7 +202,13 @@ function AssistSession(props: Props) {
             )}
             {(!!draft || !!selection) && !reason && (
               <View style={s.tones}>
-                {["Natural", "Playful", "Polite", ...(premium ? ["Warm", "Direct"] : [])].map((item) => (
+                {[
+                  "Natural",
+                  "Playful",
+                  "Polite",
+                  ...(paid ? ["Warm", "Direct"] : []),
+                  ...(premium ? ["Witty", "Concise"] : []),
+                ].map((item) => (
                   <Pressable
                     key={item}
                     accessibilityRole="radio"
@@ -218,7 +233,7 @@ function AssistSession(props: Props) {
                 style={s.review}
                 onPress={() => void permission("preview")}
               >
-                <Text style={s.link}>{checking ? "Checking…" : "Review chat for Gemini"}</Text>
+                <Text style={s.link}>{checking ? "Checking…" : "Review texts for Assist"}</Text>
               </Pressable>
             ) : (
               <>
@@ -270,10 +285,11 @@ function AssistSession(props: Props) {
                 ) : (
                   <>
                     <Text style={s.note}>
-                      For 10 minutes, either person can send these exact texts to Google Gemini for private
-                      replies and summaries if you both agree. Google may retain them briefly for safety. You
-                      can withdraw permission here.
+                      For 10 minutes, either person can share these exact texts with our external AI service
+                      for private replies and summaries if you both agree. The service may keep them briefly
+                      for safety. You can withdraw permission here.
                     </Text>
+                    <PrivacyLink onPress={openPrivacy} />
                     <Pressable
                       accessibilityRole="button"
                       disabled={checking}
@@ -318,6 +334,7 @@ function AssistSession(props: Props) {
         ) : !checking && (task !== "summarize" || selection) ? (
           <Actions
             key={JSON.stringify([task, draft, tone, version, selection?.fingerprint])}
+            onPrivacy={openPrivacy}
             canAsk={canAsk}
             refreshPlan={status.refresh}
             tone={tone}
@@ -336,6 +353,20 @@ function AssistSession(props: Props) {
         ) : null}
       </View>
     </View>
+  );
+}
+
+function PrivacyLink({ onPress }: { onPress: () => void }) {
+  const { colors } = useAppTheme();
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel="Who processes your text? Read the Privacy Policy"
+      style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
+      onPress={onPress}
+    >
+      <Text style={{ color: colors.accent, fontSize: 14, fontWeight: "600" }}>Who processes your text?</Text>
+    </Pressable>
   );
 }
 
@@ -371,6 +402,7 @@ function localReply(latest: string, tone: string) {
 // A changed draft, conversation or selection unmounts this action and invalidates
 // the response. No prompt or result is persisted, and this component cannot send.
 function Actions({
+  onPrivacy,
   canAsk,
   refreshPlan,
   tone,
@@ -383,6 +415,7 @@ function Actions({
   onExpired,
   onUse,
 }: {
+  onPrivacy: () => void;
   canAsk: boolean;
   refreshPlan: () => void;
   tone: string;
@@ -455,23 +488,23 @@ function Actions({
         }
         setError(
           status === 429
-            ? "Your Gemini allowance is used up. On-device tools are still available."
+            ? "You’ve used your AI requests. On-device tools are still available."
             : status === 403
               ? "Check your plan, age eligibility and conversation access."
               : status === 422
                 ? "No complete suggestion was available. Try different wording."
-                : "Gemini couldn’t connect. Try again or use the basic option.",
+                : "Assist couldn’t connect. Try again or use the basic option.",
         );
       } else if (data?.provider === "basic") {
         basic(
-          (data.reason === "disabled" ? "Gemini is off. " : "Gemini was unavailable. ") +
+          (data.reason === "disabled" ? "Online Assist is off. " : "Online Assist was unavailable. ") +
             (task === "summarize"
               ? "Your local highlights are still available above."
               : "This result was made on your device."),
         );
       } else if (data?.provider === "gemini" && typeof data.text === "string" && data.text.trim()) {
         setResult({
-          label: task === "summarize" ? "Gemini · Summary" : "Gemini · " + tasks[task],
+          label: task === "summarize" ? "Assist · Summary" : "Assist · " + tasks[task],
           text: data.text.trim(),
         });
       } else {
@@ -495,16 +528,19 @@ function Actions({
         <>
           <Text style={s.note}>
             {selection
-              ? "Google Gemini will receive the approved texts" + (draft ? " and your notes" : "") + ". "
-              : "Google Gemini will receive only your " +
+              ? "Our external AI service will receive the approved texts" +
+                (draft ? " and your notes" : "") +
+                ". "
+              : "Our external AI service will receive only your " +
                 (task === "rewrite" ? "draft" : "notes") +
                 " and tone. "}
-            Google may keep inputs and replies briefly for safety. Leave out private details.
+            The service may keep inputs and replies briefly for safety. Leave out private details.
           </Text>
+          <PrivacyLink onPress={onPrivacy} />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={
-              task === "summarize" ? "Allow once and summarize with Gemini" : "Allow once and ask Gemini"
+              task === "summarize" ? "Allow once and summarize with Assist" : "Allow once and ask Assist"
             }
             disabled={busy}
             accessibilityState={{ disabled: busy, busy }}
@@ -517,7 +553,7 @@ function Actions({
                 ? "Working…"
                 : task === "summarize"
                   ? "Allow once & summarize"
-                  : "Allow once & ask Gemini"}
+                  : "Allow once & ask Assist"}
             </Text>
           </Pressable>
         </>

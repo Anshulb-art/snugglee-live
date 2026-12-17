@@ -130,8 +130,8 @@ test("Timeouts and provider errors are scrubbed, safety blocks never generate fa
   }
 });
 
-const allow = "Allow once and ask Gemini";
-const summarize = "Allow once and summarize with Gemini";
+const allow = "Allow once and ask Assist";
+const summarize = "Allow once and summarize with Assist";
 const basic = "Use basic tools on this device";
 async function panel(draft = "", response = () => ({data:{provider:"gemini", text:"Hey!"}}), rpc = async()=>({error:true}), options={}) {
   const calls = [], applied = [];
@@ -139,6 +139,7 @@ async function panel(draft = "", response = () => ({data:{provider:"gemini", tex
     "react-native": {ActivityIndicator:"Spinner", Pressable:"Button", View:"View", Text:"Text",
       TextInput:"Input", StyleSheet:{create:x=>x}},
     "./VoiceIcons": {Sparkles:"Sparkles"},
+    "@react-navigation/native": {useNavigation:()=>({navigate:()=>{}})},
     "./AssistMembership": {AssistPlans:()=>null,useAssistStatus:()=>({plan:{enabled:true,pro:false,remaining:3,...options},refresh:()=>{}})},
     "../theme/appearance": {useAppTheme:()=>({dark:true,colors:{}})},
     "../services/supabase": {supabase:{rpc,functions:{invoke:(...args)=>{calls.push(args);return response();}}}},
@@ -177,7 +178,7 @@ test("Native reply needs user notes and a deliberate tap, then a separate apply 
   await p.press(allow);
   assert.equal(p.calls[0][0], "assist-message");
   assert.deepEqual(p.calls[0][1].body, {...request,task:"reply",tone:"Playful",draft:"Say hi"});
-  assert.match(p.visible(), /Gemini · Reply/);
+  assert.match(p.visible(), /Assist · Reply/);
   assert.deepEqual(p.applied, []);
   await p.press("Use as draft");
   assert.deepEqual(p.applied, ["Hey!"]);
@@ -252,7 +253,7 @@ test("Preview and mutual permission never generate automatically. Summary cannot
   });
   await p.press("Summarize");
   assert.equal(p.button(allow),undefined);
-  await p.press("Review chat for Gemini");
+  await p.press("Review texts for Assist");
   assert.match(p.visible(),/How about 8/);
   await p.press("Allow these texts for 10 minutes");
   assert.equal(p.button(allow),undefined);
@@ -262,7 +263,7 @@ test("Preview and mutual permission never generate automatically. Summary cannot
   assert.equal(p.button(allow),undefined);
   await p.press(summarize);
   assert.deepEqual(p.calls[0][1].body,{...shared,conversationId});
-  assert.match(p.visible(),/Gemini · Summary/);
+  assert.match(p.visible(),/Assist · Summary/);
   assert.equal(p.button("Use as draft"),undefined);
   await p.press("Reply");
   await p.press(allow);
@@ -290,7 +291,7 @@ test("Withdrawal retry only appears if withdrawal failed, and clears on success"
     failed=true;
     return {error:true};
   });
-  await p.press("Review chat for Gemini");
+  await p.press("Review texts for Assist");
   await p.press("Withdraw permission");
   assert.match(p.visible(),/confirm withdrawal/);
   await p.press("Withdraw permission");
@@ -317,6 +318,21 @@ test("Pro tones use the verified quota path and cannot be submitted by a free ac
  await p.close();
  const t=edge({freeTone:true});
  assert.equal((await t.send({...request,tone:"Warm"})).status,403);
- assert.deepEqual(t.reservations,[["reserve_provider_usage",{p_scope:"assist_plan_pro"}]]);
+ assert.deepEqual(t.reservations,[["reserve_provider_usage",{p_scope:"assist_plan_paid"}]]);
  assert.equal(t.calls.length,0);
+});
+
+test("Assist has only its own brand and keeps the disclosure and paid tone boundaries visible",async()=>{
+ const p=await panel("how are u",undefined,undefined,{tier:"assist",remaining:18,limit:20});
+ assert.ok(p.button("Warm tone"));
+ assert.ok(p.button("Who processes your text? Read the Privacy Policy"));
+ assert.equal(p.button("Witty tone"),undefined);
+ assert.match(p.visible(),/external AI service/);
+ await p.press(allow);
+ assert.match(p.visible(),/Assist · Rewrite/);
+ assert.doesNotMatch(p.visible(),/Google|Gemini|RevenueCat|Supabase/i);
+ await p.close();
+ const p2=await panel("hi",undefined,undefined,{tier:"pro",pro:true,remaining:50,limit:60});
+ assert.ok(p2.button("Concise tone"));assert.ok(p2.button("Witty tone"));
+ await p2.close();
 });

@@ -875,3 +875,105 @@ test("Carrom sliders and baseline drag submit legal bounded shot controls", asyn
     assert.doesNotThrow(() => applyMove("carrom", state, 0, moves[0]));
   } finally { if (tree) await act(() => tree.unmount()); }
 });
+
+test("Every catalogue game mounts inside the live match hub with its own board, rules and table chat", async () => {
+  let match;
+  const h = runtime({
+    width: 320,
+    supabase: { functions: { invoke: async (_, { body }) => {
+      assert.equal(body.action, "get");
+      assert.equal(body.matchId, match.id);
+      return { data: { match, settings: { paid_enabled: false, coin_entry: 10, crystal_entry: 1 } } };
+    } } },
+  });
+  const Hub = h.hub();
+  const { games } = h.load(path.resolve(__dirname, "../src/gaming/catalog.ts"));
+  const { ScoreRow } = h.load(path.resolve(__dirname, "../src/gaming/BoardPrimitives.tsx"));
+  const { MatchHeader } = h.load(path.resolve(__dirname, "../src/gaming/MatchHeader.tsx"));
+  assert.equal(games.length, 25);
+  let tree;
+  try {
+    for (const { key } of games) {
+      const state = initialState(key);
+      match = {
+        ...fixture(key, state), state: publicState(key, state, 0, true),
+        id: key, host_id: "a", currency: "free", price: 0,
+        turnDeadline: new Date(Date.now() + 65000).toISOString(),
+      };
+      const child = React.createElement(Hub, { matchId: key, visible: true, onClose() {}, onParty() {} });
+      await act(async () => { if (tree) tree.update(child); else tree = create(child); });
+      const root = tree.root;
+      assert.equal(root.findByType(MatchHeader).props.table.game_key, key);
+      assert.equal(root.findAllByType(ScoreRow).length, 0, key + " should not duplicate player rows");
+      for (const accessibilityLabel of ["Show game rules", "Table conversation", "Message your game table"]) {
+        assert.ok(root.findByProps({ accessibilityLabel }), key);
+      }
+      assert.equal(root.findAllByType("View").filter(v => v.props.accessibilityLabel?.endsWith("on the table clock")).length, 1, key);
+      assert.ok(root.findAllByType("Button").length >= 5, key);
+    }
+  } finally { if (tree) await act(() => tree.unmount()); }
+});
+
+test("Simultaneous actions show each player's locked state without disclosing their selection", () => {
+  const { matchPrompt } = runtime().load(path.resolve(__dirname, "../src/gaming/MatchHeader.tsx"));
+  const table = fixture("roulette");
+  assert.equal(matchPrompt(table, 0), "LOCK YOUR PREDICTION");
+  const locked = applyMove("roulette", initialState("roulette"), 0, { choice: 13 });
+  table.state = publicState("roulette", locked, 0, true);
+  assert.equal(matchPrompt(table, 0), "PREDICTION LOCKED");
+  table.state = publicState("roulette", locked, 1, true);
+  assert.equal(matchPrompt(table, 1), "LOCK YOUR PREDICTION");
+  assert.equal(matchPrompt(table, -1), "SPECTATING");
+  const spy = fixture("spy");
+  spy.state.extra.myVote = 0;
+  assert.equal(matchPrompt(spy, 1), "VOTE LOCKED");
+  const sea = fixture("seabattle");
+  sea.state.extra.counters[0] = 1;
+  assert.equal(matchPrompt(sea, 0), "FLEET LOCKED");
+  assert.equal(matchPrompt(sea, 1), "PLACE YOUR FLEET");
+});
+
+test("Four in a Row blocks a full column while keeping a legal landing in each other column", async () => {
+  const Board = runtime().board(), moves = [];
+  let state = initialState("connect4"), tree;
+  for (let i=0; i<6; i++) state=applyMove("connect4",state,state.turn,{cell:3});
+  try {
+    await act(() => { tree=create(React.createElement(Board,{
+      uid:"a",busy:false,table:fixture("connect4",state),onMove:m=>moves.push(m),
+    })); });
+    const cells = tree.root.findAllByType("Button");
+    const full = cells.filter(c=>c.props.accessibilityLabel.startsWith("Column 4 "));
+    assert.equal(full.length,6);
+    assert.ok(full.every(c=>c.props.disabled));
+    assert.equal(cells.filter(c=>c.props.accessibilityHint).length,6);
+    await act(() => full[0].props.onPress());
+    assert.deepEqual(moves,[]);
+    await act(() => cells[0].props.onPress());
+    assert.deepEqual(moves,[{cell:0}]);
+    assert.doesNotThrow(()=>applyMove("connect4",state,state.turn,moves[0]));
+  } finally { if (tree) await act(() => tree.unmount()); }
+});
+
+test("A late failure from a previous table cannot attach a retry to the new table", async () => {
+  let tree, rejectOld;
+  const h = runtime({supabase:{functions:{invoke:async (_, {body})=>{
+    if(body.action==="move") return new Promise((_,reject)=>{rejectOld=reject;});
+    return {data:{match:{...fixture("chess"),id:body.matchId,currency:"free",price:0,turnDeadline:new Date(Date.now()+65000).toISOString()},settings:{paid_enabled:false}}};
+  }}}});
+  const Hub=h.hub();
+  const render=matchId=>React.createElement(Hub,{visible:true,matchId,onClose(){},onParty(){}});
+  try {
+    await act(async()=>{tree=create(render("first"));});
+    const square=name=>tree.root.findAllByType("Button").find(n=>n.props.accessibilityLabel?.startsWith(name+" "));
+    assert.ok(square("e4").props.disabled);
+    await act(()=>square("e2").props.onPress());
+    assert.equal(square("e4").props.disabled,false);
+    await act(()=>square("e4").props.onPress());
+    assert.ok(rejectOld);
+    await act(async()=>tree.update(render("second")));
+    await act(async()=>rejectOld(Error("Late move failed")));
+    assert.doesNotMatch(JSON.stringify(tree.toJSON()),/Late move failed|Retry same request/);
+    assert.equal(square("e2").props.disabled,false);
+    assert.equal(square("e4").props.disabled,true);
+  } finally { if(tree) await act(()=>tree.unmount()); }
+});

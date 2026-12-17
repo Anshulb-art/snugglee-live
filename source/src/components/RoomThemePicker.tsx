@@ -44,7 +44,7 @@ export function RoomThemePicker({ value, onChange, backgroundUrl, disabled = fal
         <Pressable disabled={busy} accessibilityRole="button" accessibilityLabel="Cancel background selection" onPress={close} style={StyleSheet.absoluteFill} />
         <View accessibilityViewIsModal style={[s.sheet, { paddingBottom: Math.max(12, insets.bottom), maxHeight: '92%', marginTop: insets.top + 12 }]}>
           <View style={s.handle} />
-          <View style={s.header}><View style={{ flex: 1 }}><Text accessibilityRole="header" style={s.title}>Your room, your mood</Text><Text style={s.muted}>20 moods · Original room artwork</Text></View><Pressable accessibilityRole="button" accessibilityLabel="Close background picker" accessibilityState={{ disabled: busy }} disabled={busy} onPress={close} style={s.icon}><X color="#F5EFE4" size={22} /></Pressable></View>
+          <View style={s.header}><View style={{ flex: 1 }}><Text accessibilityRole="header" style={s.title}>Your room, your mood</Text><Text style={s.muted}>{LIVE_THEMES.length} room themes</Text></View><Pressable accessibilityRole="button" accessibilityLabel="Close background picker" accessibilityState={{ disabled: busy }} disabled={busy} onPress={close} style={s.icon}><X color="#F5EFE4" size={22} /></Pressable></View>
           <FlatList
             data={LIVE_THEMES} numColumns={2} keyExtractor={item => item.key} extraData={`${draft}:${busy}`}
             style={{ flexGrow: 0, flexShrink: 1 }}

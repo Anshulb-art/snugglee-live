@@ -98,7 +98,7 @@ export function useAgoraVoice(
       return require("react-native-agora") as typeof import("react-native-agora");
     } catch {
       throw new Error(
-        "Agora native module is unavailable. Install the Snugglee development build instead of Expo Go.",
+        "Voice is unavailable in this build. Install the full app to join the conversation.",
       );
     }
   }, []);
@@ -289,7 +289,7 @@ export function useAgoraVoice(
         result = engine.startAudioMixing(filePath, false, -1, 0);
       if (typeof result === "number" && result < 0)
         throw new Error(
-          `Agora could not start music (${result}). Try an MP3 or M4A copied to local storage.`,
+          `Could not play this track (${result}). Try an MP3 or M4A copied to local storage.`,
         );
       const safe = Math.max(0, Math.min(100, Math.round(volume)));
       engine.adjustAudioMixingPlayoutVolume(safe);

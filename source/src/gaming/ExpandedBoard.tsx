@@ -11,7 +11,10 @@ export function ExpandedBoard(props: BoardProps) {
   return (
     <GamePresentationProvider game={key}>
     <View style={ui.panel}>
-      {key !== "pool" &&
+      {props.table.status !== "running" &&
+      key !== "ludo" &&
+      key !== "carrom" &&
+      key !== "pool" &&
       key !== "checkers" &&
       key !== "crazy8" &&
       key !== "dominoes" &&

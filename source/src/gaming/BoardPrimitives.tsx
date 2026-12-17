@@ -12,6 +12,7 @@ export function useBoardPresentation() {
   return gamePresentation(useContext(GameMaterialContext));
 }
 export type BoardProps = {
+  availableHeight?: number;
   table: Table;
   uid: string;
   busy: boolean;
@@ -70,6 +71,7 @@ export const ui = StyleSheet.create({
   hint: { fontSize: 12, color: "#9BAFA4", lineHeight: 19 },
   small: { fontSize: 10, color: "#A4B6AB" },
   button: {
+    minWidth: 44,
     minHeight: 44,
     paddingHorizontal: 14,
     paddingVertical: 12,

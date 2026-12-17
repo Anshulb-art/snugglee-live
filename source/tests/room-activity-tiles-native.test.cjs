@@ -26,11 +26,13 @@ test('all six vector shortcuts only open the selected activity', async () => {
     const rail = tree.root.findByType('Scroll'); assert.equal(rail.props.horizontal, true);
     assert.equal(flat(rail.props.style).flexShrink, 0);
     const buttons = tree.root.findAllByType('Button'); assert.equal(buttons.length, 6);
+    assert.equal(buttons[2].props.accessibilityLabel,'Open Lucky Draw');
+    assert.equal(buttons[4].props.accessibilityLabel,'Open Truth or Dare');
     for (const button of buttons) {
       const target = flat(button.props.style({ pressed: false }));
       assert.ok(target.minWidth >= 44 && target.minHeight >= 44);
       const [chip,glyph]=button.findAllByType('View').map(v=>flat(v.props.style));
-      assert.equal(chip.flexDirection,'row'); assert.equal(glyph.height,glyph.width); assert.equal(glyph.width,28);
+      assert.equal(chip.flexDirection,'column'); assert.equal(glyph.height,glyph.width); assert.equal(glyph.width,34);
       await act(() => button.props.onPress());
     }
     assert.deepEqual(calls, ['games', 'pk', 'lucky', 'dice', 'truth', 'ludo']);

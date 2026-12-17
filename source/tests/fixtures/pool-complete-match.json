@@ -1,0 +1,79 @@
+[
+  {
+    "action": "shoot",
+    "angle": -90,
+    "power": 1
+  },
+  {
+    "action": "shoot",
+    "angle": -149.438,
+    "power": 1
+  },
+  {
+    "action": "shoot",
+    "angle": 58.889,
+    "power": 1
+  },
+  {
+    "action": "shoot",
+    "angle": -84.148,
+    "power": 0.88
+  },
+  {
+    "action": "shoot",
+    "angle": -32.034,
+    "power": 0.88
+  },
+  {
+    "action": "shoot",
+    "angle": -105.377,
+    "power": 1
+  },
+  {
+    "action": "shoot",
+    "angle": -104.7095614460717,
+    "power": 1,
+    "pocket": 0
+  },
+  {
+    "action": "place",
+    "cueX": 500,
+    "cueY": 1370
+  },
+  {
+    "action": "shoot",
+    "angle": -79.31,
+    "power": 0.55
+  },
+  {
+    "action": "shoot",
+    "angle": 104.763,
+    "power": 0.72
+  },
+  {
+    "action": "shoot",
+    "angle": -88.552,
+    "power": 0.88
+  },
+  {
+    "action": "shoot",
+    "angle": 108.722,
+    "power": 1
+  },
+  {
+    "action": "shoot",
+    "angle": -45.393,
+    "power": 0.72
+  },
+  {
+    "action": "shoot",
+    "angle": -69.649,
+    "power": 0.72
+  },
+  {
+    "action": "shoot",
+    "angle": -76.691,
+    "power": 0.72,
+    "pocket": 1
+  }
+]

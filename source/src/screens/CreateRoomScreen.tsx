@@ -37,7 +37,7 @@ export function CreateRoomScreen({
   const [name, setName] = useState(selectedGame ? `${gameInfo(selectedGame).title} room` : "");
   const [description, setDescription] = useState("");
   const [language, setLanguage] = useState("en");
-  const [theme, setTheme] = useState("midnight");
+  const [theme, setTheme] = useState("phoenix");
   const [seats, setSeats] = useState(8);
   const [privateRoom, setPrivateRoom] = useState(false);
   const [password, setPassword] = useState("");

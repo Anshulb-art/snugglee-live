@@ -1,6 +1,7 @@
-export type LiveThemeKey = 'midnight'|'aurora'|'velvet'|'royal'|'ocean'|'forest'|'nebula'|'sakura'|'cyber'|'ember'|'moon'|'ice'|'sunset'|'jade'|'rose'|'desert'|'neon'|'starlight'|'lavender'|'obsidian';
+export type LiveThemeKey = 'phoenix'|'midnight'|'aurora'|'velvet'|'royal'|'ocean'|'forest'|'nebula'|'sakura'|'cyber'|'ember'|'moon'|'ice'|'sunset'|'jade'|'rose'|'desert'|'neon'|'starlight'|'lavender'|'obsidian';
 
 export const LIVE_THEMES: Array<{key:LiveThemeKey;name:string;subtitle:string;swatches:[string,string,string]}> = [
+  {key:'phoenix',name:'Golden Phoenix',subtitle:'Midnight · firelight',swatches:['#060E22','#352437','#FFC56A']},
   {key:'midnight',name:'Snugglee Night',subtitle:'Deep indigo · signature',swatches:['#07111F','#182B4D','#8F63E8']},
   {key:'aurora',name:'Aurora',subtitle:'Teal · violet glow',swatches:['#06222B','#15536C','#8E5DCE']},
   {key:'velvet',name:'Velvet',subtitle:'Plum · rose ambience',swatches:['#1B0D25','#5D244F','#E079A9']},
@@ -24,6 +25,7 @@ export const LIVE_THEMES: Array<{key:LiveThemeKey;name:string;subtitle:string;sw
 ];
 
 export const roomThemePalette:Record<LiveThemeKey,{colors:[string,string,string];glow1:string;glow2:string;line:string;accent:string}> = {
+  phoenix:{colors:['#08152F','#111830','#1E122C'],glow1:'#FFC16B',glow2:'#E49847',line:'#F9C079',accent:'#FFE0A6'},
   midnight:{colors:['#07111F','#15294A','#2F2147'],glow1:'#566BFF',glow2:'#A961E8',line:'#7CC7FF',accent:'#D19AFF'},
   aurora:{colors:['#061A25','#0F4558','#362757'],glow1:'#20D5D0',glow2:'#9E6CFF',line:'#6DE8E0',accent:'#BC8AFF'},
   velvet:{colors:['#16091E','#47203E','#5B213D'],glow1:'#E561A8',glow2:'#9D63E9',line:'#F5A5CF',accent:'#D596FF'},
@@ -48,6 +50,7 @@ export const roomThemePalette:Record<LiveThemeKey,{colors:[string,string,string]
 
 
 const sceneAssets = {
+  phoenix: require('../../assets/room-scenes/phoenix-palace.png'),
   night: require('../../assets/room-scenes/night-lounge.png'),
   midnight: require('../../assets/room-scenes/midnight-salon.png'),
   velvet: require('../../assets/room-scenes/velvet-salon.png'),
@@ -57,7 +60,7 @@ const sceneAssets = {
   gold: require('../../assets/room-scenes/golden-lounge.png'),
 } satisfies Record<string, number>;
 const sceneFamilies: Record<LiveThemeKey, keyof typeof sceneAssets> = {
-  midnight: 'midnight', aurora: 'night', velvet: 'velvet', royal: 'gilded',
+  phoenix:'phoenix', midnight: 'midnight', aurora: 'night', velvet: 'velvet', royal: 'gilded',
   ocean: 'ocean', forest: 'garden', nebula: 'night', sakura: 'garden',
   cyber: 'night', ember: 'gold', moon: 'garden', ice: 'ocean',
   sunset: 'ocean', jade: 'gold', rose: 'velvet', desert: 'ocean',

@@ -99,7 +99,7 @@ test('built-in scene upload preserves bytes and awaits the host setting commit b
   assert.equal(r.themes.getRoomThemeKey('midnight', url), 'aurora');
 });
 
-test('all 20 background uploads round-trip their selected mood through the shared room URL field', async () => {
+test('all 21 background uploads round-trip their selected mood through the shared room URL field', async () => {
   const r = runtime(), sources = new Set();
   for (const theme of r.themes.LIVE_THEMES) {
     const url = await r.run({ themeKey: theme.key });
@@ -107,7 +107,7 @@ test('all 20 background uploads round-trip their selected mood through the share
     assert.equal(r.themes.getRoomThemeKey('midnight', url), theme.key);
     assert.equal(r.state.savedUrl, url);
   }
-  assert.equal(sources.size, 7, 'all seven authored scene families are reachable');
+  assert.equal(sources.size, 8, 'all eight authored scene families are reachable');
 });
 
 test('invalid room access, unknown moods, missing files and unreadable or oversized scenes never upload or mutate the room', async () => {

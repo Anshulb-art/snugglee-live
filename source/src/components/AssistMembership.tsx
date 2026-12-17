@@ -12,7 +12,7 @@ import {
 import { useNavigation, type NavigationProp } from "@react-navigation/native";
 import type { RootStackParamList } from "../navigation/RootNavigator";
 import {
-  getAssistOffer,
+  getAssistOffers,
   getAssistPlan,
   purchaseAssist,
   restoreAssist,
@@ -97,7 +97,7 @@ export function AssistPlans({ uid, status, onDismiss }: Owner & { status: Status
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
   const { plan, pending, refresh, accept } = status;
   const [open, setOpen] = useState(false);
-  const [offer, setOffer] = useState<AssistOffer | null>(null);
+  const [offers, setOffers] = useState<AssistOffer[]>([]);
   const [looking, setLooking] = useState(false);
   const [message, setMessage] = useState("");
   const [working, setWorking] = useState(false);
@@ -110,26 +110,30 @@ export function AssistPlans({ uid, status, onDismiss }: Owner & { status: Status
       mounted.current = false;
     };
   }, []);
+  const tier = plan?.tier ?? (plan?.pro ? "pro" : "free");
+  const paid = tier === "assist" || tier === "pro";
+  const enabled = plan?.enabled === true;
+  const selling = enabled && plan?.salesEnabled === true && !paid && !awaiting;
   useEffect(() => {
-    if (plan?.pro) {
+    if (paid) {
       setAwaiting(false);
       setMessage("");
     }
-  }, [plan?.pro]);
+  }, [paid]);
   useEffect(() => {
     let live = true;
-    setOffer(null);
-    if (!open || !plan?.enabled || !plan.salesEnabled || plan.pro || pending) {
+    setOffers([]);
+    if (!open || !selling || pending) {
       setLooking(false);
       return;
     }
     setLooking(true);
-    getAssistOffer(uid)
-      .then((o) => {
-        if (live) setOffer(o);
+    getAssistOffers(uid)
+      .then((data) => {
+        if (live) setOffers(data);
       })
       .catch(() => {
-        if (live) setOffer(null);
+        if (live) setOffers([]);
       })
       .finally(() => {
         if (live) setLooking(false);
@@ -137,34 +141,34 @@ export function AssistPlans({ uid, status, onDismiss }: Owner & { status: Status
     return () => {
       live = false;
     };
-  }, [open, uid, plan?.pro, plan?.enabled, plan?.salesEnabled, pending]);
-  async function change(restore: boolean) {
+  }, [open, uid, selling, pending]);
+  async function change(offer: AssistOffer | null) {
     if (
       lock.current ||
       !plan?.enabled ||
       !plan.salesEnabled ||
       pending ||
-      (!restore && (!offer || plan.pro || awaiting))
+      (offer && (!selling || !offers.includes(offer)))
     )
       return;
     lock.current = true;
     setWorking(true);
     setMessage("");
     try {
-      const current = restore ? await restoreAssist(uid) : await purchaseAssist(uid, offer!);
+      const current = offer ? await purchaseAssist(uid, offer) : await restoreAssist(uid);
       if (!mounted.current) return;
       accept(current);
-      if (!current.pro) {
-        if (!restore) setAwaiting(true);
+      if (current.tier !== "assist" && !current.pro) {
+        if (offer) setAwaiting(true);
         setMessage(
-          restore
-            ? "No active purchase was confirmed. Check your store account or refresh shortly."
-            : "Waiting for store confirmation. Refresh or restore before trying again.",
+          offer
+            ? "Waiting for store confirmation. Refresh or restore your purchase before trying again."
+            : "No active purchase confirmed. Check your store account or refresh shortly.",
         );
       }
     } catch (e) {
       if (mounted.current && !(e as { userCancelled?: boolean })?.userCancelled)
-        setMessage("Couldn’t confirm with the store. If you were charged, use Restore purchases.");
+        setMessage("The store couldn’t confirm your plan. Refresh or restore purchases before trying again.");
     } finally {
       lock.current = false;
       if (mounted.current) setWorking(false);
@@ -185,18 +189,13 @@ export function AssistPlans({ uid, status, onDismiss }: Owner & { status: Status
       <Text style={{ fontWeight: "600", color: c.accent, fontSize: 14 }}>{title}</Text>
     </Pressable>
   );
-  const enabled = plan?.enabled === true;
-  const title = plan?.pro ? "Assist Pro" : "Assist";
+  const title = tier === "pro" ? "Assist Pro" : tier === "assist" ? "Assist" : "Assist plans";
   const label =
     pending && !plan
       ? "Checking plan…"
       : !plan || !enabled
         ? "On-device tools available"
-        : plan.remaining +
-          " of " +
-          plan.limit +
-          " Gemini requests left " +
-          (plan.pro ? "today" : "this month");
+        : plan.remaining + " of " + plan.limit + " AI requests left " + (paid ? "today" : "this month");
   return (
     <View style={[s.container, { borderColor: c.line, backgroundColor: c.surface }]}>
       <Pressable
@@ -207,14 +206,11 @@ export function AssistPlans({ uid, status, onDismiss }: Owner & { status: Status
         onPress={() => setOpen(!open)}
         style={({ pressed }) => [s.header, { opacity: pressed ? 0.68 : 1 }]}
       >
-        <View style={[s.glyph, { backgroundColor: c.tint }]}>
-          {plan?.pro ? <Crown size={22} color={c.accent} /> : <Sparkles size={22} color={c.accent} />}
+        <View style={[s.glyph, { backgroundColor: tier === "pro" ? c.lilac : c.tint }]}>
+          {tier === "pro" ? <Crown size={22} color={c.violet} /> : <Sparkles size={22} color={c.accent} />}
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-          <Text style={[s.title, { color: c.text }]}>
-            {title}
-            {plan && !plan.pro ? "  ·  Free" : ""}
-          </Text>
+          <Text style={[s.title, { color: c.text }]}>{title}</Text>
           <Text style={[s.detail, { color: c.muted }]}>{label}</Text>
         </View>
         <View style={{ transform: [{ rotate: open ? "90deg" : "0deg" }] }}>
@@ -223,71 +219,95 @@ export function AssistPlans({ uid, status, onDismiss }: Owner & { status: Status
       </Pressable>
       {open && (
         <View style={[s.body, { borderTopColor: c.line }]}>
-          {plan?.pro && <Text style={[s.title, { color: c.text }]}>Included with Free</Text>}
           <Text style={[s.detail, { color: c.muted }]}>
-            Get reply ideas, tidy drafts and see chat highlights on your phone as often as you like. Free
-            includes 3 Gemini requests a month when available.
+            Reply ideas, draft cleanup and highlights are free on your phone. You can try 3 AI requests a
+            month when available.
           </Text>
-          <View style={[s.pro, { backgroundColor: c.lilac }]}>
-            <View style={s.row}>
-              <Crown size={18} color={c.violet} />
-              <Text style={[s.title, { color: c.violet }]}>Assist Pro</Text>
-            </View>
-            <Text style={[s.detail, { color: c.text }]}>
-              Get 5 Gemini requests a day for replies, rewrites and summaries. Choose Warm or Direct for a
-              more personal tone.
-            </Text>
-            {plan?.pro && plan.expiresAt ? (
-              <Text style={[s.detail, { color: c.text }]}>
-                Current access through {new Date(plan.expiresAt).toLocaleDateString()}.
-              </Text>
-            ) : null}
-            {looking && <ActivityIndicator color={c.violet} />}
-            {enabled && !plan?.pro && !looking && !offer && !pending && (
-              <Text style={[s.detail, { color: c.muted }]}>
-                Subscriptions aren’t available in this store yet.
-              </Text>
-            )}
-            {enabled && plan?.salesEnabled && !plan.pro && offer && !awaiting && (
-              <>
+          {(["assist", "pro"] as const).map((key) => {
+            const isPro = key === "pro",
+              selected = tier === key;
+            const offer = offers.find((item) => item.tier === key);
+            const accent = isPro ? c.violet : c.accent,
+              bg = isPro ? c.lilac : c.tint;
+            const name = isPro ? "Assist Pro" : "Assist";
+            const price = offer?.introPriceString
+              ? offer.introPriceString + " for the first month, then " + offer.priceString + " per month"
+              : offer?.priceString + " per month";
+            return (
+              <View
+                key={key}
+                style={[
+                  s.pro,
+                  { backgroundColor: bg, borderWidth: 1, borderColor: selected ? accent : "transparent" },
+                ]}
+              >
+                <View style={s.row}>
+                  {isPro ? <Crown size={20} color={accent} /> : <Sparkles size={19} color={accent} />}
+                  <Text style={[s.title, { fontSize: 18, color: accent }]}>{name}</Text>
+                  {selected && (
+                    <Text style={[s.detail, { color: accent, fontWeight: "700" }]}>Your plan</Text>
+                  )}
+                </View>
                 <Text style={[s.detail, { color: c.text }]}>
-                  Your store account is charged {offer.priceString} monthly. Renews automatically until you
-                  cancel in store settings.
+                  {isPro
+                    ? "60 AI requests a day. All Assist features plus Witty and Concise tones."
+                    : "20 AI requests a day for replies, rewrites and summaries. Includes Warm and Direct tones."}
                 </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={"Subscribe to Assist Pro for " + offer.priceString + " per month"}
-                  accessibilityState={{ disabled: working || pending }}
-                  disabled={working || pending}
-                  onPress={() => void change(false)}
-                  style={({ pressed }) => [
-                    s.buy,
-                    { backgroundColor: c.violet, opacity: pressed || working || pending ? 0.65 : 1 },
-                  ]}
-                >
-                  <Text style={[s.title, { color: c.lilac, textAlign: "center" }]}>
-                    Subscribe for {offer.priceString} / month
+                {selected && plan?.expiresAt ? (
+                  <Text style={[s.detail, { color: c.text }]}>
+                    Current access through {new Date(plan.expiresAt).toLocaleDateString()}.
                   </Text>
-                </Pressable>
-              </>
-            )}
-          </View>
-          {!plan && !pending ? (
+                ) : null}
+                {selling && offer && !pending && (
+                  <>
+                    <Text style={[s.price, { color: c.text }]}>
+                      {offer.introPriceString || offer.priceString}
+                      <Text style={[s.detail, { fontWeight: "500" }]}>
+                        {offer.introPriceString ? "  first month" : "  / month"}
+                      </Text>
+                    </Text>
+                    <Text style={[s.detail, { color: c.text }]}>
+                      {offer.introPriceString ? "Then " + offer.priceString + " per month. " : ""}Renews
+                      monthly until you cancel in store settings.
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={"Subscribe to " + name + " for " + price}
+                      accessibilityState={{ disabled: working }}
+                      disabled={working}
+                      onPress={() => void change(offer)}
+                      style={({ pressed }) => [
+                        s.buy,
+                        { backgroundColor: accent, opacity: pressed || working ? 0.65 : 1 },
+                      ]}
+                    >
+                      <Text style={[s.title, { color: bg, textAlign: "center" }]}>{"Choose " + name}</Text>
+                    </Pressable>
+                  </>
+                )}
+              </View>
+            );
+          })}
+          {(looking || working) && <ActivityIndicator color={c.accent} />}
+          {!pending && !plan ? (
             <Text style={[s.detail, { color: c.muted }]}>
-              Plan unavailable. You can still use Assist on this device.
+              Plan unavailable. You can still use the tools on this device.
             </Text>
           ) : plan && !enabled ? (
             <Text style={[s.detail, { color: c.muted }]}>
-              Gemini is unavailable for this account right now. Purchases are paused.
+              Online Assist is unavailable for this account right now. Purchases are paused.
+            </Text>
+          ) : !paid && !awaiting && !looking && !pending && !offers.length ? (
+            <Text style={[s.detail, { color: c.muted }]}>
+              Subscriptions are unavailable in this store right now.
             </Text>
           ) : null}
           {enabled && (
             <Text style={[s.detail, { color: c.muted }]}>
-              Each Gemini request counts, even if it fails. Limits reset at midnight UTC, daily for Pro and on
-              the first of the month for Free.
+              Each AI request counts, even if it fails. Limits reset at midnight UTC, daily for subscribers
+              and on the first of each month for free access.
             </Text>
           )}
-          {working && <ActivityIndicator color={c.accent} />}
           {!!message && (
             <Text accessibilityLiveRegion="polite" style={[s.detail, { color: c.text }]}>
               {message}
@@ -298,8 +318,8 @@ export function AssistPlans({ uid, status, onDismiss }: Owner & { status: Status
             {enabled &&
               plan?.salesEnabled &&
               Platform.OS !== "web" &&
-              link("Restore purchases", () => void change(true), working || pending)}
-            {(plan?.pro || awaiting) &&
+              link("Restore purchases", () => void change(null), working || pending)}
+            {(paid || awaiting) &&
               Platform.OS !== "web" &&
               link("Manage subscription", () => {
                 void Linking.openURL(
@@ -318,8 +338,8 @@ export function AssistPlans({ uid, status, onDismiss }: Owner & { status: Status
     </View>
   );
 }
-
 const s = StyleSheet.create({
+  price: { fontSize: 22, fontWeight: "700", letterSpacing: -0.5 },
   container: { borderWidth: 1, borderRadius: 18, marginVertical: 10, overflow: "hidden" },
   header: { minHeight: 66, padding: 12, flexDirection: "row", alignItems: "center", gap: 10 },
   title: { fontSize: 15, fontWeight: "700", flexShrink: 1 },

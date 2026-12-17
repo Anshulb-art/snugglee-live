@@ -11,6 +11,7 @@ import {
 import {
   AudioLines,
   JoinSeat,
+  Send,
   Crown,
   Hand,
   LockKeyhole,
@@ -18,6 +19,7 @@ import {
   Shield,
   Hourglass,
 } from "../components/VoiceIcons";
+import Svg, { Path } from "react-native-svg";
 import { LinearGradient } from "expo-linear-gradient";
 import { Avatar } from "../components/Avatar";
 import { AnimatedSeatFrame, resolveFrameVariant } from "../components/AvatarFrame";
@@ -79,6 +81,38 @@ export function SpeakingIndicator({ volume, size }: { volume: number; size: numb
     />
   );
 }
+// The two quills follow the portrait circle. Keep the central opening clear
+// for photos and leave members’ equipped frames unaltered.
+const HostCrest = memo(function HostCrest({ diameter }: { diameter: number }) {
+  const width = diameter * 1.65;
+  return (
+    <View pointerEvents="none" accessible={false} style={{ position: "absolute", width, height: diameter }}>
+      <Svg width={width} height={diameter} viewBox="0 0 165 100" fill="none">
+        <Path d="M82.5 4 A46 46 0 1 1 82.49 4" stroke="#F3C574" strokeWidth="1.25" />
+        <Path d="M82.5 8 A42 42 0 1 1 82.49 8" stroke="#FFE4A3" strokeWidth="3" />
+        <Path
+          d="M39 62 Q38 83 63 94 Q44 90 29 76 L37 79 Q21 71 16 58 L27 64 Q11 47 5 26 Q21 43 34 44 Z M126 62 Q127 83 102 94 Q121 90 136 76 L128 79 Q144 71 149 58 L138 64 Q154 47 160 26 Q144 43 131 44 Z"
+          fill="#955320"
+          stroke="#FDCF88"
+          strokeWidth=".8"
+        />
+        <Path
+          d="M5 26 Q19 39 34 44 L35 53 Q17 45 5 26 M15 49 Q26 57 36 58 L39 67 Q23 60 15 49 M23 67 Q34 72 41 73 L48 82 Q32 77 23 67 M160 26 Q146 39 131 44 L130 53 Q148 45 160 26 M150 49 Q139 57 129 58 L126 67 Q142 60 150 49 M142 67 Q131 72 124 73 L117 82 Q133 77 142 67"
+          fill="#FFDF96"
+        />
+        <Path
+          d="M5 26 Q17 39 34 44 M160 26 Q148 39 131 44 M52 16 Q82 -7 113 16"
+          stroke="#FFF8D6"
+          strokeWidth="1.5"
+        />
+        <Path
+          d="M28 20 l2 6 5 2 -5 2 -2 6 -2 -6 -5 -2 5 -2 Z M137 20 l2 6 5 2 -5 2 -2 6 -2 -6 -5 -2 5 -2 Z M82.5 89 L88 95 82.5 100 77 95 Z"
+          fill="#FFE3A0"
+        />
+      </Svg>
+    </View>
+  );
+});
 /** One quiet circular join target keeps the room focused on its people. */
 const EmptyMicSlot = memo(function EmptyMicSlot({
   diameter,
@@ -94,7 +128,7 @@ const EmptyMicSlot = memo(function EmptyMicSlot({
     <LinearGradient
       pointerEvents="none"
       accessible={false}
-      colors={locked ? ["#100F2599", "#160F2980"] : ["#EEE6FF28", "#3B3B6559"]}
+      colors={locked ? ["#100F25CB", "#160F29BB"] : ["#474962C4", "#132447D9"]}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={{
@@ -105,8 +139,8 @@ const EmptyMicSlot = memo(function EmptyMicSlot({
         height: circleSize,
         borderRadius: circleSize / 2,
         borderWidth: 1,
-        borderStyle: waiting || locked ? "solid" : "dashed",
-        borderColor: waiting ? "#EBCFAEDD" : locked ? "#CDBBDC45" : "#ECE8FFA1",
+        borderStyle: "solid",
+        borderColor: waiting ? "#EBCFAEDD" : locked ? "#CDBBDC45" : "#FFEBD284",
       }}
     />
   );
@@ -126,12 +160,10 @@ const MicSeat = memo(function MicSeat({
   columns,
   size,
   featured = false,
-  available,
 }: {
   columns: number;
   size: number;
   featured?: boolean;
-  available?: number;
   person?: RoomPerson;
   number: number;
   host?: boolean;
@@ -189,6 +221,7 @@ const MicSeat = memo(function MicSeat({
         {!person ? (
           <EmptyMicSlot diameter={diameter} waiting={!locked && !!(invited || requested)} locked={locked} />
         ) : null}
+        {featured && person && !frame ? <HostCrest diameter={diameter} /> : null}
         <SpeakingIndicator size={size + 12} volume={speaking ? volume : 0} />
         {person ? (
           <>
@@ -210,7 +243,7 @@ const MicSeat = memo(function MicSeat({
                     width: size + 6,
                     height: size + 6,
                     borderRadius: (size + 6) / 2,
-                    borderColor: host ? "#F3D9B18C" : "#F1CCE078",
+                    borderColor: host ? "#FFE0A4" : "#FFF1DDB8",
                   },
                 ]}
               >
@@ -282,14 +315,6 @@ const MicSeat = memo(function MicSeat({
         </Text>
         {!featured && reconnecting ? <Hourglass size={11} color="#FFE2A3" /> : null}
       </View>
-      {featured && available != null ? (
-        <View style={s.availability} testID="room-open-count" pointerEvents="none">
-          <View style={[s.dot, { backgroundColor: available > 0 ? "#81EFD2" : "#C5BBD4" }]} />
-          <Text style={s.availabilityText} numberOfLines={1}>
-            {available ? available + (available === 1 ? " open mic" : " open mics") : "Full stage"}
-          </Text>
-        </View>
-      ) : null}
     </Pressable>
   );
 });
@@ -297,7 +322,9 @@ export const MicSeatGrid = memo(function MicSeatGrid({
   snapshot,
   onPerson,
   onSeat,
+  onInvite,
 }: {
+  onInvite?: () => void;
   snapshot: RoomSnapshot;
   onPerson: (p: RoomPerson) => void;
   onSeat: (n: number) => void;
@@ -387,9 +414,8 @@ export const MicSeatGrid = memo(function MicSeatGrid({
       <MicSeat
         key={n}
         columns={featured ? 1 : columns}
-        size={featured ? Math.max(avatarSize, Math.min(compact ? 46 : 58, width - 80)) : avatarSize}
+        size={featured ? Math.max(avatarSize, Math.min(compact ? 50 : 64, width - 80)) : avatarSize}
         featured={featured}
-        available={featured && width >= 336 && fontScale < 1.4 && count > 1 ? available : undefined}
         person={person}
         number={n}
         host={host}
@@ -415,7 +441,33 @@ export const MicSeatGrid = memo(function MicSeatGrid({
     <View testID="room-mic-stage" style={s.stage}>
       {hostSeat != null ? (
         <View testID="room-host-position" style={s.hostPosition}>
-          {seat(hostSeat, true)}
+          {width >= 336 && fontScale < 1.4 && count > 1 ? (
+            <View style={s.availability} testID="room-open-count" pointerEvents="none">
+              <View style={[s.dot, { backgroundColor: available > 0 ? "#81EFD2" : "#C5BBD4" }]} />
+              <Text style={s.availabilityText} numberOfLines={1}>
+                {available ? available + (available === 1 ? " open mic" : " open mics") : "Full stage"}
+              </Text>
+            </View>
+          ) : null}
+          <View style={{ width: width >= 336 && fontScale < 1.4 ? "40%" : "100%" }}>
+            {seat(hostSeat, true)}
+          </View>
+          {onInvite ? (
+            <Pressable
+              testID="room-invite"
+              accessibilityRole="button"
+              accessibilityLabel="Invite friends to this room"
+              style={({ pressed }) => [s.invite, { opacity: pressed ? 0.7 : 1 }]}
+              onPress={onInvite}
+            >
+              <View style={s.invitePill}>
+                <Send size={15} color="#FFE6AB" />
+                <Text style={s.inviteText} numberOfLines={1}>
+                  Invite
+                </Text>
+              </View>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
       <View testID="room-guest-seats" style={s.grid}>
@@ -429,12 +481,29 @@ const s = StyleSheet.create({
   hostPosition: {
     width: "100%",
     alignItems: "center",
-    marginBottom: 6,
-    backgroundColor: "#19182D91",
-    borderRadius: 26,
-    borderWidth: 1,
-    borderColor: "#EBD3CF25",
+    marginBottom: 4,
+    justifyContent: "center",
   },
+  invite: {
+    position: "absolute",
+    right: 0,
+    width: "29%",
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  invitePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    borderRadius: 18,
+    backgroundColor: "#332644A6",
+    borderColor: "#FFE1A462",
+    borderWidth: 1,
+    minHeight: 31,
+  },
+  inviteText: { fontSize: 12, fontWeight: "700", color: "#FFE6AB", flexShrink: 1 },
   grid: { width: "100%", flexDirection: "row", flexWrap: "wrap", justifyContent: "center" },
   seat: {
     width: "25%",
@@ -443,20 +512,21 @@ const s = StyleSheet.create({
     paddingHorizontal: 3,
     paddingBottom: 0,
   },
-  featuredSeat: { flexDirection: "row", alignItems: "center", paddingHorizontal: 6, gap: 5 },
+  featuredSeat: { flexDirection: "column", alignItems: "center", paddingHorizontal: 0 },
   hostByline: { flexDirection: "row", alignItems: "center", gap: 4 },
   availability: {
+    position: "absolute",
+    left: 0,
+    width: "30%",
+    justifyContent: "center",
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    paddingHorizontal: 10,
     minHeight: 31,
-    marginRight: 6,
     borderRadius: 17,
-    backgroundColor: "#100D2299",
   },
   dot: { width: 6, height: 6, borderRadius: 3 },
-  availabilityText: { color: "#F3EEFF", fontSize: 12, fontWeight: "500" },
+  availabilityText: { flexShrink: 1, color: "#F3EEFF", fontSize: 12, fontWeight: "500" },
   portraitRim: {
     alignItems: "center",
     justifyContent: "center",
@@ -473,14 +543,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 1,
     marginTop: 0,
   },
-  featuredIdentity: {
-    flex: 1,
-    minWidth: 0,
-    alignItems: "flex-start",
-    flexDirection: "column",
-    gap: 2,
-    paddingVertical: 6,
-  },
+  featuredIdentity: { maxWidth: "100%", minHeight: 21, flexDirection: "row", alignItems: "center", gap: 5 },
   name: {
     color: "#FFFFFF",
     fontSize: 13,
@@ -494,7 +557,7 @@ const s = StyleSheet.create({
     textShadowOffset: { width: 0, height: 1 },
   },
   emptyName: { color: "#EEE9FF", fontSize: 11, fontWeight: "500" },
-  featuredName: { fontSize: 18, lineHeight: 23, fontWeight: "700" },
+  featuredName: { fontSize: 16, lineHeight: 21, fontWeight: "700" },
   pendingMarker: {
     position: "absolute",
     right: 4,

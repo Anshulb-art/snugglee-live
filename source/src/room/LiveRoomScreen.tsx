@@ -262,6 +262,8 @@ export function LiveRoomScreen({
       <Action label="Minimize room" onPress={back} />
     </View>
   );
+  const stageInvite = !keyboard && screenWidth >= 336 && fontScale < 1.4 &&
+    snapshot.members.some(m=>m.user_id===snapshot.room.created_by && m.seat_number!=null && m.seat_number>=1 && m.seat_number<=(snapshot.room.seat_count??9));
   const invitation = snapshot.invites.find((i) => i.user_id === uid);
   const selectPanel = (p: Panel) => {
     setPanel(p);
@@ -328,7 +330,7 @@ export function LiveRoomScreen({
           <RoomHeader
             snapshot={snapshot}
             onBack={back}
-            onShare={() => setShare(true)}
+            onShare={stageInvite ? undefined : () => setShare(true)}
             onMore={() => selectPanel("more")}
             onAudience={() => selectPanel("audience")}
             onHost={() => {
@@ -400,6 +402,7 @@ export function LiveRoomScreen({
                 snapshot={snapshot}
                 onPerson={openPerson}
                 onSeat={setSeat}
+                onInvite={stageInvite ? () => setShare(true) : undefined}
               />
               {canModerate && snapshot.requests.length ? (
                 <Pressable

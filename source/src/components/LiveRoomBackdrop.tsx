@@ -34,14 +34,14 @@ export const LiveRoomBackdrop = memo(function LiveRoomBackdrop({ themeKey = 'mid
       style={StyleSheet.absoluteFill}
       accessible={false}
     >
-      {!remote ? <LinearGradient
+      {!remote && key !== 'phoenix' ? <LinearGradient
         colors={[palette.colors[0] + '21', palette.glow1 + '0A', palette.colors[0] + '55']}
         locations={[0, .53, 1]}
         style={StyleSheet.absoluteFill}
       /> : null}
       {/* Uploaded photos can be pure white directly behind names and controls. */}
       <LinearGradient
-        colors={remote ? ['#0C0920C2', '#0C0920AC', '#0C0920AF', '#0C0920ED'] : ['#0C092080', '#0C09202B', '#0C092047', '#0C0920E0']}
+        colors={remote ? ['#0C0920C2', '#0C0920AC', '#0C0920AF', '#0C0920ED'] : key === 'phoenix' ? ['#070A1D55', '#06091C58', '#080B1B24', '#07071BE6'] : ['#0C092080', '#0C09202B', '#0C092047', '#0C0920E0']}
         locations={[0, .24, .55, 1]}
         style={StyleSheet.absoluteFill}
       />

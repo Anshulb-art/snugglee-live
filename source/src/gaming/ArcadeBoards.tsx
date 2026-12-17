@@ -337,7 +337,8 @@ export function ArcadeBoards({ table, uid, busy, onMove }: BoardProps) {
         </Text>
         <View style={[ui.grid, { backgroundColor: "#240A1A", borderColor: material.trim, borderWidth: 2, borderRadius: 18, padding: 3 }]}>
           {s.board.map((kind, cell) => {
-            const possible = s.legal.some(
+            const movable = s.legal.some(m=>m.cell===cell||m.target===cell);
+            const possible = s.legal.find(
               (m) =>
                 (m.cell === selected && m.target === cell) ||
                 (m.target === selected && m.cell === cell),
@@ -347,11 +348,13 @@ export function ArcadeBoards({ table, uid, busy, onMove }: BoardProps) {
                 accessibilityRole="button"
                 key={cell}
                 accessibilityLabel={`Fruit ${kind + 1} row ${Math.floor(cell / 6) + 1} column ${(cell % 6) + 1}`}
-                accessibilityState={{ disabled: !play, selected: selected === cell }}
-                disabled={!play}
+                accessibilityHint={possible ? "Swap with the selected fruit" : movable ? "Select this fruit" : undefined}
+                accessibilityState={{ disabled: !play || !movable, selected: selected === cell }}
+                disabled={!play || !movable}
                 onPress={() => {
-                  if (possible) onMove({ cell: selected, target: cell });
-                  else setSelected(cell);
+                  if (!play || !movable) return;
+                  if (possible) onMove(possible);
+                  else setSelected(selected===cell?-1:cell);
                 }}
                 style={[
                   ui.cell,

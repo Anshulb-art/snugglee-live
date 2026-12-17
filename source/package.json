@@ -14,7 +14,7 @@
     "check:server": "node scripts/check-server.cjs",
     "test": "node --test tests/*.test.cjs",
     "test:postgres": "node scripts/test-postgres.cjs",
-    "test:games": "node --test --test-concurrency=2 tests/game-hub-rules.test.cjs tests/game-expanded.test.cjs tests/game-hub-native.test.cjs tests/game-hub-http.test.cjs tests/database-game-hub.test.cjs tests/database-global-matchmaking.test.cjs tests/game-pool.test.cjs tests/game-pool-native.test.cjs tests/game-matchmaking-native.test.cjs tests/game-music.test.cjs tests/game-voice.test.cjs",
+    "test:games": "node --test --test-concurrency=2 tests/game-hub-rules.test.cjs tests/game-all-playthroughs.test.cjs tests/game-expanded.test.cjs tests/game-hub-native.test.cjs tests/game-hub-http.test.cjs tests/database-game-hub.test.cjs tests/database-global-matchmaking.test.cjs tests/game-pool.test.cjs tests/game-pool-native.test.cjs tests/game-matchmaking-native.test.cjs tests/game-music.test.cjs tests/game-voice.test.cjs",
     "eas-build-post-install": "node scripts/check-native-build.cjs prebuild",
     "eas-build-on-success": "node scripts/check-native-build.cjs artifact"
   },

@@ -98,12 +98,14 @@ function aimGuide(pieces: Disc[], cue: Disc, angle: number, t: PoolTable) {
   return { x: cue.x + dx * distance, y: cue.y + dy * distance, target, dx, dy };
 }
 
-export function PoolBoard({ table, uid, busy, onMove }: BoardProps) {
+export function PoolBoard({ table, uid, busy, onMove, availableHeight }: BoardProps) {
   const extra = table.state.extra!, pool = extra.pool!;
   const t = pool.table, me = table.players.findIndex((p) => p.id === uid);
   const prefix = `pool${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const reduced = useGameMotion();
-  const [angle, setAngle] = useState(-90), [power, setPower] = useState(0.65);
+  const [angle, setAngle] = useState(-90), [power, setPower] = useState(pool.breakShot ? 1 : 0.65);
+  // A soft opening shot fails the four-cushion break requirement.
+  useEffect(() => { setPower(pool.breakShot ? 1 : 0.65); }, [pool.breakShot, table.id]);
   const [pocket, setPocket] = useState<number | undefined>();
   const [placement, setPlacement] = useState<{ x: number; y: number } | null>(null);
   const [frame, setFrame] = useState<number[] | null>(null);
@@ -153,9 +155,14 @@ export function PoolBoard({ table, uid, busy, onMove }: BoardProps) {
   const adjustPower = (event: { nativeEvent: { locationX: number } }) => {
     if (play && !pool.ballInHand) setPower(Math.max(0.02, Math.min(1, event.nativeEvent.locationX / powerWidth)));
   };
-  const send = () => pool.ballInHand
-    ? onMove({ action: "place", cueX: shownCue.x, cueY: shownCue.y })
-    : onMove({ action: "shoot", angle, power: Math.round(power * 1000) / 1000, pocket });
+  const canSend = play && (pool.ballInHand ? validPlacement : !onEight || pocket !== undefined);
+  const send = () => {
+    if (!canSend) return;
+    if (pool.ballInHand) onMove({ action: "place", cueX: shownCue.x, cueY: shownCue.y });
+    else onMove({ action: "shoot", angle, power: Math.round(power * 1000) / 1000, pocket });
+  };
+  // Leave a margin for scrolling. The cloth captures drag gestures while aiming.
+  const tableWidth = availableHeight ? Math.max(240,(availableHeight-280)*t.width/t.height) : undefined;
   return <View style={styles.container}>
     <View style={styles.players}>
       {table.players.map((p, index) => <View key={p.id} style={[styles.player, table.status === "running" && table.state.turn === index && styles.activePlayer]}>
@@ -169,7 +176,7 @@ export function PoolBoard({ table, uid, busy, onMove }: BoardProps) {
       </View>)}
     </View>
     <View style={styles.turnRow}><View style={[styles.turnDot, !play && styles.waitingDot]} /><Text style={styles.turnLabel} accessibilityLiveRegion="polite">{frame ? "Shot in motion" : table.status !== "running" ? "Match complete" : busy && me === table.state.turn ? "Sending shot…" : play ? pool.ballInHand ? "Your turn · ball in hand" : "Your turn" : `${table.players[table.state.turn]?.name || `Seat ${table.state.turn + 1}`}'s turn`}</Text><Text style={styles.tableLabel}>CLASSIC 8-BALL</Text></View>
-    <View style={styles.table} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+    <View style={tableWidth ? [styles.table,{alignSelf:"center",maxWidth:tableWidth}] : styles.table} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       onStartShouldSetResponder={() => play} onMoveShouldSetResponder={() => play}
       onResponderTerminationRequest={() => false} onResponderGrant={interact} onResponderMove={interact}
       accessible accessibilityLabel={pool.ballInHand ? "Pool table. Drag to place the cue ball." : "Pool table. Drag on the cloth to aim. Use fine aim controls below for precision."}>
@@ -221,9 +228,9 @@ export function PoolBoard({ table, uid, busy, onMove }: BoardProps) {
         <View style={styles.powerTrack}><View style={[styles.powerFill, { width: `${power * 100}%` }]} /></View>
         <View style={[styles.powerThumb, { left: `${power * 100}%`, marginLeft: -9 }]} />
       </View>
-      <Pressable disabled={!play || (pool.ballInHand ? !validPlacement : onEight && pocket === undefined)} onPress={send} accessibilityRole="button" accessibilityLabel={pool.ballInHand ? "Confirm cue ball placement" : "Shoot cue ball"}
-        accessibilityState={{ disabled: !play || (pool.ballInHand ? !validPlacement : onEight && pocket === undefined) }}
-        style={[styles.shoot, (!play || (pool.ballInHand ? !validPlacement : onEight && pocket === undefined)) && styles.disabled]}>
+      <Pressable disabled={!canSend} onPress={send} accessibilityRole="button" accessibilityLabel={pool.ballInHand ? "Confirm cue ball placement" : "Shoot cue ball"}
+        accessibilityState={{ disabled: !canSend }}
+        style={[styles.shoot, (!canSend) && styles.disabled]}>
         <Text style={styles.shootText}>{frame ? "Shot in motion…" : busy ? "Sending…" : pool.ballInHand ? "Place cue ball" : "Take shot"}</Text>
       </Pressable>
     </View>

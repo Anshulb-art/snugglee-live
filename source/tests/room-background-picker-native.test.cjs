@@ -77,7 +77,7 @@ const deferred = () => {
 test('every selectable room theme previews the same live backdrop component used by the room', async () => {
   const r = runtime(), tree = await mount(r);
   await open(tree);
-  assert.equal(r.LIVE_THEMES.length, 20);
+  assert.equal(r.LIVE_THEMES.length, 21);
   for (const theme of r.LIVE_THEMES) {
     const card = button(tree, theme.name);
     assert.ok(card, `${theme.name} is selectable by its accessible name`);

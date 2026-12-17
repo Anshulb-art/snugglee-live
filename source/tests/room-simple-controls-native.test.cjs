@@ -20,6 +20,7 @@ function runtime() {
   const mocks = {
     'react-native': { Alert: { alert: (...args) => alerts.push(args) }, Pressable: 'Button', Text: 'Text', View: 'View', Image: 'Image', StyleSheet: { create: value => value, absoluteFill: { position: 'absolute' } } },
     'expo-linear-gradient': { LinearGradient: 'LinearGradient' },
+    '../components/Avatar':{Avatar:'Avatar'},
     '../components/RoomPhoto': { RoomPhoto: 'RoomPhoto' },
     'lucide-react-native': new Proxy({}, { get: (_, name) => name }),
     '../context/AuthContext': { useAuth: () => ({ profile: { id: 'viewer' } }) },
@@ -111,4 +112,14 @@ test('room-disabled games and gifts cannot be opened from primary controls, and 
     await act(async () => button.props.onPress());
   }
   assert.deepEqual(r.calls, ['gift', 'games']); await act(() => tree.unmount());
+});
+
+test('Audience shortcut previews up to two listeners, without repeating speakers or adding invented people',async()=>{
+ const r=runtime();
+ r.snap.members = [1,2,3,4].map(n=>({user_id:String(n),seat_number:n===1?1:null,profiles:{display_name:String(n),avatar_url:'photo-'+n}}));
+ const {RoomHeader}=load('src/room/RoomHeader.tsx',r.mocks); let tree;
+ await act(()=>{tree=create(React.createElement(RoomHeader,{snapshot:r.snap}));});
+ const audience=find(tree,'4 people, open audience');
+ assert.deepEqual(audience.findAllByType('Avatar').map(a=>a.props.uri),['photo-2','photo-3']);
+ await act(()=>tree.unmount());
 });

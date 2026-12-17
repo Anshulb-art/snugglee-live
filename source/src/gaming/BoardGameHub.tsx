@@ -11,12 +11,12 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   ChevronLeft,
-  Headphones,
   Volume2,
   VolumeX,
   ShieldCheck,
@@ -41,7 +41,8 @@ import { GameVoiceControls } from "./GameVoiceControls";
 import { MatchChat } from "./MatchChat";
 import { SnuggleeCoin } from "../components/SnuggleeCoin";
 import { GamePresentationProvider, useBoardPresentation } from './BoardPrimitives';
-import { gamePlayerColors, gamePresentation } from './gamePresentation';
+import { MatchHeader, MatchClock } from "./MatchHeader";
+import { gamePresentation } from './gamePresentation';
 type Reply = {
   match: Table | null;
   settings: {
@@ -80,11 +81,13 @@ export function BoardGameHub({
   onParty: () => void;
   initialGame?: GameKey;
 }) {
+  const { height } = useWindowDimensions();
   const { session, wallet, refreshAccount } = useAuth(),
     uid = session?.user.id || "",
     insets = useSafeAreaInsets();
   const [data, setData] = useState<Reply | null>(null),
     [error, setError] = useState(""),
+    [connectionError, setConnectionError] = useState(""),
     [busy, setBusy] = useState(false),
     [currency, setCurrency] = useState<EntryMode>("free"),
     [now, setNow] = useState(Date.now()),
@@ -116,7 +119,7 @@ export function BoardGameHub({
         generation = epoch.current;
       const { data: value, error: failure } = await supabase.functions.invoke(
         "game-hub",
-        { body: { ...(roomId ? { roomId } : { matchId }), ...command } },
+        { body: { ...(roomId ? { roomId } : { matchId }), ...command }, timeout: 15000 },
       );
       if (failure) {
         let message = failure.message;
@@ -144,6 +147,7 @@ export function BoardGameHub({
         latest.current = value;
         setData(value);
         if (command.action !== "get") setError("");
+        setConnectionError("");
       }
       return value as Reply;
     },
@@ -152,6 +156,9 @@ export function BoardGameHub({
   useEffect(() => {
     active.current = visible;
     epoch.current++;
+    inFlight.current = false;
+    setBusy(false);
+    setConnectionError("");
     if (!visible) return;
     let cancelled = false,
       timer: ReturnType<typeof setTimeout>;
@@ -160,7 +167,7 @@ export function BoardGameHub({
         try {
           await call({ action: "get" });
         } catch (e) {
-          if (!cancelled) setError((e as Error).message);
+          if (!cancelled && !inFlight.current) setConnectionError((e as Error).message);
         }
       if (!cancelled) timer = setTimeout(poll, 2500);
     };
@@ -176,6 +183,7 @@ export function BoardGameHub({
   }, [visible, call]);
   useEffect(() => {
     setData(null);
+    setError("");
     latest.current = null;
     setRetry(null);
   }, [roomId, matchId, uid]);
@@ -187,6 +195,7 @@ export function BoardGameHub({
   const act = useCallback(
     async (command: Command) => {
       if (inFlight.current) { if (command.action === "chat") throw Error("Wait for the current move, then send again."); return; }
+      const generation = epoch.current;
       inFlight.current = true;
       setBusy(true);
       setError("");
@@ -201,9 +210,11 @@ export function BoardGameHub({
           };
       try {
         await call(request);
+        if (generation !== epoch.current) return;
         setRetry(null);
         void refreshAccount();
       } catch (e) {
+        if (generation !== epoch.current) return;
         setError((e as Error).message);
         if ((e as Error & { retriable?: boolean }).retriable === false) {
           setRetry(null);
@@ -211,8 +222,10 @@ export function BoardGameHub({
         } else setRetry(request);
         if (command.action === "chat") throw e;
       } finally {
-        inFlight.current = false;
-        setBusy(false);
+        if (generation === epoch.current) {
+          inFlight.current = false;
+          setBusy(false);
+        }
       }
     },
     [call, refreshAccount],
@@ -235,11 +248,29 @@ export function BoardGameHub({
   const available = currency === "free" || data?.settings.paid_enabled;
   const fee = (mode: EntryMode, n: number) =>
     mode === "free" ? "Free" : `${n} ${mode} per player`;
-  const confirm = (title: string, message: string, command: Command) =>
+  const reconnect = () => {
+    const generation = epoch.current;
+    setError("");
+    setRetry(null);
+    void call({ action: "get" }).catch((e) => {
+      if (generation === epoch.current) setConnectionError(e.message);
+    });
+  };
+  const confirm = (title: string, message: string, command: Command) => {
+    const generation = epoch.current;
+    const match = latest.current?.match;
     Alert.alert(title, message, [
       { text: "Not now", style: "cancel" },
-      { text: "Confirm", onPress: () => void act(command) },
+      { text: "Confirm", onPress: () => {
+        if (generation !== epoch.current) return;
+        if (latest.current?.match?.id !== match?.id || latest.current?.match?.status !== match?.status) {
+          setError("The table changed. Check the match before confirming.");
+          return;
+        }
+        void act(command);
+      } },
     ]);
+  };
   const me = table?.players.findIndex((p) => p.id === uid) ?? -1,
     isHost = table?.host_id === uid,
     seconds = table
@@ -253,7 +284,9 @@ export function BoardGameHub({
       : 0;
   const roomGames = React.useMemo(() => discoverGames(search, category), [search, category]);
   const materialKey = table?.game_key ?? initialGame ?? 'pool';
-  const material = gamePresentation(materialKey), seatColors = gamePlayerColors(materialKey);
+  const material = gamePresentation(materialKey);
+  const rematchPrice = table?.currency === "coins" ? data?.settings.coin_entry
+    : table?.currency === "crystals" ? data?.settings.crystal_entry : 0;
   return (
     <GamePresentationProvider game={materialKey}>
     <Modal
@@ -280,11 +313,20 @@ export function BoardGameHub({
           </Pressable>
           {info ? <View style={{ width: 44, height: 44, borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: material.trim + '65' }}><GameArtwork game={materialKey} height={44}/></View> : null}
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={[s.brand, { color: material.trim }]}>{roomId ? "IN THIS ROOM" : "MATCH"}</Text>
+            <Text style={[s.brand, { color: material.trim }]}>{roomId ? "IN THIS ROOM" : "MATCH"}{hasTable ? ` · ${fee(table.currency,table.price).toUpperCase()}` : ""}</Text>
             <Text style={[s.title, { color: material.text }]} numberOfLines={2}>
               {info?.title || "Games"}
             </Text>
           </View>
+          {hasTable && info ? <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Show game rules"
+            onPress={() => Alert.alert(info.title, info.rules)}
+            style={s.music}
+          >
+            <Info size={19} color={material.light} />
+            <Text style={[s.small,{color:material.muted}]}>Rules</Text>
+          </Pressable> : null}
           <Pressable
             accessibilityRole="switch"
             accessibilityState={{
@@ -297,26 +339,31 @@ export function BoardGameHub({
             style={s.music}
           >
             {music.enabled ? (
-              <Volume2 color="#AAC7B5" size={19} />
+              <Volume2 color={material.light} size={19} />
             ) : (
-              <VolumeX color="#98A49E" size={19} />
+              <VolumeX color={material.muted} size={19} />
             )}
-            <Text style={s.small}>
+            <Text style={[s.small,{color:material.muted}]}>
               {music.enabled ? "Music on" : "Music off"}
             </Text>
           </Pressable>
         </View>
-        {table ? <GameVoiceControls matchId={roomId ? undefined : table.id} enabled={visible && !!running} onActiveChange={setVoiceActive} /> : null}
+        {running && table ? <View style={[s.voice,{borderColor:material.light+'1F'}]}>
+          <View style={{flex:1}}>
+            <GameVoiceControls material={material} matchId={roomId ? undefined : table.id} enabled={visible} onActiveChange={setVoiceActive} />
+          </View>
+          <MatchClock table={table} seconds={seconds}/>
+        </View> : null}
         {music.error ? <Text accessibilityRole="alert" style={[s.small, { paddingHorizontal: 18, color: "#E7BDAC" }]}>{music.error}</Text> : null}
         <ScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={s.content}
           showsVerticalScrollIndicator={false}
         >
-          {error || retry ? (
+          {error || connectionError || retry ? (
             <View style={s.error}>
               <Text style={s.errorText}>
-                {error ||
+                {error || connectionError ||
                   "The last action was interrupted. Retry it safely or refresh the table."}
               </Text>
               {retry ? (
@@ -330,43 +377,34 @@ export function BoardGameHub({
                     secondary
                     title="Refresh table"
                     disabled={busy}
-                    onPress={() => {
-                      setRetry(null);
-                      void call({ action: "get" }).catch((e) =>
-                        setError(e.message),
-                      );
-                    }}
+                    onPress={reconnect}
                   />
                 </View>
               ) : (
                 <Action
                   secondary
                   title="Reconnect"
-                  onPress={() =>
-                    void call({ action: "get" }).catch((e) =>
-                      setError(e.message),
-                    )
-                  }
+                  onPress={reconnect}
                 />
               )}
             </View>
           ) : null}
-          {!data && !error ? (
+          {!data && !error && !connectionError ? (
             <ActivityIndicator color="#B7CCBE" style={{ margin: 30 }} />
           ) : null}
           {!hasTable && matchId ? (
-            table ? <View style={s.result}>
+            table ? <View style={[s.result,{backgroundColor:material.surface}]}>
               <Text style={s.eyebrow}>MATCH COMPLETE</Text>
               <Text style={s.sectionTitle}>{table.state.winners.length ? table.state.winners.map(i => table.players[i]?.name).join(" & ") + " won" : "Match ended"}</Text>
               <Text style={s.muted}>{table.state.result || "The table has closed."}</Text>
               <GameBoard table={table} uid={uid} busy onMove={move} />
               <Action title="Play another match" onPress={() => onNewMatch?.()} />
-            </View> : <Text style={s.muted}>{error ? "Reconnect to restore your table." : "Connecting to your table…"}</Text>
+            </View> : <Text style={s.muted}>{error || connectionError ? "Reconnect to restore your table." : "Connecting to your table…"}</Text>
           ) : !hasTable ? (
             <>
 
               {table?.state.result ? (
-                <View style={s.result}>
+                <View style={[s.result,{backgroundColor:material.surface}]}>
                   <Text style={s.sectionTitle}>
                     {table.state.winners.length
                       ? table.state.winners
@@ -384,21 +422,16 @@ export function BoardGameHub({
                     {data?.canHost ? (
                       <Action
                         title="Rematch"
-                        disabled={busy || !!retry}
+                        disabled={busy || !!retry || (table.currency !== "free" && !data.settings.paid_enabled)}
                         onPress={() =>
                           confirm(
                             `Play ${info!.title} again?`,
-                            `${fee(table.currency, table.price)}. Everyone joins and accepts the entry again.`,
+                            `${fee(table.currency, rematchPrice ?? 0)}. Everyone joins and accepts the entry again.`,
                             {
                               action: "create",
                               game: table.game_key,
                               currency: table.currency,
-                              price:
-                                table.currency === "coins"
-                                  ? data.settings.coin_entry
-                                  : table.currency === "crystals"
-                                    ? data.settings.crystal_entry
-                                    : 0,
+                              price: rematchPrice,
                             },
                           )
                         }
@@ -563,74 +596,7 @@ export function BoardGameHub({
             </>
           ) : table ? (
             <>
-              <View style={[s.tableTop, { backgroundColor: material.surface, borderColor: material.trim + '38' }]}>
-                <Text style={[s.eyebrow, { flex: 1, color: material.light }]}>
-                  {table.status === "lobby"
-                    ? "WAITING FOR PLAYERS"
-                    : me < 0
-                      ? "SPECTATING"
-                      : sTurn(table, uid)}
-                </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Show game rules"
-                  onPress={() => Alert.alert(info!.title, info!.rules)}
-                  style={s.ruleButton}
-                >
-                  <Text style={s.small}>Rules</Text>
-                  <Info size={15} color="#A3B7AB" />
-                </Pressable>
-              </View>
-              <View style={s.status}>
-                <Text style={[s.muted,{flex:1,color:material.muted}]}>{fee(table.currency,table.price)}</Text>
-                {table.status==="lobby" ?
-                  <Text style={[s.muted,{color:material.muted}]}>{table.currency==="free"?"No entry fee":"No charge yet"}</Text> :
-                  Number.isFinite(seconds) && <View style={[s.clock,{backgroundColor:seconds<=15?"#492A2F":material.surface}]}>
-                    <Text style={[s.small,{color:seconds<=15?"#FFC2B3":material.muted}]}>Turn limit</Text>
-                    <Text style={[s.countdown,{color:seconds<=15?"#FFB399":material.light}]}>
-                      {`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2,"0")}`}
-                    </Text>
-                  </View>}
-              </View>
-              {table.game_key !== "jackaroo" || table.status === "lobby" ? (
-                <View style={s.players}>
-                  {Array.from({ length: info!.seats }, (_, i) => {
-                    const player = table.players[i];
-                    return (
-                      <View
-                        key={i}
-                        style={[
-                          s.player,
-                          {
-                            borderColor:
-                              running && table.state.turn === i
-                                ? material.trim
-                                : material.trim + '30',
-                            backgroundColor: material.surface,
-                          },
-                        ]}
-                      >
-                        <View style={[s.seatIcon,{backgroundColor:player?seatColors[i%seatColors.length]:material.raised}]}>
-                          <Text style={[s.seatInitial,{color:player?"#18141F":material.muted}]}>
-                            {player ? (Array.from(player.name.trim())[0] || String(i+1)).toUpperCase() : "+"}
-                          </Text>
-                        </View>
-                        <Text
-                          numberOfLines={1}
-                          style={[
-                            s.small,
-                            { flex:1, fontSize:13, fontWeight:running&&table.state.turn===i?"700":"500", color:player?material.text:material.muted },
-                          ]}
-                        >
-                          {player
-                            ? player.name + (player.id === uid ? " (you)" : "")
-                            : `Seat ${i + 1} · open`}
-                        </Text>
-                      </View>
-                    );
-                  })}
-                </View>
-              ) : null}
+              <MatchHeader table={table} uid={uid} busy={busy || !!retry} />
               {table.status === "lobby" ? (
                 <View style={[s.lobby, { backgroundColor: material.surface, borderColor: material.trim + '38', borderWidth: 1 }]}>
                   <View
@@ -683,6 +649,7 @@ export function BoardGameHub({
                 </View>
               ) : (
                 <GameBoard
+                  availableHeight={height - insets.top - insets.bottom}
                   table={table}
                   uid={uid}
                   busy={busy || !!retry}
@@ -692,6 +659,8 @@ export function BoardGameHub({
               {busy ? (
                 <ActivityIndicator color="#AEC6B6" style={{ marginTop: 12 }} />
               ) : null}
+              {running && matchId && me >= 0 ? <MatchChat key={`${table.id}:${uid}`} messages={data?.messages || []} uid={uid} disabled={busy || !!retry} onSend={async text => { await act({ action: "chat", text }); }} /> : null}
+              {me >= 0 && <Text style={[s.small,{color:material.muted}]}>Closing this screen keeps your seat. Reopen Games to reconnect.</Text>}
               <View style={s.row}>
                 {me >= 0 ? (
                   <Action
@@ -732,10 +701,7 @@ export function BoardGameHub({
                   />
                 ) : null}
               </View>
-              {matchId ? <MatchChat messages={data?.messages || []} uid={uid} disabled={!running || busy} onSend={async text => { await act({ action: "chat", text }); }} /> : null}
-              <Text style={s.small}>
-                Closing this screen keeps your seat. Reopen Games to reconnect.
-              </Text>
+
             </>
           ) : null}
         </ScrollView>
@@ -743,22 +709,6 @@ export function BoardGameHub({
     </Modal>
     </GamePresentationProvider>
   );
-}
-function sTurn(table: Table, uid: string) {
-  if (table.game_key === "draw")
-    return table.players[table.state.turn]?.id === uid
-      ? "YOU ARE DRAWING"
-      : "GUESS THE DRAWING";
-  if (table.game_key === "spy")
-    return table.state.extra?.phase === "vote"
-      ? "VOTE FOR THE SPY"
-      : "DISCUSS IN VOICE";
-  if (table.game_key === "roulette") return "LOCK YOUR PREDICTION";
-  if (table.game_key === "seabattle" && table.state.extra?.phase === "setup")
-    return "PLACE YOUR FLEET";
-  return table.players[table.state.turn]?.id === uid
-    ? "YOUR TURN"
-    : `${table.players[table.state.turn]?.name || "Player"}'S TURN`;
 }
 function Action({
   title,
@@ -789,8 +739,8 @@ function Action({
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#0E201E" },
   header: {
-    paddingHorizontal: 16,
-    paddingVertical: 13,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
@@ -805,15 +755,15 @@ const s = StyleSheet.create({
   },
   brand: { fontSize: 9, letterSpacing: 2, color: "#8BA494", fontWeight: "700" },
   title: { fontSize: 21, fontWeight: "600", color: "#E5EBE6", marginTop: 3 },
-  music: { alignItems: "center", gap: 4, padding: 5, minWidth: 65 },
+  music: { alignItems: "center", gap: 4, padding: 5, minWidth: 44, minHeight: 44 },
   small: { fontSize: 11, color: "#9EAEA3", lineHeight: 17 },
   voice: {
     flexDirection: "row",
     alignItems: "center",
     gap: 7,
-    paddingHorizontal: 22,
-    paddingVertical: 9,
-    backgroundColor: "#15231B",
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderBottomWidth: 1,
   },
   content: {
     padding: 14,
@@ -898,38 +848,12 @@ const s = StyleSheet.create({
   result: { padding: 18, borderRadius: 16, backgroundColor: "#2A3D2E", gap: 5 },
   error: { padding: 15, borderRadius: 12, backgroundColor: "#382B27", gap: 9 },
   errorText: { color: "#EAC7BB", fontSize: 13, lineHeight: 20 },
-  tableTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderWidth: 1,
-    borderRadius: 12,
-    gap: 12,
-  },
   ruleButton: {
     minHeight: 40,
     flexDirection: "row",
     gap: 6,
     alignItems: "center",
   },
-  players: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  player: {
-    width: "48%",
-    flexGrow: 1,
-    padding: 8,
-    borderWidth: 1.5,
-    borderRadius: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  seatIcon: {width:27,height:27,borderRadius:14,alignItems:"center",justifyContent:"center"},
-  seatInitial:{fontSize:13,fontWeight:"800"},
-  status:{flexDirection:"row",alignItems:"center",gap:6},
-  clock:{flexDirection:"row",alignItems:"center",gap:6,paddingHorizontal:10,minHeight:31,borderRadius:12},
-  countdown:{fontSize:15,fontWeight:"700",fontVariant:["tabular-nums"]},
   lobby: {
     padding: 16,
     alignItems: "center",

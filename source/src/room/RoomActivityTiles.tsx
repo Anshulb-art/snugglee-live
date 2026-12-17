@@ -4,12 +4,12 @@ import { Dice, Gamepad2, Gift, Ludo, MessagesSquare, Swords } from "../component
 
 export type ActivityKey = "games" | "pk" | "lucky" | "dice" | "truth" | "ludo";
 const activities = [
-  { key: "games", label: "Games", Icon: Gamepad2, color: "#DACBFF", surface: "#C5A8FF14" },
-  { key: "pk", label: "PK", Icon: Swords, color: "#F1B6CD", surface: "#F0A5C514" },
-  { key: "lucky", label: "Lucky Draw", Icon: Gift, color: "#EAD3A3", surface: "#E8CC9714" },
-  { key: "dice", label: "Dice", Icon: Dice, color: "#A0E9D8", surface: "#81E1BE14" },
-  { key: "truth", label: "Truth or Dare", Icon: MessagesSquare, color: "#D6C0EA", surface: "#C5A8E714" },
-  { key: "ludo", label: "Ludo", Icon: Ludo, color: "#B8D7FF", surface: "#90BBFF14" },
+  { key: "games", label: "Games", Icon: Gamepad2, color: "#DACBFF" },
+  { key: "pk", label: "PK", Icon: Swords, color: "#F1B6CD" },
+  { key: "lucky", label: "Lucky Draw", Icon: Gift, color: "#EAD3A3" },
+  { key: "dice", label: "Dice", Icon: Dice, color: "#A0E9D8" },
+  { key: "truth", label: "Truth or Dare", Icon: MessagesSquare, color: "#D6C0EA" },
+  { key: "ludo", label: "Ludo", Icon: Ludo, color: "#B8D7FF" },
 ] as const;
 
 /** Shortcuts only: starting or joining remains an explicit action in the activity panel. */
@@ -45,12 +45,12 @@ export function RoomActivityTiles({
           }}
           style={({ pressed }) => [s.tile, { opacity: !enabled ? 0.4 : pressed ? 0.7 : 1 }]}
         >
-          <View style={[s.chip, { borderColor: activity.color + "30" }]}>
-            <View style={[s.glyph, { backgroundColor: activity.surface }]}>
+          <View style={s.chip}>
+            <View style={[s.glyph, { borderColor: activity.color + "66", backgroundColor: "#151B37D9" }]}>
               <activity.Icon size={20} color={activity.color} strokeWidth={1.85} accessible={false} />
             </View>
             <Text numberOfLines={1} style={s.label}>
-              {activity.label}
+              {activity.key === "lucky" ? "Lucky" : activity.key === "truth" ? "Truth" : activity.label}
             </Text>
           </View>
         </Pressable>
@@ -61,19 +61,24 @@ export function RoomActivityTiles({
 
 const s = StyleSheet.create({
   scroll: { flexGrow: 0, flexShrink: 0 },
-  rail: { paddingHorizontal: 12, paddingVertical: 2, gap: 7, flexGrow: 1, justifyContent: "space-around" },
-  tile: { minWidth: 62, minHeight: 46, justifyContent: "center" },
-  chip: {
-    flexDirection: "row",
-    gap: 5,
-    minHeight: 38,
-    paddingLeft: 4,
-    paddingRight: 12,
-    borderRadius: 22,
+  rail: { paddingHorizontal: 10, paddingVertical: 5, gap: 5, flexGrow: 1, justifyContent: "space-around" },
+  tile: { minWidth: 46, minHeight: 50, justifyContent: "center" },
+  chip: { flexDirection: "column", gap: 3, alignItems: "center" },
+  glyph: {
+    width: 34,
+    height: 34,
     borderWidth: 1,
-    backgroundColor: "#161427CD",
+    borderRadius: 13,
+    justifyContent: "center",
     alignItems: "center",
   },
-  glyph: { width: 28, height: 28, borderRadius: 14, justifyContent: "center", alignItems: "center" },
-  label: { color: "#FAF6FF", fontSize: 12, lineHeight: 17, fontWeight: "600", paddingVertical: 4 },
+  label: {
+    color: "#FFFDF9",
+    fontSize: 11,
+    lineHeight: 15,
+    fontWeight: "700",
+    textShadowColor: "#080B1B",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+  },
 });

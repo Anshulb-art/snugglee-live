@@ -1,6 +1,7 @@
 import React, { memo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ChevronDown, MoreHorizontal, Share2, Users } from "../components/VoiceIcons";
+import { Avatar } from "../components/Avatar";
 import { RoomPhoto } from "../components/RoomPhoto";
 import { RoomSnapshot } from "./api";
 import { IconButton } from "./RoomSurface";
@@ -15,12 +16,16 @@ export const RoomHeader = memo(function RoomHeader({
 }: {
   snapshot: RoomSnapshot;
   onBack: () => void;
-  onShare: () => void;
+  onShare?: () => void;
   onMore: () => void;
   onAudience: () => void;
   onHost: () => void;
 }) {
   const host = snapshot.members.find((member) => member.user_id === snapshot.room.created_by);
+  // Show listeners only, speakers already have portraits on stage.
+  const listeners = snapshot.members
+    .filter((member) => member.seat_number == null && member.profiles?.avatar_url)
+    .slice(0, 2);
   const metadata = [
     snapshot.room.room_id != null ? `ID ${snapshot.room.room_id}` : "Voice room",
     snapshot.room.language_code ? String(snapshot.room.language_code).toUpperCase() : null,
@@ -65,12 +70,31 @@ export const RoomHeader = memo(function RoomHeader({
           onPress={onAudience}
           style={({ pressed }) => [h.audience, { opacity: pressed ? 0.65 : 1 }]}
         >
-          <Users size={19} color="#FEF8F1" accent="#FFB995" />
+          {listeners.length && !onShare && snapshot.members.length < 100 ? (
+            <View accessible={false} pointerEvents="none" style={{ flexDirection: "row" }}>
+              {listeners.map((member, index) => (
+                <View
+                  key={member.user_id}
+                  style={{
+                    marginLeft: index ? -8 : 0,
+                    borderRadius: 14,
+                    borderWidth: 1.5,
+                    borderColor: "#141629",
+                    backgroundColor: "#141629",
+                  }}
+                >
+                  <Avatar name={member.profiles.display_name} uri={member.profiles.avatar_url} size={24} />
+                </View>
+              ))}
+            </View>
+          ) : (
+            <Users size={19} color="#FEF8F1" accent="#FFB995" />
+          )}
           <Text numberOfLines={1} style={h.audienceText}>
             {snapshot.members.length}
           </Text>
         </Pressable>
-        <IconButton icon={Share2} color="#EEE8F5" label="Share room" onPress={onShare} />
+        {onShare ? <IconButton icon={Share2} color="#EEE8F5" label="Share room" onPress={onShare} /> : null}
         <IconButton icon={MoreHorizontal} color="#EEE8F5" label="More room controls" onPress={onMore} />
       </View>
     </View>
@@ -90,7 +114,9 @@ const h = StyleSheet.create({
     paddingHorizontal: 5,
     paddingVertical: 4,
     borderRadius: 22,
-    backgroundColor: "#171625A6",
+    backgroundColor: "#141729BE",
+    borderColor: "#FBF1DE24",
+    borderWidth: 1,
   },
   coverRim: {
     width: 36,
@@ -105,7 +131,7 @@ const h = StyleSheet.create({
   metadataText: { color: "#E0D9F5", fontSize: 11, marginTop: 2, flexShrink: 1 },
   audience: {
     minWidth: 44,
-    maxWidth: 72,
+    maxWidth: 82,
     minHeight: 44,
     flexDirection: "row",
     alignItems: "center",

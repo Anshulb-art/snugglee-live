@@ -14,6 +14,10 @@ const tones = {
   Playful: "Use a little humor only when it fits. Avoid forced teasing and extra emojis.",
   Polite: "Be warm and considerate without sounding formal or distant.",
   Warm: "Use a caring, personal tone without inventing feelings or implying intimacy.",
+  Witty:
+    "Use one light, original observation tied to the conversation. Avoid jokes about personal traits or sensitive situations.",
+  Concise:
+    "Express the intent as a single short chat line. Keep any essential times, names or qualifications.",
   Direct: "Get to the point in a short message. Be clear and kind, without unnecessary softeners.",
 };
 type Task = keyof typeof tasks;
@@ -118,13 +122,14 @@ Deno.serve(async (req: Request) => {
     // Read-only. Opening the panel never bills a generation or sends text.
     if (body?.action === "plan" && Object.keys(body).length === 1) {
       const { data: plan, error } = await client.rpc("assist_plan");
-      if (error || !plan || plan.uid !== user.id) return json({ error: "Unable to check Assist." }, 503);
+      if (error || !plan || plan.uid !== user.id || !["free", "assist", "pro"].includes(plan.tier))
+        return json({ error: "Unable to check Assist." }, 503);
       const { eligible, billing, ...status } = plan;
       const enabled = !!configuration() && eligible === true;
       const salesEnabled =
         enabled &&
         billing === true &&
-        Deno.env.get("ASSIST_PRO_SALES_ENABLED") === "true" &&
+        Deno.env.get("ASSIST_PLANS_SALES_ENABLED") === "true" &&
         !!Deno.env.get("REVENUECAT_WEBHOOK_AUTH") &&
         !!Deno.env.get("REVENUECAT_SECRET_API_KEY");
       return json({ ...status, enabled, salesEnabled });
@@ -178,21 +183,26 @@ Deno.serve(async (req: Request) => {
     if (member.error || member.data?.user_id !== user.id)
       return json({ error: "Conversation unavailable." }, 403);
     if (adult.error || adult.data?.is_adult !== true)
-      return json({ error: "Adult confirmation is required for Gemini." }, 403);
+      return json({ error: "Adult confirmation is required for Assist." }, 403);
 
     const provider = configuration();
     if (!provider) return json({ provider: "basic", reason: "disabled" });
-    const proOnly = body.tone === "Warm" || body.tone === "Direct";
+    const required =
+      body.tone === "Witty" || body.tone === "Concise"
+        ? "_pro"
+        : body.tone === "Warm" || body.tone === "Direct"
+          ? "_paid"
+          : "";
     let lines: Line[] | null = null;
     if (withChat) {
       // Ignore client text as a source of history. Recheck both participants
       // and the precise preview inside the caller's authenticated session.
       const { data: selection, error } = await client.rpc("assist_chat", {
-        p_action: proOnly ? "use_plan_pro" : "use_plan",
+        p_action: "use_plan" + required,
         p_conversation: body.conversationId,
         p_fingerprint: body.fingerprint,
       });
-      if (error?.code === "PT403") return json({ error: "Choose a free tone or use Assist Pro." }, 403);
+      if (error?.code === "PT403") return json({ error: "Choose a tone included in your plan." }, 403);
       if (error?.code === "PT429")
         return json({ error: "Assist limit reached. Use basic tools instead." }, 429);
       // An older database cannot atomically reserve quota and recheck consent.
@@ -216,10 +226,9 @@ Deno.serve(async (req: Request) => {
       lines = selection.lines.map((l: Line) => ({ speaker: l.speaker, text: l.text }));
     } else {
       const quota = await client.rpc("reserve_provider_usage", {
-        p_scope: proOnly ? "assist_plan_pro" : "assist_plan",
+        p_scope: "assist_plan" + required,
       });
-      if (quota.error?.code === "PT403")
-        return json({ error: "Choose a free tone or use Assist Pro." }, 403);
+      if (quota.error?.code === "PT403") return json({ error: "Choose a tone included in your plan." }, 403);
       if (quota.error)
         return json({ error: "Assist limit reached or unavailable. Use basic tools instead." }, 429);
     }

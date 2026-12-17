@@ -811,7 +811,7 @@ function ConversationPanel({ navigation, route }: Props) {
             <View style={s.handle} />
             <View style={s.draftHead}>
               <Sparkles color={palette.accent} accent={palette.gold} size={28} />
-              <Text style={[s.title, s.flex]}>Message Assist</Text>
+              <Text style={[s.title, s.flex]}>Assist</Text>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Close Assist"

@@ -4,7 +4,7 @@ const flatten=style=>Array.isArray(style)?Object.assign({},...style.map(flatten)
 function runtime(width,fontScale=1,height=800,options={}){
  class Value{interpolate(){return 0;}}
  const rn={View:'View',Text:'Text',Pressable:'Seat',StyleSheet:{create:x=>x},useWindowDimensions:()=>({width,fontScale,height}),AccessibilityInfo:{isReduceMotionEnabled:async()=>false,addEventListener:()=>({remove(){}})},Animated:{Value,View:'AnimatedView',timing:()=>({start(){}})}};
- const modules={'react-native':rn,'expo-linear-gradient':{LinearGradient:'Gradient'},'../components/VoiceIcons':new Proxy({},{get:(_,name)=>String(name)}),'../components/Avatar':{Avatar:'Avatar'},'../components/AvatarFrame':{AnimatedSeatFrame:'Frame',resolveFrameVariant:x=>x},'../services/supabase':{supabase:{from:()=>({select(){return this;},eq(){return this;},or(){return this;},in:async()=>({data:options.frames??[],error:null})}),channel:()=>({on(){return this;},subscribe(){return this;}}),removeChannel:async()=>{}}},'./LiveRoomProvider':{useRoomVoice:()=>options.voice??{joined:true,network:'good',activeSpeakerUids:[],speakerVolumes:{}}},'./RoomSurface':{ink:{}},'./microphoneLabels':{microphoneLabel:(n,host=false)=>host||n===1?'Host microphone':`Mic ${n-1}`} };
+ const modules={'react-native-svg':{__esModule:true,default:'Svg',Path:'Path'},'react-native':rn,'expo-linear-gradient':{LinearGradient:'Gradient'},'../components/VoiceIcons':new Proxy({},{get:(_,name)=>String(name)}),'../components/Avatar':{Avatar:'Avatar'},'../components/AvatarFrame':{AnimatedSeatFrame:'Frame',resolveFrameVariant:x=>x},'../services/supabase':{supabase:{from:()=>({select(){return this;},eq(){return this;},or(){return this;},in:async()=>({data:options.frames??[],error:null})}),channel:()=>({on(){return this;},subscribe(){return this;}}),removeChannel:async()=>{}}},'./LiveRoomProvider':{useRoomVoice:()=>options.voice??{joined:true,network:'good',activeSpeakerUids:[],speakerVolumes:{}}},'./RoomSurface':{ink:{}},'./microphoneLabels':{microphoneLabel:(n,host=false)=>host||n===1?'Host microphone':`Mic ${n-1}`} };
  const m={exports:{}};new Function('module','exports','require','setInterval','clearInterval',ts.transpileModule(fs.readFileSync('src/room/RoomStage.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,id=>modules[id]??require(id),()=>1,()=>{});
  return m.exports.MicSeatGrid;
 }
@@ -142,7 +142,7 @@ for(const [width,fontScale,height,columns] of [[390,1,844,4],[320,1,800,4],[260,
  for(const n of [1,2]){
   const seat=tree.root.findByProps({testID:`room-mic-seat-${n}`}),art=flatten(seat.findByProps({testID:`room-seat-art-${n}`}).props.style);
   const frame=seat.findByType('Frame'),portrait=seat.findByType('Avatar');
-  if(n===1)assert.equal(flatten(seat.props.style).flexDirection,"row");
+  if(n===1)assert.equal(flatten(seat.props.style).flexDirection,"column");
   assert.equal(art.width,art.height,'frame rendering viewport must stay square');
   assert.equal(frame.props.size+24,art.width,'authored frame diameter remains unchanged');
   assert.equal(portrait.props.size,frame.props.size+4,'the frame size preserves the compact +20dp square around the requested portrait' );
@@ -151,7 +151,7 @@ for(const [width,fontScale,height,columns] of [[390,1,844,4],[320,1,800,4],[260,
   if(n===2)assert.ok(art.width+6<=(width-24)/columns+.001,'frame and padding fit the actual guest column');
  }
  const host=tree.root.findByProps({testID:'room-mic-seat-1'}).findByType('Avatar');
- assert.equal(host.props.size,height<720?46:58,'host has the intended larger portrait');
+ assert.equal(host.props.size,height<720?50:64,'host has the intended larger portrait');
  const empty=tree.root.findByProps({testID:'room-mic-seat-3'});
  assert.equal(empty.findAllByType('JoinSeat').length,1,'empty microphones use the member and plus join action');
  assert.equal(empty.findAllByType('Armchair').length,0);
@@ -163,7 +163,7 @@ for(const [width,fontScale,height,columns] of [[390,1,844,4],[320,1,800,4],[260,
  await act(()=>tree.unmount());
 });
 
-for(const [width,height,budget] of [[390,844,270],[320,690,235]])test(`all nine seat identities fit the ${budget}dp stage budget at ${width}x${height} with compact portraits and unboxed names`,async()=>{
+for(const [width,height,budget] of [[390,844,296],[320,690,260]])test(`all nine seat identities fit the ${budget}dp stage budget at ${width}x${height} with compact portraits and unboxed names`,async()=>{
  const MicSeatGrid=runtime(width,1,height),snapshot={room:{id:'room',created_by:'host',seat_count:9},members:Array.from({length:9},(_,i)=>({user_id:i?'member-'+i:'host',seat_number:i+1,room_role:i?'listener':'host',mic_muted:false,profiles:{display_name:i?'A guest with a longer display name':'Room host',public_id:i+1,level:30}})),settings:{},seats:[],requests:[],invites:[]};
  let tree;await act(async()=>{tree=create(React.createElement(MicSeatGrid,{snapshot,onPerson(){},onSeat(){}}));});
  const stage=flatten(tree.root.findByProps({testID:'room-mic-stage'}).props.style),hostPosition=flatten(tree.root.findByProps({testID:'room-host-position'}).props.style);
@@ -176,7 +176,7 @@ for(const [width,height,budget] of [[390,844,270],[320,690,235]])test(`all nine 
   return Math.max(seatStyle.minHeight,renderedHeight);
  }
  const host=tree.root.findByProps({testID:'room-mic-seat-1'}).findByType('Avatar'),guest=tree.root.findByProps({testID:'room-mic-seat-2'}).findByType('Avatar');
- assert.equal(host.props.size,height<720?46:58);assert.equal(guest.props.size,height<720?38:49);
+ assert.equal(host.props.size,height<720?50:64);assert.equal(guest.props.size,height<720?38:49);
  for(let n=1;n<=9;n++){
   const seat=tree.root.findByProps({testID:`room-mic-seat-${n}`}),portrait=seat.findByType('Avatar'),rim=flatten(seat.findByProps({testID:`room-seat-portrait-rim-${n}`}).props.style);
   assert.equal(rim.width,portrait.props.size+6);assert.equal(rim.height,rim.width);assert.equal(rim.borderRadius,rim.width/2,'unframed people receive one circular rim');
@@ -236,5 +236,19 @@ test("Open microphone count excludes the reserved host seat, actual speakers, pe
  await act(()=>{tree=create(React.createElement(MicSeatGrid,{snapshot}));});
  const availability=tree.root.findByProps({testID:'room-open-count'});
  assert.equal(availability.findByType("Text").props.children,"4 open mics");
+ await act(()=>tree.unmount());
+});
+
+test("Stage invitations are separate from mic taps and keep the real host in the middle",async()=>{
+ const Stage=runtime(395);
+ const snapshot={room:{id:"room",created_by:"host",seat_count:9},settings:{}, members:[{user_id:"host",seat_number:1,profiles:{display_name:"Mira"}}],invites:[],requests:[],seats:[]};
+ const calls=[]; let tree;
+ await act(()=>{tree=create(React.createElement(Stage,{snapshot,onInvite:()=>calls.push("invite"),onPerson:()=>calls.push("profile")}));});
+ const invite=tree.root.findByProps({testID:"room-invite"});
+ const host=tree.root.findByProps({testID:"room-mic-seat-1"});
+ assert.equal(host.findAllByProps({testID:"room-invite"}).length,0);
+ assert.equal(host.findAllByType('Svg').length,1);
+ await act(()=>{invite.props.onPress();host.props.onPress();});
+ assert.deepEqual(calls,["invite","profile"]);
  await act(()=>tree.unmount());
 });

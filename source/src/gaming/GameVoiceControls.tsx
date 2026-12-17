@@ -3,10 +3,12 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-nati
 import { Headphones, Mic, MicOff, VolumeX } from "lucide-react-native";
 import { useAuth } from "../context/AuthContext";
 import { useLiveRoom, useRoomVoice } from "../room/LiveRoomProvider";
+import type { GamePresentation } from "./gamePresentation";
 import { useGameVoice } from "./useGameVoice";
 
 /** Uses existing room audio when present; otherwise explicitly opts into match voice. */
-export function GameVoiceControls({ matchId, enabled = true, onActiveChange }: {
+export function GameVoiceControls({ matchId, enabled = true, onActiveChange, material }: {
+  material?: GamePresentation;
   matchId?: string; enabled?: boolean; onActiveChange?: (active: boolean) => void;
 }) {
   const room = useLiveRoom();
@@ -45,17 +47,22 @@ export function GameVoiceControls({ matchId, enabled = true, onActiveChange }: {
   if (!enabled) return null;
   if (!roomMode && !game.supported) return <View style={styles.notice}><Headphones size={14} color="#91A3AE" /><Text style={styles.hint}>Voice is available in the Snugglee mobile app.</Text></View>;
   const voiceLabel = connecting ? "Connecting" : listening ? "Voice on" : game.state === "error" && !roomMode ? "Retry voice" : "Voice off";
+  const controlStyle = (on: boolean) => material && ({
+    backgroundColor:on ? material.raised : material.surface,
+    borderColor:on ? material.accent : material.light+"42"
+  });
+  const ink = (on: boolean) => on ? material?.light ?? "#9AD2BE" : material?.muted ?? "#AAB7BF";
   return <View style={styles.container}>
     <View style={styles.row}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${roomMode ? "Room" : "Game"} ${voiceLabel}. ${listening ? "Turn off voice" : "Turn on voice"}`} accessibilityState={{ disabled: busy || (roomMode && !connected), selected: listening }} disabled={busy || (roomMode && !connected)} onPress={() => roomMode ? void toggleRoom(false) : game.toggle()} style={[styles.control, listening && styles.selected]}>
-        {connecting ? <ActivityIndicator size="small" color="#9AD2BE" /> : listening ? <Headphones size={17} color="#9AD2BE" /> : <VolumeX size={17} color="#AAB7BF" />}
-        <Text style={[styles.label, listening && styles.activeLabel]}>{voiceLabel}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${roomMode ? "Room" : "Game"} ${voiceLabel}. ${listening ? "Turn off voice" : "Turn on voice"}`} accessibilityState={{ disabled: busy || (roomMode && !connected), selected: listening }} disabled={busy || (roomMode && !connected)} onPress={() => roomMode ? void toggleRoom(false) : game.toggle()} style={[styles.control, listening && styles.selected, controlStyle(listening)]}>
+        {connecting ? <ActivityIndicator size="small" color={ink(true)} /> : listening ? <Headphones size={17} color={ink(true)} /> : <VolumeX size={17} color={ink(false)} />}
+        <Text style={[styles.label, listening && styles.activeLabel, {color:ink(listening)}]}>{voiceLabel}</Text>
       </Pressable>
-      {connected && <Pressable accessibilityRole="button" accessibilityLabel={muted ? "Unmute microphone" : "Mute microphone"} accessibilityState={{ disabled: busy || (!canSpeak && muted), selected: !muted }} disabled={busy || (!canSpeak && muted)} onPress={() => roomMode ? void toggleRoom(true) : void game.toggleMic()} style={[styles.control, !muted && styles.selected, !canSpeak && styles.disabled]}>
-        {muted ? <MicOff size={17} color="#AAB7BF" /> : <Mic size={17} color="#9AD2BE" />}
-        <Text style={[styles.label, !muted && styles.activeLabel]}>{!canSpeak ? "Listen only" : muted ? "Mic off" : "Mic on"}</Text>
+      {connected && <Pressable accessibilityRole="button" accessibilityLabel={muted ? "Unmute microphone" : "Mute microphone"} accessibilityState={{ disabled: busy || (!canSpeak && muted), selected: !muted }} disabled={busy || (!canSpeak && muted)} onPress={() => roomMode ? void toggleRoom(true) : void game.toggleMic()} style={[styles.control, !muted && styles.selected, !canSpeak && styles.disabled, controlStyle(!muted)]}>
+        {muted ? <MicOff size={17} color={ink(false)} /> : <Mic size={17} color={ink(true)} />}
+        <Text style={[styles.label, !muted && styles.activeLabel,{color:ink(!muted)}]}>{!canSpeak ? "Listen only" : muted ? "Mic off" : "Mic on"}</Text>
       </Pressable>}
-      <Text style={styles.detail}>{roomMode ? "Room audio" : connected ? `${game.remoteCount} ${game.remoteCount === 1 ? "player" : "players"} on voice` : "Optional"}</Text>
+      {(roomMode || connected) && <Text style={[styles.detail, material && {color:material.muted}]}>{roomMode ? "Room audio" : `${game.remoteCount} on voice`}</Text>}
     </View>
     {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
   </View>;
