@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useId, useRef, useState } from "react";
+import React, { memo, useContext, useEffect, useId, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, {
   Circle,
@@ -15,6 +15,7 @@ import Svg, {
 } from "react-native-svg";
 import type { BoardProps } from "./BoardPrimitives";
 import { useGameMotion } from "./useGameMotion";
+import { BoardRoomContext, carromBoardWidth } from "./boardFit";
 
 const CarromSurface = memo(function CarromSurface({ prefix }: { prefix: string }) {
   return <>
@@ -174,6 +175,8 @@ const CarromSurface = memo(function CarromSurface({ prefix }: { prefix: string }
 
 export function CarromBoard({ table, uid, busy, onMove }: BoardProps) {
   const reduced = useGameMotion();
+  // Inside the game screen the board shrinks on short phones so the shoot button stays on screen.
+  const boardWidth = carromBoardWidth(useContext(BoardRoomContext));
   const prefix = `carrom${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const x = table.state.extra!,
     me = table.players.findIndex((p) => p.id === uid),
@@ -252,7 +255,7 @@ export function CarromBoard({ table, uid, busy, onMove }: BoardProps) {
       <View style={styles.turnRow}><View style={[styles.turnDot, !play && styles.waitingDot]} /><Text style={styles.turnLabel} accessibilityLiveRegion="polite">{frame ? "Shot in motion" : table.status !== "running" ? "Match complete" : busy && me === shooter ? "Sending shot…" : play ? "Your turn" : `${table.players[shooter]?.name || `Seat ${shooter + 1}`}'s turn`}</Text><Text style={styles.tableLabel}>CLASSIC CARROM</Text></View>
       <View
         onLayout={(e) => setSize(e.nativeEvent.layout.width)}
-        style={styles.table}
+        style={boardWidth ? [styles.table, { maxWidth: boardWidth, alignSelf: "center" }] : styles.table}
         onStartShouldSetResponder={() => play}
         onMoveShouldSetResponder={() => play}
         onResponderTerminationRequest={() => false}
@@ -319,6 +322,7 @@ export function CarromBoard({ table, uid, busy, onMove }: BoardProps) {
           ) : null}
         </Svg>
       </View>
+      <View style={styles.notes}>
       <Text style={styles.status} accessibilityLiveRegion="polite">
         {frame
           ? "Shot in motion…"
@@ -326,15 +330,16 @@ export function CarromBoard({ table, uid, busy, onMove }: BoardProps) {
       </Text>
       <Text style={styles.queenStatus}>{queenStatus}</Text>
       <Text style={styles.instruction}>{play ? clearStriker ? "Slide the striker along your baseline. Drag toward a pocket to aim." : "Move the striker clear of the discs before shooting." : me < 0 ? "Spectating · watch the board live" : "Your controls return on your turn."}</Text>
+      </View>
       <View style={styles.controls}>
-        <CarromControl label="Striker" value={position} min={220} max={780} disabled={!play} onChange={setPosition} display={`${Math.round((position - 220) / 5.6)}%`} />
-        <CarromControl label="Aim" value={angle} min={-80} max={80} disabled={!play} onChange={setAngle} display={`${Math.round(angle)}°`} />
-        <CarromControl label="Power" value={power} min={.05} max={1} disabled={!play} onChange={setPower} display={`${Math.round(power * 100)}%`} />
         <Pressable accessibilityRole="button" accessibilityLabel="Shoot striker" accessibilityState={{ disabled: !play || !clearStriker }}
           disabled={!play || !clearStriker} style={[styles.shoot, (!play || !clearStriker) && styles.disabled]}
           onPress={() => onMove({ action: "shoot", position, angle, power })}>
           <Text style={styles.shootText}>{frame ? "Shot in motion…" : busy ? "Sending…" : "Shoot striker"}</Text>
         </Pressable>
+        <CarromControl label="Striker" value={position} min={220} max={780} disabled={!play} onChange={setPosition} display={`${Math.round((position - 220) / 5.6)}%`} />
+        <CarromControl label="Aim" value={angle} min={-80} max={80} disabled={!play} onChange={setAngle} display={`${Math.round(angle)}°`} />
+        <CarromControl label="Power" value={power} min={.05} max={1} disabled={!play} onChange={setPower} display={`${Math.round(power * 100)}%`} />
       </View>
     </View>
   );
@@ -374,7 +379,7 @@ function CarromControl({ label, value, min, max, disabled, onChange, display }: 
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 12 },
+  container: { gap: 12 }, notes: { gap: 2 },
   players: { flexDirection: "row", gap: 8 },
   player: { flex: 1, minWidth: 0, padding: 10, gap: 6, borderRadius: 13, borderWidth: 1, borderColor: "#514537", backgroundColor: "#292A24" },
   activePlayer: { borderColor: "#B99B60", backgroundColor: "#36382A" },
