@@ -1,6 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  AppState,
+  RefreshControl,
   Alert,
   Pressable,
   ScrollView,
@@ -15,15 +17,35 @@ import {
   Zap,
   Palette,
   Shield,
-  Clock,
+
 } from "lucide-react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { useFocusEffect } from "@react-navigation/native";
 import { PremiumHeader } from "../components/PremiumHeader";
 import { RootStackParamList } from "../navigation/RootNavigator";
 import { supabase } from "../services/supabase";
 import { useAuth } from "../context/AuthContext";
 import { colors, spacing } from "../theme/tokens";
 import { safeRNChild } from "../components/SafeRNChild";
+type Daily = {
+  claimedToday: boolean;
+  reward: { crystals: number; user_points: number };
+  dailyCap: number;
+  earnedToday: number;
+  remainingToday: number;
+  eligible: boolean;
+  roomMinutes: number;
+  roomAvailable: number;
+  referralAvailable: number;
+  credited: number;
+  reason: string;
+};
+function validDaily(v: Daily | null): v is Daily {
+  return !!v && typeof v.eligible === "boolean" && typeof v.claimedToday === "boolean" &&
+    typeof v.reason === "string" && v.dailyCap > 0 && v.earnedToday <= v.dailyCap &&
+    [v.dailyCap, v.earnedToday, v.remainingToday, v.reward?.crystals, v.reward?.user_points,
+     v.roomMinutes, v.roomAvailable, v.referralAvailable, v.credited].every(n => Number.isSafeInteger(n) && n >= 0);
+}
 type Item = {
   id: string;
   name: string;
@@ -36,149 +58,153 @@ type Item = {
 export function CrystalCenterScreen({
   navigation,
 }: NativeStackScreenProps<RootStackParamList, "CrystalCenter">) {
-  const { wallet, profile, refreshAccount } = useAuth();
+  const { wallet, session, refreshAccount } = useAuth();
+  const user = session?.user.id;
   const [items, setItems] = useState<Item[]>([]);
   const [redeeming, setRedeeming] = useState<string | null>(null);
-  const [checkIn, setCheckIn] = useState<{
-    claimedToday: boolean;
-    dayNumber: number;
-    reward: Record<string, number>;
-  } | null>(null);
-  const [checkingIn, setCheckingIn] = useState(false);
-  useEffect(() => {
-    Promise.all([
-      supabase.from("crystal_shop_items").select("*").order("sort_order"),
-      supabase.rpc("daily_check_in", { p_action: "status" }),
-    ]).then(([shop, daily]) => {
-      setItems((shop.data as Item[]) || []);
-      if (!daily.error) setCheckIn(daily.data);
-    });
-  }, []);
-  async function claimDaily() {
-    if (checkingIn || checkIn?.claimedToday) return;
-    setCheckingIn(true);
+  const [checkIn, setCheckIn] = useState<Daily | null>(null);
+  const [status, setStatus] = useState("");
+  const [shopFailed, setShopFailed] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const request = useRef(0);
+  const locked = useRef(false);
+
+  const reload = useCallback(async () => {
+    if (!user || locked.current) return;
+    const seq = ++request.current;
+    setBusy("status");
+    setStatus("");
     try {
-      const { data, error } = await supabase.rpc("daily_check_in", {
-        p_action: "claim",
-      });
-      if (error) throw error;
-      setCheckIn(data);
-      await refreshAccount();
-      Alert.alert(
-        "Daily reward claimed",
-        profile?.role === "super_admin"
-          ? "100 coins, 50 User points and VIP 3 are active."
-          : "Your daily reward and 50 User points were added.",
-      );
-    } catch (e: any) {
-      Alert.alert("Check-in failed", e?.message ?? "Please try again.");
+      const [shop, daily] = await Promise.all([
+        supabase.from("crystal_shop_items").select("*").order("sort_order"),
+        supabase.rpc("daily_check_in", { p_action: "status" }),
+      ]);
+      if (seq !== request.current) return;
+      setItems(shop.data ?? []);
+      setShopFailed(!!shop.error);
+      if (daily.error || !validDaily(daily.data)) throw Error();
+      setCheckIn(daily.data);
+    } catch {
+      if (seq !== request.current) return;
+      setCheckIn(null);
+      setStatus("Rewards are unavailable. Pull down to retry.");
     } finally {
-      setCheckingIn(false);
+      if (seq === request.current) setBusy(null);
+    }
+  }, [user]);
+
+  useFocusEffect(useCallback(() => {
+    setCheckIn(null);
+    setItems([]);
+    setRedeeming(null);
+    setBusy(null);
+    void reload();
+    const listener = AppState.addEventListener("change", state => {
+      if (state === "active") void reload();
+    });
+    return () => { request.current++; locked.current = false; listener.remove(); };
+  }, [reload]));
+
+  async function collect(action: "claim" | "room" | "referrals") {
+    if (busy || locked.current || !checkIn?.eligible || !checkIn.remainingToday) return;
+    locked.current = true;
+    const seq = ++request.current;
+    setBusy(action);
+    setStatus("");
+    try {
+      const { data, error } = await supabase.rpc("daily_check_in", { p_action: action });
+      if (seq !== request.current) return;
+      if (error || !validDaily(data)) throw Error();
+      setCheckIn(data);
+      setStatus(data.credited > 0 ? "+" + data.credited + " Crystals added" :
+        data.reason || "You're all caught up.");
+      await refreshAccount();
+    } catch {
+      if (seq === request.current) setStatus("Pull down to check your latest balance before trying again.");
+    } finally {
+      if (seq === request.current) { setBusy(null); locked.current = false; }
     }
   }
+
   async function redeem(item: Item) {
-    if ((wallet?.crystals ?? 0) < item.crystal_price) return;
+    if (busy || locked.current || (wallet?.crystals ?? 0) < item.crystal_price) return;
+    locked.current = true;
+    const seq = ++request.current;
+    setRedeeming(item.id);
+    setBusy("redeem");
     try {
-      setRedeeming(item.id);
-      const { data, error } = await supabase.functions.invoke(
-        "redeem-crystal-item",
-        { body: { itemId: item.id } },
-      );
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
+      const { data, error } = await supabase.functions.invoke("redeem-crystal-item", { body: { itemId: item.id } });
+      if (seq !== request.current) return;
+      if (error || data?.error) throw Error();
       await refreshAccount();
-      Alert.alert(
-        "Redeemed",
-        `${item.name} has been added to your Snugglee inventory/reward history.`,
-      );
-    } catch (e: any) {
-      Alert.alert("Redemption failed", e?.message ?? "Try again.");
+      if (seq === request.current) {
+        setItems(all => all.filter(row => row.id !== item.id));
+        if (data?.already_owned) Alert.alert("Already in your inventory", "No Crystals were charged.");
+        else Alert.alert("Redeemed", item.name + " was added to your rewards.");
+      }
+    } catch {
+      if (seq === request.current) Alert.alert("Couldn’t confirm redemption", "Check your wallet history before trying again.");
     } finally {
-      setRedeeming(null);
+      if (seq === request.current) { setRedeeming(null); setBusy(null); locked.current = false; }
     }
+  }
+  const daily = checkIn;
+  function task(action: "claim" | "room" | "referrals", title: string, detail: string, amount: number) {
+    const done = action === "claim" && daily?.claimedToday;
+    const remaining = Math.min(amount, daily?.remainingToday ?? 0);
+    const enabled = !!daily?.eligible && !done && !busy && remaining > 0 &&
+      (action === "claim" || daily.claimedToday);
+    const label = !daily?.eligible ? "Locked" : done ? "Claimed" : remaining ? "Claim " + remaining : daily?.remainingToday ? "Waiting" : "At limit";
+    return <View style={s.daily}>
+      <View style={{ flex: 1 }}>
+        <Text style={s.dailyTitle}>{title}</Text>
+        <Text style={s.dailyText}>{detail}</Text>
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel={title + ", " + label}
+        disabled={!enabled} onPress={() => void collect(action)} style={[s.dailyButton, !enabled && s.dailyDone]}>
+        {busy === action ? <ActivityIndicator color="#fff"/> : <Text style={s.dailyButtonText}>{label}</Text>}
+      </Pressable>
+    </View>;
   }
   return (
-    <ScrollView
-      style={s.root}
-      contentContainerStyle={{ paddingBottom: 40 }}
-      showsVerticalScrollIndicator={false}
-    >
-      <PremiumHeader
-        title="Crystal Center"
-        subtitle="Earn free currency. Unlock useful rewards."
-        onBack={() => navigation.goBack()}
-      />
+    <ScrollView style={s.root} contentContainerStyle={{ paddingBottom: 40 }}
+      refreshControl={<RefreshControl refreshing={busy === "status"} tintColor="#C9B8FF" onRefresh={() => {
+        if (!locked.current) { void reload(); void refreshAccount().catch(() => undefined); }
+      }}/>}
+      showsVerticalScrollIndicator={false}>
+      <PremiumHeader title="Crystal Center" subtitle="Earn together. Spend in the app." onBack={() => navigation.goBack()} />
       <View style={s.content}>
         <View style={s.balance}>
-          <View>
-            <Text style={s.kicker}>YOUR CRYSTALS</Text>
-            <Text style={s.big}>
-              {(wallet?.crystals ?? 0).toLocaleString()}
-            </Text>
-            <Text style={s.hint}>Non-withdrawable engagement currency</Text>
-          </View>
-          <View style={s.gemOrb}>
-            <Gem size={28} color="#A9D4DE" />
-          </View>
-        </View>
-        <View style={s.daily}>
           <View style={{ flex: 1 }}>
-            <Text style={s.dailyTitle}>DAY {checkIn?.dayNumber ?? "–"} CHECK-IN</Text>
-            <Text style={s.dailyText}>
-              {profile?.role === "super_admin"
-                ? "100 daily coins · VIP 3 · 50 User points"
-                : "Daily reward · 50 User points"}
-            </Text>
+            <Text style={s.kicker}>YOUR CRYSTALS</Text>
+            <Text style={s.big}>{(wallet?.crystals ?? 0).toLocaleString()}</Text>
+            <Text style={s.hint}>Free rewards • No cash value</Text>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => void claimDaily()}
-            disabled={!checkIn || checkIn.claimedToday || checkingIn}
-            style={[s.dailyButton, checkIn?.claimedToday && s.dailyDone]}
-          >
-            {safeRNChild(
-              checkingIn ? (
-                <ActivityIndicator size="small" color="#fff" />
-              ) : (
-                <Text style={s.dailyButtonText}>
-                  {checkIn?.claimedToday ? "CLAIMED" : "CHECK IN"}
-                </Text>
-              ),
-            )}
-          </Pressable>
+          <View style={s.gemOrb}><Gem size={32} color="#A9E9DE" /></View>
         </View>
-        <View style={s.earn}>
-          <Text style={s.sectionTitle}>How to earn</Text>
-          <View style={s.earnRow}>
-            <Earn
-              icon={<Clock size={17} color={colors.cyan} />}
-              t="Daily login"
-              x="Streaks & wheel"
-            />
-            <Earn
-              icon={<Zap size={17} color={colors.primary2} />}
-              t="Room activity"
-              x="Capped rewards"
-            />
-            <Earn
-              icon={<Ticket size={17} color={colors.gold} />}
-              t="Events"
-              x="Quests & games"
-            />
+        {daily ? <>
+          <Text style={s.sectionTitle}>Today   {daily.earnedToday} / {daily.dailyCap}</Text>
+          <View style={s.track} accessible accessibilityRole="progressbar"
+            accessibilityLabel="Crystals earned today" accessibilityValue={{ min: 0, max: daily.dailyCap, now: daily.earnedToday }}>
+            <View style={[s.fill, {width: (100 * daily.earnedToday / daily.dailyCap + "%") as `${number}%`}]}/>
           </View>
-        </View>
-        <Pressable
-          onPress={() => navigation.navigate("Progression")}
-          style={s.rules}
-        >
-          <Text style={s.rulesTitle}>Crystals and levels</Text>
-          <Text style={s.rulesText}>
-            Crystals buy free rewards; they do not directly raise VIP,
-            Aristocracy, Host or Gifter levels. Tap for the exact progression
-            rules.
-          </Text>
+          <Text style={s.hint}>{!daily.eligible || (daily.claimedToday && daily.remainingToday) ? "" : daily.remainingToday ? "Check in first. " : "Daily limit reached. "}Resets at 00:00 UTC.</Text>
+          {!daily.eligible && daily.reason ? <Text style={s.feedback}>{daily.reason}</Text> : null}
+          {task("claim", "Daily check-in", "+" + daily.reward.user_points + " User points", daily.reward.crystals)}
+          {task("room", "Room time", daily.roomMinutes + " min today • 50 per 15 active minutes", daily.roomAvailable)}
+          {task("referrals", "Invite friends", "50 per eligible friend", daily.referralAvailable)}
+        </> : null}
+        {status ? <Text accessibilityLiveRegion="polite" style={s.feedback}>{status}</Text> : null}
+        <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Referral")} style={s.rules}>
+          <Text style={s.rulesTitle}>Share or enter an invite code →</Text>
         </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Progression")} style={s.rules}>
+          <Text style={s.rulesTitle}>How gift XP works →</Text>
+          <Text style={s.rulesText}>Member gifts earn Gifter XP for the sender and Host XP for the recipient. Each Coin earns 10 XP. Every 10 Crystals earns 1 XP. Leftovers carry over. Staff gifts earn no XP.</Text>
+        </Pressable>
+        {shopFailed ? <Text style={s.feedback}>Shop unavailable. Pull down to retry.</Text> : null}
         <Text style={s.sectionTitle}>Crystal shop</Text>
+        {!busy && !shopFailed && !items.length ? <Text style={s.hint}>No new items available today.</Text> : null}
         <View style={s.grid}>
           {safeRNChild(
             items.map((item) => {
@@ -204,8 +230,10 @@ export function CrystalCenterScreen({
                     )}
                   </View>
                   <Pressable
-                    onPress={() => redeem(item)}
-                    disabled={!enough || redeeming === item.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={"Redeem " + item.name + " for " + item.crystal_price + " Crystals"}
+                    onPress={() => void redeem(item)}
+                    disabled={!enough || !!busy}
                     style={[s.buy, !enough && s.disabled]}
                   >
                     {safeRNChild(
@@ -231,8 +259,7 @@ export function CrystalCenterScreen({
         <View style={s.notice}>
           <Shield size={16} color={colors.green} />
           <Text style={s.noticeText}>
-            Redemptions are atomic server transactions: crystals are deducted on
-            the backend and eligible cosmetics are granted with their expiry.
+            Crystals can’t be traded, withdrawn or converted to Coins. Check each item’s duration before redeeming.
           </Text>
         </View>
       </View>
@@ -244,15 +271,6 @@ function icon(c: string) {
   if (c === "game") return <Ticket size={23} color="#D3B373" />;
   if (c === "boost") return <Zap size={23} color="#8FC2C9" />;
   return <Sparkles size={23} color="#D4A6B1" />;
-}
-function Earn({ icon, t, x }: { icon: React.ReactNode; t: string; x: string }) {
-  return (
-    <View style={s.earnUnit}>
-      {safeRNChild(icon)}
-      <Text style={s.earnT}>{t}</Text>
-      <Text style={s.earnX}>{x}</Text>
-    </View>
-  );
 }
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
@@ -270,12 +288,12 @@ const s = StyleSheet.create({
   },
   kicker: {
     color: "#8EC3CE",
-    fontSize: 8,
+    fontSize: 13,
     fontWeight: "900",
     letterSpacing: 1.4,
   },
   big: { color: colors.text, fontSize: 38, fontWeight: "900", marginTop: 5 },
-  hint: { color: colors.text3, fontSize: 9.5, marginTop: 4 },
+  hint: { color: colors.text3, fontSize: 13, marginTop: 4 },
   gemOrb: {
     width: 67,
     height: 67,
@@ -298,11 +316,11 @@ const s = StyleSheet.create({
     alignItems: "center",
     gap: 12,
   },
-  dailyTitle: { color: "#C9B8FF", fontSize: 10, fontWeight: "900", letterSpacing: 1 },
-  dailyText: { color: colors.text2, fontSize: 9, marginTop: 5 },
-  dailyButton: { minWidth: 92, height: 38, borderRadius: 13, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
+  dailyTitle: { color: "#C9B8FF", fontSize: 13, fontWeight: "900", letterSpacing: 1 },
+  dailyText: { color: colors.text2, fontSize: 13, marginTop: 5 },
+  dailyButton: { minWidth: 98, minHeight: 46, borderRadius: 13, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
   dailyDone: { backgroundColor: colors.surface3 },
-  dailyButtonText: { color: "#fff", fontSize: 9, fontWeight: "900", letterSpacing: .7 },
+  dailyButtonText: { color: "#fff", fontSize: 13, fontWeight: "900", letterSpacing: .7 },
   sectionTitle: {
     color: colors.text,
     fontSize: 16,
@@ -310,19 +328,9 @@ const s = StyleSheet.create({
     marginTop: 22,
     marginBottom: 10,
   },
-  earn: {},
-  earnRow: { flexDirection: "row", gap: 8 },
-  earnUnit: {
-    flex: 1,
-    minHeight: 86,
-    borderRadius: 18,
-    padding: 12,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  earnT: { color: colors.text, fontWeight: "800", fontSize: 10, marginTop: 8 },
-  earnX: { color: colors.text3, fontSize: 8, marginTop: 3 },
+  track: { height: 8, backgroundColor: "#342D46", borderRadius: 8, overflow: "hidden" },
+  fill: { height: 8, backgroundColor: "#9CE9DC", borderRadius: 8 },
+  feedback: { color: "#A9E9DE", fontSize: 14, lineHeight: 20, marginTop: 14 },
   rules: {
     marginTop: 14,
     borderRadius: 17,
@@ -331,16 +339,16 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(139,92,246,.2)",
   },
-  rulesTitle: { color: colors.primary2, fontSize: 10.5, fontWeight: "900" },
+  rulesTitle: { color: colors.primary2, fontSize: 13, fontWeight: "900" },
   rulesText: {
     color: colors.text2,
-    fontSize: 8.5,
-    lineHeight: 13,
+    fontSize: 13,
+    lineHeight: 19,
     marginTop: 4,
   },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   item: {
-    width: "48.5%",
+    flexBasis: 144, flexGrow: 1,
     minHeight: 220,
     borderRadius: 21,
     padding: 14,
@@ -358,14 +366,14 @@ const s = StyleSheet.create({
   },
   itemName: {
     color: colors.text,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: "900",
     marginTop: 10,
   },
   itemDesc: {
     color: colors.text3,
-    fontSize: 8.5,
-    lineHeight: 13,
+    fontSize: 13,
+    lineHeight: 19,
     marginTop: 4,
     minHeight: 27,
   },
@@ -375,8 +383,8 @@ const s = StyleSheet.create({
     gap: 5,
     marginTop: 10,
   },
-  price: { color: "#A9D4DE", fontSize: 11, fontWeight: "900" },
-  duration: { color: colors.text3, fontSize: 8, marginLeft: "auto" },
+  price: { color: "#A9D4DE", fontSize: 13, fontWeight: "900" },
+  duration: { color: colors.text3, fontSize: 13, marginLeft: "auto" },
   buy: {
     height: 33,
     borderRadius: 11,
@@ -388,7 +396,7 @@ const s = StyleSheet.create({
   disabled: { backgroundColor: "#252930" },
   buyText: {
     color: "#171717",
-    fontSize: 8,
+    fontSize: 13,
     fontWeight: "900",
     letterSpacing: 0.8,
   },
@@ -402,5 +410,5 @@ const s = StyleSheet.create({
     flexDirection: "row",
     gap: 10,
   },
-  noticeText: { flex: 1, color: colors.text3, fontSize: 9.5, lineHeight: 14 },
+  noticeText: { flex: 1, color: colors.text3, fontSize: 13, lineHeight: 19 },
 });

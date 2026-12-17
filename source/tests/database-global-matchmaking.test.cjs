@@ -115,20 +115,25 @@ test('Global matchmaking: account deletion refunds global survivors and prevents
 test('Global matchmaking: native PostgreSQL concurrent joins create one table and charge each account once',{timeout:60000,skip:!process.env.SNUGGLEE_TEST_DATABASE_URL},async t=>{
  const db=await setup(t),{Client}=require('pg'),url=new URL(process.env.SNUGGLEE_TEST_DATABASE_URL);
  url.pathname='/'+(await db.query('select current_database() name')).rows[0].name;
- const clients=await Promise.all(ids.slice(0,4).map(async()=>{const c=new Client({connectionString:url.toString()});await c.connect();await c.query('set role service_role');return c;}));
- t.after(()=>Promise.all(clients.map(c=>c.end())));
- const requests=ids.slice(0,4).map(()=>randomUUID()),state=initialState('jackaroo');
- const run=(i)=>clients[i].query('select public.game_matchmake($1,$2,$3,null,$4,$5,$6,$7) result',[ids[i],'join',requests[i],'jackaroo','coins',10,state]);
- await Promise.all([0,1,2,3].map(run));await Promise.all([0,1,2,3].map(run));
- assert.equal((await db.query("select count(*)::int n from private.game_hub_matches where scope='global'")).rows[0].n,1);
- assert.equal((await db.query("select count(*)::int n from private.game_match_queue where status='matched'")).rows[0].n,4);
- assert.equal((await db.query("select count(*)::int n from public.wallet_ledger where reason='game_entry'")).rows[0].n,4);
- assert.deepEqual((await wallet(db)).slice(0,4).map(x=>x.coins),[90,90,90,90]);
- const matchId=(await db.query("select id from private.game_hub_matches where scope='global'")).rows[0].id;
- await db.query("update private.game_match_presence set last_seen_at=now()-interval '3 minutes' where match_id=$1",[matchId]);
- await Promise.all(clients.map(c=>c.query('select public.game_hub_sweep()')));
- assert.equal((await db.query("select count(*)::int n from public.wallet_ledger where reason='game_entry_refund'")).rows[0].n,4);
- assert.deepEqual((await wallet(db)).slice(0,4).map(x=>x.coins),[100,100,100,100]);
+ // Release all workers before the harness drops this isolated database.
+ const clients=ids.slice(0,4).map(()=>new Client({connectionString:url.toString()}));
+ try {
+  await Promise.all(clients.map(async c=>{await c.connect();await c.query('set role service_role');}));
+  const requests=ids.slice(0,4).map(()=>randomUUID()),state=initialState('jackaroo');
+  const run=(i)=>clients[i].query('select public.game_matchmake($1,$2,$3,null,$4,$5,$6,$7) result',[ids[i],'join',requests[i],'jackaroo','coins',10,state]);
+  await Promise.all([0,1,2,3].map(run));await Promise.all([0,1,2,3].map(run));
+  assert.equal((await db.query("select count(*)::int n from private.game_hub_matches where scope='global'")).rows[0].n,1);
+  assert.equal((await db.query("select count(*)::int n from private.game_match_queue where status='matched'")).rows[0].n,4);
+  assert.equal((await db.query("select count(*)::int n from public.wallet_ledger where reason='game_entry'")).rows[0].n,4);
+  assert.deepEqual((await wallet(db)).slice(0,4).map(x=>x.coins),[90,90,90,90]);
+  const matchId=(await db.query("select id from private.game_hub_matches where scope='global'")).rows[0].id;
+  await db.query("update private.game_match_presence set last_seen_at=now()-interval '3 minutes' where match_id=$1",[matchId]);
+  await Promise.all(clients.map(c=>c.query('select public.game_hub_sweep()')));
+  assert.equal((await db.query("select count(*)::int n from public.wallet_ledger where reason='game_entry_refund'")).rows[0].n,4);
+  assert.deepEqual((await wallet(db)).slice(0,4).map(x=>x.coins),[100,100,100,100]);
+ } finally {
+  await Promise.all(clients.map(c=>c.end()));
+ }
 });
 test('Global matchmaking: queued price changes expire consent; closing a room leaves global tables alive',{timeout:60000},async t=>{
  const db=await setup(t);await join(db,ids[0],'chess','coins');await db.exec('update private.game_hub_settings set coin_entry=20');

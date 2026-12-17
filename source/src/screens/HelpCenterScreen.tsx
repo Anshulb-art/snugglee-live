@@ -7,10 +7,15 @@ import { supabase } from '../services/supabase';
 import {useAuth} from '../context/AuthContext';
 import { clean } from '../theme/clean';
 import { safeRNChild } from '../components/SafeRNChild';
+const walletHelp = [
+    { id: 'wallet', category: 'Wallet & gifts', title: 'What can I do with Coins and Crystals?', body: 'Buy Coins for premium gifts and cosmetics. Earn free Crystals by checking in and spending time in live rooms. Both currencies stay in the app. You cannot exchange them for each other or for cash.' },
+    { id: 'gift-xp', category: 'Wallet & gifts', title: 'How do gifts earn XP?', body: 'Each Coin spent on a gift adds 10 Gifter XP for the sender and 10 Host XP for the recipient. Each 10 Crystals adds 1 XP to each side. Smaller gifts add up across rooms and Moments. Only Coin gifts count toward supporter rankings. Staff and system gifts earn no XP or ranking points.' },
+    { id: 'diamond-history', category: 'Wallet & gifts', title: 'Where are my earlier Diamonds?', body: 'If you had Diamonds, open My wallet and choose Diamond history to review earlier activity and reserved amounts. New gifts earn XP. Withdrawals are disabled.' },
+];
 const fallback = [
     { category: 'Getting started', title: 'How do I join or create a live room?', body: 'Open Discover and tap a room to join. To host, use Create Room, choose the room language, mic-seat count and background theme, then go live. Hosts can manage mic seats, room chat, reactions, gifts, games and music from Host Controls.' },
     { category: 'Voice rooms', title: 'How do mic seats and call-ins work?', body: 'Listeners can raise a hand when the host allows requests. Open mic seats can be assigned to speakers, while hosts and room moderators can mute or remove users according to their permissions. Real audio requires the native RTC build.' },
-    { category: 'Wallet & gifts', title: 'What are Coins, Diamonds and Crystals?', body: 'Coins are used for premium spending such as gifts and cosmetics. Diamonds represent eligible host or creator earnings. Crystals are free engagement currency for rewards, games and selected cosmetics. Availability and conversion rules may vary by campaign and region.' },
+    ...walletHelp,
     { category: 'VIP & prestige', title: 'What is the difference between VIP and Aristocracy?', body: 'VIP provides premium perks and cosmetics. Aristocracy is a separate prestige system with stronger identity effects, entrances and status recognition. Both are shown independently on profiles and in live rooms.' },
     { category: 'Safety', title: 'How do I report or block someone?', body: 'Open a user profile or room member card and use the report or block controls. For room issues, hosts and moderators can mute, kick or temporarily restrict users. Platform reports can be reviewed by the moderation team.' },
     { category: 'Messaging', title: 'Can I send photos, videos and audio?', body: 'Snugglee messaging supports text plus media attachments. Translation preferences can be enabled for supported languages. Never share passwords, identity documents or sensitive payment information in messages.' },
@@ -27,7 +32,10 @@ export function HelpCenterScreen({ navigation }: NativeStackScreenProps<RootStac
     const [articles, setArticles] = useState<Article[]>(fallback);
     const [open, setOpen] = useState<string | null>(null);
     useEffect(() => { (async () => { const { data } = await supabase.from('help_articles').select('id,category,title,body').eq('active', true).order('sort_order', { ascending: true }); if (data?.length)
-        setArticles(data as Article[]); })(); }, []);
+        setArticles([...walletHelp, ...(data as Article[]).filter(article =>
+            article.title !== 'What are Coins, Diamonds and Crystals?' &&
+            !walletHelp.some(current => current.title === article.title)
+        )]); })(); }, []);
     const filtered = useMemo(() => { const q = query.trim().toLowerCase(); return q ? articles.filter(a => (a.title + ' ' + a.body + ' ' + a.category).toLowerCase().includes(q)) : articles; }, [articles, query]);
     return <ScrollView style={s.root} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
     <View style={s.top}><Pressable onPress={() => navigation.goBack()} style={s.back}><ArrowLeft size={21} color={clean.text}/></Pressable><View style={{ flex: 1 }}><Text style={s.title}>Help & Support</Text><Text style={s.sub}>Answers, safety tools and legal information</Text></View></View>

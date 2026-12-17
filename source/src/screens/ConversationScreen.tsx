@@ -1,4 +1,5 @@
 import {roomLinkInText} from '../services/roomLinks';
+import { MessageAssist } from "../components/MessageAssist";
 import { Avatar } from "../components/Avatar";
 import { useFriendship } from "../hooks/useFriendship";
 import { publicError } from "../services/publicError";
@@ -18,6 +19,7 @@ import {
   Alert,
   Image,
   Linking,
+  Keyboard,
   Modal,
   Pressable,
   ScrollView,
@@ -63,7 +65,11 @@ import {
 import { Button, Notice } from "../components/ScreenKit";
 import { colors, spacing } from "../theme/tokens";
 type Props = NativeStackScreenProps<RootStackParamList, "Conversation">;
-export function ConversationScreen({ navigation, route }: Props) {
+export function ConversationScreen(props: Props) {
+  const { session } = useAuth();
+  return <ConversationPanel key={session?.user.id + ":" + props.route.params.conversationId} {...props} />;
+}
+function ConversationPanel({ navigation, route }: Props) {
   const { session, profile } = useAuth();
   const insets = useSafeAreaInsets();
   const keyboardVisible = useKeyboardVisible();
@@ -119,23 +125,6 @@ export function ConversationScreen({ navigation, route }: Props) {
   const [assistOpen, setAssistOpen] = useState(false);
   const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({});
   const [translationLanguage, setTranslationLanguage] = useState("en");
-  const [assistResult, setAssistResult] = useState(""),
-    [assistBusy, setAssistBusy] = useState(false);
-  const requestAssist = async (mode: string) => {
-    setAssistBusy(true);
-    try {
-      const data = await edgeAction("assist-message", {
-        mode,
-        conversationId,
-        draft: text,
-      });
-      setAssistResult(data.text);
-    } catch (e: any) {
-      Alert.alert("Message assistance", publicError(e.message));
-    } finally {
-      setAssistBusy(false);
-    }
-  };
   const load = useCallback(async () => {
     try {
       const data = await listMessages(conversationId);
@@ -323,7 +312,8 @@ export function ConversationScreen({ navigation, route }: Props) {
             <Text style={s.sub}>View profile</Text>
           </View>
         </Pressable>
-        <Pressable onPress={() => setAssistOpen(true)} style={s.icon}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Open message assist"
+          onPress={() => { Keyboard.dismiss(); setAssistOpen(true); }} style={s.icon}>
           <Sparkles size={18} color={colors.goldSoft} />
         </Pressable>
         <Pressable
@@ -537,57 +527,25 @@ export function ConversationScreen({ navigation, route }: Props) {
         onRequestClose={() => setAssistOpen(false)}
       >
         <Pressable style={s.backdrop} onPress={() => setAssistOpen(false)} />
-        <View style={[s.assistSheet, { bottom: insets.bottom + 16 }]}>
+        <KeyboardAvoidingView pointerEvents="box-none" behavior={Platform.OS === "ios" ? "padding" : "height"}
+          style={{ flex: 1, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 12, justifyContent: "flex-end" }}>
+        <View style={s.assistSheet}>
           <View style={s.sheetHead}>
-            <View>
+            <View style={{ flex: 1 }}>
               <Text style={s.sheetTitle}>Snugglee Assist</Text>
               <Text style={s.assistSub}>
-                Draft replies, rewrite, and summarize
+                Reply ideas, draft editing and chat highlights
               </Text>
             </View>
-            <Pressable onPress={() => setAssistOpen(false)}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close Assist" style={s.icon} onPress={() => setAssistOpen(false)}>
               <X size={20} color={colors.text2} />
             </Pressable>
           </View>
-          <View style={s.assistCard}>
-            <Sparkles size={19} color={colors.goldSoft} />
-            <View style={{ flex: 1 }}>
-              <Text style={s.assistTitle}>Reply ideas</Text>
-              <Button
-                title="Suggest a reply"
-                busy={assistBusy}
-                onPress={() => void requestAssist("reply")}
-              />
-              <Button
-                title="Rewrite my draft"
-                busy={assistBusy}
-                disabled={!text.trim()}
-                onPress={() => void requestAssist("rewrite")}
-              />
-              <Button
-                title="Summarize conversation"
-                busy={assistBusy}
-                onPress={() => void requestAssist("summarize")}
-              />
-              {assistResult ? (
-                <>
-                  <Notice text={assistResult} />
-                  <Button
-                    title="Use as draft"
-                    onPress={() => {
-                      setText(assistResult);
-                      setAssistOpen(false);
-                    }}
-                  />
-                </>
-              ) : null}
-              <Text style={s.assistText}>
-                Local reply suggestions work without AI. When you request AI
-                assistance, the recent conversation is sent to the configured
-                provider. Review every suggestion before sending.
-              </Text>
-            </View>
-          </View>
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }}>
+          {assistOpen && friendship.accepted && uid ? (
+            <MessageAssist key={uid + ":" + conversationId} conversationId={conversationId} uid={uid} draft={text} messages={messages}
+              onUse={value => { setText(value); setAssistOpen(false); }} />
+          ) : <Text style={s.assistText}>Message assistance is available after you connect.</Text>}
           <View style={s.assistCard}>
             <Languages size={19} color={colors.cyan} />
             <View style={{ flex: 1 }}>
@@ -624,7 +582,9 @@ export function ConversationScreen({ navigation, route }: Props) {
               </View>
             </View>
           </View>
+          </ScrollView>
         </View>
+        </KeyboardAvoidingView>
       </Modal>
     </KeyboardAvoidingView>
   );
@@ -904,17 +864,15 @@ const s = StyleSheet.create({
   sheetRowTitle: { color: colors.text, fontWeight: "900", fontSize: 12.5 },
   sheetRowSub: { color: colors.text3, fontSize: 9.5, marginTop: 3 },
   assistSheet: {
-    position: "absolute",
-    left: 12,
-    right: 12,
-    bottom: 16,
+    maxHeight: "100%",
+    marginHorizontal: 12,
     borderRadius: 24,
     backgroundColor: "#181A20",
     borderWidth: 1,
     borderColor: colors.border,
     padding: 16,
   },
-  assistSub: { color: colors.text3, fontSize: 9, marginTop: 3 },
+  assistSub: { color: colors.text3, fontSize: 12, marginTop: 3 },
   assistCard: {
     marginTop: 10,
     padding: 13,
@@ -928,12 +886,14 @@ const s = StyleSheet.create({
   assistTitle: { color: colors.text, fontWeight: "900", fontSize: 12.5 },
   assistText: {
     color: colors.text3,
-    fontSize: 9.5,
-    lineHeight: 14,
+    fontSize: 13,
+    lineHeight: 19,
     marginTop: 4,
   },
   langs: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 9 },
   lang: {
+    minHeight: 44,
+    justifyContent: "center",
     paddingHorizontal: 9,
     paddingVertical: 6,
     borderRadius: 10,
@@ -942,5 +902,5 @@ const s = StyleSheet.create({
     borderColor: colors.border,
   },
   langOn: { backgroundColor: colors.goldSoft, borderColor: colors.goldSoft },
-  langText: { color: colors.text2, fontSize: 8.5, fontWeight: "800" },
+  langText: { color: colors.text2, fontSize: 12, fontWeight: "800" },
 });

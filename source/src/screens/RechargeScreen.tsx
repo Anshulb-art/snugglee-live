@@ -90,9 +90,10 @@ export function RechargeScreen({
         coins
       </Text>
       {profile?.unlimited_system_spend ? (
-        <Notice text="Your owner account has unlimited system spending. System gifts do not create withdrawable earnings." />
+        <Notice text="Your owner account has unlimited system spending. System gifts award no XP and do not count toward supporter rankings." />
       ) : (
         <>
+          <Notice text="Coins buy premium gifts and cosmetics. They stay in the app and can’t be exchanged for cash." />
           <Notice text={notice} />
           <Notice error text={error} />
           {items.map((item) => (
