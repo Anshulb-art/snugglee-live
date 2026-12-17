@@ -355,25 +355,6 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
           />
         )}
         <View
-          testID="room-heart-viewport"
-          pointerEvents="none"
-          style={{
-            position: "absolute",
-            top: insets.top,
-            bottom: keyboard ? 0 : Math.max(6, insets.bottom),
-            left: 0,
-            right: 0,
-          }}
-        >
-          {!quiet && (
-            <RoomHeartOverlay
-              key={`heart-effect:${snapshot.room.id}:${uid}:${live.session.visitId ?? "joining"}`}
-              ref={hearts}
-              roomId={snapshot.room.id}
-            />
-          )}
-        </View>
-        <View
           style={{
             flex: 1,
             paddingTop: insets.top,
@@ -468,6 +449,7 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
                   </Pressable>
                 ) : null}
                 <MicSeatGrid
+                  visible={live.visible}
                   viewerId={uid}
                   quiet={quiet}
                   collection={
@@ -573,6 +555,27 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
             </View>
           ) : null}
         </View>
+        {/* Animate above the seats, chat and dock. Touches pass through to the room. */}
+        <View
+          testID="room-heart-viewport"
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            zIndex: 12,
+            top: insets.top,
+            bottom: keyboard ? 0 : Math.max(6, insets.bottom),
+            left: 0,
+            right: 0,
+          }}
+        >
+          {!quiet && live.visible && snapshot.settings?.allow_reactions !== false && (
+            <RoomHeartOverlay
+              key={`heart-effect:${snapshot.room.id}:${uid}:${live.session.visitId ?? "joining"}`}
+              ref={hearts}
+              roomId={snapshot.room.id}
+            />
+          )}
+        </View>
       </View>
       {invitation ? (
         <Sheet
@@ -634,6 +637,13 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
                 <Action label="People" onPress={() => setPanel("audience")} />
               </View>
             </View>
+            <Action
+              label="My frames & entrances"
+              onPress={() => {
+                setPanel(null);
+                navigation.navigate("Cosmetics");
+              }}
+            />
             {host ? <Action label="Themes & room settings" onPress={() => setPanel("settings")} /> : null}
             <Action
               label={quiet ? "Turn off Quiet view" : "Turn on Quiet view"}
@@ -643,7 +653,7 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
               }}
             />
             <Text style={s.muted}>
-              Quiet view hides backgrounds, entrance effects, gift animations and game shortcuts on this
+              Quiet view hides backgrounds, frames, entrances, floating hearts, gift effects and game shortcuts on this
               device. You can still chat, play and use the mic.
             </Text>
             <Action label="Top supporters" onPress={() => setPanel("supporters")} />
@@ -775,7 +785,7 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
       {person ? (
         <UserQuickProfile
           identity={social.identities[person.user_id]}
-          key={person.user_id}
+          key={snapshot.room.id + ":" + uid + ":" + person.user_id}
           person={person}
           onClose={() => setPerson(null)}
           onGift={(id) => {

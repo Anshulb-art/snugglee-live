@@ -83,7 +83,7 @@ function harness(options = {}) {
       };
     },
     rpc(name, args) {
-      if (name === "public_profile_showcase") return Promise.resolve({ data: null });
+      if (name === "public_profile_showcase") return Promise.resolve({ data: options.showcase ?? null });
       return {
         async abortSignal() {
           calls.push(["rpc", name, args]);
@@ -134,6 +134,9 @@ function harness(options = {}) {
       if (id === "@react-navigation/native") return { useNavigation: () => nav };
       if (id === "lucide-react-native" || id.endsWith("/VoiceIcons"))
         return new Proxy({}, { get: (_, key) => String(key) });
+      if (id.endsWith("/AnimatedEntranceSequence")) return { AnimatedEntranceSequence: "EntranceSequence" };
+      if (id.endsWith("/RoomEntranceBanner")) return { RoomEntranceBanner: "EntranceBanner" };
+      if (id.endsWith("/AvatarFrame")) return { AnimatedSeatFrame: "Frame", resolveFrameVariant: sku => sku };
       if (id === "./RoomTone") return require("./room-tone-harness.cjs");
       if (id.endsWith("/LiveRoomProvider"))
         return {
@@ -151,7 +154,7 @@ function harness(options = {}) {
       if (id.endsWith("/appearance")) return require("./appearance-fixture.cjs");
       if (id.endsWith("/Avatar")) return { Avatar: "Avatar" };
       if (id.endsWith("/useFriendship")) return { useFriendship: () => ({ label: "Add friend" }) };
-      if (["/mic", "/AvatarFrame", "/TierEmblem"].some((s) => id.endsWith(s))) return {};
+      if (["/mic", "/TierEmblem"].some((s) => id.endsWith(s))) return {};
       return id.startsWith(".") ? load(path.resolve(path.dirname(name), id)) : require(id);
     });
     return mod.exports;
@@ -530,5 +533,54 @@ test("A refused release or missing server receipt never displays a false mic cha
     } finally {
       await h.close();
     }
+  }
+});
+
+const roomStyles = [
+  { type: "frame", sku: "frame_royal_orbit", name: "Royal Orbit", equipped: true, rarity: "epic" },
+  { type: "entrance", name: "Thunder Hypercar", sku: "entrance_thunder_hypercar", equipped: true, rarity: "legendary" },
+];
+
+test("Equipped style is visible on demand and privately replays a single entrance without a new room event", async () => {
+  const h = harness({ showcase: { cosmetics: roomStyles } });
+  try {
+    await h.quick();
+    assert.match(h.text(), /Royal Orbit/);
+    assert.match(h.text(), /LEGENDARY/);
+    assert.equal(h.root.findAllByType("EntranceSequence").length, 0);
+    const calls = h.rpc().length;
+    await h.press("Preview entrance");
+    const sequence = h.root.findByType("EntranceSequence").props;
+    assert.equal(sequence.variant, "thunder_hypercar");
+    assert.equal(sequence.loop, false);
+    assert.equal(h.root.findByType("EntranceBanner").props.entranceName, "Thunder Hypercar");
+    await h.press("Stop entrance preview");
+    assert.equal(h.root.findAllByType("EntranceSequence").length, 0);
+    await h.press("Preview entrance");
+    await act(async () => h.root.findByType("EntranceSequence").props.onComplete());
+    assert.equal(h.root.findAllByType("EntranceSequence").length, 0);
+    assert.equal(h.rpc().length, calls);
+  } finally { await h.close(); }
+});
+
+test("Expired, invalid, inactive and unequipped styles have no profile decoration or replay", async () => {
+  const cosmetics = [{ expires_at: "2020-01-01" }, { expires_at: "invalid" }, { equipped: false }, { active: false }]
+    .flatMap(change => roomStyles.map(style => ({ ...style, ...change })));
+  const h = harness({ showcase: { cosmetics } });
+  try {
+    await h.quick();
+    assert.doesNotMatch(h.text(), /Royal Orbit|Thunder Hypercar|Preview entrance/);
+    assert.equal(h.root.findAllByType("Frame").length, 0);
+  } finally { await h.close(); }
+});
+
+test("Blocked members and unconfirmed block status do not expose a room style preview", async () => {
+  for (const options of [{ blocked: true }, { failRead: true }]) {
+    const h = harness({ ...options, showcase: { cosmetics: roomStyles } });
+    try {
+      await h.quick();
+      assert.doesNotMatch(h.text(), /Royal Orbit|Thunder Hypercar|Preview entrance/);
+      assert.equal(h.root.findAllByType("Frame").length, 0);
+    } finally { await h.close(); }
   }
 });

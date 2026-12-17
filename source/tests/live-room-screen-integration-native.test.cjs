@@ -25,7 +25,7 @@ function runtime({ role = 'listener', initialGame, resetBackground = false, dime
     settings: { allow_raise_hand: true, allow_reactions: true }, me: {canPublish:role==="host"||role==="cohost"}, seats: [], requests: [], invites: [],
   };
   const auth = { session: { user: { id: uid } }, profile: { id: uid, role: platformRole, display_name: 'Member' }, wallet: { coins: 12, crystals: 8 }, refreshAccount: async () => calls.push(['refresh-account']) };
-  const live = { snapshot, active: { roomId: room }, session: { admitted: true, busy: false, visitId: 'visit-a' }, enter: args => calls.push(['enter', args]), setVisible: value => calls.push(['visible', value]), leave: () => calls.push(['leave']), refresh: async () => calls.push(['refresh']) };
+  const live = { snapshot, visible: true, active: { roomId: room }, session: { admitted: true, busy: false, visitId: 'visit-a' }, enter: args => calls.push(['enter', args]), setVisible: value => calls.push(['visible', value]), leave: () => calls.push(['leave']), refresh: async () => calls.push(['refresh']) };
   const db = {
     from() {
       const builder = new Proxy({}, { get(_, name) {
@@ -183,6 +183,8 @@ test('heart taps reach the full room layer outside chat and stage scrolling with
     const viewport = r.tree.root.findByProps({ testID: 'room-heart-viewport' });
     assert.equal(viewport.props.pointerEvents, 'none');
     assert.equal(viewport.props.style.position, 'absolute');
+    assert.ok(viewport.props.style.zIndex > 0);
+    assert.equal(viewport.parent.children.at(-1), viewport, "hearts render above the room, not under its content");
     assert.equal(viewport.props.style.left, 0); assert.equal(viewport.props.style.right, 0);
     assert.equal(viewport.findAllByType('HeartOverlay').length, 1);
     let parent = viewport.parent;
@@ -196,6 +198,7 @@ test('heart taps reach the full room layer outside chat and stage scrolling with
     await r.more(); await r.closeMenu();
     assert.equal(r.heart.mounts, 1); assert.equal(r.hearts.props.queued, 1);
     r.snapshot.settings.allow_reactions = false; await r.update();
+    assert.equal(r.tree.root.findAllByType('HeartOverlay').length, 0);
     await act(() => r.hearts.props.onPress(origin));
     assert.equal(r.calls.filter(call => call[0] === 'heart-burst').length, 1, 'host-disabled reactions cannot emit room particles');
   } finally { await r.unmount(); }
@@ -339,4 +342,17 @@ test('The host can reach the theme picker from More, and a member can use Quiet 
   await host.press('Themes & room settings');
   assert.equal(host.tree.root.findAllByType('Settings').length,1);
   await host.unmount();
+});
+
+test('listeners and hosts can open their frames and entrances without leaving voice', async () => {
+  for (const role of ['listener', 'host']) {
+    const r = runtime({ role });
+    await r.mount();
+    try {
+      await r.more();
+      await r.press('My frames & entrances');
+      assert.ok(r.calls.some(([op, screen]) => op === 'navigate' && screen === 'Cosmetics'));
+      assert.ok(!r.calls.some(([op]) => op === 'leave'));
+    } finally { await r.unmount(); }
+  }
 });

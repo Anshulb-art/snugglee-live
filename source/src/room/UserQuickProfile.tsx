@@ -1,3 +1,4 @@
+import { RoomStyleCard, useEquippedStyle } from "./RoomStyleCard";
 import React, { useEffect, useState } from "react";
 import { Alert, Text, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
@@ -48,10 +49,12 @@ export function UserQuickProfile({
     [levels, setLevels] = useState<any>(null),
     [showcase, setShowcase] = useState<any>(null),
     [error, setError] = useState(""),
-    [frame, setFrame] = useState<string | null>(null),
     [move, setMove] = useState(false);
   const friendship = useFriendship(uid, id);
   const block = usePersonalBlock(uid, id);
+  const { frame, entrance } = useEquippedStyle(
+    uid === id || (block.blocked === false && !block.loading) ? showcase?.cosmetics : null,
+  );
   const present = snap.members.some((m) => m.user_id === id);
   const canModerate = permissions.moderate && present && !!own;
   const permanent = snap.room.created_by === uid || ["owner", "super_admin"].includes(profile?.role ?? "");
@@ -85,7 +88,6 @@ export function UserQuickProfile({
         if (!l.error) setLevels(l.data);
         if (!a.error) {
           setShowcase(a.data);
-          setFrame(a.data?.cosmetics?.find((c: any) => c.type === "frame" && c.equipped)?.sku ?? null);
         }
         if (f.error || l.error || a.error)
           setError("Some profile details could not load. Open the full profile to retry.");
@@ -141,8 +143,8 @@ export function UserQuickProfile({
       ) : (
         <>
           <View style={[s.row, { paddingVertical: 12 }]}>
-            {frame ? (
-              <AnimatedSeatFrame variant={resolveFrameVariant(frame)} size={80}>
+            {frame && tone.key !== "quiet" ? (
+              <AnimatedSeatFrame variant={resolveFrameVariant(frame.sku, frame.name)} size={80}>
                 <Avatar
                   size={64}
                   name={name}
@@ -265,6 +267,7 @@ export function UserQuickProfile({
               account.
             </Text>
           ) : null}
+          <RoomStyleCard name={name} frame={frame} entrance={entrance} />
           {error ? <Text style={s.muted}>{error}</Text> : null}
           {id !== uid && !block.blocked && !block.loading ? (
             <>

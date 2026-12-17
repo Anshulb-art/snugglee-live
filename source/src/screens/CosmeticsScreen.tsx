@@ -5,6 +5,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft, Check, ChevronRight, Coins, Gem, Play, ShieldCheck, X } from 'lucide-react-native';
 import { MembershipDecorations } from '../components/MembershipDecorations';
+import { RoomStyleCard, useEquippedStyle } from '../room/RoomStyleCard';
 import { CosmeticPreview } from '../components/CosmeticPreview';
 import { useAuth } from '../context/AuthContext';
 import { RootStackParamList } from '../navigation/RootNavigator';
@@ -38,7 +39,7 @@ export function CosmeticsScreen({ navigation }: Props) {
   const freeAccess = (item: CatalogItem) => officialAccess || (item.type === 'frame' && ['admin', 'official'].includes(String(profile?.role ?? '')));
   const vipTier = Number(vip?.tier ?? 0);
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 60000); return () => clearInterval(timer); }, []);
-  const expired = (row?: Ownership) => Boolean(row?.expires_at && Date.parse(row.expires_at) <= now);
+  const expired = (row?: Ownership) => row?.expires_at != null && !(Date.parse(row.expires_at) > now);
   const load = useCallback(async (showLoading = true) => {
     if (!profile) { setLoading(false); return; }
     const ticket = ++request.current;
@@ -62,6 +63,9 @@ export function CosmeticsScreen({ navigation }: Props) {
     (collection === 'owned' ? Boolean(owned[item.id]) : currency === 'all' || Number(currency === 'crystals' ? item.crystal_price : item.coin_price) > 0))
     .sort((a, b) => Number(Boolean(owned[b.id]?.equipped) && !expired(owned[b.id])) - Number(Boolean(owned[a.id]?.equipped) && !expired(owned[a.id])) || a.name.localeCompare(b.name)), [catalog, tab, owned, collection, currency, now]);
   const equipped = catalog.find(item => item.type === tab && owned[item.id]?.equipped && !expired(owned[item.id]));
+  const style = useEquippedStyle(useMemo(() => catalog
+    .filter(item => owned[item.id]?.equipped && (item.type === 'frame' || item.type === 'entrance'))
+    .map(item => ({ ...item, ...owned[item.id] })), [catalog, owned]));
   const ownedCount = catalog.filter(item => owned[item.id] && !expired(owned[item.id])).length;
 
   async function toggle(item: CatalogItem) {
@@ -114,6 +118,8 @@ export function CosmeticsScreen({ navigation }: Props) {
       <View style={s.segments}>{(['owned', 'shop'] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: collection === value }} onPress={() => setCollection(value)} style={[s.segment, collection === value && s.segmentOn]}><Text style={[s.segmentText, collection === value && s.segmentTextOn]}>{value === 'owned' ? 'My collection' : 'Style shop'}</Text></Pressable>)}</View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabs}>{tabs.map(value => <Pressable key={value.key} accessibilityRole="tab" accessibilityState={{ selected: tab === value.key }} onPress={() => setTab(value.key)} style={[s.tab, tab === value.key && s.tabOn]}><Text style={[s.tabText, tab === value.key && s.tabTextOn]}>{value.label}</Text></Pressable>)}</ScrollView>
       {collection === 'owned' ? <View style={s.equippedSummary}><View style={s.equippedDot} /><Text style={s.equippedCopy}>{equipped ? `${equipped.name} equipped` : `No ${friendlyType(tab).toLowerCase()} equipped`}</Text></View> : <View style={s.filters}>{(['all', 'coins', 'crystals'] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: currency === value }} onPress={() => setCurrency(value)} style={[s.filter, currency === value && s.filterOn]}><Text style={[s.filterText, currency === value && { color: t.text }]}>{value === 'all' ? 'All items' : value === 'coins' ? 'Coins' : 'Crystals'}</Text></Pressable>)}</View>}
+      {collection === 'owned' && tab === 'entrance' && !loading && !error && style.entrance
+        ? <RoomStyleCard name={profile?.display_name || 'You'} {...style} /> : null}
       {error ? <View style={s.error}><Text style={s.body}>{error}</Text><Pressable accessibilityRole="button" onPress={() => void load()} style={s.retry}><Text style={s.link}>Retry collection</Text></Pressable></View> : null}
       {loading ? <ActivityIndicator accessibilityLabel="Loading collection" color={t.teal} style={{ marginVertical: 38 }} /> : error && !catalog.length ? null : !visible.length ? <View style={s.empty}><ShieldCheck size={32} color={t.muted} /><Text style={s.emptyTitle}>{collection === 'owned' ? 'Your collection starts here' : 'No matching styles'}</Text><Text style={s.body}>{collection === 'owned' ? 'Frames and effects you receive or purchase will appear here.' : 'Choose another category or currency.'}</Text>{collection === 'owned' ? <Pressable accessibilityRole="button" onPress={() => setCollection('shop')} style={s.emptyAction}><Text style={s.link}>Explore the style shop</Text><ChevronRight size={16} color={t.teal} /></Pressable> : null}</View> : <View style={s.grid}>{visible.map(item => {
         const mine = owned[item.id], isExpired = expired(mine), active = Boolean(mine && !isExpired), isEquipped = active && mine.equipped;

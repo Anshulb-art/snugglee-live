@@ -18,6 +18,7 @@ function runtime(options={}){
   if(id==='react-native')return rn;if(id==='react-native-svg')return{...icon,default:'Svg'};if(id==='expo-linear-gradient')return{LinearGradient:'Gradient'};if(id==='lucide-react-native')return icon;
   if(id==='@react-navigation/native')return{useFocusEffect:fn=>React.useEffect(fn,[fn])};if(id==='react-native-safe-area-context')return{useSafeAreaInsets:()=>({top:47,bottom:34,left:0,right:0})};
   if(id.endsWith('/AuthContext'))return{useAuth:()=>auth};if(id.endsWith('/supabase'))return{supabase};if(id.endsWith('/customization'))return customization;
+  if(id.endsWith('/RoomStyleCard'))return {RoomStyleCard:()=>null,useEquippedStyle:()=>({})};
   if(id.endsWith('/MembershipDecorations'))return{MembershipDecorations:()=>null};if(id.endsWith('/CosmeticPreview'))return{CosmeticPreview:()=>null};if(id.endsWith('/PremiumArt'))return{BadgeArtwork:()=>null};
   if(id==='./PhotoLightbox')return{PhotoLightbox:props=>React.createElement('Lightbox',props)};if(id==='./SovereignArtwork')return{SOVEREIGN_FRAME:'sovereign.png'};if(id==='./PremiumFrameArt')return{PremiumFrameArt:()=>null};if(id.endsWith('.png'))return id;
   if(id.startsWith('.')){let f=path.resolve(path.dirname(file),id);if(!path.extname(f))f=['.tsx','.ts','.js'].map(ext=>f+ext).find(fs.existsSync);if(!f)throw new Error(`Cannot resolve ${id} from ${file}`);return load(f);}return require(id);

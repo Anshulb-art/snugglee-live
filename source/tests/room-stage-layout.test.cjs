@@ -4,8 +4,8 @@ const flatten=style=>Array.isArray(style)?Object.assign({},...style.map(flatten)
 function runtime(width,fontScale=1,height=800,options={}){
  class Value{interpolate(){return 0;}}
  const rn={View:'View',Text:'Text',Pressable:'Seat',StyleSheet:{create:x=>x},useWindowDimensions:()=>({width,fontScale,height}),AccessibilityInfo:{isReduceMotionEnabled:async()=>false,addEventListener:()=>({remove(){}})},Animated:{Value,View:'AnimatedView',timing:()=>({start(){}})}};
- const modules={'./RoomTone':require('./room-tone-harness.cjs'),'react-native-svg':{__esModule:true,default:'Svg',Path:'Path'},'react-native':rn,'expo-linear-gradient':{LinearGradient:'Gradient'},'../components/VoiceIcons':new Proxy({},{get:(_,name)=>String(name)}),'../components/Avatar':{Avatar:'Avatar'},'../components/AvatarFrame':{AnimatedSeatFrame:'Frame',resolveFrameVariant:x=>x},'../services/supabase':{supabase:{from:()=>({select(){return this;},eq(){return this;},or(){return this;},in:async()=>({data:options.frames??[],error:null})}),channel:()=>({on(){return this;},subscribe(){return this;}}),removeChannel:async()=>{}}},'./LiveRoomProvider':{useRoomVoice:()=>options.voice??{joined:true,network:'good',activeSpeakerUids:[],speakerVolumes:{}}},'./RoomSurface':{ink:{}},'./microphoneLabels':{microphoneLabel:(n,host=false)=>host||n===1?'Host microphone':`Mic ${n-1}`} };
- const m={exports:{}};new Function('module','exports','require','setInterval','clearInterval',ts.transpileModule(fs.readFileSync('src/room/RoomStage.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,id=>modules[id]??require(id),()=>1,()=>{});
+ const modules={'./RoomTone':require('./room-tone-harness.cjs'),'react-native-svg':{__esModule:true,default:'Svg',Path:'Path'},'react-native':rn,'expo-linear-gradient':{LinearGradient:'Gradient'},'../components/VoiceIcons':new Proxy({},{get:(_,name)=>String(name)}),'../components/Avatar':{Avatar:'Avatar'},'../components/AvatarFrame':{AnimatedSeatFrame:'Frame',resolveFrameVariant:x=>x},'../services/supabase':{supabase:options.db??{from:()=>({select(){return this;},eq(){return this;},or(){return this;},in(){return this;},abortSignal:async()=>({data:(options.frames??[]).map(row=>({expires_at:null,...row})),error:null})}),channel:()=>({on(){return this;},subscribe(){return this;}}),removeChannel:async()=>{}}},'./LiveRoomProvider':{useRoomVoice:()=>options.voice??{joined:true,network:'good',activeSpeakerUids:[],speakerVolumes:{}}},'./RoomSurface':{ink:{}},'./microphoneLabels':{microphoneLabel:(n,host=false)=>host||n===1?'Host microphone':`Mic ${n-1}`} };
+ const m={exports:{}};new Function('module','exports','require','setInterval','clearInterval','Date','setTimeout','clearTimeout',ts.transpileModule(fs.readFileSync('src/room/RoomStage.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,id=>modules[id]??require(id),()=>1,()=>{},options.clock?.Date??Date,options.clock?.schedule??setTimeout,options.clock?.cancel??clearTimeout);
  return m.exports.MicSeatGrid;
 }
 for(const [width,count,columns] of [[390,9,4],[320,9,4],[350,16,4],[260,7,3]])test(`${count} real microphone seats center the host above guests and fit a ${width}dp screen`,async()=>{
@@ -392,7 +392,7 @@ test("Earned frames keep their own animation and Quiet view preserves the static
   const frames = [{ user_id: "host", cosmetics: { type: "frame", sku: "level40" } }];
   const Stage = runtime(390, 1, 812, { voice, frames }),
     snapshot = stageSample();
-  const element = (quiet) => React.createElement(Stage, { snapshot, quiet, onPerson() {}, onSeat() {} });
+  const element = (quiet, visible = true) => React.createElement(Stage, { snapshot, quiet, visible, onPerson() {}, onSeat() {} });
   let tree;
   await act(async () => {
     tree = create(element(false));
@@ -405,4 +405,138 @@ test("Earned frames keep their own animation and Quiet view preserves the static
   for (const kind of ["AnimatedView", "Frame", "Svg"]) assert.equal(host().findAllByType(kind).length, 0);
   assert.equal(host().findByType("AudioLines").props.size, 22);
   await act(() => tree.unmount());
+});
+
+
+test("Only current equipped frames are displayed, with one expiry deadline and no stale renewal", async () => {
+  let now = Date.now(),
+    timer = 0,
+    tree;
+  const timers = new Map(),
+    reads = [],
+    channels = [];
+  const clock = {
+    Date: class extends Date {
+      static now() {
+        return now;
+      }
+    },
+    schedule(fn, ms) {
+      timers.set(++timer, { fn, at: now + ms });
+      return timer;
+    },
+    cancel(id) {
+      timers.delete(id);
+    },
+  };
+  const db = {
+    from(table) {
+      assert.equal(table, "user_cosmetics");
+      return {
+        select(columns) {
+          assert.match(columns, /expires_at/);
+          return this;
+        },
+        eq(field, value) {
+          if (field === "equipped") assert.equal(value, true);
+          return this;
+        },
+        or() {
+          return this;
+        },
+        in(field, ids) {
+          assert.equal(field, "user_id");
+          assert.ok(ids.includes("host"));
+          return this;
+        },
+        abortSignal(signal) {
+          return new Promise((resolve) => reads.push({ resolve, signal }));
+        },
+      };
+    },
+    channel(name) {
+      const ch = {
+        name,
+        on(_, filter, notify) {
+          this.notify = notify;
+          return this;
+        },
+        subscribe() {
+          return this;
+        },
+      };
+      channels.push(ch);
+      return ch;
+    },
+    removeChannel(ch) {
+      ch.closed = true;
+    },
+  };
+  const Stage = runtime(390, 1, 820, { db, clock }),
+    snapshot = stageSample();
+  const element = (quiet, visible = true) => React.createElement(Stage, { snapshot, quiet, visible, onPerson() {}, onSeat() {} });
+  const resolve = (i, data) =>
+    act(async () => {
+      reads[i].resolve({ data, error: null });
+    });
+  const item = (id, tier, expires_at = null) => ({
+    user_id: id,
+    expires_at,
+    cosmetics: { type: "frame", sku: "membership_vip_" + tier + "_frame" },
+  });
+  const equipped = () => tree.root.findAllByType("Frame").map((n) => n.props.variant);
+  await act(async () => {
+    tree = create(element(false));
+  });
+  const old = channels[0];
+  old.notify();
+  old.notify();
+  old.notify();
+  assert.equal(reads.length, 1, "burst events do not start concurrent frame reads");
+  await resolve(0, [item("host", 7)]);
+  assert.deepEqual(equipped(), [], "a newer change invalidates the first response");
+  assert.equal(reads.length, 2);
+  await resolve(1, [
+    item("host", 6, new Date(now + 700).toISOString()),
+    item("guest", 4),
+    item("muted", 5, "invalid"),
+    item("restricted", 7, new Date(now - 400).toISOString()),
+  ]);
+  assert.deepEqual(equipped(), ["membership_vip_6_frame", "membership_vip_4_frame"]);
+  assert.match(tree.root.findByProps({ testID: "room-mic-seat-1" }).props.accessibilityLabel, /VIP 6 frame/);
+  assert.equal(timers.size, 1);
+  old.notify();
+  assert.equal(reads.length, 3);
+  now += 700;
+  await act(async () => {
+    for (const entry of [...timers.values()]) if (entry.at <= now) entry.fn();
+  });
+  assert.deepEqual(
+    equipped(),
+    ["membership_vip_4_frame"],
+    "time-limited art expires even while the next read is pending",
+  );
+  await act(async () => tree.update(element(true)));
+  assert.equal(reads[2].signal.aborted, true);
+  assert.equal(old.closed, true);
+  assert.equal(timers.size, 0);
+  await resolve(2, [item("guest", 7)]);
+  old.notify();
+  assert.deepEqual(equipped(), []);
+  assert.equal(reads.length, 3, "quiet view ignores events from the previous subscription");
+  await act(async () => tree.update(element(false)));
+  assert.equal(reads.length, 4);
+  await resolve(3, [
+    { ...item("guest", 5), cosmetics: { type: "bubble", sku: "other" } },
+    { ...item("host", 2), cosmetics: { type: "frame", sku: "former", active: false } },
+  ]);
+  assert.deepEqual(equipped(), []);
+  await act(async () => tree.update(element(false, false)));
+  assert.equal(channels.at(-1).closed, true, "background room stops frame reads");
+  await act(async () => tree.update(element(false, true)));
+  assert.equal(reads.length, 5, "returning from the collection immediately reads new equipment");
+  await resolve(4, [item("host", 3)]);
+  assert.deepEqual(equipped(), ["membership_vip_3_frame"]);
+  await act(() => tree.unmount());
+  assert.equal(timers.size, 0);
 });

@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useRef, useState } from "react";
+import React, { memo, useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   Animated,
@@ -326,13 +326,14 @@ const MicSeat = memo(function MicSeat({
   const guestNumber = number - 1;
   const reconnecting = !!(person?.last_seen_at && Date.now() - Date.parse(person.last_seen_at) > 25000);
   const speaking = !!person && !muted && !restricted && !reconnecting && volume > 0;
+  const vipTier = frame && /^membership_vip_([1-8])_frame$/.exec(frame)?.[1];
   const status = restricted ? "restricted" : muted ? "muted" : speaking ? "speaking" : "on";
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={
         person
-          ? `${name}, ${host ? "Host microphone" : admin ? "admin" : microphoneLabel(number)}, ${restricted ? "muted by moderation" : muted ? "muted" : "microphone on"}${person.profiles.level ? `, level ${person.profiles.level}` : ""}${reconnecting ? ", reconnecting" : speaking ? ", speaking" : ""}`
+          ? `${name}, ${host ? "Host microphone" : admin ? "admin" : microphoneLabel(number)}, ${restricted ? "muted by moderation" : muted ? "muted" : "microphone on"}${person.profiles.level ? `, level ${person.profiles.level}` : ""}${reconnecting ? ", reconnecting" : speaking ? ", speaking" : ""}${vipTier ? ", VIP " + vipTier + " frame" : ""}`
           : `${microphoneLabel(number)}, ${locked ? "locked" : invited ? "invited" : requested ? "requested" : "empty"}`
       }
       accessibilityHint={
@@ -482,6 +483,123 @@ const MicSeat = memo(function MicSeat({
     </Pressable>
   );
 });
+type SeatFrame = { sku: string; until: number };
+type SeatFrames = Record<string, SeatFrame>;
+
+// Share one subscription, one fallback poll and one expiry deadline across
+// the whole stage. Never infer a frame from a person's title or level.
+function useEquippedFrames(room: string, ids: string) {
+  const [inventory, setInventory] = useState<{ room: string; frames: SeatFrames }>();
+  const channelNumber = useRef(0);
+  useEffect(() => {
+    if (!ids) {
+      setInventory(undefined);
+      return;
+    }
+    const users = ids.split(",");
+    let active = true;
+    let pending: AbortController | undefined;
+    let dirty = false;
+    let expiry: ReturnType<typeof setTimeout> | undefined;
+    let deadline: ReturnType<typeof setTimeout> | undefined;
+    function publish(frames: SeatFrames) {
+      if (!active) return;
+      clearTimeout(expiry);
+      const now = Date.now();
+      const next: SeatFrames = {};
+      let nearest = Infinity;
+      for (const [user, frame] of Object.entries(frames)) {
+        if (frame.until <= now) continue;
+        next[user] = frame;
+        nearest = Math.min(nearest, frame.until);
+      }
+      // A scheduled expiry also runs if the network is down or the next
+      // request is slow. Clamp the delay to the native timer range.
+      if (Number.isFinite(nearest))
+        expiry = setTimeout(() => publish(next), Math.min(nearest - now, 2147483647));
+      setInventory((old) =>
+        old?.room === room &&
+        Object.keys(old.frames).length === Object.keys(next).length &&
+        Object.entries(next).every(
+          ([user, frame]) => old.frames[user]?.sku === frame.sku && old.frames[user]?.until === frame.until,
+        )
+          ? old
+          : { room, frames: next },
+      );
+    }
+    async function load() {
+      if (!active) return;
+      if (pending) {
+        dirty = true;
+        return;
+      }
+      const request = new AbortController();
+      pending = request;
+      deadline = setTimeout(() => request.abort(), 15000);
+      try {
+        const { data, error } = await supabase
+          .from("user_cosmetics")
+          .select("user_id,expires_at,cosmetics!inner(type,sku,active)")
+          .eq("equipped", true)
+          .eq("cosmetics.type", "frame")
+          .eq("cosmetics.active", true)
+          .or("expires_at.is.null,expires_at.gt." + new Date().toISOString())
+          .in("user_id", users)
+          .abortSignal(request.signal);
+        if (!active || dirty) return;
+        const next: SeatFrames = {};
+        if (!error && !request.signal.aborted)
+          for (const row of data ?? []) {
+            const item = Array.isArray(row.cosmetics) ? row.cosmetics[0] : row.cosmetics;
+            if (
+              !users.includes(row.user_id) ||
+              item?.type !== "frame" ||
+              item.active === false ||
+              typeof item.sku !== "string" ||
+              !item.sku.trim()
+            )
+              continue;
+            const until = row.expires_at === null ? Infinity : Date.parse(row.expires_at);
+            if (until > Date.now()) next[row.user_id] = { sku: item.sku, until };
+          }
+        publish(next);
+      } catch {
+        // Decoration reads never interfere with speaking or moderation.
+        if (active && !dirty) publish({});
+      } finally {
+        clearTimeout(deadline);
+        pending = undefined;
+        if (active && dirty) {
+          dirty = false;
+          void load();
+        }
+      }
+    }
+    void load();
+    const timer = setInterval(() => {
+      if (!pending) void load();
+    }, 30000);
+    const channel = supabase
+      .channel("room-seat-cosmetics:" + room + ":" + ++channelNumber.current)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "user_cosmetics", filter: "user_id=in.(" + ids + ")" },
+        () => void load(),
+      )
+      .subscribe();
+    return () => {
+      active = false;
+      clearInterval(timer);
+      clearTimeout(deadline);
+      clearTimeout(expiry);
+      pending?.abort();
+      void supabase.removeChannel(channel);
+    };
+  }, [room, ids]);
+
+  return ids && inventory?.room === room ? inventory.frames : undefined;
+}
+
 export const MicSeatGrid = memo(function MicSeatGrid({
   snapshot,
   viewerId,
@@ -490,7 +608,9 @@ export const MicSeatGrid = memo(function MicSeatGrid({
   onInvite,
   collection = "Palace",
   quiet = false,
+  visible = true,
 }: {
+  visible?: boolean;
   collection?: RoomStyle;
   quiet?: boolean;
   onInvite?: () => void;
@@ -527,58 +647,26 @@ export const MicSeatGrid = memo(function MicSeatGrid({
       !snapshot.invites.some((i) => i.seat_number === n) &&
       !snapshot.requests.some((r) => r.preferred_seat === n),
   ).length;
-  const voice = useRoomVoice(),
-    [frames, setFrames] = useState<Record<string, string>>({});
-  const ids = minimal
-    ? ""
-    : snapshot.members
-        .filter((m) => m.seat_number !== null)
-        .map((m) => m.user_id)
-        .sort()
-        .join(",");
-  useEffect(() => {
-    let active = true;
-    if (!ids) {
-      setFrames({});
-      return;
-    }
-    const load = async () => {
-      const { data, error } = await supabase
-        .from("user_cosmetics")
-        .select("user_id,cosmetics(type,sku)")
-        .eq("equipped", true)
-        .or("expires_at.is.null,expires_at.gt." + new Date().toISOString())
-        .in("user_id", ids.split(","));
-      if (active && !error) {
-        const next: Record<string, string> = {};
-        for (const row of data ?? []) {
-          const item: any = Array.isArray(row.cosmetics) ? row.cosmetics[0] : row.cosmetics;
-          if (item?.type === "frame") next[row.user_id] = item.sku;
-        }
-        setFrames(next);
-      }
-    };
-    void load();
-    const timer = setInterval(() => void load(), 30000);
-    const channel = supabase
-      .channel("room-seat-cosmetics:" + snapshot.room.id)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "user_cosmetics", filter: "user_id=in.(" + ids + ")" },
-        () => void load(),
-      )
-      .subscribe();
-    return () => {
-      active = false;
-      clearInterval(timer);
-      void supabase.removeChannel(channel);
-    };
-  }, [ids, snapshot.room.id]);
+  const voice = useRoomVoice();
+  const ids = useMemo(
+    () =>
+      minimal
+        ? ""
+        : snapshot.members
+            .filter((m) => m.seat_number !== null)
+            .map((m) => m.user_id)
+            .sort()
+            .join(","),
+    [minimal, snapshot.members],
+  );
+  // Re-read equipped items on return from the bag, even when live equipment updates are off.
+  const frames = useEquippedFrames(snapshot.room.id, visible ? ids : "");
   const seat = (n: number, featured = false) => {
     const person = snapshot.members.find((m) => m.seat_number === n),
       host = person?.user_id === snapshot.room.created_by,
       state = snapshot.seats.find((s) => s.seat_number === n);
     // Both voice engines report active IDs. A cached level alone can outlast a speaker.
+    const frame = person && !minimal ? frames?.[person.user_id] : undefined;
     const publicId = Number(person?.profiles.public_id);
     const connected = voice.joined && voice.network !== "connecting" && voice.network !== "offline";
     const active = connected && voice.activeSpeakerUids.includes(publicId);
@@ -609,7 +697,7 @@ export const MicSeatGrid = memo(function MicSeatGrid({
         invited={snapshot.invites.some((i) => i.seat_number === n)}
         requested={snapshot.requests.some((r) => r.preferred_seat === n)}
         quiet={minimal}
-        frame={person && !minimal ? frames[person.user_id] : undefined}
+        frame={frame && frame.until > Date.now() ? frame.sku : undefined}
         volume={active ? Math.max(12, voice.speakerVolumes[publicId] ?? 0) : 0}
         muted={muted}
         restricted={restricted}
