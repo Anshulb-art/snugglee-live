@@ -1,4 +1,5 @@
 import * as Application from "expo-application";
+import { LinearGradient } from "expo-linear-gradient";
 import {
   useMemberDecorations,
   decorationImage,
@@ -19,7 +20,6 @@ import {
   ChevronRight,
   Edit3,
   Gamepad2,
-  Gift,
   Languages,
   LifeBuoy,
   LogOut,
@@ -30,10 +30,9 @@ import {
   Sparkles,
   Trophy,
   UserRoundPlus,
-  Users,
 } from "lucide-react-native";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Avatar } from "../components/Avatar";
 import { OfficialTag, isOfficialIdentity } from "../components/OfficialTag";
@@ -50,12 +49,24 @@ import { useAuth } from "../context/AuthContext";
 import { RootStackParamList } from "../navigation/RootNavigator";
 import { supabase } from "../services/supabase";
 import { captureProfileRequest } from "../services/profileRequests";
-import { profilePalette as p, ProfileSection, ProfileStats } from "../components/ProfilePresentation";
+import { ProfileTheme, ProfileSection, ProfileStats } from "../components/ProfilePresentation";
 import { ProfileHighlights, SectionLink } from "../components/ProfileHighlights";
 import { CosmeticPreview } from "../components/CosmeticPreview";
 import { SnuggleeCoin } from "../components/SnuggleeCoin";
 import { Gem, Diamond, Eye, ArrowUpRight } from "lucide-react-native";
 import { useUnreadSummary } from "../hooks/useUnreadSummary";
+const p = {
+  bg: "#F7F6FC",
+  surface: "#FFFFFF",
+  soft: "#F5F3FC",
+  line: "#E8E5F3",
+  text: "#201938",
+  muted: "#5E5870",
+  subtle: "#706A82",
+  accent: "#6543DE",
+  gold: "#956010",
+};
+
 type EquippedStyle = {
   id: string;
   type: string;
@@ -179,110 +190,161 @@ export function ProfileScreen() {
   };
   const utilityItems = [
     { icon: <BarChart3 size={19} color={p.gold} />, title: "Levels & points", route: "Progression" },
-    { icon: <Gamepad2 size={19} color={p.teal} />, title: "Games", route: "Games" },
+    { icon: <Gamepad2 size={19} color={p.accent} />, title: "Games", route: "Games" },
     { icon: <Bell size={19} color={p.muted} />, title: "Notifications", route: "Notifications" },
     { icon: <CalendarDays size={19} color={p.muted} />, title: "Live events", route: "Events" },
     { icon: <UserRoundPlus size={19} color={p.muted} />, title: "Invite friends", route: "Referral" },
-    { icon: <BadgeCheck size={19} color={p.teal} />, title: "Verification", route: "Verification" },
+    { icon: <BadgeCheck size={19} color={p.accent} />, title: "Verification", route: "Verification" },
     { icon: <Languages size={19} color={p.muted} />, title: "Language, translation & privacy", route: "Settings" },
     { icon: <LifeBuoy size={19} color={p.muted} />, title: "Help & support", route: "HelpCenter" },
     { icon: <BookOpen size={19} color={p.muted} />, title: "Community guidelines", route: "CommunityGuidelines" },
   ] as const;
-  return <View style={[s.root, { paddingTop: insets.top }]}>
-    {focused ? <StatusBar style="light" /> : null}
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh().catch(() => setIdentityError(true))} tintColor={p.teal} />}>
-      <View style={s.cover}>
-        <ProfileCover uri={profile.cover_url} variant="premium" />
-        <ProfileDecoration rows={decor} name={profile.display_name} />
-        {visibleCover ? <Pressable accessibilityRole="button" accessibilityLabel="View cover photo" onPress={() => setPhoto("cover")} style={StyleSheet.absoluteFill} /> : null}
-        <View style={s.toolbar} pointerEvents="box-none">
-          <Text style={s.toolbarTitle}>Your profile</Text>
-          <View style={s.toolbarActions}>
-            <Pressable accessibilityRole="button" accessibilityLabel="View your public profile" onPress={() => nav.navigate("MemberProfile", { userId: profile.id })} style={s.iconButton}><Eye size={19} color={p.text} /></Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Profile settings" onPress={() => nav.navigate("Settings")} style={s.iconButton}><Settings size={19} color={p.text} /></Pressable>
+  return <ProfileTheme.Provider value={p}>
+    <View style={[s.root, { paddingTop: insets.top }]}>
+      {focused ? <StatusBar style="dark" /> : null}
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh().catch(() => setIdentityError(true))} tintColor={p.accent} />}>
+        <View style={s.cover}>
+          {profile.cover_url ? <ProfileCover uri={profile.cover_url} /> : (
+            <Image
+              accessible={false}
+              source={require("../../assets/room-scenes/moon-garden.png")}
+              style={s.garden}
+              resizeMode="cover"
+            />
+          )}
+          <ProfileDecoration rows={decor} name={profile.display_name} />
+          <LinearGradient
+            pointerEvents="none"
+            colors={["rgba(20,14,47,.80)", "rgba(20,14,47,.45)", "rgba(20,14,47,0)"]}
+            style={StyleSheet.absoluteFill}
+          />
+          {visibleCover ? <Pressable accessibilityRole="button" accessibilityLabel="View cover photo" onPress={() => setPhoto("cover")} style={StyleSheet.absoluteFill} /> : null}
+          <View style={s.toolbar} pointerEvents="box-none">
+            <Text accessibilityRole="header" style={s.toolbarTitle}>Profile</Text>
+            <View style={s.toolbarActions}>
+              <Pressable accessibilityRole="button" accessibilityLabel="View your public profile" onPress={() => nav.navigate("MemberProfile", { userId: profile.id })} style={s.iconButton}><Eye size={19} color={p.surface} /></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Profile settings" onPress={() => nav.navigate("Settings")} style={s.iconButton}><Settings size={19} color={p.surface} /></Pressable>
+            </View>
           </View>
         </View>
-      </View>
-      <View style={s.identity}>
-        <Pressable accessibilityRole="button" accessibilityLabel={profile.avatar_url ? "View profile photo" : "Add profile photo"}
-          onPress={() => profile.avatar_url ? setPhoto("avatar") : nav.navigate("EditProfile")} style={s.avatarWrap}>
-          {frame ? <AnimatedSeatFrame variant={resolveFrameVariant(frame.sku, frame.name)} size={88} speaking={false}>{avatar}</AnimatedSeatFrame> : avatar}
-        </Pressable>
-        <View style={s.nameRow}><Text style={s.name}>{profile.display_name}</Text>{isOfficialIdentity(profile) ? <OfficialTag /> : null}</View>
-        <View style={s.metaRow}><Text style={s.handle}>@{profile.username}</Text><Text style={s.metaDot}>·</Text><Text selectable style={s.handle}>ID {profile.public_id}</Text></View>
-        {alias ? <Text style={s.alias}>#{alias}</Text> : null}
-        {profile.country_code || visibleGender ? <View style={s.metaRow}>{profile.country_code ? <Text style={s.demographic}>{profile.country_code}</Text> : null}{visibleGender ? <Text style={s.demographic}>{visibleGender}</Text> : null}</View> : null}
-        <View style={s.levels}>
-          <LevelBadge track="USER" level={levels?.user_level ?? 1} />
-          <LevelBadge track="HOST" level={levels?.host_level ?? 1} />
-          <LevelBadge track="GIFTER" level={levels?.gifter_level ?? 1} />
+        <View style={s.identity} pointerEvents="box-none">
+          <View pointerEvents="none" style={s.portraitBackdrop} />
+          <View style={s.identityHeader} pointerEvents="box-none">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={profile.avatar_url ? "View profile photo" : "Add profile photo"}
+              onPress={() => profile.avatar_url ? setPhoto("avatar") : nav.navigate("EditProfile")}
+              style={s.avatarWrap}
+            >
+              {frame ? <AnimatedSeatFrame variant={resolveFrameVariant(frame.sku, frame.name)} size={88} speaking={false}>{avatar}</AnimatedSeatFrame> : avatar}
+            </Pressable>
+            <View style={s.actions} pointerEvents="box-none">
+              <Pressable accessibilityRole="button" onPress={() => nav.navigate("EditProfile")} style={s.edit}>
+                <Edit3 size={16} color={p.surface} />
+                <Text style={s.editText}>Edit profile</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={unread.bagUnread > 0 ? `My Bag, ${unread.bagUnread} new items` : "My Bag"}
+                onPress={() => nav.navigate("Cosmetics")}
+                style={s.secondary}
+              >
+                <PackageOpen size={17} color={p.accent} />
+                <Text style={s.secondaryText}>My Bag</Text>
+                {unread.bagUnread > 0 ? <View style={s.unreadDot} /> : null}
+              </Pressable>
+            </View>
+          </View>
+          <View style={s.details}>
+            <View style={s.nameRow}>
+              <Text accessibilityRole="header" style={s.name}>{profile.display_name}</Text>
+              {isOfficialIdentity(profile) ? <OfficialTag /> : null}
+            </View>
+            <View style={s.metaRow}>
+              <Text style={s.handle}>@{profile.username}</Text>
+              <Text selectable style={s.handle}>ID {profile.public_id}</Text>
+              {alias ? <Text style={s.alias}>#{alias}</Text> : null}
+              {profile.country_code ? <Text style={s.demographic}>{profile.country_code}</Text> : null}
+              {visibleGender ? <Text style={s.demographic}>{visibleGender}</Text> : null}
+            </View>
+            {profile.bio ? <Text style={s.bio}>{profile.bio}</Text> : null}
+          </View>
+          <ProfileStats items={[
+            { label: "Following", value: socialStats?.following_count ?? 0, onPress: () => nav.navigate("SocialList", { kind: "following" }) },
+            { label: "Fans", value: socialStats?.followers_count ?? 0, onPress: () => nav.navigate("SocialList", { kind: "followers" }) },
+            { label: "Friends", value: socialStats?.friends_count ?? 0, onPress: () => nav.navigate("SocialList", { kind: "friends" }) },
+            { label: "Visitors", value: socialStats?.visitors_count ?? 0, onPress: () => nav.navigate("SocialList", { kind: "visitors" }) },
+          ]} />
+          <View style={s.rewards}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Levels and points, user level ${levels?.user_level ?? 1}, host level ${levels?.host_level ?? 1}, gifter level ${levels?.gifter_level ?? 1}`}
+              onPress={() => nav.navigate("Progression")}
+              style={s.levels}
+            >
+              <Text style={s.levelsTitle}>Levels</Text>
+              <LevelBadge track="USER" level={levels?.user_level ?? 1} />
+              <LevelBadge track="HOST" level={levels?.host_level ?? 1} />
+              <LevelBadge track="GIFTER" level={levels?.gifter_level ?? 1} />
+              <ChevronRight size={17} color={p.subtle} />
+            </Pressable>
+            {(owner || vip?.tier || aristocracy?.tier || featuredBadge) ? <View style={s.memberships}>
+              {owner || vip?.tier ? <MembershipBadge appearance="light" kind="vip" tier={owner ? 8 : Number(vip?.tier)} name={owner ? "VIP VIII" : vip?.name ?? undefined} /> : null}
+              {owner || aristocracy?.tier ? <MembershipBadge appearance="light" kind="aristocracy" tier={owner ? 8 : Number(aristocracy?.tier)} name={owner ? "Sovereign" : aristocracy?.name ?? undefined} /> : null}
+              {featuredBadge ? <Pressable accessibilityRole="button" accessibilityLabel={`View ${featuredBadge.name} badge`} onPress={() => nav.navigate("Badges")} style={s.featuredBadge}>
+                <BadgeArtwork kind={badgeKind(featuredBadge.artwork_key)} artworkKey={featuredBadge.artwork_key} size={26} /><Text style={s.featuredBadgeText}>{featuredBadge.name}</Text>
+              </Pressable> : null}
+            </View> : null}
+          </View>
         </View>
-        {(owner || vip?.tier || aristocracy?.tier || featuredBadge) ? <View style={s.memberships}>
-          {owner || vip?.tier ? <MembershipBadge kind="vip" tier={owner ? 8 : Number(vip?.tier)} name={owner ? "VIP VIII" : vip?.name ?? undefined} /> : null}
-          {owner || aristocracy?.tier ? <MembershipBadge kind="aristocracy" tier={owner ? 8 : Number(aristocracy?.tier)} name={owner ? "Sovereign" : aristocracy?.name ?? undefined} /> : null}
-          {featuredBadge ? <Pressable accessibilityRole="button" accessibilityLabel={`View ${featuredBadge.name} badge`} onPress={() => nav.navigate("Badges")} style={s.featuredBadge}>
-            <BadgeArtwork kind={badgeKind(featuredBadge.artwork_key)} artworkKey={featuredBadge.artwork_key} size={26} /><Text style={s.featuredBadgeText}>{featuredBadge.name}</Text>
-          </Pressable> : null}
-        </View> : null}
-        <Text style={s.bio}>{profile.bio || "Make this space your own. Add a little about yourself."}</Text>
-        <View style={s.actions}>
-          <Pressable accessibilityRole="button" onPress={() => nav.navigate("EditProfile")} style={s.edit}><Edit3 size={16} color={p.bg} /><Text style={s.editText}>Edit profile</Text></Pressable>
-          <Pressable accessibilityRole="button" onPress={() => nav.navigate("Cosmetics")} style={s.secondary}><PackageOpen size={17} color={p.text} /><Text style={s.secondaryText}>My Bag</Text>{unread.bagUnread > 0 ? <View accessibilityLabel={`${unread.bagUnread} new items`} style={s.unreadDot} /> : null}</Pressable>
-        </View>
-      </View>
-      <ProfileStats items={[
-        { label: "Following", value: socialStats?.following_count ?? 0, onPress: () => nav.navigate("SocialList", { kind: "following" }) },
-        { label: "Fans", value: socialStats?.followers_count ?? 0, onPress: () => nav.navigate("SocialList", { kind: "followers" }) },
-        { label: "Friends", value: socialStats?.friends_count ?? 0, onPress: () => nav.navigate("SocialList", { kind: "friends" }) },
-        { label: "Visitors", value: socialStats?.visitors_count ?? 0, onPress: () => nav.navigate("SocialList", { kind: "visitors" }) },
-      ]} />
-      {identityError ? <Pressable accessibilityRole="button" accessibilityLabel="Retry collection" onPress={() => void loadIdentity()} style={s.retry}><Text style={s.muted}>Your collection couldn’t refresh. Tap to retry.</Text></Pressable> : null}
-      {banner ? <View style={s.banner}><IdentityRibbon item={banner.membership_decorations} name={profile.display_name} /></View> : null}
-      <ProfileSection title="Wallet" accessory={<SectionLink label="Manage" onPress={() => nav.navigate("Wallet")} />}>
-        <View style={s.wallet}>
-          <WalletUnit title="Coins" value={profile.unlimited_system_spend ? "∞" : Number(wallet?.coins ?? 0).toLocaleString()} icon={<SnuggleeCoin size={25} />} onPress={() => nav.navigate("Wallet")} />
-          <WalletUnit title="Diamonds" value={Number(wallet?.diamonds ?? 0).toLocaleString()} icon={<Diamond size={23} color="#94BDDA" />} onPress={() => nav.navigate("Wallet")} />
-          <WalletUnit title="Crystals" value={Number(wallet?.crystals ?? 0).toLocaleString()} icon={<Gem size={24} color="#AAD2D6" />} onPress={() => nav.navigate("CrystalCenter")} />
-        </View>
-      </ProfileSection>
-      <ProfileSection title="Your signature" subtitle="The details that make you recognisable" accessory={<SectionLink label="Collection" onPress={() => nav.navigate("Cosmetics")} />}>
-        <View style={s.signature}>
-          <Signature item={frame} name={profile.display_name} uri={profile.avatar_url} type="frame" fallback="Classic frame" onPress={() => nav.navigate("Cosmetics")} />
-          <Signature item={entrance} name={profile.display_name} uri={profile.avatar_url} type="entrance" fallback="Choose an entrance" onPress={() => nav.navigate("Cosmetics")} />
-        </View>
-        <View style={s.equippedFooter}><Text style={s.equippedMeta}>Mic · {micSkin?.name || "Classic"}</Text><Text style={s.equippedMeta}>Chat · {bubble?.name || "Classic"}</Text></View>
-      </ProfileSection>
-      <ProfileHighlights key={profile.id} userId={profile.id} onGifts={() => nav.navigate("GiftsReceived")} onSupporters={() => nav.navigate("TopGifters")} onPerson={userId => nav.navigate("MemberProfile", { userId })} />
-      <ProfileSection title="Memberships">
-        <View style={s.membershipCards}>
-          <MembershipTile title="VIP" subtitle={owner ? "VIP VIII" : vip?.name || "Discover the benefits"} icon={<TierEmblem kind="vip" tier={owner ? 8 : Number(vip?.tier) || 1} size={42} />} onPress={() => nav.navigate("VIP")} />
-          <MembershipTile title="Nobility" subtitle={owner ? "Sovereign" : aristocracy?.tier ? membershipTitle("aristocracy", Number(aristocracy.tier), aristocracy.name) : "Explore Aristocracy"} icon={<TierEmblem kind="aristocracy" tier={owner ? 8 : Number(aristocracy?.tier) || 1} size={42} />} onPress={() => nav.navigate("Aristocracy")} />
-        </View>
-      </ProfileSection>
-      <ProfileSection title="Your space">
-        <View style={s.spaces}>
-          <Space icon={<Sparkles size={22} color={p.teal} />} title="Moments" detail="Photos & videos" onPress={() => nav.navigate("Moments")} />
-          <Space icon={<Medal size={22} color={p.gold} />} title="Badges" detail="Your collection" onPress={() => nav.navigate("Badges")} />
-          <Space icon={<AwardIcon />} title="Achievements" detail="Milestones & titles" onPress={() => nav.navigate("Achievements")} />
-          <Space icon={<Trophy size={22} color={p.gold} />} title="Rankings" detail="User · Host · Gifter" onPress={() => nav.navigate("Rankings")} />
-        </View>
-      </ProfileSection>
-      <ProfileSection title="Account">
-        {utilityItems.map(item => <Menu key={item.route + item.title} icon={item.icon} title={item.title} onPress={() => nav.navigate(item.route)} />)}
-        {["owner", "super_admin"].includes(profile.role) ? <Menu icon={<BarChart3 size={19} color={p.gold} />} title={owner ? "Owner analytics" : "Super-admin analytics"} onPress={() => nav.navigate("Analytics")} /> : null}
-        {privileged ? <Menu icon={<Shield size={19} color={p.gold} />} title="Admin control center" onPress={() => nav.navigate("Admin")} /> : null}
-        <Menu icon={<LogOut size={19} color={p.muted} />} title="Sign out" onPress={() => Alert.alert("Sign out of Snugglee?", "You can sign back in whenever you’re ready.", [{ text: "Cancel", style: "cancel" }, { text: "Sign out", onPress: () => void signOut() }])} />
-      </ProfileSection>
-      <Text style={s.footer}>SNUGGLEE · {Application.nativeApplicationVersion || "3.9.5"}</Text>
-    </ScrollView>
-    <PhotoLightbox uri={photo === "avatar" ? profile.avatar_url : photo === "cover" ? visibleCover : null} title={photo === "cover" ? "Cover photo" : "Profile photo"} protectCapture identityKey={`${profile.id}:${photo ?? "closed"}`} onClose={() => setPhoto(null)} />
-  </View>;
+        {identityError ? <Pressable accessibilityRole="button" accessibilityLabel="Retry collection" onPress={() => void loadIdentity()} style={s.retry}><Text style={s.muted}>Your collection couldn’t refresh. Tap to retry.</Text></Pressable> : null}
+        {banner ? <View style={s.banner}><IdentityRibbon item={banner.membership_decorations} name={profile.display_name} /></View> : null}
+        <ProfileSection title="Wallet" accessory={<SectionLink label="Manage" onPress={() => nav.navigate("Wallet")} />}>
+          <View style={s.wallet}>
+            <WalletUnit tint="#FFF4DF" title="Coins" value={profile.unlimited_system_spend ? "∞" : Number(wallet?.coins ?? 0).toLocaleString()} icon={<SnuggleeCoin size={25} />} onPress={() => nav.navigate("Wallet")} />
+            <WalletUnit tint="#EDF4FF" title="Diamonds" value={Number(wallet?.diamonds ?? 0).toLocaleString()} icon={<Diamond size={23} color="#3064A5" />} onPress={() => nav.navigate("Wallet")} />
+            <WalletUnit tint="#F3EDFF" title="Crystals" value={Number(wallet?.crystals ?? 0).toLocaleString()} icon={<Gem size={24} color={p.accent} />} onPress={() => nav.navigate("CrystalCenter")} />
+          </View>
+        </ProfileSection>
+        <ProfileSection title="Room style" accessory={<SectionLink label="Collection" onPress={() => nav.navigate("Cosmetics")} />}>
+          <View style={s.signature}>
+            <Signature item={frame} name={profile.display_name} uri={profile.avatar_url} type="frame" fallback="Classic frame" onPress={() => nav.navigate("Cosmetics")} />
+            <Signature item={entrance} name={profile.display_name} uri={profile.avatar_url} type="entrance" fallback="Choose an entrance" onPress={() => nav.navigate("Cosmetics")} />
+          </View>
+          <View style={s.equippedFooter}><Text style={s.equippedMeta}>Mic · {micSkin?.name || "Classic"}</Text><Text style={s.equippedMeta}>Chat · {bubble?.name || "Classic"}</Text></View>
+        </ProfileSection>
+        <ProfileHighlights key={profile.id} userId={profile.id} onGifts={() => nav.navigate("GiftsReceived")} onSupporters={() => nav.navigate("TopGifters")} onPerson={userId => nav.navigate("MemberProfile", { userId })} />
+        <ProfileSection title="Memberships">
+          <View style={s.membershipCards}>
+            <MembershipTile title="VIP" subtitle={owner ? "VIP VIII" : vip?.name || "Discover the benefits"} icon={<TierEmblem kind="vip" tier={owner ? 8 : Number(vip?.tier) || 1} size={42} />} onPress={() => nav.navigate("VIP")} />
+            <MembershipTile title="Nobility" subtitle={owner ? "Sovereign" : aristocracy?.tier ? membershipTitle("aristocracy", Number(aristocracy.tier), aristocracy.name) : "Explore Aristocracy"} icon={<TierEmblem kind="aristocracy" tier={owner ? 8 : Number(aristocracy?.tier) || 1} size={42} />} onPress={() => nav.navigate("Aristocracy")} />
+          </View>
+        </ProfileSection>
+        <ProfileSection title="Your space">
+          <View style={s.spaces}>
+            <Space icon={<Sparkles size={22} color={p.accent} />} title="Moments" detail="Photos & videos" onPress={() => nav.navigate("Moments")} />
+            <Space icon={<Medal size={22} color={p.gold} />} title="Badges" detail="Your collection" onPress={() => nav.navigate("Badges")} />
+            <Space icon={<AwardIcon />} title="Achievements" detail="Milestones & titles" onPress={() => nav.navigate("Achievements")} />
+            <Space icon={<Trophy size={22} color={p.gold} />} title="Rankings" detail="User · Host · Gifter" onPress={() => nav.navigate("Rankings")} />
+          </View>
+        </ProfileSection>
+        <ProfileSection title="Account">
+          {utilityItems.map(item => <Menu key={item.route + item.title} icon={item.icon} title={item.title} onPress={() => nav.navigate(item.route)} />)}
+          {["owner", "super_admin"].includes(profile.role) ? <Menu icon={<BarChart3 size={19} color={p.gold} />} title={owner ? "Owner analytics" : "Super-admin analytics"} onPress={() => nav.navigate("Analytics")} /> : null}
+          {privileged ? <Menu icon={<Shield size={19} color={p.gold} />} title="Admin control center" onPress={() => nav.navigate("Admin")} /> : null}
+          <Menu icon={<LogOut size={19} color={p.muted} />} title="Sign out" onPress={() => Alert.alert("Sign out of Snugglee?", "You can sign back in whenever you’re ready.", [{ text: "Cancel", style: "cancel" }, { text: "Sign out", onPress: () => void signOut() }])} />
+        </ProfileSection>
+        <Text style={s.footer}>SNUGGLEE · {Application.nativeApplicationVersion || "3.9.5"}</Text>
+      </ScrollView>
+      <PhotoLightbox uri={photo === "avatar" ? profile.avatar_url : photo === "cover" ? visibleCover : null} title={photo === "cover" ? "Cover photo" : "Profile photo"} protectCapture identityKey={`${profile.id}:${photo ?? "closed"}`} onClose={() => setPhoto(null)} />
+    </View>
+  </ProfileTheme.Provider>;
 }
 function badgeKind(key: string): BadgeArtKind { return key === "verified" ? "verified" : key === "champion" || key === "spark" ? "champion" : key === "gifter" ? "gifter" : "vip"; }
-function AwardIcon() { return <Medal size={22} color={p.teal} />; }
-function WalletUnit({ title, value, icon, onPress }: { title: string; value: string; icon: React.ReactNode; onPress: () => void }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${value}`} onPress={onPress} style={s.walletUnit}>{icon}<Text numberOfLines={1} adjustsFontSizeToFit style={s.walletValue}>{value}</Text><Text style={s.walletLabel}>{title}</Text></Pressable>;
+function AwardIcon() { return <Medal size={22} color={p.accent} />; }
+function WalletUnit({ title, value, icon, onPress, tint }: { tint: string; title: string; value: string; icon: React.ReactNode; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${value}`} onPress={onPress} style={[s.walletUnit, { backgroundColor: tint }]}>{icon}<Text numberOfLines={1} adjustsFontSizeToFit style={s.walletValue}>{value}</Text><Text style={s.walletLabel}>{title}</Text></Pressable>;
 }
 function Signature({ item, name, uri, type, fallback, onPress }: { item?: EquippedStyle; name: string; uri: string | null; type: "frame" | "entrance"; fallback: string; onPress: () => void }) {
   return <Pressable accessibilityRole="button" onPress={onPress} style={s.signatureItem}><View pointerEvents="none" style={s.signatureArt}>{item ? <CosmeticPreview item={item} name={name} uri={uri} artworkOnly thumbnail /> : type === "frame" ? <View style={s.classicFrame}><UserRoundPlus size={26} color={p.muted} /></View> : <Sparkles size={30} color={p.gold} />}</View><Text style={s.signatureType}>{type === "frame" ? "AVATAR FRAME" : "ENTRANCE"}</Text><Text numberOfLines={2} style={s.signatureName}>{item?.name || fallback}</Text><Text style={s.signatureState}>{item ? "Equipped" : "Personalise"}</Text></Pressable>;
@@ -297,10 +359,99 @@ function Menu({ icon, title, onPress }: { icon: React.ReactNode; title: string; 
   return <Pressable accessibilityRole="button" onPress={onPress} style={s.menu}>{icon}<Text style={s.menuText}>{title}</Text><ChevronRight size={17} color={p.subtle} /></Pressable>;
 }
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: p.bg }, content: { paddingBottom: 24, width: "100%", maxWidth: 760, alignSelf: "center" },
-  cover: { height: 164, overflow: "hidden" }, toolbar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingLeft: 20, paddingRight: 12, minHeight: 60 }, toolbarTitle: { color: p.text, fontSize: 15, fontWeight: "600", letterSpacing: .2 }, toolbarActions: { flexDirection: "row", gap: 6 }, iconButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center", backgroundColor: "#14202799", borderRadius: 22 },
-  identity: { alignItems: "center", marginTop: -48, paddingHorizontal: 20 }, avatarWrap: { width: 112, height: 112, alignItems: "center", justifyContent: "center" }, nameRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 8, marginTop: 9 }, name: { color: p.text, fontSize: 25, lineHeight: 32, fontWeight: "700", letterSpacing: -.55, textAlign: "center", flexShrink: 1 }, metaRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 7, marginTop: 6 }, handle: { fontSize: 12, color: p.muted }, metaDot: { color: p.subtle }, alias: { color: p.gold, fontSize: 12, marginTop: 6 }, demographic: { color: p.muted, fontSize: 11, textTransform: "capitalize" }, levels: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 6, marginTop: 14 }, memberships: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 8, marginTop: 12 }, featuredBadge: { minHeight: 30, paddingHorizontal: 8, gap: 5, borderRadius: 15, backgroundColor: p.surface, flexDirection: "row", alignItems: "center" }, featuredBadgeText: { color: p.text, fontSize: 11, fontWeight: "600" }, bio: { fontSize: 14, lineHeight: 21, textAlign: "center", color: p.muted, marginTop: 14, maxWidth: 360 }, actions: { flexDirection: "row", justifyContent: "center", gap: 10, marginTop: 17 }, edit: { backgroundColor: p.teal, minHeight: 44, paddingHorizontal: 20, borderRadius: 22, flexDirection: "row", alignItems: "center", gap: 8 }, editText: { fontSize: 13, color: p.bg, fontWeight: "700" }, secondary: { minHeight: 44, paddingHorizontal: 18, borderRadius: 22, borderWidth: 1, borderColor: p.border, backgroundColor: p.surface, flexDirection: "row", alignItems: "center", gap: 8 }, secondaryText: { fontSize: 13, color: p.text, fontWeight: "600" }, unreadDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: p.gold },
-  retry: { margin: 16, minHeight: 48, padding: 14, backgroundColor: p.surface, borderRadius: 14 }, muted: { color: p.muted, fontSize: 13 }, banner: { marginHorizontal: 16, marginTop: 16 },
-  wallet: { flexDirection: "row", gap: 7 }, walletUnit: { flex: 1, minWidth: 0, minHeight: 114, backgroundColor: "#162027", borderRadius: 15, padding: 12, justifyContent: "center" }, walletValue: { fontSize: 20, fontWeight: "700", color: p.text, marginTop: 9 }, walletLabel: { color: p.muted, fontSize: 12, marginTop: 4 }, signature: { flexDirection: "row", gap: 10 }, signatureItem: { flex: 1, minWidth: 0, padding: 12, alignItems: "center", borderRadius: 16, backgroundColor: "#162027" }, signatureArt: { height: 108, alignItems: "center", justifyContent: "center", width: "100%", overflow: "hidden" }, classicFrame: { width: 65, height: 65, borderRadius: 33, borderWidth: 2, borderColor: p.gold, alignItems: "center", justifyContent: "center" }, signatureType: { fontSize: 9, letterSpacing: 1.1, color: p.subtle, fontWeight: "600", marginTop: 8 }, signatureName: { color: p.text, fontSize: 13, lineHeight: 19, fontWeight: "600", textAlign: "center", marginTop: 5 }, signatureState: { color: p.teal, fontSize: 11, marginTop: 5 }, equippedFooter: { flexDirection: "row", justifyContent: "space-between", gap: 12, marginTop: 12 }, equippedMeta: { flex: 1, fontSize: 11, lineHeight: 17, color: p.muted },
-  membershipCards: { flexDirection: "row", gap: 10 }, membershipTile: { flex: 1, minWidth: 0, borderRadius: 16, backgroundColor: "#162027", padding: 14 }, membershipTitle: { color: p.text, fontSize: 15, fontWeight: "600", marginTop: 9 }, membershipSubtitle: { fontSize: 12, lineHeight: 18, color: p.gold, marginTop: 4 }, corner: { position: "absolute", right: 13, top: 14 }, spaces: { flexDirection: "row", flexWrap: "wrap", gap: 10 }, space: { flexBasis: "46%", flexGrow: 1, padding: 14, minHeight: 112, borderRadius: 16, backgroundColor: "#162027" }, spaceTitle: { color: p.text, fontSize: 14, fontWeight: "600", marginTop: 12 }, spaceDetail: { color: p.muted, fontSize: 11, marginTop: 4 }, menu: { flexDirection: "row", alignItems: "center", minHeight: 56, gap: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: p.border }, menuText: { flex: 1, color: p.text, fontSize: 14, lineHeight: 20 }, footer: { color: p.subtle, fontSize: 10, letterSpacing: 1.5, textAlign: "center", marginTop: 30, marginBottom: 18 },
+  root: { flex: 1, backgroundColor: p.bg },
+  content: { paddingBottom: 24, width: "100%", maxWidth: 760, alignSelf: "center" },
+  cover: { minHeight: 160, paddingBottom: 60, overflow: "hidden", backgroundColor: p.text },
+  // Center the lake in the cropped, landscape cover at any screen width.
+  garden: {
+    position: "absolute", top: "50%", width: "100%", height: undefined,
+    aspectRatio: 864 / 1824, transform: [{ translateY: "-68%" }],
+  },
+  toolbar: {
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    paddingLeft: 20, paddingRight: 14, minHeight: 68, gap: 8,
+  },
+  toolbarTitle: { color: p.surface, fontSize: 22, fontWeight: "700", letterSpacing: -.55, flexShrink: 1 },
+  toolbarActions: { flexDirection: "row", gap: 8 },
+  iconButton: {
+    width: 44, height: 44, alignItems: "center", justifyContent: "center",
+    backgroundColor: "rgba(26,18,57,.66)", borderRadius: 22,
+    borderWidth: 1, borderColor: "rgba(255,255,255,.25)",
+  },
+  identity: { marginTop: -54, paddingBottom: 10 },
+  portraitBackdrop: {
+    position: "absolute", left: 0, right: 0, bottom: 0, top: 54, backgroundColor: p.surface,
+    borderBottomLeftRadius: 24, borderBottomRightRadius: 24,
+  },
+  identityHeader: { flexDirection: "row", alignItems: "flex-start", gap: 10, paddingHorizontal: 16 },
+  avatarWrap: {
+    width: 108, height: 108, alignItems: "center", justifyContent: "center",
+    backgroundColor: p.surface, borderRadius: 54,
+  },
+  actions: {
+    flex: 1, flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end",
+    alignItems: "center", gap: 8, marginTop: 66,
+  },
+  edit: {
+    backgroundColor: p.accent, minHeight: 44, paddingHorizontal: 12, borderRadius: 22,
+    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, maxWidth: "100%",
+  },
+  editText: { fontSize: 13, color: p.surface, fontWeight: "700", flexShrink: 1 },
+  secondary: {
+    minHeight: 44, paddingHorizontal: 12, borderRadius: 22, backgroundColor: "#EEE9FF",
+    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, maxWidth: "100%",
+  },
+  secondaryText: { fontSize: 13, color: p.accent, fontWeight: "700", flexShrink: 1 },
+  unreadDot: { position: "absolute", top: 2, right: 4, width: 8, height: 8, borderRadius: 4, backgroundColor: "#DA3860" },
+  details: { marginHorizontal: 20, marginTop: 10 },
+  nameRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
+  name: { color: p.text, fontSize: 27, fontWeight: "800", letterSpacing: -.65, flexShrink: 1 },
+  metaRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 12, rowGap: 4, marginTop: 4 },
+  handle: { fontSize: 13, color: p.muted, maxWidth: "100%" },
+  alias: { color: p.gold, fontSize: 13, maxWidth: "100%" },
+  demographic: { color: p.muted, fontSize: 13, textTransform: "capitalize" },
+  bio: { fontSize: 15, lineHeight: 22, color: p.text, marginTop: 12 },
+  rewards: { paddingHorizontal: 16, marginTop: 6, gap: 8 },
+  levels: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, minHeight: 44 },
+  levelsTitle: { flexGrow: 1, fontSize: 14, fontWeight: "600", color: p.text },
+  memberships: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 8 },
+  featuredBadge: {
+    minHeight: 44, paddingHorizontal: 8, gap: 5, borderRadius: 22, backgroundColor: p.soft,
+    flexDirection: "row", alignItems: "center", maxWidth: "100%",
+  },
+  featuredBadgeText: { color: p.text, fontSize: 12, fontWeight: "600", flexShrink: 1 },
+  retry: { margin: 16, minHeight: 48, padding: 14, backgroundColor: p.surface, borderRadius: 14 },
+  muted: { color: p.muted, fontSize: 13 },
+  banner: { marginHorizontal: 16, marginTop: 16 },
+  wallet: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  walletUnit: {
+    flexGrow: 1, flexBasis: 80, minHeight: 100, borderRadius: 16, paddingHorizontal: 7,
+    paddingVertical: 12, justifyContent: "center", alignItems: "center",
+  },
+  walletValue: {
+    fontSize: 20, fontWeight: "700", color: p.text, marginTop: 7,
+    fontVariant: ["tabular-nums"], maxWidth: "100%",
+  },
+  walletLabel: { color: p.muted, fontSize: 12, marginTop: 3, textAlign: "center" },
+  signature: { flexDirection: "row", gap: 10 },
+  signatureItem: { flex: 1, minWidth: 0, padding: 12, alignItems: "center", borderRadius: 16, backgroundColor: p.soft },
+  signatureArt: { height: 108, alignItems: "center", justifyContent: "center", width: "100%", overflow: "hidden" },
+  classicFrame: { width: 65, height: 65, borderRadius: 33, borderWidth: 2, borderColor: p.gold, alignItems: "center", justifyContent: "center" },
+  signatureType: { fontSize: 10, letterSpacing: 1, color: p.subtle, fontWeight: "600", marginTop: 8 },
+  signatureName: { fontSize: 14, lineHeight: 19, fontWeight: "600", textAlign: "center", marginTop: 5, color: p.text },
+  signatureState: { color: p.accent, fontSize: 12, marginTop: 5 },
+  equippedFooter: { flexDirection: "row", justifyContent: "space-between", gap: 12, marginTop: 12 },
+  equippedMeta: { flex: 1, fontSize: 12, lineHeight: 17, color: p.muted },
+  membershipCards: { flexDirection: "row", gap: 10 },
+  membershipTile: { flex: 1, minWidth: 0, borderRadius: 16, backgroundColor: p.soft, padding: 14 },
+  membershipTitle: { color: p.text, fontSize: 15, fontWeight: "600", marginTop: 9 },
+  membershipSubtitle: { fontSize: 12, lineHeight: 18, color: p.gold, marginTop: 4 },
+  corner: { position: "absolute", right: 13, top: 14 },
+  spaces: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  space: { flexBasis: "46%", flexGrow: 1, padding: 14, minHeight: 112, borderRadius: 16, backgroundColor: p.soft },
+  spaceTitle: { color: p.text, fontSize: 14, fontWeight: "600", marginTop: 12 },
+  spaceDetail: { color: p.muted, fontSize: 12, marginTop: 4 },
+  menu: { flexDirection: "row", alignItems: "center", minHeight: 56, gap: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: p.line },
+  menuText: { flex: 1, color: p.text, fontSize: 14, lineHeight: 20 },
+  footer: { color: p.subtle, fontSize: 10, letterSpacing: 1.5, textAlign: "center", marginTop: 30, marginBottom: 18 },
 });

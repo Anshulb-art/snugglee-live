@@ -9,6 +9,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import {
+  AudioLines,
   Plus,
   Crown,
   Hand,
@@ -27,6 +28,8 @@ import { supabase } from "../services/supabase";
 import { RoomPerson, RoomSnapshot } from "./api";
 import { useRoomVoice } from "./LiveRoomProvider";
 import { microphoneLabel } from "./microphoneLabels";
+const speakingColor = "#79F2D2";
+
 export function SpeakingIndicator({
   volume,
   size,
@@ -64,10 +67,10 @@ export function SpeakingIndicator({
         height: size,
         borderRadius: size / 2,
         borderWidth: 2,
-        borderColor: "#F2BBD8",
+        borderColor: speakingColor,
         opacity: progress.interpolate({
-          inputRange: [0, 1],
-          outputRange: [0, 0.85],
+          inputRange: [0, 0.08, 1],
+          outputRange: [0, 0.72, 1],
         }),
         transform: [
           {
@@ -93,9 +96,9 @@ const EmptyMicSlot = memo(function EmptyMicSlot({ diameter, waiting, locked }: {
   return <LinearGradient
     pointerEvents="none"
     accessible={false}
-    colors={locked ? ["#F2E8FB08", "#C2AAD808"] : ["#F4EAFB17", "#DDD1F21A"]}
+    colors={locked ? ["#20193880", "#160F2980"] : ["#BDAAFF3D", "#261B4D85"]}
     start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-    style={{ position: "absolute", top: 10, left: 10, width: circleSize, height: circleSize, borderRadius: circleSize / 2, borderWidth: 1, borderColor: waiting ? "#EBCFAE8C" : locked ? "#CDBBDC26" : "#F1E5F233" }}
+    style={{ position: "absolute", top: 10, left: 10, width: circleSize, height: circleSize, borderRadius: circleSize / 2, borderWidth: 1, borderColor: waiting ? "#EBCFAEB3" : locked ? "#CDBBDC40" : "#E8E1FF66" }}
   />;
 });
 const MicSeat = memo(function MicSeat({
@@ -137,12 +140,13 @@ const MicSeat = memo(function MicSeat({
   const diameter = size + 20;
   const guestNumber = number - 1;
   const reconnecting = !!(person?.last_seen_at && Date.now() - Date.parse(person.last_seen_at) > 25000);
+  const speaking = !!person && !muted && !reconnecting && volume > 0;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={
         person
-          ? `${name}, ${host ? "Host microphone" : admin ? "admin" : microphoneLabel(number)}, ${muted ? "muted" : "microphone on"}${person.profiles.level ? `, level ${person.profiles.level}` : ""}${reconnecting ? ", reconnecting" : ""}`
+          ? `${name}, ${host ? "Host microphone" : admin ? "admin" : microphoneLabel(number)}, ${muted ? "muted" : "microphone on"}${person.profiles.level ? `, level ${person.profiles.level}` : ""}${reconnecting ? ", reconnecting" : speaking ? ", speaking" : ""}`
           : `${microphoneLabel(number)}, ${locked ? "locked" : invited ? "invited" : requested ? "requested" : "empty"}`
       }
       accessibilityHint={person
@@ -165,14 +169,14 @@ const MicSeat = memo(function MicSeat({
         }}
       >
         {!person ? <EmptyMicSlot diameter={diameter} waiting={!locked && !!(invited || requested)} locked={locked} /> : null}
-        <SpeakingIndicator size={size + 12} volume={muted ? 0 : volume} />
+        <SpeakingIndicator size={size + 12} volume={speaking ? volume : 0} />
         {person ? (
           <>
             {frame ? (
               <AnimatedSeatFrame
                 variant={resolveFrameVariant(frame)}
                 size={frameSize}
-                speaking={volume > 12 && !muted}
+                speaking={speaking}
               >
                 <Avatar
                   name={name!}
@@ -195,11 +199,15 @@ const MicSeat = memo(function MicSeat({
               </View>
             )}
             {muted ? (
-              <View style={s.mute}>
+              <View style={s.micState}>
                 <MicOff
-                  size={11}
-                  color={person.moderation_muted ? "#F59ABD" : "#C9B9FF"}
+                  size={12}
+                  color={person.moderation_muted ? "#FFB7CF" : "#E8E0FF"}
                 />
+              </View>
+            ) : speaking ? (
+              <View style={[s.micState, s.speaking]} pointerEvents="none" accessible={false}>
+                <AudioLines size={13} strokeWidth={2.5} color="#201938" />
               </View>
             ) : null}
           </>
@@ -215,9 +223,9 @@ const MicSeat = memo(function MicSeat({
         )}
       </View>
       <View testID={`room-seat-identity-${number}`} style={[s.identity, featured && s.featuredIdentity]}>
-        {host ? <Crown size={10} color="#E8D5A7" /> : admin ? <Shield size={10} color="#C9B9FF" /> : null}
+        {host ? <Crown size={12} color="#FFE2A3" /> : admin ? <Shield size={11} color="#DACBFF" /> : null}
         <Text numberOfLines={1} style={[s.name, !person && s.emptyName, featured && s.featuredName]}>{name ?? (locked ? `Locked · ${guestNumber}` : invited ? `Invited · ${guestNumber}` : requested ? `Requested · ${guestNumber}` : guestNumber)}</Text>
-        {reconnecting ? <Hourglass size={10} color="#E8D5A7" /> : host ? <Text numberOfLines={1} style={[s.roleText, { color: "#E8D5A7" }]}>Host</Text> : null}
+        {reconnecting ? <Hourglass size={11} color="#FFE2A3" /> : host ? <Text numberOfLines={1} style={s.roleText}>Host</Text> : null}
       </View>
     </Pressable>
   );
@@ -287,6 +295,10 @@ export const MicSeatGrid = memo(function MicSeatGrid({
     const person = snapshot.members.find((m) => m.seat_number === n),
       host = person?.user_id === snapshot.room.created_by,
       state = snapshot.seats.find((s) => s.seat_number === n);
+    // Both voice engines report active IDs. A cached level alone can outlast a speaker.
+    const publicId = Number(person?.profiles.public_id);
+    const active = voice.joined && voice.network !== "connecting" && voice.network !== "offline" &&
+      voice.activeSpeakerUids.includes(publicId);
     return (
       <MicSeat
         key={n}
@@ -300,11 +312,7 @@ export const MicSeatGrid = memo(function MicSeatGrid({
         invited={snapshot.invites.some((i) => i.seat_number === n)}
         requested={snapshot.requests.some((r) => r.preferred_seat === n)}
         frame={person ? frames[person.user_id] : undefined}
-        volume={
-          person
-            ? (voice.speakerVolumes[Number(person.profiles.public_id)] ?? 0)
-            : 0
-        }
+        volume={active ? Math.max(12, voice.speakerVolumes[publicId] ?? 0) : 0}
         muted={
           !!(
             person?.mic_muted ||
@@ -341,33 +349,34 @@ const s = StyleSheet.create({
   identity: { maxWidth: "100%", minHeight: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 3, paddingHorizontal: 1, marginTop: 0 },
   featuredIdentity: { minHeight: 16 },
   name: {
-    color: "#FAF7FF",
-    fontSize: 11,
+    color: "#FFFFFF",
+    fontSize: 12,
     lineHeight: 14,
-    fontWeight: "500",
+    fontWeight: "600",
     maxWidth: "100%",
     flexShrink: 1,
     minWidth: 0,
-    textShadowColor: "#0B0C1FBB",
+    textShadowColor: "#0B0C1FF0",
     textShadowRadius: 3,
     textShadowOffset: { width: 0, height: 1 },
   },
-  emptyName: { color: "#D6CBDFF2", fontSize: 10 },
-  featuredName: { fontSize: 12, lineHeight: 16, fontWeight: "600" },
+  emptyName: { color: "#EEE9FF", fontSize: 11, fontWeight: "500" },
+  featuredName: { fontSize: 13, lineHeight: 16, fontWeight: "700" },
   pendingMarker: { position: "absolute", right: 4, top: 6, width: 17, height: 17, borderRadius: 10, backgroundColor: "#35243F", borderWidth: 1, borderColor: "#EBCFAE3D", alignItems: "center", justifyContent: "center" },
   lockMarker: { backgroundColor: "#241C32", borderColor: "#D8BED329" },
-  mute: {
+  micState: {
     position: "absolute",
     bottom: 6,
     right: 6,
-    width: 17,
-    height: 17,
-    backgroundColor: "#2D1C36F2",
+    width: 19,
+    height: 19,
+    backgroundColor: "#201938",
     borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#F0BBD34A",
+    borderColor: "#DACBFF80",
   },
-  roleText: { fontSize: 8, lineHeight: 11, fontWeight: "500", flexShrink: 0 },
+  speaking: { backgroundColor: speakingColor, borderColor: "#201938" },
+  roleText: { color: "#FFE2A3", fontSize: 10, lineHeight: 14, fontWeight: "700", flexShrink: 0, textShadowColor: "#0B0C1F", textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } },
 });

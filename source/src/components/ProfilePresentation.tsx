@@ -30,6 +30,16 @@ export const profilePalette = {
   teal: "#8ECABC",
   danger: "#E5A1A6",
 };
+// Shared profile components default to the public member screen's dark palette.
+export const ProfileTheme = React.createContext({
+  surface: profilePalette.surface,
+  text: profilePalette.text,
+  muted: profilePalette.muted,
+  subtle: profilePalette.subtle,
+  line: profilePalette.line,
+  accent: profilePalette.teal,
+});
+
 export function ProfileSection({
   title,
   subtitle,
@@ -41,14 +51,15 @@ export function ProfileSection({
   accessory?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const theme = React.useContext(ProfileTheme);
   return (
-    <View style={s.section}>
+    <View style={[s.section, { backgroundColor: theme.surface }]}>
       <View style={s.headingRow}>
-        <View style={{ flex: 1 }}>
-          <Text accessibilityRole="header" style={s.heading}>
+        <View style={{ flexGrow: 1, flexBasis: 110 }}>
+          <Text accessibilityRole="header" style={[s.heading, { color: theme.text }]}>
             {title}
           </Text>
-          {subtitle ? <Text style={s.subtitle}>{subtitle}</Text> : null}
+          {subtitle ? <Text style={[s.subtitle, { color: theme.muted }]}>{subtitle}</Text> : null}
         </View>
         {accessory}
       </View>
@@ -61,17 +72,18 @@ export function ProfileStats({
 }: {
   items: { label: string; value: number | string; onPress?: () => void }[];
 }) {
+  const theme = React.useContext(ProfileTheme);
   return (
-    <View style={s.stats}>
+    <View style={[s.stats, { borderColor: theme.line }]}>
       {items.map((item) => {
         const body = (
           <>
-            <Text numberOfLines={1} adjustsFontSizeToFit style={s.statValue}>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={[s.statValue, { color: theme.text }]}>
               {typeof item.value === "number"
                 ? item.value.toLocaleString(undefined, { notation: "compact", maximumFractionDigits: 1 })
                 : item.value}
             </Text>
-            <Text style={s.statLabel}>{item.label}</Text>
+            <Text style={[s.statLabel, { color: theme.muted }]}>{item.label}</Text>
           </>
         );
         return item.onPress ? (
@@ -210,7 +222,7 @@ export function ProfileSheet({
         >
           <View style={s.handle} />
           <View style={s.sheetHeader}>
-            <Text accessibilityRole="header" style={s.heading}>
+            <Text accessibilityRole="header" style={[s.heading, { color: profilePalette.text }]}>
               {title}
             </Text>
             <Pressable
@@ -240,16 +252,17 @@ export function ProfileGiftWall({
   gifts: { id: string; name: string; artwork: string; quantity: number }[];
   onGift?: (id: string) => void;
 }) {
+  const theme = React.useContext(ProfileTheme);
   return (
     <View style={s.giftGrid}>
       {gifts.map((gift) => {
         const content = (
           <>
             <GiftArtwork kind={resolveGiftArt(gift.artwork)} size={66} />
-            <Text numberOfLines={1} style={s.giftName}>
+            <Text numberOfLines={1} style={[s.giftName, { color: theme.text }]}>
               {gift.name}
             </Text>
-            <Text style={s.giftQuantity}>
+            <Text style={[s.giftQuantity, { color: theme.subtle }]}>
               ×{gift.quantity.toLocaleString()}
             </Text>
           </>
@@ -286,6 +299,7 @@ export function ProfileSupporters({
   }[];
   onPerson: (id: string) => void;
 }) {
+  const theme = React.useContext(ProfileTheme);
   return (
     <View style={s.supporters}>
       {people.map((person, index) => (
@@ -303,14 +317,14 @@ export function ProfileSupporters({
               verified={person.verified}
               size={48}
             />
-            <View style={s.rank}>
+            <View style={[s.rank, { borderColor: theme.surface }]}>
               <Text style={s.rankText}>{index + 1}</Text>
             </View>
           </View>
-          <Text numberOfLines={1} style={s.supporterName}>
+          <Text numberOfLines={1} style={[s.supporterName, { color: theme.text }]}>
             {person.name}
           </Text>
-          <Text numberOfLines={1} style={s.supporterValue}>
+          <Text numberOfLines={1} style={[s.supporterValue, { color: theme.subtle }]}>
             {typeof person.value === "number"
               ? `${person.value.toLocaleString()} coins`
               : person.value}
@@ -324,12 +338,11 @@ const s = StyleSheet.create({
   giftGrid: { flexDirection: "row", flexWrap: "wrap", rowGap: 18 },
   gift: { width: "25%", alignItems: "center", paddingHorizontal: 2 },
   giftName: {
-    color: profilePalette.text,
     fontSize: 11,
     marginTop: 6,
     maxWidth: "100%",
   },
-  giftQuantity: { color: profilePalette.subtle, fontSize: 12, marginTop: 4 },
+  giftQuantity: { fontSize: 12, marginTop: 4 },
   supporters: { flexDirection: "row", gap: 8 },
   supporter: {
     flex: 1,
@@ -350,18 +363,15 @@ const s = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: profilePalette.champagne,
     borderWidth: 2,
-    borderColor: profilePalette.surface,
   },
   rankText: { color: "#302819", fontSize: 10, fontWeight: "800" },
   supporterName: {
     fontSize: 12,
-    color: profilePalette.text,
     fontWeight: "600",
     maxWidth: "100%",
   },
   supporterValue: {
     fontSize: 11,
-    color: profilePalette.subtle,
     marginTop: 4,
     maxWidth: "100%",
   },
@@ -370,19 +380,16 @@ const s = StyleSheet.create({
     marginHorizontal: 16,
     marginTop: 16,
     padding: 16,
-    backgroundColor: profilePalette.surface,
     borderRadius: 20,
     gap: 16,
   },
-  headingRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  headingRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 },
   heading: {
-    color: profilePalette.text,
     fontSize: 18,
     fontWeight: "700",
     letterSpacing: -0.3,
   },
   subtitle: {
-    color: profilePalette.muted,
     fontSize: 12,
     lineHeight: 18,
     marginTop: 4,
@@ -394,7 +401,6 @@ const s = StyleSheet.create({
     paddingVertical: 13,
     borderTopWidth: 1,
     borderBottomWidth: 1,
-    borderColor: profilePalette.line,
   },
   stat: {
     flex: 1,
@@ -403,8 +409,8 @@ const s = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 4,
   },
-  statValue: { fontSize: 21, fontWeight: "700", color: profilePalette.text },
-  statLabel: { fontSize: 12, color: profilePalette.muted, marginTop: 5 },
+  statValue: { fontSize: 21, fontWeight: "700" },
+  statLabel: { fontSize: 12, textAlign: "center", marginTop: 5 },
   collection: { gap: 10 },
   collectionHeading: { flexDirection: "row", alignItems: "center", gap: 8 },
   collectionTitle: {

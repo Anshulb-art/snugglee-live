@@ -51,17 +51,20 @@ export async function listLiveRooms(limit = 40): Promise<DiscoverRoom[]> {
 
   const roomIds = unique.map(r => r.id);
   const creatorIds = [...new Set(unique.map(r => r.created_by))];
-  const [{ data: memberRows }, { data: profileRows }] = await Promise.all([
-    supabase.from('room_members').select('room_id,room_role').in('room_id', roomIds),
+  const [{ data: memberRows, error: memberError }, { data: profileRows }] = await Promise.all([
+    // Match the room's 90-second presence window. A moderator may be in the audience.
+    supabase.from('room_members').select('room_id,seat_number').in('room_id', roomIds)
+      .gt('last_seen_at', new Date(Date.now() - 90_000).toISOString()),
     supabase.from('profiles').select('id,display_name,username,public_id,avatar_url,verified,role').in('id', creatorIds),
   ]);
 
+  if (memberError) throw new Error('Room attendance is unavailable. Please try again.');
   const profiles = new Map<string, DiscoverProfile>((profileRows || []).map((p: any) => [p.id, p as DiscoverProfile]));
   const counts = new Map<string, { listeners: number; speakers: number }>();
   for (const member of memberRows || []) {
     const c = counts.get(member.room_id) || { listeners: 0, speakers: 0 };
     c.listeners += 1;
-    if (['host', 'cohost', 'speaker', 'moderator'].includes(String(member.room_role))) c.speakers += 1;
+    if (member.seat_number != null && member.seat_number > 0) c.speakers += 1;
     counts.set(member.room_id, c);
   }
 
