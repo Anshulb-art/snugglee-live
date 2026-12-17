@@ -71,6 +71,10 @@ test('complete post-baseline upgrade and gender privacy',{timeout:60000},async t
  // Auth owns this table in hosted Supabase; the isolated baseline fixture must
  // supply it for migrations that validate login recording against live sessions.
  await db.exec('create table auth.sessions(id uuid primary key,user_id uuid references auth.users(id) on delete cascade,created_at timestamptz,updated_at timestamptz,not_after timestamptz,ip inet,user_agent text)');
+ // The rewards migration reads verified provider identities from Supabase Auth.
+ await db.exec(`alter table auth.users add column phone_confirmed_at timestamptz,
+   add column email_confirmed_at timestamptz, add column created_at timestamptz default now();
+   create table auth.identities(user_id uuid references auth.users(id), provider text);`);
  const dir=__dirname+'/../supabase/migrations/';for(const f of fs.readdirSync(dir).filter(f=>f.endsWith('.sql')&&f>'20260915235306_play_launch_safety.sql').sort())await db.exec(fs.readFileSync(dir+f,'utf8'));
  await db.query('insert into auth.users(id)values($1),($2)',[HOST,A]);await db.query("insert into public.profiles(id,public_id,display_name,username,gender,show_gender)values($1,100001,'Host','host','man',true),($2,100002,'Guest','guest','prefer_not_to_say',true)",[HOST,A]);await db.query("insert into public.rooms(id,room_id,created_by,name,is_live)values($1,839274,$2,'Lounge',true)",[ROOM,HOST]);await join(db,HOST);await join(db,A);
  assert.equal((await live(db,HOST,'snapshot')).members.find(m=>m.user_id===A).profiles.gender,null);await db.query("update public.profiles set gender='woman',show_gender=false where id=$1",[A]);assert.equal((await live(db,HOST,'snapshot')).members.find(m=>m.user_id===A).profiles.gender,null);

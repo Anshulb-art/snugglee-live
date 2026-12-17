@@ -59,9 +59,9 @@ export async function listInbox(myUserId:string):Promise<InboxConversation[]>{
 }
 
 export async function listMessages(conversationId:string):Promise<DirectMessage[]>{
-  const {data,error}=await supabase.from('direct_messages').select('id,conversation_id,sender_id,message_type,body,media_url,media_mime_type,media_name,media_size_bytes,created_at,reply_to').eq('conversation_id',conversationId).is('deleted_at',null).order('created_at',{ascending:true}).limit(250);
+  const {data,error}=await supabase.from('direct_messages').select('id,conversation_id,sender_id,message_type,body,media_url,media_mime_type,media_name,media_size_bytes,created_at,reply_to').eq('conversation_id',conversationId).is('deleted_at',null).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(250);
   if(error) throw error;
-  return (data??[]) as DirectMessage[];
+  return (data??[]).reverse() as DirectMessage[];
 }
 
 export async function sendTextMessage(conversationId:string,senderId:string,body:string){

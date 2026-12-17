@@ -242,7 +242,9 @@ export function ProfileScreen() {
       <ProfileSection title="Wallet" accessory={<SectionLink label="Manage" onPress={() => nav.navigate("Wallet")} />}>
         <View style={s.wallet}>
           <WalletUnit title="Coins" value={profile.unlimited_system_spend ? "∞" : Number(wallet?.coins ?? 0).toLocaleString()} icon={<SnuggleeCoin size={25} />} onPress={() => nav.navigate("Wallet")} />
-          <WalletUnit title="Diamonds" value={Number(wallet?.diamonds ?? 0).toLocaleString()} icon={<Diamond size={23} color="#94BDDA" />} onPress={() => nav.navigate("Wallet")} />
+          {Number(wallet?.diamonds ?? 0) > 0 ? (
+            <WalletUnit title="Diamonds" value={Number(wallet?.diamonds ?? 0).toLocaleString()} icon={<Diamond size={23} color="#94BDDA" />} onPress={() => nav.navigate("Payout")} />
+          ) : null}
           <WalletUnit title="Crystals" value={Number(wallet?.crystals ?? 0).toLocaleString()} icon={<Gem size={24} color="#AAD2D6" />} onPress={() => nav.navigate("CrystalCenter")} />
         </View>
       </ProfileSection>
