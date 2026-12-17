@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useId, useRef, useState } from "react";
+import React, { memo, useContext, useEffect, useId, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, ClipPath, Defs, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop, Text as SvgText } from "react-native-svg";
 import type { Disc, PoolTable } from "../../shared/game-types";
@@ -6,6 +6,7 @@ import type { BoardProps } from "./BoardPrimitives";
 import { useGameMotion } from "./useGameMotion";
 import { PoolCueArt, PoolCuePreview, usePoolCues } from "./PoolCue";
 import { poolCueStyle } from "./poolCues";
+import { BoardRoomContext, poolLayout } from "./boardFit";
 
 const ballColours = ["#FBF7E9", "#E6B83C", "#3D77BC", "#C54F51", "#8866AB", "#D98740", "#498A75", "#9D4A3B", "#252C35"];
 const pocketNames = ["Top left", "Top right", "Middle left", "Middle right", "Bottom left", "Bottom right"];
@@ -166,11 +167,14 @@ export function PoolBoard({ table, uid, busy, onMove, availableHeight }: BoardPr
     if (pool.ballInHand) onMove({ action: "place", cueX: shownCue.x, cueY: shownCue.y });
     else onMove({ action: "shoot", angle, power: Math.round(power * 1000) / 1000, pocket });
   };
-  // Leave a margin for scrolling. The cloth captures drag gestures while aiming.
-  const tableWidth = availableHeight ? Math.max(240,(availableHeight-280)*t.width/t.height) : undefined;
-  return <View style={styles.container}>
-    <View style={styles.players}>
-      {table.players.map((p, index) => <View key={p.id} style={[styles.player, table.status === "running" && table.state.turn === index && styles.activePlayer]}>
+  // Inside the game screen the table is sized so the shot controls stay on screen (boardFit).
+  // Anywhere else it keeps the plain stacked layout, with a margin left for scrolling.
+  const fit = poolLayout(useContext(BoardRoomContext)), side = !!fit?.side;
+  const tableWidth = fit ? fit.tableWidth : availableHeight ? Math.max(240,(availableHeight-280)*t.width/t.height) : undefined;
+  const statusText = frame ? "Shot in motion" : extra.history[0];
+  const hint = play && pool.ballInHand ? (validPlacement ? "Ball in hand · drag the white ball onto clear cloth, then confirm." : "Choose clear cloth away from other balls and pockets.") : play ? onEight ? "Call one of the six pockets, aim, then shoot the eight." : "Drag on the cloth to aim. Set the power below." : me < 0 ? "Spectating · watch the table live" : "Your controls return on your turn.";
+  const playerCards = <>
+      {table.players.map((p, index) => <View key={p.id} style={[styles.player, side && styles.sidePlayer, table.status === "running" && table.state.turn === index && styles.activePlayer]}>
         <View style={styles.playerTop}><View style={[styles.dot, { backgroundColor: index === table.state.turn ? "#96D2B6" : "#51645E" }]} /><Text numberOfLines={1} style={styles.playerName}>{p.id === uid ? "You" : p.name}</Text></View>
         <Text style={styles.group}>{pool.groups[index] < 0 ? "OPEN TABLE" : pool.groups[index] === 0 ? "SOLIDS · 1–7" : "STRIPES · 9–15"}</Text>
         {pool.groups[index] >= 0 ? <View style={styles.ballRow} accessibilityLabel={`${extra.pieces.filter((d) => groupOf(d.id) === pool.groups[index] && !d.pocketed).length} balls remaining`}>
@@ -178,13 +182,14 @@ export function PoolBoard({ table, uid, busy, onMove, availableHeight }: BoardPr
             {d.id > 8 && !d.pocketed ? <View style={[styles.miniStripe, { backgroundColor: colourOf(d.id) }]} /> : null}<View style={styles.miniNumberDisc}><Text style={styles.miniNumber}>{d.id}</Text></View>
           </View>)}
         </View> : <Text style={styles.openHint}>{pool.breakShot ? "Opening break" : "Groups set after a legal pot"}</Text>}
-        <View style={styles.cueRow}>
-          <View style={styles.cueArt} accessible accessibilityLabel={`Cue: ${poolCueStyle(cues.cueOf(p.id)).name}`}><PoolCuePreview sku={cues.cueOf(p.id)} height={12} /></View>
-          {p.id === uid && cues.open ? <Pressable onPress={cues.open} accessibilityRole="button" accessibilityLabel="Choose your cue" hitSlop={10} style={styles.cueButton}><Text style={styles.cueButtonText}>CUES</Text></Pressable> : null}
+        <View style={[styles.cueRow, side && styles.sideCue]}>
+          <View style={[styles.cueArt, side && styles.sideCueArt]} accessible accessibilityLabel={`Cue: ${poolCueStyle(cues.cueOf(p.id)).name}`}><PoolCuePreview sku={cues.cueOf(p.id)} height={12} /></View>
+          {p.id === uid && cues.open ? <Pressable onPress={cues.open} accessibilityRole="button" accessibilityLabel="Choose your cue" hitSlop={10} style={[styles.cueButton, side && styles.sideCueButton]}><Text style={styles.cueButtonText}>CUES</Text></Pressable> : null}
         </View>
       </View>)}
-    </View>
-    <View style={styles.turnRow}><View style={[styles.turnDot, !play && styles.waitingDot]} /><Text style={styles.turnLabel} accessibilityLiveRegion="polite">{frame ? "Shot in motion" : table.status !== "running" ? "Match complete" : busy && me === table.state.turn ? "Sending shot…" : play ? pool.ballInHand ? "Your turn · ball in hand" : "Your turn" : `${table.players[table.state.turn]?.name || `Seat ${table.state.turn + 1}`}'s turn`}</Text><Text style={styles.tableLabel}>CLASSIC 8-BALL</Text></View>
+  </>;
+  const turnRow = <View style={styles.turnRow}><View style={[styles.turnDot, !play && styles.waitingDot]} /><Text style={styles.turnLabel} accessibilityLiveRegion="polite">{frame ? "Shot in motion" : table.status !== "running" ? "Match complete" : busy && me === table.state.turn ? "Sending shot…" : play ? pool.ballInHand ? "Your turn · ball in hand" : "Your turn" : `${table.players[table.state.turn]?.name || `Seat ${table.state.turn + 1}`}'s turn`}</Text>{side ? null : <Text style={styles.tableLabel}>CLASSIC 8-BALL</Text>}</View>;
+  const tableView = (
     <View style={tableWidth ? [styles.table,{alignSelf:"center",maxWidth:tableWidth}] : styles.table} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       onStartShouldSetResponder={() => play} onMoveShouldSetResponder={() => play}
       onResponderTerminationRequest={() => false} onResponderGrant={interact} onResponderMove={interact}
@@ -212,22 +217,22 @@ export function PoolBoard({ table, uid, busy, onMove, availableHeight }: BoardPr
         </G>) : null}
       </Svg>
     </View>
-    <Text style={[styles.status, pool.foul && !frame && styles.foul]} accessibilityLiveRegion="polite">{frame ? "Shot in motion" : extra.history[0]}</Text>
-    {play && pool.ballInHand ? <Text style={styles.instruction}>{validPlacement ? "Ball in hand · drag the white ball onto clear cloth, then confirm." : "Choose clear cloth away from other balls and pockets."}</Text> :
-      <Text style={styles.instruction}>{play ? onEight ? "Call one of the six pockets, aim, then shoot the eight." : "Drag on the cloth to aim. Set the power below." : me < 0 ? "Spectating · watch the table live" : "Your controls return on your turn."}</Text>}
-    {play && onEight && !pool.ballInHand ? <View style={styles.pockets}>
-      {pocketNames.map((name, index) => <Pressable key={name} onPress={() => setPocket(index)} accessibilityRole="button" accessibilityLabel={`Call ${name} pocket`} accessibilityState={{ selected: pocket === index }} style={[styles.pocket, pocket === index && styles.selectedPocket]}>
+  );
+  const pockets = play && onEight && !pool.ballInHand ? <View style={styles.pockets}>
+      {pocketNames.map((name, index) => <Pressable key={name} onPress={() => setPocket(index)} accessibilityRole="button" accessibilityLabel={`Call ${name} pocket`} accessibilityState={{ selected: pocket === index }} style={[styles.pocket, fit && styles.pocketCompact, pocket === index && styles.selectedPocket]}>
         <Text style={styles.pocketText}>{index + 1} · {name}</Text>
       </Pressable>)}
-    </View> : null}
-    <View style={styles.controls}>
-      <View style={styles.fineAim}>
+    </View> : null;
+  const fineAim = (
+      <View style={fit ? styles.fineAimCompact : styles.fineAim}>
         <Pressable accessibilityRole="button" accessibilityLabel="Aim one degree anticlockwise" disabled={!play || pool.ballInHand} accessibilityState={{ disabled: !play || pool.ballInHand }} onPress={() => setAngle(normalize(angle - 1))} style={styles.fineButton}><Text style={styles.arrow}>−</Text></Pressable>
-        <View style={styles.aimLabel}><Text style={styles.controlTitle}>FINE AIM</Text><Text style={styles.aimNumber}>{Math.round(angle)}°</Text></View>
+        <View style={fit ? styles.aimLabelCompact : styles.aimLabel}><Text style={styles.controlTitle}>FINE AIM</Text><Text style={styles.aimNumber}>{Math.round(angle)}°</Text></View>
         <Pressable accessibilityRole="button" accessibilityLabel="Aim one degree clockwise" disabled={!play || pool.ballInHand} accessibilityState={{ disabled: !play || pool.ballInHand }} onPress={() => setAngle(normalize(angle + 1))} style={styles.fineButton}><Text style={styles.arrow}>+</Text></Pressable>
       </View>
-      <View style={styles.powerRow}><Text style={styles.controlTitle}>POWER</Text><Text style={styles.powerValue}>{Math.round(power * 100)}%</Text></View>
-      <View style={styles.powerTouch} onLayout={(e) => setPowerWidth(e.nativeEvent.layout.width)}
+  );
+  const powerHead = <View style={fit ? styles.powerHead : styles.powerRow}><Text style={styles.controlTitle}>POWER</Text><Text style={styles.powerValue}>{Math.round(power * 100)}%</Text></View>;
+  const powerSlider = (
+      <View style={fit ? styles.powerTouchCompact : styles.powerTouch} onLayout={(e) => setPowerWidth(e.nativeEvent.layout.width)}
         onStartShouldSetResponder={() => play && !pool.ballInHand} onMoveShouldSetResponder={() => play && !pool.ballInHand}
         onResponderTerminationRequest={() => false} onResponderGrant={adjustPower} onResponderMove={adjustPower}
         accessible accessibilityRole="adjustable" accessibilityLabel="Shot power" accessibilityValue={{ min: 2, max: 100, now: Math.round(power * 100) }} accessibilityState={{ disabled: !play || pool.ballInHand }}
@@ -236,15 +241,52 @@ export function PoolBoard({ table, uid, busy, onMove, availableHeight }: BoardPr
         <View style={styles.powerTrack}><View style={[styles.powerFill, { width: `${power * 100}%` }]} /></View>
         <View style={[styles.powerThumb, { left: `${power * 100}%`, marginLeft: -9 }]} />
       </View>
+  );
+  const shootButton = (
       <Pressable disabled={!canSend} onPress={send} accessibilityRole="button" accessibilityLabel={pool.ballInHand ? "Confirm cue ball placement" : "Shoot cue ball"}
         accessibilityState={{ disabled: !canSend }}
-        style={[styles.shoot, (!canSend) && styles.disabled]}>
-        <Text style={styles.shootText}>{frame ? "Shot in motion…" : busy ? "Sending…" : pool.ballInHand ? "Place cue ball" : "Take shot"}</Text>
+        style={[styles.shoot, fit && styles.shootCompact, (!canSend) && styles.disabled]}>
+        <Text style={[styles.shootText, fit && styles.shootTextCompact]}>{frame ? "Shot in motion…" : busy ? "Sending…" : pool.ballInHand ? "Place cue ball" : "Take shot"}</Text>
       </Pressable>
+  );
+  if (fit) return <View style={styles.container}>
+    {side ? <View style={styles.fitRow}>
+      <View style={[styles.sideColumn, { width: fit.sideWidth }]}>{turnRow}{playerCards}</View>
+      <View style={{ width: fit.tableWidth }}>{tableView}</View>
+    </View> : <>
+      <View style={styles.players}>{playerCards}</View>
+      {turnRow}
+      {tableView}
+    </>}
+    <Text style={styles.info} numberOfLines={3}><Text style={[styles.infoStatus, pool.foul && !frame && styles.foul]} accessibilityLiveRegion="polite">{statusText}</Text>{"  ·  "}{hint}</Text>
+    {pockets}
+    <View style={styles.controls}>
+      <View style={styles.controlRow}>{fineAim}{shootButton}</View>
+      <View style={styles.controlRow}>{powerHead}{powerSlider}</View>
+    </View>
+  </View>;
+  return <View style={styles.container}>
+    <View style={styles.players}>{playerCards}</View>
+    {turnRow}
+    {tableView}
+    <Text style={[styles.status, pool.foul && !frame && styles.foul]} accessibilityLiveRegion="polite">{statusText}</Text>
+    <Text style={styles.instruction}>{hint}</Text>
+    {pockets}
+    <View style={styles.controls}>
+      {fineAim}
+      {powerHead}
+      {powerSlider}
+      {shootButton}
     </View>
   </View>;
 }
 const styles = StyleSheet.create({
+  fitRow: { flexDirection: "row", justifyContent: "center", alignItems: "flex-start", gap: 10 }, sideColumn: { gap: 8 }, sidePlayer: { flex: 0 },
+  sideCue: { flexDirection: "column", alignItems: "stretch", gap: 5 }, sideCueArt: { flex: 0 }, sideCueButton: { alignSelf: "flex-start" },
+  info: { fontSize: 12, lineHeight: 18, color: "#9FB3A6" }, infoStatus: { color: "#DDE6D9", fontWeight: "600" },
+  controlRow: { flexDirection: "row", alignItems: "center", gap: 10 }, fineAimCompact: { flexDirection: "row", alignItems: "center", gap: 6 }, aimLabelCompact: { alignItems: "center", gap: 2, minWidth: 44 },
+  shootCompact: { flex: 1, minWidth: 0, paddingHorizontal: 6 }, shootTextCompact: { fontSize: 14, textAlign: "center" },
+  powerHead: { width: 52, gap: 2 }, powerTouchCompact: { flex: 1, minWidth: 0, height: 44, justifyContent: "center", marginHorizontal: 9 }, pocketCompact: { minWidth: "30%", minHeight: 40 },
   cueRow: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 24 }, cueArt: { flex: 1, minWidth: 0 },
   cueButton: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 9, borderWidth: 1, borderColor: "#84B59B", backgroundColor: "#223C31" }, cueButtonText: { color: "#DDEFE3", fontSize: 10, fontWeight: "800", letterSpacing: 0.8 },
   container: { gap: 12 }, players: { flexDirection: "row", gap: 8 }, player: { flex: 1, minWidth: 0, padding: 10, gap: 5, borderRadius: 13, borderWidth: 1, borderColor: "#33443F", backgroundColor: "#1B2C27" }, activePlayer: { borderColor: "#84B59B", backgroundColor: "#223C31" }, playerTop: { flexDirection: "row", alignItems: "center", gap: 6 }, playerName: { flex: 1, fontSize: 13, fontWeight: "700", color: "#EBEEE4" }, dot: { width: 6, height: 6, borderRadius: 3 }, group: { fontSize: 9, fontWeight: "700", letterSpacing: 0.6, color: "#B1BEAE" }, ballRow: { flexDirection: "row", flexWrap: "wrap", gap: 3 }, miniBall: { width: 15, height: 15, borderRadius: 8, overflow: "hidden", alignItems: "center", justifyContent: "center", borderWidth: 0.5, borderColor: "#C3C1A4" }, miniStripe: { position: "absolute", width: "100%", height: 8 }, miniNumberDisc: { width: 9, height: 9, borderRadius: 5, backgroundColor: "#FAF3DF", alignItems: "center", justifyContent: "center" }, miniNumber: { fontSize: 6, fontWeight: "800", color: "#252A23" }, openHint: { fontSize: 9, color: "#97AEA2" },
