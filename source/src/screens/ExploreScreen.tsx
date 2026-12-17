@@ -2,6 +2,7 @@ import { useAppTheme, useThemeStyles, type AppPalette } from "../theme/appearanc
 import { safeRNChild } from '../components/SafeRNChild';
 import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { MessageCircle, Search, Users } from '../components/VoiceIcons';
@@ -15,6 +16,8 @@ const languageFilters = [['🌍', 'All', ''], ['🇬🇧', 'English', 'en'], ['�
 export function ExploreScreen() {
   const { clean, dark } = useAppTheme();
   const s = useThemeStyles(buildStyles);
+  // Devices with a tall status area (camera island, punch hole) need more room than the fixed top gap.
+  const topInset = useSafeAreaInsets().top;
 
     const nav = useNavigation<any>();
     const { profile } = useAuth();
@@ -52,7 +55,7 @@ export function ExploreScreen() {
     finally {
         setOpening(null);
     } };
-    return <ScrollView style={s.root} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}><StatusBar style={dark ? "light":"dark"}/>
+    return <ScrollView style={s.root} contentContainerStyle={[s.content, { paddingTop: Math.max(54, topInset + 12) }]} showsVerticalScrollIndicator={false}><StatusBar style={dark ? "light":"dark"}/>
    <Text style={s.title}>Explore</Text><Text style={s.sub}>Find real people, languages and live communities.</Text>
    <View style={s.search}><Search size={19} color={clean.text3}/><TextInput value={query} onChangeText={setQuery} placeholder="Name, username, Snugglee ID or room" placeholderTextColor={clean.text3} style={s.input}/></View>
    <Pressable accessibilityRole="button" onPress={() => nav.navigate('JoinRoom')} style={s.retry}><Text style={s.retryText}>Join by room ID</Text></Pressable><Text style={s.section}>Languages</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.languageRow}>{safeRNChild(languageFilters.map(([flag, name, code]) => <Pressable key={name} onPress={() => setLanguage(code)} style={[s.languageChip, language === code && s.languageChipOn]}><Text style={s.flag}>{flag}</Text><Text style={[s.languageText, language === code && s.languageTextOn]}>{name}</Text></Pressable>))}</ScrollView>
