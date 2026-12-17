@@ -1,11 +1,13 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {Alert, Text, View} from 'react-native';
-import {Button, Field, Notice, ui} from './ScreenKit';
+import {Button, Field, Notice, useScreenStyles} from './ScreenKit';
 import {supabase} from '../services/supabase';
 import {releaseAction} from '../services/release';
 
 type Slot = {slot:number;userId:string|null;displayName:string|null;publicId:number|null};
 export function SuperAdminSlots() {
+  const ui = useScreenStyles();
+
   const [slots,setSlots]=useState<Slot[]>([]),[query,setQuery]=useState(''),[people,setPeople]=useState<any[]>([]);
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
   const pending=useRef(false),mounted=useRef(true);

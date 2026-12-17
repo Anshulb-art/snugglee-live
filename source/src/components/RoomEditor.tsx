@@ -1,9 +1,11 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Image,Modal,Text,View} from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import {Button,Field,Notice,Page,ui} from './ScreenKit';
+import {Button,Field,Notice,Page,useScreenStyles} from './ScreenKit';
 import {supabase} from '../services/supabase';
 export function RoomEditor({visible,room,userId,onClose,onSaved}:{visible:boolean;room:any;userId:string;onClose:()=>void;onSaved:()=>Promise<void>}) {
+  const ui = useScreenStyles();
+
  const [name,setName]=useState(''),[photo,setPhoto]=useState<ImagePicker.ImagePickerAsset|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const pending=useRef(false);
  useEffect(()=>{if(visible){setName(room?.name??'');setPhoto(null);setError('');}},[visible,room?.id]);

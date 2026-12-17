@@ -1,10 +1,12 @@
 import React, {useCallback, useRef, useState} from 'react';
 import {Switch, Text, View} from 'react-native';
 import {useFocusEffect} from '@react-navigation/native';
-import {Button, Notice, ui} from './ScreenKit';
+import {Button, Notice, useScreenStyles} from './ScreenKit';
 import {accountSupport, DEVICE_NOTICE, DEVICE_NOTICE_VERSION, DeviceDetails, previewDeviceDetails, SharedDeviceDetails} from '../services/accountSupport';
 
 export function SharedDeviceSummary({details}: {details: SharedDeviceDetails}) {
+  const ui = useScreenStyles();
+
   return <View>
     <Text style={ui.text}>Phone model: {details.model}</Text>
     <Text style={ui.text}>System: {details.platform} {details.os_version}</Text>
@@ -14,6 +16,8 @@ export function SharedDeviceSummary({details}: {details: SharedDeviceDetails}) {
   </View>;
 }
 export function SupportDevicePanel({userId, hasOpenRequest}: {userId: string; hasOpenRequest: boolean}) {
+  const ui = useScreenStyles();
+
   const [shared,setShared] = useState<SharedDeviceDetails|null>(null);
   const [loaded,setLoaded] = useState(false);
   const [preview,setPreview] = useState<DeviceDetails|null>(null);

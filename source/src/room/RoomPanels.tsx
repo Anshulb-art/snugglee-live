@@ -13,7 +13,7 @@ import * as ImagePicker from "expo-image-picker";
 import { Avatar } from "../components/Avatar";
 import { RoomThemePicker } from "../components/RoomThemePicker";
 import { getRoomThemeKey } from "../components/LiveRoomBackdrop";
-import { uploadBuiltInRoomBackground } from "../services/roomBackgrounds";
+import { saveBuiltInRoomBackground } from "../services/roomBackgrounds";
 import { useAuth } from "../context/AuthContext";
 import { controlRoomMic, controlRoomSeat } from "../services/mic";
 import { supabase } from "../services/supabase";
@@ -325,7 +325,7 @@ export function RoomSettingsSheet({
       mediaTypes: ["images"],
       quality: 0.85,
     });
-    if (selected.canceled) return;
+    if (selected.canceled) return false;
     const photo = selected.assets[0],
       type = photo.mimeType ?? "image/jpeg";
     if (!["image/jpeg", "image/png", "image/webp"].includes(type))
@@ -347,7 +347,7 @@ export function RoomSettingsSheet({
     await live.refresh();
   };
   const scene = async (themeKey: string) => {
-    await uploadBuiltInRoomBackground({
+    await saveBuiltInRoomBackground({
       roomId: snap.room.id,
       userId: profile!.id,
       themeKey,
@@ -359,6 +359,9 @@ export function RoomSettingsSheet({
     <View>
       <Text style={[s.section, { marginTop: 0 }]}>ROOM BACKGROUND</Text>
       <RoomThemePicker
+        key={snap.room.id}
+        roomId={snap.room.id}
+        hostId={snap.room.created_by}
         value={getRoomThemeKey(snap.room.theme_key, snap.room.background_url)}
         backgroundUrl={snap.room.background_url}
         onChange={scene}
@@ -398,13 +401,13 @@ export function RoomSettingsSheet({
       ))}
       <Action label="Save room settings" onPress={save} />
       <Action label="Room picture" onPress={onCover} />
-      <Action
-        label="Use original room theme"
+      {snap.room.background_url ? <Action
+        label="Return to the room theme"
         onPress={async () => {
           await liveAction(snap.room.id, "settings", { background: "" });
           await live.refresh();
         }}
-      />
+      /> : null}
       <Action label="Privacy, password & invitations" onPress={onAccess} />
       <Action label="Share & Invite" onPress={onShare} />
     </View>

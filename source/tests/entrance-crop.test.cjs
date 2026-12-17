@@ -53,7 +53,7 @@ test('collection poster uses the same content viewport and source aspect as live
   const code = ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
   function NativeImage(props) { return React.createElement('Image',props); }
   NativeImage.resolveAssetSource = () => ({width:1254,height:1254});
-  const mocks = {'react-native':{Image:NativeImage,View:'View',Text:'Text',Pressable:'Pressable',StyleSheet:{create:x=>x}},'./AnimatedEntranceSequence':{ENTRANCE_ASSETS:{hypercar:{format:'atlas',source:'original.png',columns:4,rows:4,frameCount:16,fps:24}}},'./entranceCatalog':{resolveEntrance:()=> 'hypercar'},'./entrancePlayback':require('../src/components/entrancePlayback')};
+  const mocks = {'expo-linear-gradient':{LinearGradient:'Scene'},'react-native':{Image:NativeImage,View:'View',Text:'Text',Pressable:'Pressable',StyleSheet:{create:x=>x}},'./AnimatedEntranceSequence':{ENTRANCE_ASSETS:{hypercar:{format:'atlas',source:'original.png',columns:4,rows:4,frameCount:16,fps:24}}},'./entranceCatalog':{resolveEntrance:()=> 'hypercar'},'./entrancePlayback':require('../src/components/entrancePlayback')};
   new Function('module','exports','require',code)(module,module.exports,id=>mocks[id]??(id==='react'||id==='react/jsx-runtime'?require(id):{}));
   let tree;try{
     await act(()=>{tree=create(React.createElement(module.exports.CosmeticPreview,{item:{sku:'entrance_hypercar',name:'Neon Hypercar',type:'entrance'},thumbnail:true,artworkOnly:true}))});
@@ -87,5 +87,29 @@ test('mounted atlas player clips padding, keeps a full-scale source and refits b
         assert.ok(Math.abs(image.width/image.height-1)<1e-9);
       }
     }finally{if(tree)await act(()=>tree.unmount())}
+  }
+});
+
+test('each special edition shows only its lead in the thumbnail without starting playback',async()=>{
+  const file=path.join(__dirname,'../src/components/CosmeticPreview.tsx'), module={exports:{}};
+  const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
+  const atlas=source=>({format:'atlas',source,columns:4,rows:4,frameCount:16});
+  const mocks={
+    'react-native':{Image:'Image',View:'View',Text:'Text',StyleSheet:{create:x=>x}},'expo-linear-gradient':{LinearGradient:'Scene'},
+    './MotorcycleEntrance':{MOTORCYCLE_ART:{blazing_motorcycle:'old-bike'}},
+    './arrivalFilmAssets':{films:{blazing_motorcycle:{9:'bike-shot'}}},
+    '../../assets/entrances/classic/flight-formation.png':'jets',
+    './AnimatedEntranceSequence':{ENTRANCE_ASSETS:{blazing_motorcycle:{format:'motorcycle',variant:'blazing_motorcycle'},
+      phoenix_rebirth:atlas('bird'),galaxy_portal:atlas('portal'),dragon_rider:atlas('dragon'),thunder_hypercar:atlas('car')}},
+    './entranceCatalog':require('../src/components/entranceCatalog'),'./entrancePlayback':require('../src/components/entrancePlayback')
+  };
+  new Function('module','exports','require',code)(module,module.exports,id=>mocks[id]??(id==='react'||id==='react/jsx-runtime'?require(id):{}));
+  for (const [sku,art] of [['phoenix_pursuit',['bike-shot']],['dragon_crown',['dragon']],['eclipse_run',['car']]]) {
+    let tree;
+    try {
+      await act(()=>{tree=create(React.createElement(module.exports.CosmeticPreview,{thumbnail:true,item:{name:'Translated',type:'entrance',sku:'entrance_'+sku}}));});
+      assert.deepEqual(tree.root.findAllByType('Image').map(im=>im.props.source),art);
+      assert.equal(tree.root.findByType('Text').children.join(''),'8s');
+    } finally {if(tree) await act(()=>tree.unmount());}
   }
 });

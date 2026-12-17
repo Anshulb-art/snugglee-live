@@ -1,7 +1,38 @@
 // One visual resolver for the store and the room. No entitlement decisions here.
 const { resolveClassicEntrance } = require('./classicEntranceSpecs');
 
+// Resolve the shipped identifiers first. Titles may be localized or changed.
+// The three special editions reuse a single lead with their own lighting.
+const variants = Object.freeze({
+  entrance_angelic_ascension: 'angelic_ascension',
+  entrance_astral_gate: 'private_jet',
+  entrance_blazing_motorcycle: 'blazing_motorcycle',
+  entrance_blossom_love: 'blossom_love',
+  entrance_dragon_rider: 'dragon_rider',
+  entrance_galaxy_portal: 'galaxy_portal',
+  entrance_heavenly_pegasus: 'heavenly_pegasus',
+  entrance_infernal_rider: 'infernal_rider',
+  entrance_kings_arrival: 'kings_arrival',
+  entrance_motorcycle: 'motorcycle',
+  entrance_phoenix_rebirth: 'phoenix_rebirth',
+  entrance_royal_yacht: 'royal_yacht',
+  entrance_shadow_reaper: 'shadow_reaper',
+  entrance_sovereign_gate: 'royal_limo',
+  entrance_star_cruiser: 'star_cruiser',
+  entrance_storm_titan: 'storm_titan',
+  entrance_thunder_hypercar: 'thunder_hypercar',
+  entrance_voltage: 'hypercar',
+  level_100_signature_entrance: 'celestial_sovereign',
+  level_50_signature_entrance: 'phoenix_rebirth',
+  entrance_phoenix_pursuit: 'blazing_motorcycle',
+  entrance_eclipse_run: 'thunder_hypercar',
+  entrance_dragon_crown: 'dragon_rider',
+});
+
 function resolveEntrance(sku, name) {
+  // The original crest shared its SKU with the later limousine listing.
+  if (sku === 'entrance_sovereign_gate' && /^sovereign gate$/i.test(name?.trim() || '')) return 'sovereign_gate';
+  if (Object.hasOwn(variants, sku)) return variants[sku];
   const classic = resolveClassicEntrance(sku, name);
   if (classic || sku?.startsWith('entrance_classic_')) return classic;
   const key = `${sku || ''} ${name || ''}`.toLowerCase().replace(/[^a-z0-9]+/g, ' ');

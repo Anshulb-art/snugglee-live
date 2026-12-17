@@ -5,8 +5,10 @@ import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {RootStackParamList} from '../navigation/RootNavigator';
 import {useAuth} from '../context/AuthContext';
 import {supabase} from '../services/supabase';
-import {Button,Field,Notice,Page,ui} from '../components/ScreenKit';
+import {Button,Field,Notice,Page,useScreenStyles} from '../components/ScreenKit';
 export function StaffHelpScreen({route,navigation}:NativeStackScreenProps<RootStackParamList,'StaffHelp'>){
+  const ui = useScreenStyles();
+
  const {profile}=useAuth(),allowed=['owner','super_admin'].includes(profile?.role??'');
  const [message,setMessage]=useState(''),[name,setName]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[sent,setSent]=useState(false);
  const pending=useRef(false),generation=useRef(0),request=useRef<{key:string;id:string}|null>(null);

@@ -5,11 +5,13 @@ import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../navigation/RootNavigator";
 import { useAuth } from "../context/AuthContext";
 import { supabase } from "../services/supabase";
-import { Button, Notice, Page, ui } from "../components/ScreenKit";
+import { Button, Notice, Page, useScreenStyles } from "../components/ScreenKit";
 export function SharedRoomScreen({
   route,
   navigation,
 }: NativeStackScreenProps<RootStackParamList, "SharedRoom">) {
+  const ui = useScreenStyles();
+
   const { session } = useAuth();
   const key = useMemo(
     () => route.params.openKey || Crypto.randomUUID(),

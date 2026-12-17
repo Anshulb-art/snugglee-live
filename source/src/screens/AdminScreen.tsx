@@ -4,19 +4,20 @@ import { Alert, Text, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../navigation/RootNavigator";
-import { Button, Field, Notice, Page, ui } from "../components/ScreenKit";
+import { Button, Field, Notice, Page, useScreenStyles } from "../components/ScreenKit";
 import { useAuth } from "../context/AuthContext";
 import { releaseAction } from "../services/release";
 export function AdminScreen({
   navigation,
 }: NativeStackScreenProps<RootStackParamList, "Admin">) {
+  const ui = useScreenStyles();
+
   const { profile } = useAuth(),
     allowed = ["owner", "super_admin", "admin"].includes(profile?.role || "");
   const [data, setData] = useState<any>({}),
     [query, setQuery] = useState(""),
     [people, setPeople] = useState<any[]>([]),
     [note, setNote] = useState(""),
-    [paymentReference, setPaymentReference] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const load = useCallback(async () => {
@@ -58,10 +59,8 @@ export function AdminScreen({
                   ...payload,
                   action,
                   note,
-                  paymentReference,
                 });
                 setNote("");
-                setPaymentReference("");
                 await load();
               } catch (e: any) {
                 setError(e.message);
@@ -116,12 +115,6 @@ export function AdminScreen({
         multiline
         maxLength={1000}
       />
-      {profile?.role === "owner" ? <Field
-        label="Actual payment provider reference"
-        value={paymentReference}
-        onChangeText={setPaymentReference}
-        maxLength={150}
-      /> : null}
       <Button title="Refresh" onPress={() => void load()} disabled={busy} />
       <Text style={ui.heading}>Accounts</Text>
       {['owner','super_admin'].includes(profile?.role??'')?<Button title="Moderation Control Center" onPress={()=>navigation.navigate('ModerationCenter')}/>:null}
@@ -138,7 +131,7 @@ export function AdminScreen({
             {p.display_name} · {p.public_id} · {p.role}
           </Text>
           {profile?.role==='owner'?<Button title="Account security details" disabled={busy} onPress={()=>navigation.navigate('AdminAccount',{userId:p.id})}/>:null}
-          {profile?.role==='owner'?<Button title="Award anything" disabled={busy} onPress={()=>navigation.navigate('OwnerAward',{userId:p.id})}/>:null}
+          {profile?.role==='owner'?<Button title="Manage owner awards" disabled={busy} onPress={()=>navigation.navigate('OwnerAward',{userId:p.id})}/>:null}
           {profile?.role==='owner'&&p.role!=='owner'?<Button title="ID & Official controls" disabled={busy} onPress={()=>navigation.navigate('OwnerIdentity',{userId:p.id})}/>:null}
           {['owner','super_admin'].includes(profile?.role??'')&&p.role==='user'?<Button title="Award this member" onPress={()=>navigation.navigate('StaffAward',{userId:p.id})}/>:null}
           {p.id!==profile?.id && p.role!=="owner" && (p.role!=="super_admin" || profile?.role==="owner") ? <>{actionButton("Suspend account", "suspend", { userId: p.id }, true)}{actionButton("Restore access", "restore", { userId: p.id })}</> : null}
@@ -190,33 +183,28 @@ export function AdminScreen({
           )}
         </View>
       ))}
-      {profile?.role === "owner" ? <><Text style={ui.heading}>Withdrawals ({data.payouts?.length || 0})</Text>
-      {data.payouts?.map((r: any) => (
-        <View key={r.id} style={ui.card}>
-          <Text style={ui.label}>
-            {r.diamonds.toLocaleString()} diamonds · {r.status}
-          </Text>
-          <Text selectable style={ui.text}>
-            {r.user_id}
-          </Text>
-          <Text style={ui.text}>{r.destination_reference}</Text>
-          {r.quote_snapshot ? <Text style={ui.text}>Net: {r.quote_snapshot.currency} {(Number(r.quote_snapshot.net_minor) / 10 ** r.quote_snapshot.currency_decimals).toFixed(r.quote_snapshot.currency_decimals)} · fees {(Number(r.quote_snapshot.fee_minor) / 10 ** r.quote_snapshot.currency_decimals).toFixed(r.quote_snapshot.currency_decimals)} · terms {r.quote_snapshot.terms_version}</Text> : <Text style={ui.text}>Legacy request: review the agreed payout terms before payment.</Text>}
-          {actionButton(
-            r.status === "pending"
-              ? "Approve for payment"
-              : "Record completed payment",
-            r.status === "pending" ? "payout_approve" : "payout_paid",
-            { id: r.id },
-          )}
-          {actionButton(
-            "Reject and return diamonds",
-            "payout_reject",
-            { id: r.id },
-            true,
-          )}
-        </View>
-      ))}
-      </> : null}
+      {profile?.role === "owner" && data.payouts?.length > 0 ? (
+        <>
+          <Text style={ui.heading}>Earlier Diamond reservations</Text>
+          <Notice text="Review each request before releasing it. Rejecting a request returns the reserved Diamonds to the member’s wallet." />
+          {data.payouts.map((r: any) => (
+            <View key={r.id} style={ui.card}>
+              <Text style={ui.label}>
+                {Number(r.diamonds).toLocaleString()} Diamonds · {r.status}
+              </Text>
+              <Text selectable style={ui.text}>Member · {r.user_id}</Text>
+              <Text selectable style={ui.text}>Request · {r.id}</Text>
+              <Text style={ui.text}>{new Date(r.created_at).toLocaleString()}</Text>
+              {r.status === "pending" || r.status === "approved" ? actionButton(
+                "Reject and return Diamonds",
+                "payout_reject",
+                { id: r.id },
+                true,
+              ) : null}
+            </View>
+          ))}
+        </>
+      ) : null}
       <Text style={ui.heading}>Live rooms ({data.rooms?.length || 0})</Text>
       {data.rooms?.map((r: any) => (
         <View key={r.id} style={ui.card}>

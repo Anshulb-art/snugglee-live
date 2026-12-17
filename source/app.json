@@ -6,7 +6,7 @@
     "version": "3.9.10",
     "icon": "./assets/app-icon.png",
     "orientation": "portrait",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
     "platforms": [
       "ios",
       "android"
@@ -57,7 +57,7 @@
       "bundleIdentifier": "com.snugglee.app",
       "icon": "./assets/app-icon.png",
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "Snugglee uses your microphone when you join a voice room or game."
+        "NSMicrophoneUsageDescription": "Use your microphone to record voice notes or speak in live rooms and games."
       },
       "associatedDomains": [
         "applinks:snuggleeliveapp.com",
@@ -73,7 +73,7 @@
         {
           "photosPermission": "Allow Snugglee to access your photos so you can personalize your profile and room.",
           "cameraPermission": "Allow Snugglee to use your camera for profile photos.",
-          "microphonePermission": "Allow Snugglee to use your microphone for live voice rooms."
+          "microphonePermission": "Use your microphone to record voice notes or speak in live rooms and games."
         }
       ],
       "./plugins/withAgoraAudioOnly",

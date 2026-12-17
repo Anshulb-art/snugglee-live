@@ -1,32 +1,197 @@
-import React,{useEffect,useMemo,useRef,useState} from 'react';
-import {Alert,Pressable,Text,View} from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Pressable, Text, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
-import {NativeStackScreenProps} from '@react-navigation/native-stack';
-import {RootStackParamList} from '../navigation/RootNavigator';
-import {useAuth} from '../context/AuthContext';
-import {supabase} from '../services/supabase';
-import {Button,Field,Notice,Page,ui} from '../components/ScreenKit';
-import {CosmeticPreview} from '../components/CosmeticPreview';
-import {BadgeArtwork} from '../components/PremiumArt';
-type Kind='badge'|'cosmetic'|'coins'|'crystals'|'diamonds'|'vip'|'aristocracy'|'level';
-type Item={id:string;name:string;sku:string;kind:'badge'|'cosmetic';type:string};
-type Grant={request_id:string;kind:Kind;label:string;reason:string;created_at:string;revoked_at:string|null;revoke_reason:string|null};
-const kinds:Kind[]=['coins','crystals','diamonds','vip','aristocracy','level','badge','cosmetic'];
-export function OwnerAwardScreen({route,navigation}:NativeStackScreenProps<RootStackParamList,'OwnerAward'>){
- const {profile}=useAuth();
- const [name,setName]=useState(''),[items,setItems]=useState<Item[]>([]),[history,setHistory]=useState<Grant[]>([]),[kind,setKind]=useState<Kind>('coins'),[selected,setSelected]=useState<Item|null>(null),[amount,setAmount]=useState('100'),[level,setLevel]=useState('1'),[track,setTrack]=useState('user'),[reason,setReason]=useState('Reward from Snugglee Team'),[revokeReason,setRevokeReason]=useState('Reward revoked by Owner'),[search,setSearch]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[done,setDone]=useState(false),[reload,setReload]=useState(0);
- const requestId=useRef(Crypto.randomUUID());
- useEffect(()=>{if(profile?.role!=='owner')return;void(async()=>{const [c,p,h]=await Promise.all([supabase.rpc('owner_grant',{p_action:'catalog'}),supabase.from('profiles').select('display_name,public_id').eq('id',route.params.userId).single(),supabase.rpc('owner_reward_history',{p_user:route.params.userId})]);if(c.error||p.error||h.error){setError(c.error?.message||p.error?.message||h.error?.message||'Could not load awards.');return;}setItems(c.data.items??[]);setHistory(h.data??[]);setName(p.data.display_name+' · ID '+p.data.public_id);})();},[profile?.role,route.params.userId,reload]);
- const shown=useMemo(()=>items.filter(x=>x.kind===kind&&(x.name+' '+x.type).toLowerCase().includes(search.toLowerCase())),[items,kind,search]);
- const grant=async()=>{if(busy)return;setBusy(true);setError('');try{const payload={requestId:requestId.current,userId:route.params.userId,kind,itemId:selected?.id??null,amount,level,track,reason:reason.trim()};const {error:e}=await supabase.rpc('owner_grant',{p_action:'grant',p_payload:payload});if(e)throw e;setDone(true);}catch(e:any){setError(e.message||'Reward could not be delivered.');}finally{setBusy(false);}};
- const revoke=async(g:Grant)=>{if(busy)return;setBusy(true);setError('');try{const {error:e}=await supabase.rpc('owner_revoke_reward',{p_request:g.request_id,p_reason:revokeReason.trim()});if(e)throw e;setReload(x=>x+1);Alert.alert('Reward revoked',`${g.label} was removed and ${name} received a Snugglee Team message.`);}catch(e:any){setError(e.message||'Reward could not be revoked.');}finally{setBusy(false);}};
- if(profile?.role!=='owner')return <Page title="Owner awards" onBack={()=>navigation.goBack()}><Notice error text="Only the Owner can use universal awards."/></Page>;
- if(done)return <Page title="Owner awards" onBack={()=>navigation.goBack()}><View style={ui.card}><Text style={ui.heading}>Reward delivered</Text><Text style={ui.text}>{name} received the reward and a personal Snugglee Team message.</Text><Button title="Done" onPress={()=>navigation.goBack()}/></View></Page>;
- const valid=reason.trim().length>=3&&((kind==='badge'||kind==='cosmetic')?Boolean(selected):kind==='level'?/^(?:[1-9]|[1-9][0-9]|100)$/.test(level):/^\d+$/.test(amount)&&Number(amount)>0);
- return <Page title="Award anything" onBack={()=>navigation.goBack()}><Text style={ui.heading}>{name||'Loading recipient…'}</Text><Notice text="Owner-only: no approval queue or daily award limit. Every grant and revocation is audited and sends a personal system message."/><Notice error text={error}/>
- <Text style={ui.heading}>Reward type</Text><View style={ui.row}>{kinds.map(x=><Pressable key={x} onPress={()=>{setKind(x);setSelected(null);}} style={[ui.card,{padding:10,borderColor:kind===x?'#7358F6':'#E2DDEA'}]}><Text style={ui.label}>{x.toUpperCase()}</Text></Pressable>)}</View>
- {(kind==='badge'||kind==='cosmetic')?<><Field label="Search all available items" value={search} onChangeText={setSearch}/>{shown.map(x=><Pressable key={x.id} onPress={()=>setSelected(x)} style={[ui.card,{borderWidth:2,borderColor:selected?.id===x.id?'#7358F6':'#E2DDEA'}]}><View style={ui.row}>{x.kind==='badge'?<BadgeArtwork kind={x.sku==='snugglee_verified'?'verified':'champion'} size={48}/>:<CosmeticPreview item={x} thumbnail/>}<View style={{flex:1}}><Text style={ui.label}>{x.name}</Text><Text style={ui.text}>{x.type.replace(/_/g,' ')}</Text></View></View></Pressable>)}</>:kind==='level'?<><View style={ui.row}>{['user','host','gifter'].map(x=><Button key={x} title={(track===x?'✓ ':'')+x.toUpperCase()} onPress={()=>setTrack(x)}/>)}</View><Field label="Exact level (1–100)" value={level} onChangeText={setLevel} keyboardType="number-pad" maxLength={3}/></>:<Field label={kind==='vip'||kind==='aristocracy'?'Tier (1–8)':'Amount of '+kind} value={amount} onChangeText={setAmount} keyboardType="number-pad" maxLength={10}/>} 
- <Field label="Message / reason shown to recipient" value={reason} onChangeText={setReason} multiline maxLength={500}/><Button title="Award now" busy={busy} disabled={!valid||!name} onPress={()=>Alert.alert('Deliver reward?',name+'\n'+(selected?.name??kind)+'\n'+reason.trim(),[{text:'Cancel',style:'cancel'},{text:'Award',onPress:()=>void grant()}])}/>
- <Text style={ui.heading}>Owner award history</Text><Text style={ui.text}>Only rewards issued through this Owner panel can be revoked. Currency cannot be revoked after it has been spent.</Text><Field label="Reason for revocation" value={revokeReason} onChangeText={setRevokeReason} maxLength={500}/>
- {history.length?history.map(g=><View key={g.request_id} style={ui.card}><Text style={ui.label}>{g.label}</Text><Text style={ui.text}>{g.reason}</Text><Text style={ui.text}>{new Date(g.created_at).toLocaleString()}</Text>{g.revoked_at?<Notice text={`Revoked ${new Date(g.revoked_at).toLocaleString()}${g.revoke_reason?' · '+g.revoke_reason:''}`}/>:<Button danger title="Revoke reward" disabled={busy||revokeReason.trim().length<3} onPress={()=>Alert.alert('Revoke this reward?',`${g.label} will be removed from ${name}. This action is audited.`,[{text:'Cancel',style:'cancel'},{text:'Revoke',style:'destructive',onPress:()=>void revoke(g)}])}/>}</View>):<Notice text="No Owner-issued rewards for this member yet."/>}</Page>;
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../navigation/RootNavigator';
+import { useAuth } from '../context/AuthContext';
+import { supabase } from '../services/supabase';
+import { Button, Field, Notice, Page, useScreenStyles } from '../components/ScreenKit';
+import { CosmeticPreview } from '../components/CosmeticPreview';
+import { BadgeArtwork } from '../components/PremiumArt';
+
+const kinds = ['badge', 'cosmetic', 'vip', 'aristocracy'] as const;
+type Kind = typeof kinds[number];
+type Item = { id: string; name: string; sku: string; kind: 'badge' | 'cosmetic'; type: string };
+type Grant = {
+  request_id: string;
+  label: string;
+  reason: string;
+  created_at: string;
+  revoked_at: string | null;
+  revoke_reason: string | null;
+};
+
+export function OwnerAwardScreen({ route, navigation }: NativeStackScreenProps<RootStackParamList, 'OwnerAward'>) {
+  const ui = useScreenStyles();
+
+  const { profile } = useAuth();
+  const { userId } = route.params;
+  const [name, setName] = useState('');
+  const [items, setItems] = useState<Item[]>([]);
+  const [history, setHistory] = useState<Grant[]>([]);
+  const [kind, setKind] = useState<Kind>('badge');
+  const [selected, setSelected] = useState<Item | null>(null);
+  const [tier, setTier] = useState('');
+  const [reason, setReason] = useState('');
+  const [revokeReason, setRevokeReason] = useState('');
+  const [search, setSearch] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState(false);
+  const [reload, setReload] = useState(0);
+  const pending = useRef(false);
+  const request = useRef<{ payload: string; id: string } | null>(null);
+
+  useEffect(() => {
+    if (profile?.role !== 'owner') return;
+    let active = true;
+    setError('');
+    void (async () => {
+      try {
+        const [catalog, member, rewards] = await Promise.all([
+          supabase.rpc('owner_grant', { p_action: 'catalog' }),
+          supabase.from('profiles').select('display_name,public_id').eq('id', userId).single(),
+          supabase.rpc('owner_reward_history', { p_user: userId }),
+        ]);
+        if (catalog.error || member.error || rewards.error) throw catalog.error || member.error || rewards.error;
+        if (!active) return;
+        setItems(catalog.data.items ?? []);
+        setHistory(rewards.data ?? []);
+        setName(member.data.display_name + ' · ID ' + member.data.public_id);
+      } catch {
+        if (active) setError('We couldn’t load the member’s awards. Please try again.');
+      }
+    })();
+    return () => { active = false; };
+  }, [profile?.role, userId, reload]);
+
+  const shown = useMemo(() => items.filter(item => item.kind === kind &&
+    (item.name + ' ' + item.type).toLowerCase().includes(search.trim().toLowerCase())), [items, kind, search]);
+  const needsTier = kind === 'vip' || kind === 'aristocracy';
+  const valid = reason.trim().length >= 3 && (needsTier ? /^[1-8]$/.test(tier) : selected?.kind === kind);
+  const label = needsTier ? kind.toUpperCase() + ' · Tier ' + tier : selected?.name;
+
+  async function grant() {
+    if (pending.current || !valid || !name) return;
+    pending.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const details = {
+        userId, kind, reason: reason.trim(),
+        ...(needsTier ? { amount: Number(tier) } : { itemId: selected?.id }),
+      };
+      const payload = JSON.stringify(details);
+      if (request.current?.payload !== payload) request.current = { payload, id: Crypto.randomUUID() };
+      const result = await supabase.rpc('owner_grant', {
+        p_action: 'grant', p_payload: { ...details, requestId: request.current.id },
+      });
+      if (result.error) throw result.error;
+      setDone(true);
+    } catch (e: any) {
+      setError(e.message || 'We couldn’t deliver this reward.');
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function revoke(g: Grant) {
+    if (pending.current || revokeReason.trim().length < 3) return;
+    pending.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await supabase.rpc('owner_revoke_reward', {
+        p_request: g.request_id, p_reason: revokeReason.trim(),
+      });
+      if (result.error) throw result.error;
+      setRevokeReason('');
+      setReload(n => n + 1);
+      Alert.alert('Reward revoked', g.label + ' was removed from ' + name + '.');
+    } catch (e: any) {
+      setError(e.message || 'We couldn’t revoke this reward.');
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
+
+  if (profile?.role !== 'owner') return (
+    <Page title="Owner awards" onBack={() => navigation.goBack()}>
+      <Notice error text="Only the owner can manage these awards." />
+    </Page>
+  );
+  if (done) return (
+    <Page title="Owner awards" onBack={() => navigation.goBack()}>
+      <View style={ui.card}>
+        <Text style={ui.heading}>Reward delivered</Text>
+        <Text style={ui.text}>{name} received the reward and your message.</Text>
+        <Button title="Done" onPress={() => navigation.goBack()} />
+      </View>
+    </Page>
+  );
+  return (
+    <Page title="Owner awards" onBack={() => navigation.goBack()}>
+      <Text style={ui.heading}>{name || 'Loading recipient…'}</Text>
+      <Notice text="Choose a badge, cosmetic or membership tier. We record every award and revocation and notify the member." />
+      <Notice error text={error} />
+      {error && !name ? <Button title="Try again" onPress={() => setReload(n => n + 1)} /> : null}
+      <View style={ui.row}>
+        {kinds.map(option => (
+          <Pressable key={option} disabled={busy} accessibilityRole="radio" accessibilityState={{ checked: kind === option }}
+            onPress={() => { setKind(option); setSelected(null); setTier(''); setSearch(''); }}
+            style={[ui.card, { padding: 10, borderColor: kind === option ? '#7358F6' : '#E2DDEA' }]}>
+            <Text style={ui.label}>{option.toUpperCase()}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {needsTier ? (
+        <>
+          <Text style={ui.text}>This replaces the member’s current tier. Review it before confirming.</Text>
+          <Field label="Tier (1–8)" value={tier} onChangeText={setTier} keyboardType="number-pad" maxLength={1} />
+        </>
+      ) : (
+        <>
+          <Field label="Find a reward" value={search} onChangeText={value => { setSearch(value); setSelected(null); }} />
+          {shown.map(item => (
+            <Pressable key={item.id} disabled={busy} accessibilityRole="radio" accessibilityState={{ checked: selected?.id === item.id }}
+              onPress={() => setSelected(item)} style={[ui.card, { borderWidth: 2, borderColor: selected?.id === item.id ? '#7358F6' : '#E2DDEA' }]}>
+              <View style={ui.row}>
+                {item.kind === 'badge'
+                  ? <BadgeArtwork kind={item.sku === 'snugglee_verified' ? 'verified' : 'champion'} size={48} />
+                  : <CosmeticPreview item={item} thumbnail />}
+                <View style={{ flex: 1 }}>
+                  <Text style={ui.label}>{item.name}</Text>
+                  <Text style={ui.text}>{item.type.replaceAll('_', ' ')}</Text>
+                </View>
+              </View>
+            </Pressable>
+          ))}
+        </>
+      )}
+      <Field label="Reason shown to the member" value={reason} onChangeText={setReason} multiline maxLength={500} />
+      <Button title="Review award" busy={busy} disabled={!valid || !name} onPress={() => Alert.alert(
+        'Deliver reward?', [name, label, reason.trim()].join('\n'),
+        [{ text: 'Cancel', style: 'cancel' }, { text: 'Award', onPress: () => void grant() }],
+      )} />
+      <Text style={ui.heading}>Owner award history</Text>
+      <Text style={ui.text}>You can review and revoke earlier owner awards here. A previous currency award requires enough remaining balance.</Text>
+      <Field label="Reason for revocation" value={revokeReason} onChangeText={setRevokeReason} maxLength={500} />
+      {history.length ? history.map(g => (
+        <View key={g.request_id} style={ui.card}>
+          <Text style={ui.label}>{g.label}</Text>
+          <Text style={ui.text}>{g.reason}</Text>
+          <Text style={ui.text}>{new Date(g.created_at).toLocaleString()}</Text>
+          {g.revoked_at ? <Notice text={['Revoked ' + new Date(g.revoked_at).toLocaleString(), g.revoke_reason].filter(Boolean).join(' · ')} /> : (
+            <Button danger title="Revoke reward" disabled={busy || revokeReason.trim().length < 3} onPress={() =>
+              Alert.alert('Revoke reward?', [name, g.label, revokeReason.trim()].join('\n'), [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Revoke', style: 'destructive', onPress: () => void revoke(g) },
+              ])} />
+          )}
+        </View>
+      )) : <Notice text="No owner awards for this member yet." />}
+    </Page>
+  );
 }

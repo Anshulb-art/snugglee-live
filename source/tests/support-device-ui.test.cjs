@@ -10,7 +10,7 @@ function runtime(){
  new Function('module','exports','require',code)(m,m.exports,id=>{
   if(id==='react-native')return{Text:'Text',View:'View',Switch:'Switch'};
   if(id==='@react-navigation/native')return{useFocusEffect:callback=>React.useEffect(callback,[callback])};
-  if(id==='./ScreenKit')return{Button:'Button',Notice:'Notice',ui:{}};
+  if(id==='./ScreenKit')return{Button:'Button',Notice:'Notice',useScreenStyles:()=>({})};
   if(id==='../services/accountSupport')return{
    DEVICE_NOTICE:'Device sharing is optional',DEVICE_NOTICE_VERSION:'support-device-v1',
    previewDeviceDetails:()=>{previewReads++;return{platform:'android',model:'Test phone',osVersion:'15',appVersion:'3.8.2'};},

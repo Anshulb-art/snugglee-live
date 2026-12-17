@@ -7,7 +7,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { Heart } from "lucide-react-native";
+import { Heart } from "./VoiceIcons";
 function HeartParticle({
   id,
   done,

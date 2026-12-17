@@ -1,5 +1,14 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { readEntranceStyle, type EntranceStyle } from "./entranceStyle";
+import { useRoomTone } from "./RoomTone";
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { Animated, Pressable, Text, View } from "react-native";
 import type { RoomIdentity, RoomNotice } from "../hooks/useRoomSocial";
 import { supabase } from "../services/supabase";
 import { AnimatedEntranceSequence, SequenceEntranceVariant } from "../components/AnimatedEntranceSequence";
@@ -7,9 +16,18 @@ import { resolveEntrance } from "../components/entranceCatalog";
 import { entranceDurationMs } from "../components/entrancePlayback";
 import { nobilityRank } from "../components/nobilityRanks";
 import { NobilityArrival } from "./NobilityArrival";
-import { ink } from "./RoomSurface";
+import { RoomEntranceBanner, useEntranceMotionPreference } from "./RoomEntranceBanner";
 const noIdentities: Record<string, RoomIdentity> = {};
-const suffix: Record<string, string> = { joined: "joined the room", followed_host: "followed the host", left: "left the room", joined_mic: "joined the microphone", left_mic: "left the microphone", seat_moved: "moved microphone", admin_added: "is now a room admin", admin_removed: "is no longer a room admin" };
+const suffix: Record<string, string> = {
+  joined: "joined the room",
+  followed_host: "followed the host",
+  left: "left the room",
+  joined_mic: "joined the microphone",
+  left_mic: "left the microphone",
+  seat_moved: "moved microphone",
+  admin_added: "is now a room admin",
+  admin_removed: "is no longer a room admin",
+};
 // Screens may unmount while a voice visit remains in the mini-player. Keep a
 // small memory-only history so returning cannot replay that visit's arrivals.
 const visitNoticeHistory = new Map<string, Set<string>>();
@@ -23,88 +41,505 @@ function noticeHistory(visitKey?: string) {
   }
   return history;
 }
+type Lookup = {
+  user_id: string;
+  expires_at: string | null;
+  equipped: boolean;
+  cosmetics: Cosmetic | Cosmetic[] | null;
+};
+type Cosmetic = { type: string; sku: string; name: string; active: boolean };
+type Equipped = {
+  style: EntranceStyle;
+  frameSku?: string;
+  sku: string;
+  name: string;
+  variant?: SequenceEntranceVariant;
+  expiresAt: number;
+};
+type Arrival = {
+  id: string;
+  item?: Equipped;
+  duration: number;
+  phase: "loading" | "playing" | "rank" | "still";
+};
+const compactDuration = 1600;
+const noticeDuration = 2400;
+
+function equippedEntrance(rows: Lookup[], userId: string, style: EntranceStyle): Equipped | undefined {
+  for (const row of rows) {
+    if (row.user_id !== userId || row.equipped !== true) continue;
+    const expiresAt = row.expires_at === null ? Infinity : Date.parse(row.expires_at);
+    if (!(expiresAt > Date.now())) continue;
+    const entry = Array.isArray(row.cosmetics) ? row.cosmetics[0] : row.cosmetics;
+    if (entry?.type !== "entrance" || entry.active !== true || !entry.name?.trim() || !entry.sku?.trim())
+      continue;
+    const variant = resolveEntrance(entry.sku, entry.name);
+    const safeUntil = Date.now() + 5000 + entranceDurationMs(variant);
+    const border = rows.find((record) => {
+      const cosmetic = Array.isArray(record.cosmetics) ? record.cosmetics[0] : record.cosmetics;
+      return (
+        record.user_id === userId &&
+        record.equipped === true &&
+        cosmetic?.type === "frame" &&
+        cosmetic.active === true &&
+        !!cosmetic.sku?.trim() &&
+        (record.expires_at === null || Date.parse(record.expires_at) > safeUntil)
+      );
+    })?.cosmetics;
+    return {
+      style,
+      frameSku: (Array.isArray(border) ? border[0] : border)?.sku,
+      sku: entry.sku,
+      name: entry.name.trim(),
+      variant,
+      expiresAt,
+    };
+  }
+}
+
+// Navigation transitions can briefly mount two stages. Only the front stage
+// owns playback. Keep no account, player or timer references between mounts.
+const stages = new Set<symbol>();
+const observers = new Set<() => void>();
+function observeStage(listener: () => void) {
+  observers.add(listener);
+  return () => {
+    observers.delete(listener);
+  };
+}
+function useFrontStage(hidden: boolean) {
+  const [id] = useState(() => Symbol());
+  const front = useSyncExternalStore(
+    observeStage,
+    () => [...stages].at(-1) === id,
+    () => false,
+  );
+  useLayoutEffect(() => {
+    if (hidden) return;
+    stages.add(id);
+    observers.forEach((notify) => notify());
+    return () => {
+      stages.delete(id);
+      observers.forEach((notify) => notify());
+    };
+  }, [id, hidden]);
+  return front && !hidden;
+}
+
 /** Bounded, one-shot room events. New arrivals never restart the active entrance. */
-export function RoomJoinEvent({ notices, onPerson, children, startedAt, visitKey, identities = noIdentities }: { notices: RoomNotice[]; identities?: Record<string, RoomIdentity>; onPerson: (id: string) => void; children?: React.ReactNode; startedAt?: string | null; visitKey?: string }) {
-  const [queue, setQueue] = useState<Array<RoomNotice & { nobilityTier?: number }>>([]), [entrance, setEntrance] = useState<SequenceEntranceVariant | null>(null);
-  const [entranceName, setEntranceName] = useState("");
-  const playbackDeadline = useRef<{ id: string; start: () => void } | null>(null);
-  const seen = useRef(noticeHistory(visitKey)), started = useRef(Date.now());
-  const current = queue[0] ?? null;
-  const tier = current?.nobilityTier ?? 0;
+export function RoomJoinEvent({
+  notices,
+  quiet = false,
+  paused = false,
+  onPerson,
+  avatarFor,
+  children,
+  startedAt,
+  visitKey,
+  identities = noIdentities,
+}: {
+  notices: RoomNotice[];
+  quiet?: boolean;
+  paused?: boolean;
+  identities?: Record<string, RoomIdentity>;
+  onPerson: (id: string) => void;
+  avatarFor?: (id: string) => string | null | undefined;
+  children?: React.ReactNode;
+  startedAt?: string | null;
+  visitKey?: string;
+}) {
+  const tone = useRoomTone();
+  const motionPreference = useEntranceMotionPreference();
+  const reduced = motionPreference !== false;
+  const hidden = quiet || paused || !children;
+  const front = useFrontStage(hidden);
+  const [queue, setQueue] = useState<RoomNotice[]>([]);
+  const [arrival, setArrival] = useState<Arrival | null>(null);
+  const seen = useRef(noticeHistory(visitKey)),
+    started = useRef(Date.now());
+  const current = !front || motionPreference === null ? null : (queue[0] ?? null);
+  const identity = current?.kind === "joined" ? identities[current.user_id] : undefined;
+  const tier = identity?.user_id === current?.user_id ? (identity?.aristocracy ?? 0) : 0;
   const rank = nobilityRank(tier);
-  const activeId = useRef<string | null>(null), completed = useRef<string | null>(null);
-  activeId.current = current?.id ?? null;
+  const latest = useRef({ id: current?.id, reduced, rank });
+  latest.current = { id: current?.id, reduced, rank };
+  const playback = useRef<{ id: string; start: () => void; still: () => void; complete: () => void } | null>(
+    null,
+  );
+  const active = arrival?.id === current?.id ? arrival : null;
+
   useEffect(() => {
-    // Wait for the server visit boundary. Initial room loading can take longer
-    // than a second, so mount time would discard the viewer's own arrival.
+    if (!front) {
+      setQueue((previous) => (previous.length ? [] : previous));
+      setArrival(null);
+      // Do not steal shared visit notices before the foreground stage claims them.
+      if (!hidden) return;
+    }
+    // Wait for the server visit boundary. Loading mustn't discard the viewer's own arrival.
     if (startedAt === null) return;
     const boundary = startedAt === undefined ? started.current - 1000 : Date.parse(startedAt);
-    const fresh = notices.filter(n => !seen.current.has(n.id) && Date.parse(n.created_at) >= boundary);
-    for (const n of notices) seen.current.add(n.id);
-    while (seen.current.size > 256) seen.current.delete(seen.current.values().next().value!);
-    if (fresh.length) {
-      const entries = fresh.map(n => ({ ...n, nobilityTier: n.kind === "joined" ? identities[n.user_id]?.aristocracy : undefined }));
-      setQueue(previous => [...previous, ...entries].slice(0, 8));
+    const fresh: RoomNotice[] = [];
+    for (const n of notices) {
+      if (!seen.current.has(n.id) && Date.parse(n.created_at) >= boundary) fresh.push(n);
+      seen.current.add(n.id);
     }
-  }, [identities, notices, startedAt]);
+    while (seen.current.size > 256) seen.current.delete(seen.current.values().next().value!);
+    if (hidden) return;
+    if (fresh.length)
+      setQueue((previous) => {
+        // Discard queued joins for people who have left, including when both
+        // events arrive in one server snapshot or the user immediately rejoins.
+        const entries = [...previous, ...fresh];
+        const latestPresence = new Map<string, RoomNotice>();
+        for (const n of entries) {
+          if (n.kind !== "joined" && n.kind !== "left") continue;
+          const last = latestPresence.get(n.user_id);
+          if (!last || Date.parse(last.created_at) <= Date.parse(n.created_at))
+            latestPresence.set(n.user_id, n);
+        }
+        return entries
+          .filter((n) => (n.kind !== "joined" && n.kind !== "left") || latestPresence.get(n.user_id) === n)
+          .slice(0, 8);
+      });
+  }, [notices, startedAt, hidden, front]);
+
   const finish = useCallback(() => {
     const id = current?.id;
-    if (!id || activeId.current !== id || completed.current === id) return;
-    completed.current = id;
-    setEntrance(null);
-    setQueue(previous => previous[0]?.id === id ? previous.slice(1) : previous);
+    if (!id || latest.current.id !== id) return;
+    playback.current = null;
+    setArrival((previous) => (previous?.id === id ? null : previous));
+    setQueue((previous) => (previous[0]?.id === id ? previous.slice(1) : previous));
   }, [current?.id]);
+
   const startedPlaying = useCallback(() => {
-    if (current?.id && activeId.current === current.id && playbackDeadline.current?.id === current.id) playbackDeadline.current.start();
+    const player = playback.current;
+    if (player && player.id === current?.id) player.start();
   }, [current?.id]);
+  const completed = useCallback(() => {
+    const player = playback.current;
+    if (player && player.id === current?.id) player.complete();
+  }, [current?.id]);
+  const artFailed = useCallback(() => {
+    const player = playback.current;
+    if (player && player.id === current?.id) player.still();
+  }, [current?.id]);
+
   useEffect(() => {
-    setEntrance(null);
-    setEntranceName("");
     if (!current) return;
-    let active = true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let playing = false, duration = entranceDurationMs();
-    // Bound the lookup separately. Once artwork starts, give it its entire
-    // authored duration instead of spending the animation budget on a network call.
-    const timeout = setTimeout(finish, current.kind === "joined" ? 3000 : 2400);
-    playbackDeadline.current = { id: current.id, start: () => {
-      if (!active || playing) return;
-      playing = true;
-      clearTimeout(timeout);
-      clearTimeout(timer);
-      timer = setTimeout(finish, duration + 750);
-    } };
-    if (current.kind === "joined") {
-      void Promise.resolve(supabase.from("user_cosmetics").select("cosmetics(type,sku,name)").eq("user_id", current.user_id).eq("equipped", true).or("expires_at.is.null,expires_at.gt." + new Date().toISOString())).then(({ data, error }) => {
-        if (!active) return;
-        const entry = !error && (data ?? []).map((x: any) => Array.isArray(x.cosmetics) ? x.cosmetics[0] : x.cosmetics).find((x: any) => x?.type === "entrance");
-        const variant = entry ? resolveEntrance(entry.sku, entry.name) : null;
-        if (variant) {
-          duration = entranceDurationMs(variant);
-          clearTimeout(timeout);
-          timer = setTimeout(finish, 5000);
-          setEntranceName(entry.name || "Room entrance");
-          setEntrance(variant);
+    const id = current.id;
+    let live = true,
+      resolved = false,
+      startedArt = false,
+      fallback = false;
+    let item: Equipped | undefined;
+    let deadline: ReturnType<typeof setTimeout>;
+    const valid = () => live && latest.current.id === id && playback.current?.id === id;
+    const show = (phase: Arrival["phase"], duration: number, timeout = duration) => {
+      if (!valid()) return;
+      clearTimeout(deadline);
+      // A late texture load cannot extend a temporary entitlement.
+      const remaining = item ? item.expiresAt - Date.now() : Infinity;
+      if (remaining <= 0) {
+        finish();
+        return;
+      }
+      setArrival({ id, phase, item, duration });
+      deadline = setTimeout(finish, Math.min(timeout, remaining));
+    };
+    const still = () => {
+      if (!valid() || fallback || !resolved) return;
+      fallback = true;
+      show("still", compactDuration);
+    };
+    const start = () => {
+      if (!valid() || startedArt || !item?.variant || fallback) return;
+      if (latest.current.reduced) {
+        still();
+        return;
+      }
+      startedArt = true;
+      const duration = entranceDurationMs(item.variant);
+      show("playing", duration, duration + 750);
+    };
+    // An image failure calls both onError and onComplete. Let the fallback keep its own deadline.
+    playback.current = {
+      id,
+      start,
+      still,
+      complete: () => {
+        if (!fallback && valid()) finish();
+      },
+    };
+    if (current.kind !== "joined") {
+      deadline = setTimeout(finish, noticeDuration);
+    } else {
+      const settle = (entry?: Equipped) => {
+        if (!valid() || resolved) return;
+        resolved = true;
+        item = entry;
+        if (!item && !latest.current.rank) {
+          show("still", noticeDuration);
+          return;
         }
-        else { clearTimeout(timeout); timer = setTimeout(finish, 2400); }
-      }).catch(() => { if (active) { clearTimeout(timeout); timer = setTimeout(finish, 2400); } });
+        if (latest.current.reduced || (item && !item.variant)) {
+          still();
+          return;
+        }
+        if (!item) {
+          show("rank", noticeDuration);
+          return;
+        }
+        // The nameplate is available immediately. Start its movement together
+        // with the first authored frame, after the separate asset load budget.
+        show("loading", entranceDurationMs(item.variant), 5000);
+      };
+      deadline = setTimeout(() => {
+        if (latest.current.rank) settle();
+        else finish();
+      }, 3000);
+      void (async () => {
+        try {
+          const preference = latest.current.reduced ? null : readEntranceStyle(current.user_id);
+          const { data, error } = await supabase
+            .from("user_cosmetics")
+            .select("user_id,equipped,expires_at,cosmetics(type,sku,name,active)")
+            .eq("user_id", current.user_id)
+            .eq("equipped", true)
+            .or("expires_at.is.null,expires_at.gt." + new Date().toISOString());
+          if (!valid()) return;
+          const style = !error && data?.length ? await preference : null;
+          if (valid())
+            settle(error ? undefined : equippedEntrance(data ?? [], current.user_id, style ?? "ride"));
+        } catch {
+          settle();
+        }
+      })();
     }
-    return () => { active = false; clearTimeout(timeout); clearTimeout(timer); if (playbackDeadline.current?.id === current.id) playbackDeadline.current = null; };
-  }, [current?.id, finish]);
-  return <>
-    <View testID="room-stage-surface" style={{ position: "relative", flexShrink: 1, width: "100%" }}>
-      {children}
-      {current && rank && children ? <NobilityArrival key={current.id} name={current.display_name} tier={tier} rank={rank}/> : null}
-      {entrance && current && children ? <View testID="room-entrance-overlay" pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, zIndex: 4, overflow: "hidden" }}>
-        <View style={{ position: "absolute", top: 0, bottom: 48, left: 0, right: 0 }}><AnimatedEntranceSequence key={current.id} variant={entrance} compact={false} loop={false} onStart={startedPlaying} onComplete={finish} onError={finish}/></View>
-        <View testID="room-arrival-identity" accessible accessibilityLabel={`${current.display_name} arrived · ${entranceName}`} style={{ position: "absolute", bottom: 4, left: 20, right: 20, height: 40, alignItems: "center", justifyContent: "center", backgroundColor: "#101820EB", borderRadius: 12, borderWidth: 1, borderColor: "#D6BC8938", paddingHorizontal: 14 }}>
-          <Text numberOfLines={1} style={{ color: ink.gold, fontSize: 13, fontWeight: "600", maxWidth: "100%" }}>{current.display_name}</Text>
-          <Text numberOfLines={1} style={{ color: ink.muted, fontSize: 9, letterSpacing: .6, marginTop: 2, maxWidth: "100%" }}>{entranceName} · ARRIVED</Text>
+    return () => {
+      live = false;
+      clearTimeout(deadline);
+      if (playback.current?.id === id) playback.current = null;
+    };
+  }, [current, finish]);
+
+  useEffect(() => {
+    if (reduced) artFailed();
+  }, [reduced, artFailed]);
+
+  const item = active?.item;
+  const playing = active?.phase === "playing";
+  // Share the banner's native clock. The seats stay mounted and retain their
+  // layout while their names and frames dissolve behind the arriving member.
+  const showArt = !reduced && (playing || active?.phase === "loading");
+  const mode = showArt ? (item?.style ?? "ride") : "ride";
+  const banner = mode === "banner";
+  const cinema = mode === "cinematic";
+  const sceneId = playing && !reduced && !banner ? active.id : null;
+  const scene = React.useMemo(() => {
+    if (!sceneId) return null;
+    const phase = new Animated.Value(0);
+    const seats = phase.interpolate({ inputRange: [0, 0.06, 0.92, 1], outputRange: [1, 0, 0, 1] });
+    return { phase, seats };
+  }, [sceneId]);
+
+  const overlay =
+    current && active && children && item ? (
+      <View
+        testID="room-entrance-overlay"
+        pointerEvents="none"
+        style={{
+          position: "absolute",
+          top: 0,
+          bottom: 0,
+          left: 0,
+          right: 0,
+          zIndex: 4,
+          overflow: "hidden",
+        }}
+      >
+        <View style={showArt ? { flex: 1 } : { position: "absolute", bottom: 0, left: 10, right: 10 }}>
+          <RoomEntranceBanner
+            key={current.id}
+            name={current.display_name}
+            uri={avatarFor?.(current.user_id)}
+            mode={mode}
+            frameSku={item.frameSku}
+            entranceName={item.name}
+            variant={item.variant}
+            sku={item.sku}
+            scenePhase={scene?.phase}
+            tier={tier}
+            durationMs={active.duration}
+            reducedMotion={reduced || active.phase === "still"}
+            progress={active.phase === "loading" ? 0 : undefined}
+          >
+            {showArt && item.variant ? (
+              <AnimatedEntranceSequence
+                variant={item.variant}
+                cinematic
+                compact={false}
+                loop={false}
+                onStart={startedPlaying}
+                onComplete={completed}
+                onError={artFailed}
+              />
+            ) : null}
+          </RoomEntranceBanner>
         </View>
-      </View> : null}
-    </View>
-    <View pointerEvents="box-none" style={{ height: 27, justifyContent: "center", paddingHorizontal: 16, zIndex: 8 }}>
-    {current ? <Pressable accessibilityRole="button" accessibilityLabel={`View ${current.display_name}`} onPress={() => onPerson(current.user_id)} hitSlop={{ top: 8, bottom: 8 }}><Text numberOfLines={1} style={{ color: ink.muted, fontSize: 11 }}><Text style={{ color: ink.gold }}>{current.display_name}</Text> {suffix[current.kind] ?? "updated their room status"}</Text></Pressable> : null}
-    </View>
-  </>;
+      </View>
+    ) : null;
+  const actions = (
+    <>
+      {current ? (
+        <Pressable
+          style={{ flexShrink: 1 }}
+          accessibilityRole="button"
+          accessibilityLabel={"View " + current.display_name}
+          onPress={() => onPerson(current.user_id)}
+          hitSlop={{ top: 8, bottom: 8 }}
+        >
+          {active && (item || rank) ? (
+            <View
+              style={{
+                backgroundColor: tone.panel,
+                borderRadius: 13,
+                paddingHorizontal: 12,
+                height: 26,
+                justifyContent: "center",
+              }}
+            >
+              <Text numberOfLines={1} style={{ color: tone.accent, fontSize: 12, fontWeight: "600" }}>
+                View profile
+              </Text>
+            </View>
+          ) : (
+            <Text numberOfLines={1} style={{ color: tone.muted, fontSize: 11 }}>
+              <Text style={{ color: tone.accent }}>{current.display_name}</Text>{" "}
+              {suffix[current.kind] ?? "updated their room status"}
+            </Text>
+          )}
+        </Pressable>
+      ) : null}
+      {current && item && showArt && children ? (
+        <Pressable
+          testID="dismiss-entrance"
+          accessibilityRole="button"
+          accessibilityLabel="Skip entrance"
+          onPress={finish}
+          hitSlop={{ top: 9, bottom: 9, left: 4, right: 4 }}
+          style={{
+            marginLeft: "auto",
+            paddingHorizontal: 13,
+            justifyContent: "center",
+            height: 26,
+            borderRadius: 13,
+            backgroundColor: tone.panel,
+          }}
+        >
+          <Text style={{ color: tone.light, fontSize: 12, fontWeight: "700" }}>Skip</Text>
+        </Pressable>
+      ) : null}
+    </>
+  );
+  return (
+    <>
+      <View testID="room-stage-surface" style={{ position: "relative", flexShrink: 1, width: "100%" }}>
+        <Animated.View
+          style={{ flexShrink: 1, opacity: scene?.seats ?? 1 }}
+          pointerEvents={scene ? "none" : "auto"}
+          accessibilityElementsHidden={!!scene}
+          importantForAccessibility={scene ? "no-hide-descendants" : "auto"}
+        >
+          {children}
+        </Animated.View>
+        {mode === "ride" && overlay}
+        {current && active && children && !item && rank ? (
+          <NobilityArrival
+            key={current.id}
+            name={current.display_name}
+            tier={tier}
+            durationMs={active.duration}
+            reducedMotion={reduced || active.phase === "still"}
+          />
+        ) : null}
+      </View>
+
+      {banner && current ? (
+        <View
+          testID="room-banner-lane"
+          style={{ height: 76, flexShrink: 0, justifyContent: "center", paddingHorizontal: 6 }}
+        >
+          <View style={{ position: "absolute", left: 4, right: 48, top: 0, bottom: 0 }}>{overlay}</View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={"View " + current.display_name}
+            onPress={() => onPerson(current.user_id)}
+            style={{ position: "absolute", top: 0, left: 0, right: 52, bottom: 0 }}
+          />
+          <Pressable
+            testID="dismiss-entrance"
+            accessibilityRole="button"
+            accessibilityLabel="Skip entrance"
+            onPress={finish}
+            style={{
+              alignSelf: "flex-end",
+              width: 44,
+              height: 48,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <View
+              style={{
+                borderRadius: 18,
+                backgroundColor: tone.panel,
+                width: 36,
+                height: 36,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Text style={{ fontWeight: "600", color: tone.light, fontSize: 11 }}>Skip</Text>
+            </View>
+          </Pressable>
+        </View>
+      ) : (
+        <View
+          pointerEvents="box-none"
+          style={{ height: 27, alignItems: "center", flexDirection: "row", paddingHorizontal: 16, zIndex: 8 }}
+        >
+          {!cinema && actions}
+        </View>
+      )}
+      {cinema && (
+        <View
+          testID="room-cinematic-surface"
+          pointerEvents="box-none"
+          style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, zIndex: 16 }}
+        >
+          {playing && (
+            <View
+              pointerEvents="auto"
+              style={{ position: "absolute", top: "12%", bottom: "18%", left: 0, right: 0 }}
+            />
+          )}
+          {overlay}
+          <View
+            pointerEvents="box-none"
+            style={{
+              position: "absolute",
+              left: 22,
+              right: 22,
+              bottom: "21%",
+              zIndex: 8,
+              flexDirection: "row",
+              alignItems: "center",
+            }}
+          >
+            {actions}
+          </View>
+        </View>
+      )}
+    </>
+  );
 }

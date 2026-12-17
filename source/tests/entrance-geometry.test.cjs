@@ -48,8 +48,8 @@ test('atlas renderer measures parent height, preserves image aspect, and has no 
 test('frame and portrait keep equal axes in profile and compact seat sizes',async()=>{
  const Context=React.createContext(null);
  class Value{stopAnimation(){}setValue(){}interpolate(x){return x}}
- const rn={View:'View',Image:'Image',StyleSheet:{absoluteFill:{position:'absolute',inset:0}},Animated:{Value,View:'AnimatedView'},AccessibilityInfo:{isReduceMotionEnabled:async()=>true,addEventListener:()=>({remove(){}})}};
- const module=load('AvatarFrame.tsx',{'react-native':rn,'./AvatarDecorationContext':{AvatarDecorationContext:Context},'./SovereignArtwork':{SOVEREIGN_FRAME:'sovereign'},'./PremiumFrameArt':{PremiumFrameArt:'FrameArt'},'./NobilityArt':{NobilityFrame:'NobilityFrame'},'./nobilityRanks':require('../src/components/nobilityRanks'),'./milestoneFrameLayout':require('../src/components/milestoneFrameLayout'),'../../assets/badges/snugglee-milestone-frames-v1.png':'milestones'});
+ const rn={AppState:{currentState:'active',addEventListener:()=>({remove(){}})},View:'View',Image:'Image',StyleSheet:{absoluteFill:{position:'absolute',inset:0}},Animated:{Value,View:'AnimatedView'},AccessibilityInfo:{isReduceMotionEnabled:async()=>true,addEventListener:()=>({remove(){}})}};
+ const module=load('AvatarFrame.tsx',{'react-native':rn,'./AvatarDecorationContext':{AvatarDecorationContext:Context},'./SovereignArtwork':{SOVEREIGN_FRAME:'sovereign'},'./JewelFrameArt':{jewelFrame:()=>undefined},'./PremiumFrameArt':{PremiumFrameArt:'FrameArt'},'./NobilityArt':{NobilityFrame:'NobilityFrame'},'./nobilityRanks':require('../src/components/nobilityRanks'),'./milestoneFrameLayout':require('../src/components/milestoneFrameLayout'),'../../assets/badges/snugglee-milestone-frames-v1.png':'milestones'});
  const Portrait=()=>{const size=React.useContext(Context);return React.createElement('Portrait',{style:{width:size,height:size,borderRadius:size/2}})};
  assert.equal(module.resolveFrameVariant('amethyst_halo'),'amethyst');
  assert.equal(module.resolveFrameVariant('membership_aristocracy_3_frame'),'nobility3');

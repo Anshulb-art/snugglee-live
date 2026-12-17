@@ -6,20 +6,22 @@ const React = require('react');
 const { act, create } = require('react-test-renderer');
 global.IS_REACT_ACT_ENVIRONMENT = true;
 function load(file, mocks) {
+  mocks['./RoomTone'] = require('./room-tone-harness.cjs');
   const mod = { exports: {} };
   const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true, target: ts.ScriptTarget.ES2022 } }).outputText;
-  new Function('module', 'exports', 'require', code)(mod, mod.exports, id => mocks[id] ?? require(id));
+  new Function('module', 'exports', 'require', code)(mod, mod.exports, id => mocks[id.endsWith('/VoiceIcons') ? 'lucide-react-native' : id] ?? require(id));
   return mod.exports;
 }
 function runtime() {
   const calls = [], alerts = [];
-  const snap = { room: { id: 'room', name: 'Evening lounge', created_by: 'host' }, members: [{ user_id: 'viewer', seat_number: null }], requests: [], settings: {}, me: { moderationMuted: false, micRestricted: false } };
+  const snap = { room: { id: 'room', name: 'Evening lounge', created_by: 'host' }, members: [{ user_id: 'viewer', seat_number: null }], requests: [], settings: {}, me: { canPublish: true, moderationMuted: false, micRestricted: false } };
   const voice = { joined: true, network: 'good', muted: false, toggleMute: async () => calls.push('toggle'), reconnect: () => calls.push('reconnect') };
   const live = { snapshot: snap, session: {}, refresh: async () => calls.push('refresh') };
   let command = async args => calls.push(args);
   const mocks = {
     'react-native': { Alert: { alert: (...args) => alerts.push(args) }, Pressable: 'Button', Text: 'Text', View: 'View', Image: 'Image', StyleSheet: { create: value => value, absoluteFill: { position: 'absolute' } } },
     'expo-linear-gradient': { LinearGradient: 'LinearGradient' },
+    '../components/Avatar':{Avatar:'Avatar'},
     '../components/RoomPhoto': { RoomPhoto: 'RoomPhoto' },
     'lucide-react-native': new Proxy({}, { get: (_, name) => name }),
     '../context/AuthContext': { useAuth: () => ({ profile: { id: 'viewer' } }) },
@@ -111,4 +113,107 @@ test('room-disabled games and gifts cannot be opened from primary controls, and 
     await act(async () => button.props.onPress());
   }
   assert.deepEqual(r.calls, ['gift', 'games']); await act(() => tree.unmount());
+});
+
+test('Audience shortcut previews up to two listeners, without repeating speakers or adding invented people',async()=>{
+ const r=runtime();
+ r.snap.members = [1,2,3,4].map(n=>({user_id:String(n),seat_number:n===1?1:null,profiles:{display_name:String(n),avatar_url:'photo-'+n}}));
+ const {RoomHeader}=load('src/room/RoomHeader.tsx',r.mocks); let tree;
+ await act(()=>{tree=create(React.createElement(RoomHeader,{snapshot:r.snap}));});
+ const audience=find(tree,'4 people, open audience');
+ assert.deepEqual(audience.findAllByType('Avatar').map(a=>a.props.uri),['photo-2','photo-3']);
+ await act(()=>tree.unmount());
+});
+
+for (const seat of [1, 2]) test('visible self mic action follows local voice and permissions on seat ' + seat, async () => {
+  const r = runtime(), id = 'viewer';
+  r.snap.room.created_by = seat === 1 ? id : 'host';
+  r.snap.members[0].seat_number = seat;
+  r.snap.members[0].room_role = seat === 1 ? 'host' : 'speaker';
+  r.mocks['../context/AuthContext'].useAuth = () => ({ session: { user: { id } } });
+  r.voice.muted = true;
+  r.voice.isPublisher = false;
+  r.voice.toggleMute = async muted => { r.calls.push(muted); r.voice.muted = muted; };
+  let tree;
+  const draw = async (expanded = false) => {
+    const element = React.createElement(r.RoomActionBar, { composer: React.createElement('TextInput'), expanded });
+    await act(() => { if (tree) tree.update(element); else tree = create(element); });
+  };
+  const button = () => tree.root.findByProps({ testID: 'room-microphone' });
+  const label = () => tree.root.findByProps({ testID: 'room-microphone-action' }).children.join('');
+  await draw();
+  assert.equal(label(), 'Unmute');
+  await act(() => button().props.onPress());
+  await draw(true);
+  assert.equal(label(), 'Mute');
+  assert.equal(button().props.accessibilityLabel, 'Mute my microphone');
+  const staleMute = button().props.onPress;
+  await act(() => staleMute());
+  await draw();
+  assert.equal(label(), 'Unmute');
+  await act(() => staleMute());
+  assert.deepEqual(r.calls, [false, true, true], 'a delayed Mute cannot open the mic');
+  r.snap.me.canPublish = false;
+  await draw();
+  assert.equal(button().props.disabled, true);
+  assert.equal(label(), 'Mic locked');
+  await act(() => button().props.onPress());
+  assert.equal(r.calls.length, 3);
+  r.voice.muted = false;
+  await draw();
+  assert.equal(label(), 'Mute');
+  assert.equal(button().props.disabled, false);
+  await act(() => button().props.onPress());
+  assert.equal(r.calls.at(-1), true);
+  r.voice.joined = false;
+  await draw();
+  assert.equal(button().props.disabled, true);
+  assert.equal(label(), 'Audio off');
+  await act(() => tree.unmount());
+});
+
+test('the minimized player keeps the same working microphone for speakers and hides it for listeners', async () => {
+  const r = runtime();
+  r.live.active = { roomId:'room' };
+  const { RoomMiniPlayer } = load('src/room/RoomMiniPlayer.tsx', {
+    ...r.mocks, './RoomActionBar': r,
+    '@react-navigation/native': {useNavigation: () => ({})},
+    'react-native-safe-area-context': {useSafeAreaInsets: () => ({bottom: 10})}
+  });
+  let tree;
+  await act(() => { tree = create(React.createElement(RoomMiniPlayer)); });
+  assert.equal(tree.root.findAllByProps({testID:'room-microphone'}).length, 0);
+  r.snap.members[0].seat_number = 1;
+  await act(() => tree.update(React.createElement(RoomMiniPlayer)));
+  await act(() => find(tree, 'Mute my microphone').props.onPress());
+  assert.deepEqual(r.calls, ['toggle']);
+  await act(() => tree.unmount());
+});
+
+test('the toolbar changes with all 24 scenes but keeps one legible mic action', async () => {
+  const r = runtime();
+  const { getRoomTone, RoomToneProvider, themes } = require('./room-tone-harness.cjs');
+  const palettes = themes.LIVE_THEMES.map(({key}) => getRoomTone(key));
+  assert.equal(new Set(palettes.map(p => p.panel + p.accent)).size, 24);
+  assert.equal(getRoomTone('library', 'https://photos.invalid/p.png').key,'photo');
+  assert.equal(getRoomTone('coast', '/builtin-v1-library-1.png').key,'library');
+  assert.equal(getRoomTone('arcade', null, true).key,'quiet');
+  const luminance = hex => hex.slice(1).match(/../g).reduce((sum, pair, i) => {
+    const n = parseInt(pair,16)/255;
+    return sum + [0.2126,0.7152,0.0722][i]*(n<=0.04045?n/12.92:((n+0.055)/1.055)**2.4);
+  },0);
+  let tree;
+  for (const tone of [...palettes,getRoomTone('coast',null,true),getRoomTone('coast','photo')]) {
+    const screen = React.createElement(RoomToneProvider, {value:tone}, React.createElement(r.RoomActionBar,{composer:React.createElement('TextInput')}));
+    await act(() => { if (tree) tree.update(screen); else tree = create(screen); });
+    const text = tree.root.findByProps({testID:'room-microphone-action'});
+    assert.equal(text.children.join(''),'Ask to talk');
+    assert.equal(text.props.style.color,tone.onAccent);
+    const mic = find(tree,'Request microphone');
+    assert.equal(mic.findByType('LinearGradient').props.colors.at(-1),tone.accent);
+    for(const light of [tone.accent,tone.light,tone.talk])
+      assert.ok((luminance(light)+0.05)/(luminance(tone.onAccent)+0.05)>=4.5,tone.key);
+    assert.ok((luminance(tone.muted)+0.05)/(luminance(tone.lift)+0.05)>=4.5,tone.key);
+  }
+  await act(() => tree.unmount());
 });

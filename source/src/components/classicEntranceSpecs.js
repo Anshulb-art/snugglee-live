@@ -1,14 +1,14 @@
 // Presentation only. The server catalog is authoritative for ownership and price.
 const CLASSIC_ENTRANCE_SPECS = Object.freeze({
-  motor_trike: Object.freeze({ durationMs: 2200, direction: 'left', light: 'embers', glow: '#FFD19A', accent: '#E6535B' }),
-  gilded_hypercar: Object.freeze({ durationMs: 4200, direction: 'left', light: 'gilded', glow: '#FFE5AA', accent: '#D78B39' }),
-  flight_supercar: Object.freeze({ durationMs: 4900, direction: 'center', light: 'flight', glow: '#C3F8FF', accent: '#5485FF' }),
-  red_sports_car: Object.freeze({ durationMs: 2400, direction: 'right', light: 'embers', glow: '#FFD3AC', accent: '#FF5B72' }),
-  rosso_wings: Object.freeze({ durationMs: 2400, direction: 'center', light: 'wings', glow: '#FFDFC3', accent: '#FF7794' }),
-  obsidian_supercar: Object.freeze({ durationMs: 2200, direction: 'right', light: 'streak', glow: '#C9ECFF', accent: '#4B84FF' }),
-  pearl_roadster: Object.freeze({ durationMs: 2200, direction: 'right', light: 'streak', glow: '#E4FFF3', accent: '#64D8C7' }),
-  gold_convertible: Object.freeze({ durationMs: 2400, direction: 'left', light: 'gilded', glow: '#FFEDAA', accent: '#E8AD4F' }),
-  midnight_motorcycle: Object.freeze({ durationMs: 2400, direction: 'left', light: 'streak', glow: '#CCD7FF', accent: '#8B66FF' }),
+  motor_trike: Object.freeze({ durationMs: 6500, direction: 'left', light: 'embers', glow: '#FFD19A', accent: '#E6535B' }),
+  gilded_hypercar: Object.freeze({ durationMs: 7500, direction: 'left', light: 'gilded', glow: '#FFE5AA', accent: '#D78B39' }),
+  flight_supercar: Object.freeze({ durationMs: 8000, direction: 'center', light: 'flight', glow: '#C3F8FF', accent: '#5485FF' }),
+  red_sports_car: Object.freeze({ durationMs: 7000, direction: 'right', light: 'embers', glow: '#FFD3AC', accent: '#FF5B72' }),
+  rosso_wings: Object.freeze({ durationMs: 8000, direction: 'center', light: 'wings', glow: '#FFDFC3', accent: '#FF7794' }),
+  obsidian_supercar: Object.freeze({ durationMs: 7000, direction: 'right', light: 'streak', glow: '#C9ECFF', accent: '#4B84FF' }),
+  pearl_roadster: Object.freeze({ durationMs: 7000, direction: 'right', light: 'streak', glow: '#E4FFF3', accent: '#64D8C7' }),
+  gold_convertible: Object.freeze({ durationMs: 7000, direction: 'left', light: 'gilded', glow: '#FFEDAA', accent: '#E8AD4F' }),
+  midnight_motorcycle: Object.freeze({ durationMs: 6500, direction: 'left', light: 'streak', glow: '#CCD7FF', accent: '#8B66FF' }),
 });
 
 function classicEntranceSpec(variant) {

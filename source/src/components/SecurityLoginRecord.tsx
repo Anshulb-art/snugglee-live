@@ -1,7 +1,7 @@
 import React, {memo} from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 import {LoginRecord} from '../services/accountSupport';
-import {ui} from './ScreenKit';
+import {useScreenStyles} from './ScreenKit';
 
 function displayTime(value: string | null): string {
   if (!value) return 'Not recorded';
@@ -9,14 +9,16 @@ function displayTime(value: string | null): string {
   return Number.isNaN(date.getTime()) ? 'Not recorded' : date.toLocaleString();
 }
 
-const Detail = ({label, value}: {label: string; value?: string | null}) => (
-  <View style={styles.row}>
+const Detail = ({label, value}: {label: string; value?: string | null}) => {
+  const ui = useScreenStyles();
+  return <View style={styles.row}>
     <Text style={[ui.text, styles.label]}>{label}</Text>
     <Text selectable style={[ui.text, styles.value]}>{value || 'Not available'}</Text>
-  </View>
-);
+  </View>;
+};
 
 export const SecurityLoginRecord = memo(function SecurityLoginRecord({record}: {record: LoginRecord}) {
+  const ui = useScreenStyles();
   const manufacturer = [record.manufacturer, record.brand]
     .filter((value, index, values) => value && values.indexOf(value) === index).join(' · ');
   return <View style={styles.record}>

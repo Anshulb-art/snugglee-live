@@ -10,11 +10,13 @@ import { PlayingCard } from "./PlayingCard";
 import { ExpandedBoard } from "./ExpandedBoard";
 export const GameBoard = React.memo(function GameBoard({
   table,
+  availableHeight,
   uid,
   busy,
   onMove,
 }: {
   table: Table;
+  availableHeight?: number;
   uid: string;
   busy: boolean;
   onMove: (move: GameMove) => void;
@@ -30,15 +32,16 @@ export const GameBoard = React.memo(function GameBoard({
     [marble, setMarble] = useState<number | null>(null);
   useEffect(() => {
     setSelected(null);
+    setPromotion("q");
     setCard(null);
     setMarble(null);
-  }, [table.id, table.version]);
+  }, [table.id, table.version, uid]);
   const send = (move: GameMove) => {
     if (play) onMove(move);
   };
   if (s.extra)
     return (
-      <ExpandedBoard table={table} uid={uid} busy={busy} onMove={onMove} />
+      <ExpandedBoard availableHeight={availableHeight} key={`${table.id}:${uid}`} table={table} uid={uid} busy={busy} onMove={onMove} />
     );
   if (key === "chess") {
     const order = Array.from({ length: 64 }, (_, i) =>
@@ -55,6 +58,8 @@ export const GameBoard = React.memo(function GameBoard({
                 (m) => m.from === selected && m.to === square,
               ),
               picked = selected === square,
+              movable = s.legal.some((m) => m.from === square),
+              actionable = play && (movable || legal),
               checked = s.check && piece === (s.turn === 0 ? "wk" : "bk"),
               coordInk = (Math.floor(i / 8) + (i % 8)) % 2 ? "#F2E4C6" : "#62482D";
             return (
@@ -62,9 +67,11 @@ export const GameBoard = React.memo(function GameBoard({
                 key={square}
                 accessibilityRole="button"
                 accessibilityLabel={`${square} ${piece || "empty"}${checked ? ", in check" : ""}${legal ? ", legal destination" : ""}`}
-                accessibilityState={{ disabled: !play, selected: picked }}
-                disabled={!play}
+                accessibilityHint={legal ? "Move here" : movable ? "Select this piece" : undefined}
+                accessibilityState={{ disabled: !actionable, selected: picked }}
+                disabled={!actionable}
                 onPress={() => {
+                  if (!actionable) return;
                   if (legal) {
                     const candidates = s.legal.filter(
                       (m) => m.from === selected && m.to === square,
@@ -74,9 +81,7 @@ export const GameBoard = React.memo(function GameBoard({
                         candidates[0],
                     );
                   } else
-                    setSelected(
-                      s.legal.some((m) => m.from === square) ? square : null,
-                    );
+                    setSelected(picked ? null : square);
                 }}
                 style={[
                   b.square,
@@ -105,8 +110,9 @@ export const GameBoard = React.memo(function GameBoard({
               key={p}
               accessibilityRole="button"
               accessibilityLabel={`Promote to ${{ q: "queen", r: "rook", b: "bishop", n: "knight" }[p]}`}
-              accessibilityState={{ selected: promotion === p }}
-              onPress={() => setPromotion(p)}
+              accessibilityState={{ selected: promotion === p, disabled: !play }}
+              disabled={!play}
+              onPress={() => play && setPromotion(p)}
               style={[b.pill, { backgroundColor: material.surface, borderColor: material.trim }, promotion === p && { backgroundColor: material.raised, borderColor: material.accent }]}
             >
               <View style={{ width: 30, height: 34 }}>
@@ -115,14 +121,19 @@ export const GameBoard = React.memo(function GameBoard({
             </Pressable>
           ))}
         </View>}
-        <Text style={[b.hint, { marginTop: 10 }]}>
-          {s.check
-            ? "Check · protect your king"
-            : play ? "Tap a piece, then a highlighted square" : "Waiting for the next move"}
+        <Text accessibilityLiveRegion="polite" style={[b.hint, { marginTop: 10, color: material.light }]}>
+          {table.status !== "running" ? "Final position" : busy ? "Updating the board…"
+            : play ? selected ? `Selected ${selected} · choose a highlighted square` : "Tap a piece, then a highlighted square"
+            : `${s.turn === 0 ? "White" : "Black"} ${s.check ? "is in check" : "to move"}`}
         </Text>
-        <Text style={b.notation}>
-          {s.moves.slice(-10).join("  ") || "White to move"}
-        </Text>
+        {!!s.moves.length && <View style={[b.history,{backgroundColor:material.surface}]}>
+          {s.moves.slice(-6).map((move,i) => {
+            const index = Math.max(0, s.moves.length - 6) + i;
+            return <Text key={index} style={{color:index===s.moves.length-1 ? material.light : material.muted,fontSize:13,fontWeight:"600"}}>
+              {index%2===0 ? `${1+index/2}. ` : ""}{move}
+            </Text>
+          })}
+        </View>}
       </View>
     );
   }
@@ -185,6 +196,9 @@ export const GameBoard = React.memo(function GameBoard({
               ].map((m) => (
                 <Pressable
                   key={m}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Marble ${(m % 4) + 1}`}
+                  accessibilityState={{selected:marble===m}}
                   style={[b.pill, { backgroundColor: material.surface, borderColor: material.trim }, marble === m && { backgroundColor: material.raised, borderColor: material.accent }]}
                   onPress={() => setMarble(m)}
                 >
@@ -214,6 +228,8 @@ export const GameBoard = React.memo(function GameBoard({
         {play && !s.legal.length && s.hand.length > 0 ? (
           <Pressable
             style={[b.moveOption, { backgroundColor: material.surface, borderColor: material.trim }]}
+            accessibilityRole="button"
+            accessibilityLabel={`Discard ${cardName(s.hand[card ?? 0])}`}
             onPress={() => send({ card: card ?? 0, discard: true })}
           >
             <Text style={b.text}>
@@ -222,8 +238,7 @@ export const GameBoard = React.memo(function GameBoard({
           </Pressable>
         ) : null}
         <Text style={b.notation}>
-          Last card: {s.lastCard === null ? "—" : cardName(s.lastCard)} · House
-          rules v1
+          {s.lastCard === null ? "No cards played yet" : `Last card · ${cardName(s.lastCard)}`}
         </Text>
       </View>
     );
@@ -255,8 +270,9 @@ export const GameBoard = React.memo(function GameBoard({
                     ? `Box ${owner < 0 ? "unclaimed" : owner + 1}`
                     : `${r % 2 === 0 ? "Horizontal" : "Vertical"} edge ${edge + 1}`
               }
+              accessibilityState={{disabled:!play || node || box || owner >= 0}}
               disabled={!play || node || box || owner >= 0}
-              onPress={() => send({ cell: edge })}
+              onPress={() => { if(!node && !box && owner < 0) send({ cell: edge }) }}
               style={b.dotCell}
             >
               {node ? (
@@ -303,14 +319,18 @@ export const GameBoard = React.memo(function GameBoard({
     <View style={[b.boardRail, { backgroundColor: material.raised, borderColor: material.trim }, key === "connect4" && b.connectRail]}><View style={[b.grid, key === "tictactoe" && { borderRadius: 5 }]}>
       <ClassicBoardMaterial game={key} />
       {s.board.map((p, i) => {
-        const legal = key !== "reversi" || s.legal.some((m) => m.cell === i);
+        const legal = key === "connect4" ? s.board[i % 7] === -1
+          : p < 0 && (key !== "reversi" || s.legal.some((m) => m.cell === i));
+        const landing = key === "connect4" && legal && p < 0 && (i >= 35 || s.board[i + 7] >= 0);
         return (
           <Pressable
             key={i}
             accessibilityRole="button"
             accessibilityLabel={`${key === "connect4" ? "Column " + ((i % 7) + 1) : "Square " + (i + 1)} ${p < 0 ? "empty" : "player " + (p + 1)}${legal ? "" : " not legal"}`}
-            disabled={!play || !legal || (key !== "connect4" && p >= 0)}
-            onPress={() => send({ cell: key === "connect4" ? i % 7 : i })}
+            accessibilityState={{ disabled: !play || !legal }}
+            accessibilityHint={landing ? "The disc will land here" : undefined}
+            disabled={!play || !legal}
+            onPress={() => { if (legal) send({ cell: key === "connect4" ? i % 7 : i }) }}
             style={[
               b.cell,
               {
@@ -324,7 +344,8 @@ export const GameBoard = React.memo(function GameBoard({
             ) : p >= 0 ? (
               <BoardDisc color={colors[p]} dark={key === "reversi" && p === 0} material={key === "reversi" ? "stone" : "wood"} />
             ) : (
-              key === "reversi" && play && legal ? <View style={b.legalReversi} /> : null
+              key === "reversi" && play && legal ? <View style={b.legalReversi} /> :
+              landing && play ? <View style={[b.landing,{backgroundColor:colors[seat]}]} /> : null
             )}
           </Pressable>
         );
@@ -353,7 +374,8 @@ const b = StyleSheet.create({
     backgroundColor: "#25312F",
     borderWidth: 1,
   },
-  pillOn: { backgroundColor: "#4A6055" },
+  landing: { width: 10, height: 10, borderRadius: 5, borderColor: "#FFFFFF88", borderWidth: 1 },
+  history: {flexDirection:"row",flexWrap:"wrap",paddingHorizontal:12,paddingVertical:10,marginTop:8,borderRadius:12,gap:12},
   boardRail: {
     borderRadius: 17,
     borderWidth: 2,

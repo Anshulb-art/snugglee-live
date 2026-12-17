@@ -82,3 +82,19 @@ test('Pool native ball in hand and called-pocket controls each reach the engine'
     assert.doesNotThrow(()=>applyMove('pool',state,0,submitted));
   } finally {if(tree)await act(()=>tree.unmount());}
 });
+
+test('Pool opens with a playable break before any manual power adjustment', async () => {
+  const r = runtime(), {PoolBoard} = r.load(path.resolve(__dirname,'../src/gaming/PoolBoard.tsx'));
+  const state = initialState('pool');
+  let submitted, tree;
+  try {
+    await act(() => { tree = create(React.createElement(PoolBoard, {
+      table: tableFor(state), uid:'a', busy:false, availableHeight:812, onMove:m=>{submitted=m;},
+    })); });
+    await act(() => byLabel(tree,'Shoot cue ball').props.onPress());
+    const next = applyMove('pool',state,0,submitted);
+    assert.equal(next.extra.pool.foul,null);
+    assert.equal(next.extra.pool.breakShot,false);
+    assert.equal(next.extra.pool.ballInHand,false);
+  } finally { if(tree) await act(()=>tree.unmount()); }
+});

@@ -1,3 +1,4 @@
+import { useThemeStyles, type AppPalette, useAppTheme } from "../theme/appearance";
 import {publicError} from '../services/publicError';
 import React from "react";
 import {
@@ -10,7 +11,6 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { clean } from "../theme/clean";
 export function Page({
   title,
   onBack,
@@ -20,6 +20,8 @@ export function Page({
   onBack: () => void;
   children: React.ReactNode;
 }) {
+  const ui = useThemeStyles(buildStyles);
+
   const insets = useSafeAreaInsets();
   return (
     <ScrollView
@@ -59,6 +61,8 @@ export function Button({
   busy?: boolean;
   danger?: boolean;
 }) {
+  const ui = useThemeStyles(buildStyles);
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -96,6 +100,9 @@ export function Field({
   maxLength?: number;
   secureTextEntry?: boolean;
 }) {
+  const { clean } = useAppTheme();
+  const ui = useThemeStyles(buildStyles);
+
   return (
     <View style={{ marginVertical: 8 }}>
       <Text style={ui.label}>{label}</Text>
@@ -125,6 +132,8 @@ export function Notice({
   text: string;
   error?: boolean;
 }) {
+  const ui = useThemeStyles(buildStyles);
+
   return text ? (
     <Text
       accessibilityLiveRegion="polite"
@@ -137,7 +146,7 @@ export function Notice({
     </Text>
   ) : null;
 }
-export const ui = StyleSheet.create({
+const buildStyles = ({ clean }: AppPalette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: clean.bg },
   header: {
     flexDirection: "row",
@@ -149,7 +158,7 @@ export const ui = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: "#fff",
+    backgroundColor: clean.card,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -162,7 +171,7 @@ export const ui = StyleSheet.create({
     marginBottom: 6,
   },
   input: {
-    backgroundColor: "#fff",
+    backgroundColor: clean.card,
     borderWidth: 1,
     borderColor: clean.line,
     borderRadius: 14,
@@ -189,14 +198,14 @@ export const ui = StyleSheet.create({
     fontSize: 14,
     lineHeight: 21,
     color: clean.text2,
-    backgroundColor: "#EDE9FE",
+    backgroundColor: clean.purpleSoft,
     padding: 14,
     borderRadius: 14,
     marginVertical: 8,
   },
   card: {
     padding: 16,
-    backgroundColor: "#fff",
+    backgroundColor: clean.card,
     borderWidth: 1,
     borderColor: clean.line,
     borderRadius: 18,
@@ -217,3 +226,5 @@ export const ui = StyleSheet.create({
     alignItems: "center",
   },
 });
+
+export const useScreenStyles = () => useThemeStyles(buildStyles);

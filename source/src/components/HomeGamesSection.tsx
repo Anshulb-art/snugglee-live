@@ -1,10 +1,10 @@
+import { useAppTheme, useThemeStyles, type AppPalette } from "../theme/appearance";
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowUpRight, Headphones } from "lucide-react-native";
 import { GameArtwork } from "../gaming/GameArtwork";
 import { homeGames } from "../gaming/discovery";
 import { games, gameInfo, type GameKey } from "../gaming/catalog";
-import { clean } from "../theme/clean";
 
 export function HomeGamesSection({
   onBrowse,
@@ -13,6 +13,9 @@ export function HomeGamesSection({
   onBrowse: () => void;
   onGame: (game: GameKey) => void;
 }) {
+  const { clean } = useAppTheme();
+  const s = useThemeStyles(buildStyles);
+
   return (
     <View style={s.section}>
       <View style={s.heading}>
@@ -63,7 +66,7 @@ export function HomeGamesSection({
     </View>
   );
 }
-const s = StyleSheet.create({
+const buildStyles = ({ clean }: AppPalette) => StyleSheet.create({
   section: { paddingTop: 18, paddingBottom: 12 },
   heading: {
     paddingHorizontal: 18,

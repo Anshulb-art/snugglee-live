@@ -35,6 +35,8 @@ function runtime(options = {}) {
     } } },
     'expo-crypto': { randomUUID: () => uuid },
     './supabase': { supabase: {
+      rpc(name,payload){ assert.equal(name,'set_live_room_theme'); events.push('theme-rpc');state.params=payload;
+        return {abortSignal:async()=>({data:payload.p_theme,error:options.rpcError})}; },
       from() { throw Error('A room background must use the existing host RPC callback, not a direct table write'); },
       storage: { from(bucket) { events.push(`bucket:${bucket}`); assert.equal(bucket, 'room-backgrounds'); return storage; } },
     } },
@@ -76,7 +78,8 @@ function runtime(options = {}) {
     state.savedUrl = url;
   }
   const run = (args = {}) => service.uploadBuiltInRoomBackground({ roomId: 'room-1', userId: 'host-1', themeKey: 'aurora', persist, ...args });
-  return { run, events, state, themes };
+  const save=()=>service.saveBuiltInRoomBackground({ roomId:'room-1',userId:'host-1',themeKey:'library',persist });
+  return { run,save, events, state, themes };
 }
 
 test('built-in scene upload preserves bytes and awaits the host setting commit before reporting success', async () => {
@@ -99,7 +102,7 @@ test('built-in scene upload preserves bytes and awaits the host setting commit b
   assert.equal(r.themes.getRoomThemeKey('midnight', url), 'aurora');
 });
 
-test('all 20 background uploads round-trip their selected mood through the shared room URL field', async () => {
+test('all 24 background uploads round-trip their selected mood through the shared room URL field', async () => {
   const r = runtime(), sources = new Set();
   for (const theme of r.themes.LIVE_THEMES) {
     const url = await r.run({ themeKey: theme.key });
@@ -107,7 +110,7 @@ test('all 20 background uploads round-trip their selected mood through the share
     assert.equal(r.themes.getRoomThemeKey('midnight', url), theme.key);
     assert.equal(r.state.savedUrl, url);
   }
-  assert.equal(sources.size, 7, 'all seven authored scene families are reachable');
+  assert.equal(sources.size, 11, 'all eleven authored scene families are reachable');
 });
 
 test('invalid room access, unknown moods, missing files and unreadable or oversized scenes never upload or mutate the room', async () => {
@@ -139,4 +142,15 @@ test('a failed or ambiguous host commit is reported and never deletes an image t
   assert.deepEqual(r.events.slice(-2), ['public-url', 'persist']);
   assert.equal(r.events.includes('remove'), false);
   assert.equal(r.state.savedUrl, undefined);
+});
+
+test('Presets need just one RPC. Only a missing endpoint on old servers falls back to uploading.',async()=>{
+ const r=runtime();await r.save();
+ assert.deepEqual(r.events,['theme-rpc']);
+ assert.deepEqual(r.state.params,{p_room:'room-1',p_theme:'library'});
+ const old=runtime({rpcError:{code:'PGRST202'}}); await old.save();
+ assert.ok(old.events.includes('upload'));assert.ok(old.events.includes('persist'));
+ for(const code of ['42501','PGRST301','57014']){
+   const denied=runtime({rpcError:{code}});await assert.rejects(denied.save);assert.deepEqual(denied.events,['theme-rpc']);
+ }
 });

@@ -26,7 +26,8 @@ export type CatalogGift = {
   rarity: string;
   coin_price: number;
   crystal_price?: number | null;
-  diamond_yield: number;
+  currency_type?: "COIN" | "CRYSTAL";
+  diamond_yield?: number;
 };
 export type GiftRecipient = { id: string; name: string; host?: boolean };
 export type GiftEvent = {
@@ -225,7 +226,9 @@ export function GiftTray({
   const CurrencyIcon = currency === "crystals" ? Gem : SnuggleeCoin;
   const amount = singleGift ? 1 : quantity;
   const unitPrice = gift ? giftPrice(gift) : 0;
-  const validPrice = Number.isSafeInteger(unitPrice) && unitPrice >= 0;
+  const validPrice = Number.isSafeInteger(unitPrice) && unitPrice > 0 &&
+    (!gift?.currency_type || gift.currency_type === (currency === "coins" ? "COIN" : "CRYSTAL")) &&
+    (currency !== "crystals" || Number(gift?.coin_price) === 0);
   const cost = gift ? unitPrice * amount : 0;
   const canSend = Boolean(
     visible && !loading && !error && gift && validPrice && Number.isSafeInteger(cost) &&
@@ -352,7 +355,11 @@ export function GiftTray({
             <View style={{ flex: 1, paddingRight: 10 }}>
               <Text style={s.heading}>Gifts</Text>
               <Text style={s.subtitle}>
-                A thoughtful moment, made personal.
+                {official
+                  ? "System gifts don’t award XP."
+                  : currency === "crystals"
+                    ? "Member gifts · 1 XP per 10 Crystals"
+                    : "Member gifts · 10 XP per Coin"}
               </Text>
             </View>
             <Pressable
@@ -434,10 +441,11 @@ export function GiftTray({
               <View style={{ flex: 1 }}>
                 <Text style={s.selectedName} numberOfLines={1}>{gift.name}</Text>
                 <Text style={s.subtitle}>
-                  {gift.rarity.charAt(0).toUpperCase() + gift.rarity.slice(1)} ·{" "}
                   {official
                     ? "Official gift"
-                    : currency === "crystals" ? "Crystal gift · no diamond earnings" : `${Number(gift.diamond_yield) * amount} diamonds to recipient`}
+                    : currency === "crystals"
+                      ? "Each person’s progress carries over."
+                      : "XP for sender and recipient"}
                 </Text>
               </View>
               <Pressable

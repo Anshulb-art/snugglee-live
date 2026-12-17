@@ -77,7 +77,7 @@ const deferred = () => {
 test('every selectable room theme previews the same live backdrop component used by the room', async () => {
   const r = runtime(), tree = await mount(r);
   await open(tree);
-  assert.equal(r.LIVE_THEMES.length, 20);
+  assert.equal(r.LIVE_THEMES.length, 24);
   for (const theme of r.LIVE_THEMES) {
     const card = button(tree, theme.name);
     assert.ok(card, `${theme.name} is selectable by its accessible name`);
@@ -180,4 +180,64 @@ test('a disabled picker cannot open even if its stale native press handler is ca
   await act(() => choose.props.onPress());
   assert.equal(modal(tree).props.visible, false);
   await act(() => tree.unmount());
+});
+
+test('All collections cover 24 unique choices. Filters cannot apply an invisible selection and preview is private.',async()=>{
+  const r=runtime(),changes=[],tree=await mount(r,{value:'phoenix',onChange:k=>changes.push(k)});
+  await open(tree);
+  assert.equal(new Set(Object.values(r.roomCollections).flat()).size,24);
+  for(const name of r.roomStyles){
+    await act(()=>button(tree,name+' collection').props.onPress());
+    const visible=tree.root.findAllByType('Pressable').filter(b=>b.props.accessibilityRole==='radio');
+    assert.equal(visible.length,4);
+    for(const k of r.roomCollections[name]) assert.ok(button(tree,r.LIVE_THEMES.find(t=>t.key===k).name));
+  }
+  assert.equal(button(tree,'Apply room background').props.disabled,true);
+  await act(()=>button(tree,'Apply room background').props.onPress());
+  await act(()=>button(tree,'Storybook collection').props.onPress());
+  await act(()=>button(tree,'Honey Library').props.onPress());
+  await act(()=>button(tree,'Preview room theme').props.onPress());
+  assert.equal(tree.root.findByProps({testID:'room-theme-preview'}).findByType('ImageBackground').props.source,r.getRoomSceneSource('library'));
+  await act(()=>modal(tree).props.onRequestClose());
+  assert.equal(modal(tree).props.visible,true);
+  assert.deepEqual(changes,[]);
+  await act(async()=>button(tree,'Apply room background').props.onPress());
+  assert.deepEqual(changes,['library']);
+  await act(()=>tree.unmount());
+});
+test('Custom photos stay in the current host and room folder on the configured image server',()=>{
+  const r=runtime();
+  const base='https://storage.example',url=base+'/storage/v1/object/public/room-backgrounds/h/a/background-123.jpeg';
+  const ok=raw=>r.isRoomPhoto(raw,'a','h',base);
+  assert.equal(ok(url),true);
+  for(const altered of [url.replace('storage.example','elsewhere.example'),url.replace('/h/a/','/h/b/'),url.replace('/h/a/','/g/a/'),url.replace('background','../background'),url.replace('jpeg','html')])assert.equal(ok(altered),false);
+});
+test('Cancelling the phone photo picker preserves the unsaved theme selection',async()=>{
+ const r=runtime(),tree=await mount(r,{onCustom:async()=>false});
+ await open(tree);
+ await act(()=>button(tree,'Mixtape').props.onPress());
+ await act(async()=>button(tree,'Choose your own room photo').props.onPress());
+ await act(async()=>{});
+ assert.equal(modal(tree).props.visible,true);
+ assert.equal(button(tree,'Mixtape').props.accessibilityState.checked,true);
+ await act(()=>tree.unmount());
+});
+
+test('Every host choice has its own composition, and artwork never overlays an uploaded photo', async()=>{
+ const r=runtime(),scenes=new Set();let tree;
+ for(const {key} of r.LIVE_THEMES){
+  const element=React.createElement(r.LiveRoomBackdrop,{themeKey:key});
+  await act(()=>{if(!tree)tree=create(element);else tree.update(element);});
+  const image=tree.root.findAllByType('ImageBackground')[0];
+  const motif=tree.root.findAllByProps({testID:'room-motif-'+key})[0];
+  const gradient=tree.root.findAllByProps({testID:'room-gradient-'+key})[0];
+  assert.ok(image||gradient||motif);
+  scenes.add([image?.props.source,motif?.props.testID,gradient?.props.testID].join('/'));
+ }
+ assert.equal(scenes.size,24);
+ const url='https://cdn.example.invalid/custom.jpeg';
+ await act(()=>tree.update(React.createElement(r.LiveRoomBackdrop,{themeKey:'moon',backgroundUrl:url})));
+ assert.deepEqual(tree.root.findByType('ImageBackground').props.source,{uri:url});
+ assert.equal(tree.root.findAllByProps({testID:'room-motif-moon'}).length,0);
+ await act(()=>tree.unmount());
 });

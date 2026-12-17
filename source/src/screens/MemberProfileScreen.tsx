@@ -966,7 +966,7 @@ export function MemberProfileScreen({
                 <ControlRow
                   icon={<Award size={19} color={p.gold} />}
                   title="Award member"
-                  subtitle="Coins, badges, frames and roles"
+                  subtitle="Badges and temporary cosmetics"
                   onPress={() => navigation.navigate("StaffAward", { userId })}
                 />
                 <ControlRow

@@ -248,7 +248,7 @@ export function RoomActivityPanel({ roomId, visible, activity, onClose, onGift }
       <View style={s.introText}><Text style={s.heading}>{activity === "pk" ? "A friendly room showdown" : "Someone's lucky moment"}</Text>
         <Text style={roomStyles.muted}>{activity === "pk" ? "Two people, one room. Cheer them on with gifts." : "Pick one person from the people currently in this room."}</Text></View>
     </View>
-    <View style={s.notice}><Text style={s.noticeText}>{activity === "pk" ? "No entry fee or prize pot. Only coin gifts sent during an accepted PK count toward the score." : "Free draw · no coins are charged or awarded"}</Text></View>
+    <View style={s.notice}><Text style={s.noticeText}>{activity === "pk" ? "No entry fee or prize pot. Only member Coin gifts during an accepted PK score points. Staff gifts and Crystal gifts earn none." : "Free draw · no coins are charged or awarded"}</Text></View>
     {!userId ? <Text accessibilityRole="alert" style={roomStyles.error}>Sign in to use room activities.</Text> : null}
     {loading && !snapshot ? <ActivityIndicator accessibilityLabel="Loading room activity" color={ink.gold} style={{ margin: 16 }} /> : null}
     {readError ? <View><Text accessibilityRole="alert" style={roomStyles.error}>{readError}</Text><Button label="Retry loading activity" disabled={!visible || !foreground || !userId || loading || busy} onPress={() => { void refresh(); }} /></View> : null}

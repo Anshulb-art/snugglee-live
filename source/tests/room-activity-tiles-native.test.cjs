@@ -4,18 +4,20 @@ const fs = require('node:fs'), ts = require('typescript');
 const React = require('react'), { act, create } = require('react-test-renderer');
 global.IS_REACT_ACT_ENVIRONMENT = true;
 function load(file, mocks, timer = () => 1, clear = () => {}) {
+  mocks['./RoomTone'] = require('./room-tone-harness.cjs');
   const mod = { exports: {} };
   const source = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
   new Function('module', 'exports', 'require', 'setInterval', 'clearInterval', source)(mod, mod.exports, id => {
     if (Object.hasOwn(mocks, id)) return mocks[id];
     if (id.endsWith('.jpg')) return id;
+    if (id.endsWith('/VoiceIcons')) return new Proxy({}, {get: (_,name) => String(name)});
     return require(id);
   }, timer, clear);
   return mod.exports;
 }
 const flat = style => Array.isArray(style) ? Object.assign({}, ...style.map(flat)) : style || {};
 
-test('the six square shortcuts only open the selected activity and preserve original game artwork', async () => {
+test('all six vector shortcuts only open the selected activity', async () => {
   const calls = [], rn = { View: 'View', Text: 'Text', Pressable: 'Button', Image: 'Image', ScrollView: 'Scroll', StyleSheet: { create: x => x } };
   const { RoomActivityTiles } = load('src/room/RoomActivityTiles.tsx', { 'react-native': rn, 'lucide-react-native': new Proxy({}, { get: (_, key) => String(key) }) });
   let tree;
@@ -25,18 +27,20 @@ test('the six square shortcuts only open the selected activity and preserve orig
     const rail = tree.root.findByType('Scroll'); assert.equal(rail.props.horizontal, true);
     assert.equal(flat(rail.props.style).flexShrink, 0);
     const buttons = tree.root.findAllByType('Button'); assert.equal(buttons.length, 6);
+    assert.equal(buttons[2].props.accessibilityLabel,'Open Lucky Draw');
+    assert.equal(buttons[4].props.accessibilityLabel,'Open Truth or Dare');
     for (const button of buttons) {
       const target = flat(button.props.style({ pressed: false }));
-      assert.ok(target.width >= 44 && target.minHeight >= 44);
-      const square = flat(button.findByType('View').props.style);
-      assert.equal(square.width, 48); assert.equal(square.height, square.width);
+      assert.ok(target.minWidth >= 44 && target.minHeight >= 44);
+      const [chip,glyph]=button.findAllByType('View').map(v=>flat(v.props.style));
+      assert.equal(chip.flexDirection,'column'); assert.equal(glyph.height,glyph.width); assert.equal(glyph.width,34);
       await act(() => button.props.onPress());
     }
     assert.deepEqual(calls, ['games', 'pk', 'lucky', 'dice', 'truth', 'ludo']);
-    const images = tree.root.findAllByType('Image'); assert.equal(images.length, 2);
-    assert.ok(images.some(x => x.props.source.endsWith('/dice.jpg')));
-    assert.ok(images.some(x => x.props.source.endsWith('/ludo.jpg')));
-    for (const image of images) assert.equal(image.props.resizeMode, 'cover');
+    assert.equal(tree.root.findAllByType('Image').length, 0);
+    for (const [i, title] of ['Gamepad2','Swords','Gift','Dice','MessagesSquare','Ludo'].entries()) {
+      assert.equal(buttons[i].findByType(title).props.size,20);
+    }
     await act(() => tree.update(React.createElement(RoomActivityTiles, { enabled: false, onActivity: key => calls.push(key) })));
     for (const button of tree.root.findAllByType('Button')) {
       assert.equal(button.props.disabled, true); assert.equal(button.props.accessibilityState.disabled, true);
@@ -122,4 +126,19 @@ test('party account changes discard the old pending snapshot and sign-out stops 
     assert.ok(!r.tree.root.findAllByType('Text').some(x => x.props.children === 'Old account only'));
     await r.user(null); await r.tick(); assert.equal(r.calls.length, 2); assert.equal(r.timers.size, 0);
   } finally { await r.unmount(); }
+});
+
+test('folding the activity row keeps all six activities available without launching one', async () => {
+  const calls = [], rn = { View: 'View', Text: 'Text', Pressable: 'Button', ScrollView: 'Scroll', StyleSheet: { create: x => x } };
+  const { RoomActivityTiles } = load('src/room/RoomActivityTiles.tsx', { 'react-native': rn });
+  let tree;
+  await act(() => { tree = create(React.createElement(RoomActivityTiles, { enabled: true, foldable: true, onActivity: k => calls.push(k) })); });
+  const button = label => tree.root.findByProps({accessibilityLabel: label});
+  await act(() => button('Show room activities').props.onPress());
+  assert.equal(tree.root.findAllByType('Button').length, 7);
+  await act(() => button('Open PK').props.onPress());
+  await act(() => button('Hide room activities').props.onPress());
+  assert.equal(tree.root.findAllByType('Button').length, 1);
+  assert.deepEqual(calls, ['pk']);
+  await act(() => tree.unmount());
 });

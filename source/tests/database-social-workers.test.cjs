@@ -71,11 +71,11 @@ test('worker permissions, push leases, stale moderation results, audited review 
  const moderate=async()=>(await db.query('select public.claim_moderation_jobs()as jobs')).rows[0].jobs;
  const old=(await moderate())[0];
  await db.query("update public.moments set body='Edited text' where id=$1",[post]);
- await db.query('select public.finish_moderation_job($1,$2,$3)',[old.id,old.revision,['harassment']]);
+ await db.query('select public.finish_moderation_job($1,$2,$3::text::jsonb)',[old.id,old.revision,JSON.stringify(['harassment'])]);
  assert.equal((await db.query('select id from public.content_moderation_flags')).rows.length,0);
  const fresh=(await moderate())[0];
- await db.query('select public.finish_moderation_job($1,$2,$3)',[fresh.id,fresh.revision,['harassment']]);
- await db.query('select public.finish_moderation_job($1,$2,$3)',[fresh.id,fresh.revision,['harassment']]);
+ await db.query('select public.finish_moderation_job($1,$2,$3::text::jsonb)',[fresh.id,fresh.revision,JSON.stringify(['harassment'])]);
+ await db.query('select public.finish_moderation_job($1,$2,$3::text::jsonb)',[fresh.id,fresh.revision,JSON.stringify(['harassment'])]);
  assert.equal((await db.query('select id from public.content_moderation_flags')).rows.length,1);
  await asUser(db,OWNER,async()=>{
   const overview=await action(db,'admin_overview');assert.equal(overview.moderation[0].preview,'Edited text');

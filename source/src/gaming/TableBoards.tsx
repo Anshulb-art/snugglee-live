@@ -24,13 +24,15 @@ export function TableBoards({ table, uid, busy, onMove }: BoardProps) {
     [suit, setSuit] = useState(0);
   useEffect(() => {
     setFrom(null);
-  }, [table.version]);
+    setSuit(0);
+  }, [table.id, table.version, uid]);
   if (key === "checkers")
     return (
       <View style={ui.panel}>
         <Text style={ui.hint}>
-          {s.legal.some((m) => Math.abs(Number(m.from) - Number(m.to)) > 10)
-            ? "Capture required. Continue jumping with the same piece."
+          {table.status !== "running" ? "Final position" : !play ? "Waiting for the next move" :
+            s.legal.some((m) => Math.abs(Number(m.from) - Number(m.to)) > 10)
+            ? "Capture required. Choose a marked piece to jump."
             : "Select a piece, then a highlighted square."}
         </Text>
         <View style={{ borderRadius: 15, padding: 7, overflow: "hidden", borderWidth: 1, borderColor: "#D1AB72", backgroundColor: "#7F4B2B" }}>
@@ -40,20 +42,20 @@ export function TableBoards({ table, uid, busy, onMove }: BoardProps) {
             const to = s.legal.find(
               (m) => m.from === from && m.to === String(i),
             );
+            const movable = s.legal.some(m=>m.from===String(i));
+            const actionable = play && (movable || !!to);
             return (
               <Pressable
                 accessibilityRole="button"
                 key={i}
                 accessibilityLabel={`Checkers square ${i + 1}${piece >= 0 ? `, seat ${(piece % 2) + 1}${piece >= 2 ? " king" : ""}` : " empty"}`}
-                disabled={!play}
+                accessibilityHint={to ? "Move here" : movable ? "Select this piece" : undefined}
+                accessibilityState={{disabled: !actionable,selected:from===String(i)}}
+                disabled={!actionable}
                 onPress={() => {
+                  if (!actionable) return;
                   if (to) onMove(to);
-                  else
-                    setFrom(
-                      s.legal.some((m) => m.from === String(i))
-                        ? String(i)
-                        : null,
-                    );
+                  else setFrom(from===String(i)?null:String(i));
                 }}
                 style={[
                   ui.cell,
@@ -67,7 +69,8 @@ export function TableBoards({ table, uid, busy, onMove }: BoardProps) {
                           : (Math.floor(i / 8) + (i % 8)) % 2
                             ? "#63351EEB"
                             : "#E5C593D9",
-                    borderColor: "#603D271C",
+                    borderWidth: actionable ? 2 : 0.5,
+                    borderColor: actionable ? "#FACF78" : "#603D271C",
                   },
                 ]}
               >
@@ -94,7 +97,7 @@ export function TableBoards({ table, uid, busy, onMove }: BoardProps) {
     return (
       <View style={ui.panel}>
         <Text style={ui.hint}>
-          Seat 2 plays the upper row. Seat 1 plays the lower row.
+          {me < 0 ? "Seat 2 plays the upper row. Seat 1 plays the lower row." : me === 0 ? "Your pits are on the lower row." : "Your pits are on the upper row."}
         </Text>
         <View
           style={{
@@ -253,6 +256,7 @@ export function TableBoards({ table, uid, busy, onMove }: BoardProps) {
                   key={n}
                   title={n}
                   selected={suit === i}
+                  disabled={!play || !s.legal.some(m => m.choice === i)}
                   onPress={() => setSuit(i)}
                 />
               ))}
@@ -304,7 +308,7 @@ export function TableBoards({ table, uid, busy, onMove }: BoardProps) {
           </>
         ) : null}
         <Text style={ui.hint}>
-          {me >= 0 ? "Your hand · tap a legal card" : "Hands stay private"}
+          {me < 0 ? "Hands stay private" : !play || x.phase==="bid" ? "Your hand" : s.legal.some(m=>m.card!==undefined) ? "Your hand · tap a highlighted card" : "No playable cards"}
         </Text>
         <ScrollView
           horizontal
@@ -323,7 +327,8 @@ export function TableBoards({ table, uid, busy, onMove }: BoardProps) {
                 key={c}
                 accessibilityLabel={`Play ${name(c)}`}
                 disabled={!play || !legal}
-                onPress={() => onMove(legal!)}
+                accessibilityState={{disabled:!play || !legal}}
+                onPress={() => { if (play && legal) onMove(legal) }}
                 style={{
                   width: 72,
                   height: 100,
@@ -545,13 +550,13 @@ export function RaceBoard({ table, uid, busy, onMove }: BoardProps) {
         <View style={{ backgroundColor: "#120F1A", borderRadius: 12, padding: 5 }}><DiceFace value={x.dice[0] || 0} size={44} /></View>
         <View style={{ flex: 1, gap: 3 }}>
           <Text accessibilityLiveRegion="polite" style={[ui.heading, { fontSize: 16, color: "#F7EBCD" }]}>{table.status !== "running" ? "Match complete" : busy ? "Updating the board…" : play ? x.phase === "roll" ? "Your turn to roll" : "Choose your token" : `${table.players[table.state.turn]?.name || `Player ${table.state.turn + 1}`}'s turn`}</Text>
-          <Text style={[ui.hint, { color: "#C7B9CA" }]}>{table.status !== "running" ? "Final token positions" : x.phase === "roll" ? "Roll the die · a six launches a new token" : play ? `${table.state.legal.length} ${table.state.legal.length === 1 ? "token can" : "tokens can"} move · tap a glowing pawn` : "Follow the highlighted player"}</Text>
+          <Text style={[ui.hint, { color: "#C7B9CA" }]}>{table.status !== "running" ? "Final token positions" : x.phase === "roll" ? "A six launches a new token" : play ? `${table.state.legal.length} ${table.state.legal.length === 1 ? "token can" : "tokens can"} move · tap a glowing pawn` : "Follow the highlighted player"}</Text>
         </View>
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
         {table.players.map((player, p) => {
           const home = x.positions.slice(p * 4, p * 4 + 4).filter(pos => pos === 56).length, activePlayer = table.status === "running" && table.state.turn === p;
-          return <View key={player.id} accessibilityLabel={`${player.name}${player.id === uid ? ", you" : ""}: ${home} of 4 tokens home${activePlayer ? ", current turn" : ""}`} style={{ width: "48%", flexGrow: 1, minWidth: 0, gap: 4, padding: 8, borderRadius: 10, borderWidth: 1, borderColor: activePlayer ? LUDO_COLORS[p] : "#A98A5B44", backgroundColor: activePlayer ? "#322239" : "#211A29" }}>
+          return <View key={player.id} accessibilityLabel={`${player.name}${player.id === uid ? ", you" : ""}: ${home} of 4 tokens home${activePlayer ? ", current turn" : ""}`} style={{ width: "22%", flexGrow: 1, minWidth: 0, gap: 4, padding: 7, borderRadius: 10, borderWidth: 1, borderColor: activePlayer ? LUDO_COLORS[p] : "#A98A5B44", backgroundColor: activePlayer ? "#322239" : "#211A29" }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
               <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: LUDO_COLORS[p] }} />
               <Text numberOfLines={1} style={[ui.hint, { flex: 1, minWidth: 0, color: "#F3E4D0", fontSize: 11 }]}>{player.id === uid ? "You" : player.name}</Text>

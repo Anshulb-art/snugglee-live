@@ -97,7 +97,7 @@ test('cover failure is isolated to that card and changing games resets image sta
 });
 test('home Moments action is a labelled photo-library button',async()=>{
  const lucide=new Proxy({}, {get:(_,key)=>key==='__esModule'?false:props=>React.createElement(String(key),props)});
- const { HomeQuickActions }=load('../src/components/HomeQuickActions.tsx',id=>id==='react'?React:id==='react-native'?{View:'View',Text:'Text',Pressable:'Pressable',ScrollView:'ScrollView',StyleSheet:{create:x=>x}}:id==='lucide-react-native'?lucide:id==='../theme/clean'?{clean:{}}:id==='./SafeRNChild'?{safeRNChild:x=>x}:require(id));
+ const { HomeQuickActions }=load('../src/components/HomeQuickActions.tsx',id=>id==='react'?React:id==='react-native'?{View:'View',Text:'Text',Pressable:'Pressable',ScrollView:'ScrollView',StyleSheet:{create:x=>x}}:id==='lucide-react-native'?lucide:id==='../theme/appearance'?require('./appearance-fixture.cjs'):id==='./SafeRNChild'?{safeRNChild:x=>x}:require(id));
  let tree,selected;
  await act(()=>{tree=create(React.createElement(HomeQuickActions,{onPress:key=>{selected=key}}));});
  const button=tree.root.findAllByType('Pressable').find(x=>x.props.accessibilityLabel==='Moments');

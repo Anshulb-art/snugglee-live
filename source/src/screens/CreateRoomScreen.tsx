@@ -1,3 +1,5 @@
+import { useAppTheme, useThemeStyles, type AppPalette } from "../theme/appearance";
+import { Users } from "../components/VoiceIcons";
 import { roomAction } from "../services/roomSession";
 import React, { useRef, useState } from "react";
 import {
@@ -9,11 +11,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import {
   ArrowLeft, ChevronDown, ChevronUp, Gamepad2, Gift, Globe2, Lock,
-  Music2, SlidersHorizontal, Users,
+  Music2, SlidersHorizontal,
 } from "lucide-react-native";
 import { RootStackParamList } from "../navigation/RootNavigator";
 import { useAuth } from "../context/AuthContext";
-import { colors, spacing } from "../theme/tokens";
+import { spacing } from "../theme/tokens";
 import { RoomThemePicker } from "../components/RoomThemePicker";
 import { gameInfo } from "../gaming/catalog";
 import { safeRNChild } from "../components/SafeRNChild";
@@ -26,13 +28,16 @@ const langs = [
 export function CreateRoomScreen({
   navigation, route,
 }: NativeStackScreenProps<RootStackParamList, "CreateRoom">) {
+  const { dark, tokens: colors } = useAppTheme();
+  const s = useThemeStyles(buildStyles);
+
   const { session } = useAuth();
   const insets = useSafeAreaInsets();
   const selectedGame = route?.params?.game;
   const [name, setName] = useState(selectedGame ? `${gameInfo(selectedGame).title} room` : "");
   const [description, setDescription] = useState("");
   const [language, setLanguage] = useState("en");
-  const [theme, setTheme] = useState("midnight");
+  const [theme, setTheme] = useState("phoenix");
   const [seats, setSeats] = useState(8);
   const [privateRoom, setPrivateRoom] = useState(false);
   const [password, setPassword] = useState("");
@@ -67,7 +72,7 @@ export function CreateRoomScreen({
 
   return (
     <KeyboardAvoidingView style={s.root} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-      <StatusBar style="light" />
+      <StatusBar style={dark ? "light":"dark"} />
       <View style={[s.top, { paddingTop: insets.top + 8 }]}>
         <Pressable accessibilityRole="button" accessibilityLabel="Back" disabled={saving}
           onPress={() => navigation.goBack()} style={s.back}>
@@ -193,12 +198,17 @@ export function CreateRoomScreen({
 }
 
 function Label({ text }: { text: string }) {
+  const s = useThemeStyles(buildStyles);
+
   return <Text style={s.label}>{text}</Text>;
 }
 function Toggle({ icon, title, sub, value, onChange, disabled }: {
   icon: React.ReactNode; title: string; sub: string; value: boolean;
   onChange: (v: boolean) => void; disabled: boolean;
 }) {
+  const { tokens: colors } = useAppTheme();
+  const s = useThemeStyles(buildStyles);
+
   return (
     <View style={s.option}>
       <View style={s.optionIcon}>{safeRNChild(icon)}</View>
@@ -211,7 +221,7 @@ function Toggle({ icon, title, sub, value, onChange, disabled }: {
     </View>
   );
 }
-const s = StyleSheet.create({
+const buildStyles = ({ tokens: colors }: AppPalette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   top: { paddingHorizontal: spacing.md, paddingBottom: 16, flexDirection: "row", alignItems: "center", gap: 12 },
   heading: { flex: 1 },

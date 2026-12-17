@@ -1,28 +1,215 @@
-import { safeRNChild } from '../components/SafeRNChild';
-import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useAppTheme, useThemeStyles, type AppPalette } from "../theme/appearance";
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Crown, Gem, Gift, Mic2, Sparkles, UserRound } from 'lucide-react-native';
+import { Check, ChevronRight, Crown, Gem, Gift, Mic2, Sparkles, UserRound } from 'lucide-react-native';
 import { PremiumHeader } from '../components/PremiumHeader';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { supabase } from '../services/supabase';
 import { useAuth } from '../context/AuthContext';
-import { colors, spacing } from '../theme/tokens';
+import { spacing } from '../theme/tokens';
+
 type Rule = {
-    code: string;
-    track: string;
-    source: string;
-    points_per_unit: number;
-    unit_name: string;
-    daily_cap: number | null;
-    description: string;
-    sort_order: number;
+  code: string;
+  track: string;
+  source: string;
+  points_per_unit: number;
+  unit_name: string;
+  daily_cap: number | null;
+  description: string;
 };
-type Threshold = {
-    track: 'user' | 'host' | 'gifter';
-    level: number;
-    required_points: number;
-};
-const trackIcon = (t: string) => t === 'gifter' ? <Gift size={17} color="#F3B34D"/> : t === 'host' ? <Mic2 size={17} color="#67D6C2"/> : t === 'vip' ? <Crown size={17} color="#E4C476"/> : t === 'aristocracy' ? <Sparkles size={17} color="#E0A995"/> : t === 'crystal' ? <Gem size={17} color="#9FD8E5"/> : <UserRound size={17} color={colors.primary2}/>;
-export function ProgressionScreen({ navigation }: NativeStackScreenProps<RootStackParamList, 'Progression'>) { const { levels } = useAuth(); const [rules, setRules] = useState<Rule[]>([]); const [thresholds, setThresholds] = useState<Threshold[]>([]); const [track, setTrack] = useState<'user' | 'host' | 'gifter'>('user'); useEffect(() => { Promise.all([supabase.from('progression_rules').select('*').eq('active', true).order('sort_order'), supabase.from('level_thresholds').select('track,level,required_points').order('level')]).then(([r, t]) => { setRules((r.data as Rule[]) || []); setThresholds((t.data as Threshold[]) || []); }); }, []); const list = useMemo(() => thresholds.filter(x => x.track === track), [thresholds, track]); const current = track === 'user' ? levels?.user_points : track === 'host' ? levels?.host_points : levels?.gifter_points; return <ScrollView style={s.root} contentContainerStyle={{ paddingBottom: 46 }}><PremiumHeader title="Levels & points" subtitle="Exactly what earns points and what does not" onBack={() => navigation.goBack()}/><View style={s.content}><View style={s.rules}>{safeRNChild(rules.map(r => <View key={r.code} style={s.rule}><View style={s.ruleIcon}>{safeRNChild(trackIcon(r.track))}</View><View style={{ flex: 1 }}><Text style={s.ruleTrack}>{r.track.toUpperCase()}</Text><Text style={s.ruleTitle}>{r.source}</Text><Text style={s.ruleText}>{r.description}</Text></View><View style={s.rate}><Text style={s.rateN}>{Number(r.points_per_unit).toLocaleString()}</Text><Text style={s.rateL}>PTS / {r.unit_name.toUpperCase()}</Text>{safeRNChild(r.daily_cap != null ? <Text style={s.cap}>CAP {Number(r.daily_cap).toLocaleString()}/DAY</Text> : null)}</View></View>))}</View><Text style={s.section}>Level thresholds</Text><View style={s.tabs}>{safeRNChild((['user', 'host', 'gifter'] as const).map(t => <Pressable key={t} onPress={() => setTrack(t)} style={[s.tab, track === t && s.tabOn]}><Text style={[s.tabText, track === t && s.tabTextOn]}>{t.toUpperCase()}</Text></Pressable>))}</View><View style={s.current}><Text style={s.currentLabel}>YOUR {track.toUpperCase()} POINTS</Text><Text style={s.currentN}>{Number(current ?? 0).toLocaleString()}</Text></View>{safeRNChild(list.map((x, i) => <View key={x.level} style={s.level}><Text style={s.levelNo}>LV {x.level}</Text><View style={{ flex: 1 }}><View style={s.track}><View style={[s.fill, { width: `${Math.min(100, Math.max(1, (i + 1) / list.length * 100))}%` }]}/></View></View><Text style={s.req}>{Number(x.required_points).toLocaleString()} pts</Text></View>))}</View></ScrollView>; }
-const s = StyleSheet.create({ root: { flex: 1, backgroundColor: colors.bg }, content: { paddingHorizontal: spacing.md }, rules: { gap: 8 }, rule: { minHeight: 92, borderRadius: 19, padding: 13, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', gap: 10, alignItems: 'center' }, ruleIcon: { width: 40, height: 40, borderRadius: 14, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' }, ruleTrack: { fontSize: 6.5, fontWeight: '900', letterSpacing: 1, color: colors.text3 }, ruleTitle: { fontSize: 11, fontWeight: '900', color: colors.text, marginTop: 3 }, ruleText: { fontSize: 8.5, lineHeight: 13, color: colors.text3, marginTop: 3 }, rate: { alignItems: 'flex-end', maxWidth: 82 }, rateN: { fontSize: 15, fontWeight: '900', color: colors.goldSoft }, rateL: { fontSize: 6, color: colors.text3, fontWeight: '900', marginTop: 2, textAlign: 'right' }, cap: { fontSize: 5.8, color: colors.green, fontWeight: '900', marginTop: 5 }, section: { fontSize: 16, fontWeight: '900', color: colors.text, marginTop: 22, marginBottom: 10 }, tabs: { flexDirection: 'row', gap: 6 }, tab: { flex: 1, height: 36, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }, tabOn: { backgroundColor: colors.primary }, tabText: { fontSize: 8, fontWeight: '900', color: colors.text3 }, tabTextOn: { color: '#fff' }, current: { marginTop: 10, borderRadius: 17, padding: 13, backgroundColor: colors.surface2 }, currentLabel: { fontSize: 7, color: colors.text3, fontWeight: '900', letterSpacing: 1 }, currentN: { fontSize: 24, color: colors.text, fontWeight: '900', marginTop: 3 }, level: { height: 47, flexDirection: 'row', alignItems: 'center', gap: 9, borderBottomWidth: 1, borderBottomColor: colors.borderSoft }, levelNo: { width: 44, fontSize: 8.5, color: colors.text2, fontWeight: '900' }, track: { height: 6, borderRadius: 4, backgroundColor: colors.surface3, overflow: 'hidden' }, fill: { height: '100%', backgroundColor: colors.primary2 }, req: { width: 82, textAlign: 'right', fontSize: 8, color: colors.text3, fontWeight: '800' } });
+const tracks = ['user', 'host', 'gifter'] as const;
+type Track = typeof tracks[number];
+type Threshold = { track: Track; level: number; required_points: number };
+const labels = { user: 'User', host: 'Host', gifter: 'Gifter' };
+
+// The catalogue can still contain the former gift and check-in rates. Keep
+// unrelated server guidance, including paid prestige, VIP and hosting rules.
+function isSupplementary(rule: Rule) {
+  const title = [rule.code, rule.source, rule.unit_name].join(' ').toLowerCase().replace(/[_-]/g, ' ');
+  const detail = title + ' ' + rule.description.toLowerCase();
+  if (/\b(diamonds?|withdrawals?|payouts?|cash out)\b/.test(detail)) return false;
+  if (['vip', 'aristocracy'].includes(rule.track)) return true;
+  if (/\b(check ?in|daily (login|reward|bonus|claim)|login streak|welcome rewards?)\b/.test(title)) return false;
+  if (/\b(gifts?|gifting|gifted)\b/.test(title)) return false;
+  if (['gifter', 'host'].includes(rule.track) && /\b(coins?|crystals?|gifts?|gifting)\b/.test(detail)) return false;
+  if (/\b(crystals?|coins?)\b/.test(detail) &&
+      /\b(referrals?|invitations?|invites?|room (time|stay|minutes)|arcade|check[ -]?in|daily login)\b/.test(detail)) return false;
+  return true;
+}
+
+function trackIcon(colors: AppPalette["tokens"], track: string) {
+  switch (track) {
+    case 'gifter': return <Gift size={20} color={colors.goldSoft} />;
+    case 'host': return <Mic2 size={20} color="#86DED1" />;
+    case 'vip': return <Crown size={20} color={colors.goldSoft} />;
+    case 'aristocracy': return <Sparkles size={20} color={colors.accentSoft} />;
+    case 'crystal': return <Gem size={20} color="#9FD8E5" />;
+    default: return <UserRound size={20} color={colors.primary2} />;
+  }
+}
+
+export function ProgressionScreen({ navigation }: NativeStackScreenProps<RootStackParamList, 'Progression'>) {
+  const { tokens: colors } = useAppTheme();
+  const s = useThemeStyles(buildStyles);
+
+  const { levels } = useAuth();
+  const [rules, setRules] = useState<Rule[]>([]);
+  const [thresholds, setThresholds] = useState<Threshold[]>([]);
+  const [track, setTrack] = useState<Track>('user');
+  const [retry, setRetry] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setFailed(false);
+    void (async () => {
+      try {
+        const [guidance, points] = await Promise.all([
+          supabase.from('progression_rules').select('code,track,source,points_per_unit,unit_name,daily_cap,description')
+            .eq('active', true).order('sort_order'),
+          supabase.from('level_thresholds').select('track,level,required_points').order('level'),
+        ]);
+        if (!active) return;
+        if (!guidance.error) setRules((guidance.data ?? []).filter(isSupplementary));
+        if (!points.error) setThresholds(points.data ?? []);
+        setFailed(Boolean(guidance.error || points.error));
+      } catch {
+        if (active) setFailed(true);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [retry]);
+
+  const list = thresholds.filter(row => row.track === track);
+  const points = Number(levels?.[`${track}_points`] ?? 0);
+  const level = levels?.[`${track}_level`];
+  const next = list.find(row => Number(row.required_points) > points);
+  const floor = Number(list.find(row => row.level === level)?.required_points ?? 0);
+  const remaining = next ? Number(next.required_points) - points : 0;
+  const fraction = next ? Math.max(0, Math.min(1, (points - floor) / Math.max(1, Number(next.required_points) - floor))) : 1;
+
+  return (
+    <ScrollView style={s.root} contentContainerStyle={{ paddingBottom: 46 }}>
+      <PremiumHeader title="Levels & points" onBack={() => navigation.goBack()} />
+      <View style={s.content}>
+        <View style={s.tabs}>
+          {tracks.map(option => (
+            <Pressable key={option} accessibilityRole="tab" accessibilityState={{ selected: track === option }}
+              onPress={() => setTrack(option)} style={[s.tab, track === option && s.tabOn]}>
+              <Text style={[s.tabText, track === option && s.tabTextOn]}>{labels[option]}</Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <View style={s.current} accessible accessibilityLiveRegion="polite">
+          <Text style={s.trackTitle}>{labels[track]}{level != null ? ' · Level ' + level : ''}</Text>
+          <Text style={s.total}>{levels ? points.toLocaleString() + ' XP' : 'XP unavailable'}</Text>
+          {levels && list.length > 0 ? (
+            <>
+              <View style={s.bar}><View style={[s.fill, { width: `${fraction * 100}%` }]} /></View>
+              <Text style={s.body}>{next
+                ? remaining.toLocaleString() + ' XP to reach level ' + next.level
+                : 'Highest level reached'}</Text>
+            </>
+          ) : null}
+        </View>
+
+        <Text accessibilityRole="header" style={s.heading}>How to earn XP</Text>
+        <View style={s.card}>
+          <View style={s.row}>
+            {trackIcon(colors, 'gifter')}
+            <Text style={s.title}>Gifts in rooms and Moments</Text>
+          </View>
+          <Text style={s.body}>Sending gifts builds Gifter XP. Receiving gifts builds Host XP.</Text>
+          <Text style={s.gold}>1 Coin spent on a gift · 10 XP each</Text>
+          <Text style={s.aqua}>10 Crystals spent on gifts · 1 XP each</Text>
+          <Text style={s.body}>Smaller gifts add up. Each person’s sent and received totals are tracked separately.</Text>
+          <Text style={s.body}>Only member gifts paid with Coins count toward supporter rankings. Staff and system gifts earn no XP.</Text>
+        </View>
+        <View style={s.card}>
+          <View style={s.row}>
+            {trackIcon(colors, 'crystal')}
+            <Text style={s.title}>Daily check-in</Text>
+          </View>
+          <Text style={s.aqua}>50 User XP and 50 free Crystals</Text>
+          <Text style={s.body}>Check in once a day. Then collect 50 Crystals for every 15 active room minutes and 50 for each qualified invitation.</Text>
+          <Text style={s.body}>These rewards share a daily limit of 500 Crystals. It resets at midnight UTC.</Text>
+          <Pressable accessibilityRole="button" onPress={() => navigation.navigate('CrystalCenter')} style={s.link}>
+            <Text style={s.linkText}>Check eligibility in Crystal Center</Text>
+            <ChevronRight size={19} color={colors.primary2} />
+          </Pressable>
+        </View>
+
+        {rules.map(rule => (
+          <View key={rule.code} style={s.card}>
+            <View style={s.row}>
+              {trackIcon(colors, rule.track)}
+              <Text style={s.title}>{rule.source}</Text>
+            </View>
+            <Text style={s.body}>{rule.description}</Text>
+            <Text style={s.gold}>
+              {rule.track.toUpperCase()} · {Number(rule.points_per_unit).toLocaleString()} points per {rule.unit_name}
+              {rule.daily_cap != null ? ' · Daily limit ' + Number(rule.daily_cap).toLocaleString() : ''}
+            </Text>
+          </View>
+        ))}
+
+        <Text accessibilityRole="header" style={s.heading}>{labels[track]} level thresholds</Text>
+        {loading ? <ActivityIndicator accessibilityLabel="Loading levels" color={colors.primary2} /> : null}
+        {failed ? (
+          <View style={s.card}>
+            <Text accessibilityRole="alert" style={s.body}>Some level details couldn’t load.</Text>
+            <Pressable accessibilityRole="button" style={s.link} onPress={() => setRetry(n => n + 1)}>
+              <Text style={s.linkText}>Try again</Text>
+            </Pressable>
+          </View>
+        ) : null}
+        {!loading && !failed && list.length === 0 ? <Text style={s.body}>No thresholds to show yet.</Text> : null}
+        {list.map(row => {
+          const required = Number(row.required_points);
+          const reached = levels != null && points >= required;
+          return (
+            <View key={row.level} style={s.level} accessible
+              accessibilityLabel={['Level ' + row.level, required.toLocaleString() + ' XP', reached ? 'Reached' : ''].join(' ')}>
+              <Text style={s.levelNo}>Level {row.level}</Text>
+              {reached ? <Check size={17} color="#93DBB5" /> : null}
+              <Text style={s.requirement}>{required.toLocaleString()} XP</Text>
+            </View>
+          );
+        })}
+      </View>
+    </ScrollView>
+  );
+}
+
+const buildStyles = ({ tokens: colors }: AppPalette) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.bg },
+  content: { paddingHorizontal: spacing.md },
+  tabs: { flexDirection: 'row', gap: 7 },
+  tab: { flex: 1, minHeight: 46, paddingVertical: 8, paddingHorizontal: 3, borderRadius: 13, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  tabOn: { backgroundColor: colors.primary2 },
+  tabText: { fontSize: 15, fontWeight: '700', color: colors.text2, textAlign: 'center' },
+  tabTextOn: { color: colors.bg },
+  current: { marginTop: 12, borderRadius: 19, padding: 18, backgroundColor: colors.surface2 },
+  trackTitle: { fontSize: 15, color: colors.text2, fontWeight: '600' },
+  total: { fontSize: 30, color: colors.text, fontWeight: '800', marginTop: 5, fontVariant: ['tabular-nums'] },
+  bar: { height: 7, borderRadius: 4, backgroundColor: colors.bg, overflow: 'hidden', marginVertical: 12 },
+  fill: { height: '100%', backgroundColor: colors.primary2 },
+  heading: { fontSize: 19, fontWeight: '800', color: colors.text, marginTop: 21, marginBottom: 12 },
+  card: { borderRadius: 18, padding: 16, marginBottom: 10, gap: 9, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  title: { flex: 1, fontSize: 17, fontWeight: '700', color: colors.text },
+  body: { fontSize: 14, lineHeight: 21, color: colors.text2 },
+  gold: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: colors.goldSoft },
+  aqua: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: '#94E0DE' },
+  link: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  linkText: { flex: 1, color: colors.primary2, fontSize: 15, fontWeight: '700' },
+  level: { minHeight: 48, flexDirection: 'row', flexWrap: 'wrap', paddingVertical: 11, alignItems: 'center', gap: 9, borderBottomWidth: 1, borderBottomColor: colors.border },
+  levelNo: { flexGrow: 1, fontSize: 15, color: colors.text, fontWeight: '600' },
+  requirement: { fontSize: 15, color: colors.text2, fontVariant: ['tabular-nums'] },
+});

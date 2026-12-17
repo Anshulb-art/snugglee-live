@@ -1,6 +1,7 @@
+import { useRoomTone } from "./RoomTone";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { Heart } from "lucide-react-native";
+import { RoomHeartJewel } from "./RoomHeartJewel";
 import * as Crypto from "expo-crypto";
 import { supabase } from "../services/supabase";
 import { checkedRpc } from "./api";
@@ -30,6 +31,7 @@ export function RoomReactionLayer({
   enabled: boolean;
   onBurst?: (amount: number, origin?: RoomHeartOrigin) => void;
 }) {
+  const tone = useRoomTone();
   const [confirmed, setConfirmed] = useState(total ?? 0);
   const [error, setError] = useState("");
   const session = useRef<HeartSession | null>(null);
@@ -44,6 +46,8 @@ export function RoomReactionLayer({
       (!currentSession.batch && !currentSession.queued)
     )
       return;
+    clearTimeout(currentSession.timer);
+    currentSession.timer = undefined;
     currentSession.pending = true;
     const current = currentSession.batch ?? {
       amount: Math.min(currentSession.queued, 20),
@@ -60,12 +64,12 @@ export function RoomReactionLayer({
       if (!currentSession.active || session.current !== currentSession) return;
       currentSession.batch = null;
       setConfirmed((value) => Math.max(value, Number(result.total) || 0));
-      setError(
-        result.code === "daily_limit" ? "Daily room heart limit reached." : "",
-      );
-    } catch (e: any) {
+      const limited = result.code === "daily_limit";
+      if (limited) currentSession.queued = 0;
+      setError(limited ? "Heart limit reached. Try again later." : "");
+    } catch {
       if (currentSession.active && session.current === currentSession)
-        setError(e.message || "Room hearts could not be sent.");
+        setError("Room hearts could not be sent.");
     } finally {
       if (currentSession.active && session.current === currentSession) {
         currentSession.pending = false;
@@ -101,8 +105,7 @@ export function RoomReactionLayer({
           const row = event.new as any;
           if (!row || row.actor_id === userId) return;
           const amount = Number(row.amount ?? 1);
-          if (Number.isFinite(amount) && amount > 0)
-            burst.current?.(Math.min(amount, 20));
+          if (Number.isFinite(amount) && amount > 0) burst.current?.(Math.min(amount, 20));
         },
       )
       .subscribe();
@@ -131,13 +134,17 @@ export function RoomReactionLayer({
           const current = session.current;
           if (!enabled || !current?.active) return;
           const { pageX, pageY } = event?.nativeEvent ?? {};
-          const origin = Number.isFinite(pageX) && Number.isFinite(pageY)
-            ? { pageX, pageY }
-            : undefined;
+          // Keyboard activation may supply (0, 0). In that case the overlay
+          // knows the toolbar location better than the synthetic press.
+          const origin =
+            Number.isFinite(pageX) && Number.isFinite(pageY) && pageX > 0 && pageY > 0
+              ? { pageX, pageY }
+              : undefined;
           burst.current?.(1, origin);
           current.queued = Math.min(60, current.queued + 1);
-          if (!current.pending) {
-            clearTimeout(current.timer);
+          // Keep the first tap's deadline even if the user keeps tapping.
+          // Otherwise an uninterrupted stream never reaches other listeners.
+          if (!current.pending && current.timer === undefined) {
             current.timer = setTimeout(() => void flush(current), 180);
           }
         }}
@@ -146,23 +153,17 @@ export function RoomReactionLayer({
           minHeight: 48,
           alignItems: "center",
           justifyContent: "center",
-          opacity: enabled ? (pressed ? 0.7 : 1) : 0.4,
-          transform: [{ scale: pressed && enabled ? 0.94 : 1 }],
+          borderRadius: 24,
+          backgroundColor: pressed && enabled ? tone.lift : "transparent",
+          opacity: enabled ? 1 : 0.4,
+          transform: [{ scale: pressed && enabled ? 0.91 : 1 }],
         })}
       >
-        <View style={{
-          width: 32,
-          height: 32,
-          borderRadius: 16,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: "#FF91BA1F",
-          borderWidth: 1,
-          borderColor: "#FFD5E64D",
-        }}>
-          <Heart size={23} color="#FFBBD5" fill="#FF91BA" strokeWidth={1.4} />
-        </View>
-        <Text style={{ fontSize: 10, fontWeight: "600", color: "#F2D4EA", marginTop: 2 }}>
+        <RoomHeartJewel size={31} rim={tone.light} sparkle />
+        <Text
+          numberOfLines={1}
+          style={{ fontSize: 11, fontWeight: "700", color: tone.light, fontVariant: ["tabular-nums"] }}
+        >
           {confirmed >= 1000 ? (confirmed / 1000).toFixed(1) + "K" : confirmed}
         </Text>
       </Pressable>
@@ -176,12 +177,12 @@ export function RoomReactionLayer({
             void flush(session.current);
           }}
           accessibilityRole="button"
-          accessibilityLabel={error + " Tap to retry"}
+          accessibilityLabel={error + (session.current?.batch ? " Tap to retry" : " Tap to dismiss")}
           style={{
             position: "absolute",
             bottom: 53,
             right: 0,
-            backgroundColor: ink.surface,
+            backgroundColor: tone.base,
             width: 190,
             borderRadius: 10,
             padding: 10,

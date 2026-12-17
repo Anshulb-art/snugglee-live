@@ -22,7 +22,7 @@ const PAGE_GAP = 12;
 const H_PADDING = 16;
 const BANNER_W = Dimensions.get('window').width - H_PADDING * 2;
 const fallback: HomeBanner[] = [
-    { id: 'welcome', title: '7 days of welcome rewards', subtitle: 'Log in daily to collect coins, crystals and premium cosmetics.', action_type: 'screen', action_value: 'CrystalCenter' },
+    { id: 'welcome', title: 'Free Crystals every day', subtitle: 'Check in and spend time in live rooms to earn Crystals for gifts and cosmetics.', action_type: 'screen', action_value: 'CrystalCenter' },
     { id: 'vip', title: 'Stand out with Snugglee VIP', subtitle: 'Exclusive identity effects, room perks and premium profile cosmetics.', action_type: 'screen', action_value: 'VIP' },
     { id: 'host', title: 'Your room. Your community.', subtitle: 'Create a room, choose your theme and start hosting in seconds.', action_type: 'screen', action_value: 'CreateRoom' },
 ];
@@ -93,7 +93,12 @@ function BannerArt({ banner }: {
     return content;
 }
 export function HomeHeroCarousel({ banners, onPress }: Props) {
-    const data = useMemo(() => banners.length ? banners : fallback, [banners]);
+    // A previous release seeded a 7-day welcome campaign in dynamic_banners.
+    const data = useMemo(() => banners.length ? banners.map(banner =>
+        banner.action_value === 'CrystalCenter' && banner.title === '7 days of welcome rewards'
+            ? { ...banner, title: fallback[0].title, subtitle: fallback[0].subtitle }
+            : banner
+    ) : fallback, [banners]);
     const ref = useRef<ScrollView>(null);
     const [index, setIndex] = useState(0);
     useEffect(() => {

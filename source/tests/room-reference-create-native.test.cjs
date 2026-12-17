@@ -18,10 +18,11 @@ function runtime({ os = 'android', roomAction = async () => ({ roomId: 'new-room
     if (cache.has(file)) return cache.get(file).exports;
     const m = { exports: {} }; cache.set(file, m);
     const req = id => {
+    if(id==="../theme/appearance") return require("./appearance-fixture.cjs");
       if (id === 'react-native') return native;
       if (id === 'react-native-safe-area-context') return { useSafeAreaInsets: () => ({ top: 47, bottom: 34, left: 0, right: 0 }) };
       if (id === 'expo-status-bar') return { StatusBar: 'StatusBar' };
-      if (id === 'lucide-react-native') return new Proxy({}, { get: (_, key) => String(key) });
+      if (id === 'lucide-react-native' || id.endsWith('/VoiceIcons')) return new Proxy({}, { get: (_, key) => String(key) });
       if (id.endsWith('/services/roomSession')) return { roomAction };
       if (id.endsWith('/context/AuthContext')) return { useAuth: () => ({ session: signedIn ? { user: { id: 'viewer' } } : null }) };
       if (id.endsWith('/components/RoomThemePicker')) return { RoomThemePicker: props => React.createElement('ThemePicker', props) };
@@ -56,7 +57,7 @@ test('room essentials stay compact, with safe areas and create action outside th
     assert.equal(tree.root.findAllByType('Input').length, 1);
     assert.equal(input(tree, 'Room name').props.editable, true);
     assert.equal(tree.root.findAllByType('ThemePicker').length, 1);
-    assert.equal(tree.root.findByType('ThemePicker').props.value, 'midnight');
+    assert.equal(tree.root.findByType('ThemePicker').props.value, 'phoenix');
     assert.equal(button(tree, 'Room options').props.accessibilityState.expanded, false);
     for (const seats of [4, 6, 8, 12]) {
       const b = button(tree, `${seats} guest mic seats`);

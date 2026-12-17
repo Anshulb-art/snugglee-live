@@ -5,10 +5,12 @@ import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../navigation/RootNavigator";
 import { useAuth } from "../context/AuthContext";
 import { supabase } from "../services/supabase";
-import { Button, Notice, Page, ui } from "../components/ScreenKit";
+import { Button, Notice, Page, useScreenStyles } from "../components/ScreenKit";
 export function NotificationsScreen({
   navigation,
 }: NativeStackScreenProps<RootStackParamList, "Notifications">) {
+  const ui = useScreenStyles();
+
   const { session } = useAuth();
   const [statuses, setStatuses] = useState<Record<string, string>>({});
   const [items, setItems] = useState<any[]>([]),

@@ -2,9 +2,10 @@ const { test } = require("node:test"), assert = require("node:assert/strict"), f
 const React = require("react"), { act, create } = require("react-test-renderer");
 global.IS_REACT_ACT_ENVIRONMENT = true;
 function load(file, mocks, timers = {}) {
+  mocks['./RoomTone'] = require('./room-tone-harness.cjs');
   const mod = { exports: {} };
   const code = ts.transpileModule(fs.readFileSync(path.join(__dirname, "../", file), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
-  new Function("module", "exports", "require", "setInterval", "clearInterval", "setTimeout", "clearTimeout", code)(mod, mod.exports, (id) => mocks[id] ?? require(id), timers.setInterval ?? (() => 1), timers.clearInterval ?? (() => {}), timers.setTimeout ?? setTimeout, timers.clearTimeout ?? clearTimeout);
+  new Function("module", "exports", "require", "setInterval", "clearInterval", "setTimeout", "clearTimeout", code)(mod, mod.exports, (id) => mocks[id.endsWith('/VoiceIcons') ? 'lucide-react-native' : id] ?? require(id), timers.setInterval ?? (() => 1), timers.clearInterval ?? (() => {}), timers.setTimeout ?? setTimeout, timers.clearTimeout ?? clearTimeout);
   return mod.exports;
 }
 const stamp = "2026-10-17T11:00:00.000Z";
@@ -28,6 +29,7 @@ function chatRuntime() {
   };
   const FlatList = React.forwardRef((props, ref) => { React.useImperativeHandle(ref, () => ({ scrollToEnd() {} })); return React.createElement("List", props); });
   const mod = load("src/room/RoomChat.tsx", {
+    "../components/Avatar": {Avatar:"Avatar"},
     "react-native": { AppState, Alert: { alert() {} }, View: "View", FlatList, Pressable: "Button", Text: "Text", TextInput: "Input", Platform: { OS: "android" } },
     "lucide-react-native": { Send: "Send", X: "X" },
     "../services/supabase": { supabase }, "../context/AuthContext": { useAuth: () => auth },

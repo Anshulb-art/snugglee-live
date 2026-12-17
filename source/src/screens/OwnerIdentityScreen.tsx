@@ -5,9 +5,11 @@ import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {RootStackParamList} from '../navigation/RootNavigator';
 import {useAuth} from '../context/AuthContext';
 import {supabase} from '../services/supabase';
-import {Button,Field,Notice,Page,ui} from '../components/ScreenKit';
+import {Button,Field,Notice,Page,useScreenStyles} from '../components/ScreenKit';
 import {Avatar} from '../components/Avatar';
 export function OwnerIdentityScreen({route,navigation}:NativeStackScreenProps<RootStackParamList,'OwnerIdentity'>){
+  const ui = useScreenStyles();
+
  const {profile}=useAuth();const [person,setPerson]=useState<any>(null),[publicId,setPublicId]=useState(''),[reason,setReason]=useState('Owner identity update'),[busy,setBusy]=useState(false),[error,setError]=useState('');const requestId=useRef(Crypto.randomUUID());
  const load=async()=>{const {data,error:e}=await supabase.from('profiles').select('id,display_name,username,public_id,avatar_url,role,verified').eq('id',route.params.userId).single();if(e)setError(e.message);else{setPerson(data);setPublicId(String(data.public_id));}};
  useEffect(()=>{if(profile?.role==='owner')void load();},[profile?.role,route.params.userId]);

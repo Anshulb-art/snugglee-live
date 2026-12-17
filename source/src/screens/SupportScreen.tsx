@@ -2,13 +2,15 @@ import React, { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../navigation/RootNavigator";
-import { Button, Field, Notice, Page, ui } from "../components/ScreenKit";
+import { Button, Field, Notice, Page, useScreenStyles } from "../components/ScreenKit";
 import { releaseAction } from "../services/release";
 import {useAuth} from '../context/AuthContext';
 import {SupportDevicePanel} from '../components/SupportDevicePanel';
 export function SupportScreen({
   navigation,
 }: NativeStackScreenProps<RootStackParamList, "Support">) {
+  const ui = useScreenStyles();
+
   const {session}=useAuth();
   const [subject, setSubject] = useState(""),
     [message, setMessage] = useState(""),

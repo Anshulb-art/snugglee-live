@@ -3,7 +3,7 @@ import { Alert, Text, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../navigation/RootNavigator";
-import { Button, Notice, Page, ui } from "../components/ScreenKit";
+import { Button, Notice, Page, useScreenStyles } from "../components/ScreenKit";
 import { useAuth } from "../context/AuthContext";
 import {
   BillingItem,
@@ -23,6 +23,8 @@ function subscriptionPeriod(value: string | null) {
 export function RechargeScreen({
   navigation,
 }: NativeStackScreenProps<RootStackParamList, "Recharge">) {
+  const ui = useScreenStyles();
+
   const { session, profile, wallet, refreshAccount } = useAuth(),
     uid = session!.user.id;
   const [items, setItems] = useState<BillingItem[]>([]),
@@ -90,9 +92,10 @@ export function RechargeScreen({
         coins
       </Text>
       {profile?.unlimited_system_spend ? (
-        <Notice text="Your owner account has unlimited system spending. System gifts do not create withdrawable earnings." />
+        <Notice text="Your owner account has unlimited system spending. System gifts award no XP and do not count toward supporter rankings." />
       ) : (
         <>
+          <Notice text="Coins buy premium gifts and cosmetics. They stay in the app and can’t be exchanged for cash." />
           <Notice text={notice} />
           <Notice error text={error} />
           {items.map((item) => (

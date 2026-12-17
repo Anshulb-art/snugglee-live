@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, AppState, Easing, Image, ImageSourcePropType, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SovereignEntrance } from './SovereignEntrance';
-import { entranceDurationMs, entranceFrameAt, fitEntranceArtwork, atlasFrameAspectRatio, entranceTravel, entranceContentRect, entranceContentAspectRatio, atlasCropLayout } from './entrancePlayback';
+import { hasArrivalFilm, entranceDurationMs, atlasPreviewDurationMs, cinematicFrameAt, cinematicMotion, entranceFrameAt, fitEntranceArtwork, atlasFrameAspectRatio, entranceTravel, entranceContentRect, entranceContentAspectRatio, atlasCropLayout } from './entrancePlayback';
 import { MotorcycleEntrance } from './MotorcycleEntrance';
-import { EntranceAtmosphere } from './EntranceAtmosphere';
+import { EntranceAtmosphere, PalaceVignette } from './EntranceAtmosphere';
 import { VehicleEntrance } from './VehicleEntrance';
 import { vehicleEntranceClip, type CinematicEntranceVariant } from './vehicleEntranceMotion';
 import { VEHICLE_ART } from './vehicleEntranceTextures';
@@ -75,17 +75,26 @@ export function registerEntranceRenderer(format: 'svga' | 'vap', player: React.C
   nativePlayers[format] = player;
 }
 
-export function AnimatedEntranceSequence({ variant, compact = false, loop = compact, onStart, onComplete, onError }: {
+export function AnimatedEntranceSequence({ variant, cinematic = false, compact = false, loop = compact, onStart, onComplete, onError }: {
   variant: SequenceEntranceVariant;
+  cinematic?: boolean;
   compact?: boolean;
   loop?: boolean;
   onStart?: () => void;
   onComplete?: () => void;
   onError?: (message: string) => void;
 }) {
+  // Keep the room and replay on the same silent film. Compact catalog loops
+  // keep their small assets and never instantiate the full-resolution sheets.
+  if (cinematic && !compact && !loop && hasArrivalFilm(variant)) {
+    const { ArrivalFilm } = require('./ArrivalFilm') as typeof import('./ArrivalFilm');
+    const { films } = require('./arrivalFilmAssets') as typeof import('./arrivalFilmAssets');
+    return <ArrivalFilm key={variant} sheets={films[variant]} durationMs={entranceDurationMs(variant)}
+      onStart={onStart} onComplete={onComplete} onError={onError} />;
+  }
   const asset = ENTRANCE_ASSETS[variant];
   if (asset.format === 'cinematic') return <VehicleEntrance key={variant} variant={asset.variant} {...{ compact, loop, onStart, onComplete, onError }}/>;
-  if (asset.format === 'motorcycle') return <MotorcycleEntrance key={variant} variant={asset.variant} compact={compact} loop={loop} onStart={onStart} onComplete={onComplete} onError={onError}/>;
+  if (asset.format === 'motorcycle') return <MotorcycleEntrance key={variant} variant={asset.variant} cinematic={cinematic} compact={compact} loop={loop} onStart={onStart} onComplete={onComplete} onError={onError}/>;
   if (asset.format === 'sovereign') return <SovereignEntrance compact={compact} loop={loop} onStart={onStart} onComplete={onComplete} onError={onError}/>;
   if (asset.format === 'svga' || asset.format === 'vap') {
     const Player = nativePlayers[asset.format];
@@ -94,7 +103,7 @@ export function AnimatedEntranceSequence({ variant, compact = false, loop = comp
   }
   const airborne = ['private_jet', 'dragon_rider', 'star_cruiser', 'heavenly_pegasus', 'angelic_ascension', 'phoenix_rebirth'].includes(variant);
   const centered = ['celestial_sovereign', 'blossom_love', 'storm_titan', 'shadow_reaper', 'galaxy_portal', 'angelic_ascension', 'kings_arrival'].includes(variant);
-  return <FramePlayer key={`${variant}-${asset.format}`} variant={variant} asset={asset} airborne={airborne} centered={centered} compact={compact} loop={loop} onStart={onStart} onComplete={onComplete} onError={onError}/>;
+  return <FramePlayer key={`${variant}-${asset.format}`} variant={variant} asset={asset} cinematic={cinematic} airborne={airborne} centered={centered} compact={compact} loop={loop} onStart={onStart} onComplete={onComplete} onError={onError}/>;
 }
 
 function MissingPlayer({ onComplete, onError }: { onComplete?: () => void; onError?: (message: string) => void }) {
@@ -109,9 +118,10 @@ function MissingPlayer({ onComplete, onError }: { onComplete?: () => void; onErr
   return null;
 }
 
-function FramePlayer({ variant, asset, airborne, centered, compact, loop, onStart, onComplete, onError }: {
+function FramePlayer({ variant, asset, cinematic, airborne, centered, compact, loop, onStart, onComplete, onError }: {
   variant: SequenceEntranceVariant;
   asset: Extract<EntranceAsset, { format: 'atlas' | 'frames' }>;
+  cinematic: boolean;
   airborne: boolean;
   centered: boolean;
   compact: boolean;
@@ -134,7 +144,7 @@ function FramePlayer({ variant, asset, airborne, centered, compact, loop, onStar
   const loaded = useRef(new Set<number>()), ended = useRef(false);
   const reportedStart = useRef(false);
   const startedAt = useRef<number | null>(null);
-  const phase = useRef(new Animated.Value(0)).current;
+  const [phase] = useState(() => new Animated.Value(0));
   const callback = useRef({ onStart, onComplete, onError }); callback.current = { onStart, onComplete, onError };
   const complete = useCallback((message?: string) => {
     if (ended.current) return;
@@ -144,9 +154,9 @@ function FramePlayer({ variant, asset, airborne, centered, compact, loop, onStar
     callback.current.onComplete?.();
   }, []);
   useEffect(() => {
-    let mounted = true;
-    void AccessibilityInfo.isReduceMotionEnabled().then(value => { if (mounted) setReducedMotion(value); }).catch(() => { if (mounted) setReducedMotion(true); });
-    const motion = AccessibilityInfo.addEventListener('reduceMotionChanged', setReducedMotion);
+    let mounted = true, changed = false;
+    void AccessibilityInfo.isReduceMotionEnabled().then(value => { if (mounted && !changed) setReducedMotion(value); }).catch(() => { if (mounted && !changed) setReducedMotion(true); });
+    const motion = AccessibilityInfo.addEventListener('reduceMotionChanged', value => { changed = true; setReducedMotion(value); });
     const app = AppState.addEventListener('change', state => setActive(state === 'active'));
     return () => { mounted = false; motion.remove(); app.remove(); };
   }, []);
@@ -169,7 +179,7 @@ function FramePlayer({ variant, asset, airborne, centered, compact, loop, onStar
     // invisible atlas loop after the app is minimized. Store previews may resume.
     if (!active) { if (!loop) complete(); return; }
     if (!reportedStart.current) { reportedStart.current = true; callback.current.onStart?.(); }
-    const duration = entranceDurationMs(variant);
+    const duration = compact && !cinematic ? atlasPreviewDurationMs(variant) : entranceDurationMs(variant);
     if (startedAt.current === null || loop) startedAt.current = Date.now();
     const offset = Math.min(duration, Math.max(0, Date.now() - startedAt.current));
     const remaining = loop ? duration : duration - offset;
@@ -191,7 +201,8 @@ function FramePlayer({ variant, asset, airborne, centered, compact, loop, onStar
       if (start === undefined) start = now;
       const elapsed = (loop ? 0 : offset) + now - start;
       if (!loop && elapsed >= duration) { finish(); return; }
-      const next = entranceFrameAt(elapsed, duration, count, loop);
+      const next = cinematic ? cinematicFrameAt(variant, elapsed, duration, count, loop)
+        : entranceFrameAt(elapsed, duration, count, loop);
       if (next !== last) { last = next; setIndex(next); }
       raf = requestAnimationFrame(tick);
     };
@@ -201,29 +212,61 @@ function FramePlayer({ variant, asset, airborne, centered, compact, loop, onStar
     motion.start();
     raf = requestAnimationFrame(tick);
     return () => { alive = false; cancelAnimationFrame(raf); motion.stop(); if (watchdog) clearTimeout(watchdog); };
-  }, [compact, count, loop, phase, ready, width, reducedMotion, active, complete, variant]);
+  }, [cinematic, compact, count, loop, phase, ready, width, reducedMotion, active, complete, variant]);
 
   // Move only the sprite. No transform, padding or layout animation reaches RoomScreen.
   const crop = entranceContentRect(asset.format === 'atlas' ? variant : '');
-  const fitted = fitEntranceArtwork(bounds.width, bounds.height, entranceContentAspectRatio(frameAspect, crop), compact);
-  // Atlas indices update on frame changes; the native interpolation graph does
-  // not get recreated on every bitmap frame.
-  const motion = useMemo(() => ({
-    x: phase.interpolate(entranceTravel(width, compact, centered)),
-    y: phase.interpolate({ inputRange: [0, .22, .78, 1], outputRange: airborne ? [fitted.travelY, 0, 0, -fitted.travelY] : [fitted.travelY * .4, 0, 0, -fitted.travelY * .4] }),
-    opacity: phase.interpolate({ inputRange: [0, .1, .84, 1], outputRange: [0, 1, 1, 0] }),
-    scale: phase.interpolate({ inputRange: [0, .22, .78, 1], outputRange: [.94, 1, 1.018, 1.025] }),
-  }), [phase, width, compact, centered, airborne, fitted.travelY]);
+  const aspect = entranceContentAspectRatio(frameAspect, crop);
+  const fitted = fitEntranceArtwork(width, bounds.height, aspect, compact);
+  // Build camera tracks once per layout. The internal wing / wheel action
+  // updates locally without restarting any native motion or room animation.
+  const scene = useMemo(() => cinematic ? cinematicMotion(variant, width, bounds.height, aspect) : null,
+    [cinematic, variant, width, bounds.height, aspect]);
+  const motion = useMemo(() => {
+    if (scene) {
+      const { inputRange } = scene;
+      return {
+        opacity: phase.interpolate({ inputRange: [0, .08, .86, .98, 1], outputRange: [0, 1, 1, 0, 0] }),
+        transform: [
+          { translateX: phase.interpolate({ inputRange, outputRange: scene.x }) },
+          { translateY: phase.interpolate({ inputRange, outputRange: scene.y }) },
+          { rotate: phase.interpolate({ inputRange, outputRange: scene.roll }) },
+          { scale: phase.interpolate({ inputRange, outputRange: scene.scale }) },
+        ],
+      };
+    }
+    const travel = fitted.travelY * (airborne ? 1 : .4);
+    return {
+      opacity: phase.interpolate({ inputRange: [0, .1, .84, 1], outputRange: [0, 1, 1, 0] }),
+      transform: [
+        { translateX: phase.interpolate(entranceTravel(width, compact, centered)) },
+        { translateY: phase.interpolate({ inputRange: [0, .22, .78, 1], outputRange: [travel, 0, 0, -travel] }) },
+        { scale: phase.interpolate({ inputRange: [0, .22, .78, 1], outputRange: [.94, 1, 1.018, 1.025] }) },
+      ],
+    };
+  }, [scene, phase, width, compact, centered, airborne, fitted.travelY]);
   const artworkError = () => complete('Entrance artwork could not be opened. Please retry the preview.');
-  const frameWidth = fitted.width, frameHeight = fitted.height;
+  const frameWidth = scene?.frameWidth ?? fitted.width, frameHeight = scene?.frameHeight ?? fitted.height;
   const atlasLayout = asset.format === 'atlas' ? atlasCropLayout(frameWidth, frameHeight, asset.columns, asset.rows, index, crop) : null;
+  // In jet-v2 the first nose extends six pixels into the next 313.5 px
+  // cell on each row. Shift only the clipping seam, not the artwork.
+  const jetSeam = cinematic && variant === 'private_jet' ? frameWidth * .022 : 0;
+  const leftInset = index % 4 === 1 ? jetSeam : 0;
+  const rightExtension = index % 4 === 0 ? jetSeam : 0;
   return (
     <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" onLayout={e => { const next = e.nativeEvent.layout; if (next.width > 0) setBounds(previous => ({ width: next.width, height: next.height > 0 ? next.height : previous.height })); }} style={compact ? styles.compact : styles.root}>
-      <EntranceAtmosphere phase={phase} variant={variant} visible={ready && active} reducedMotion={reducedMotion !== false}/>
-      <Animated.View style={{ width: frameWidth, height: frameHeight, opacity: ready ? motion.opacity : 0, transform: reducedMotion?[]:[{ translateX: motion.x }, { translateY: motion.y },{scale: motion.scale}] }}>
-        {asset.format === 'atlas' ? <View style={{ width: frameWidth, height: frameHeight, overflow: 'hidden' }}>
-          <Image source={asset.source} fadeDuration={0} resizeMode="stretch" resizeMethod="scale" onLoad={event => { const source = event?.nativeEvent?.source; if (source?.width && source?.height) setFrameAspect(atlasFrameAspectRatio(source.width, source.height, asset.columns, asset.rows)); imageLoaded(0); }} onError={artworkError} style={{ position: 'absolute', ...atlasLayout }}/>
+      {!cinematic && <EntranceAtmosphere phase={phase} variant={variant} visible={ready && active} reducedMotion={reducedMotion !== false}/>}
+      <Animated.View style={{ width: frameWidth, height: frameHeight, opacity: ready ? motion.opacity : 0, transform: reducedMotion ? [] : motion.transform }}>
+        {asset.format === 'atlas' ? <View style={{
+          left: leftInset, width: frameWidth - leftInset + rightExtension, height: frameHeight, overflow: 'hidden',
+        }}>
+          <Image source={asset.source} fadeDuration={0} resizeMode="stretch" resizeMethod="scale" onLoad={event => { const source = event?.nativeEvent?.source; if (source?.width && source?.height) setFrameAspect(atlasFrameAspectRatio(source.width, source.height, asset.columns, asset.rows)); imageLoaded(0); }} onError={artworkError} style={cinematic && atlasLayout ? {
+            position: 'absolute', left: 0, top: 0, width: atlasLayout.width, height: atlasLayout.height,
+            // Transform the loaded sheet instead of relaying out a large image on every wingbeat.
+            transform: [{ translateX: atlasLayout.left - leftInset }, { translateY: atlasLayout.top }],
+          } : { position: 'absolute', ...atlasLayout }}/>
         </View> : asset.frames.map((source, i) => <Image key={i} source={source} fadeDuration={0} resizeMode="contain" onLoad={() => imageLoaded(i)} onError={artworkError} style={[StyleSheet.absoluteFill, { opacity: i === index ? 1 : 0 }]}/>)}
+        {cinematic && variant === 'celestial_sovereign' && <PalaceVignette/>}
       </Animated.View>
     </View>
   );

@@ -18,6 +18,8 @@ async function setup(t){
    return decode(first,'hex');end;$$;`);
  for(const f of ['0005_profile_level_progress_details.sql','20260918200411_room_share_links.sql','20260918201612_live_room_control_system.sql'])await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations',f),'utf8'));
  await db.exec(sql);
+ for(const f of ['20261217142807_gift_currency_progression.sql','20261217144913_member_only_pk_scores.sql'])
+  await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations',f),'utf8'));
  const ids=Object.fromEntries(['host','opponent','listener','admin','outsider','owner'].map(n=>[n,randomUUID()]));
  let publicId=40000;
  for(const [name,id] of Object.entries(ids)){
@@ -28,7 +30,8 @@ async function setup(t){
  const room=randomUUID();
  await db.query("insert into public.rooms(id,created_by,name,is_live,seat_count,games_enabled)values($1,$2,'Activities test',true,9,true)",[room,ids.host]);
  for(const name of ['host','opponent','listener','admin','owner'])await db.query('insert into public.room_members(room_id,user_id,room_role,seat_number,last_seen_at)values($1,$2,$3,$4,clock_timestamp())',[room,ids[name],name==='host'?'host':name==='admin'?'cohost':name==='opponent'?'speaker':'listener',name==='host'?1:name==='opponent'?2:null]);
- const call=(who,action='get',payload={},roomId=room)=>asUser(db,ids[who]||who,async()=> (await db.query('select public.room_activity($1,$2,$3) result',[roomId,action,payload])).rows[0].result);
+ // pg sends JS arrays as SQL array literals, so an empty array would become a JSON object.
+ const call=(who,action='get',payload={},roomId=room)=>asUser(db,ids[who]||who,async()=> (await db.query('select public.room_activity($1,$2,$3::text::jsonb) result',[roomId,action,payload===null?null:JSON.stringify(payload)])).rows[0].result);
  const intent=(p={})=>({requestKey:randomUUID(),issuedAt:new Date().toISOString(),...p});
  const start=(p={})=>call('host','start_pk',intent({opponentId:ids.opponent,duration:180,...p}));
  const transition=(who,action,pk)=>call(who,action,intent({pkId:pk.id,version:pk.version}));
@@ -109,6 +112,7 @@ test('PK: only verified same-room coin gifts in accepted time window count; fina
   [ids.opponent,0,9,false,room,-10],[ids.listener,100,0,false,room,-10],[ids.host,200,0,false,otherRoom,-10],
   [ids.host,300,0,false,room,-80],[ids.opponent,400,0,false,room,20]
  ])await db.query('insert into public.gift_receipts(sender_id,recipient_id,gift_id,quantity,coin_value,crystal_value,system_spend,room_id,created_at)values($1,$2,$3,1,$4,$5,$6,$7,clock_timestamp()+make_interval(secs=>$8))',[ids.listener,recipient,gift,coin,crystal,system,where,offset]);
+ await db.query("insert into public.gift_receipts(sender_id,recipient_id,gift_id,coin_value,room_id,staff_send,created_at)values($1,$2,$3,900,$4,true,clock_timestamp()-interval '10 seconds')",[ids.admin,ids.host,gift,room]);
  let result=await call('host');assert.equal(result.pk.host.score,10);assert.equal(result.pk.opponent.score,20);assert.equal(result.pk.status,'active');
  await db.query("update private.room_pk_sessions set ends_at=clock_timestamp()-interval '1 second' where id=$1",[a.pk.id]);
  result=await call('host');assert.equal(result.pk.status,'completed');assert.equal(result.pk.host.score,10);assert.equal(result.pk.opponent.score,20);

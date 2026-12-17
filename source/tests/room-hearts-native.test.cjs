@@ -6,6 +6,7 @@ const React = require('react');
 const { act, create } = require('react-test-renderer');
 global.IS_REACT_ACT_ENVIRONMENT = true;
 function load(file, mocks, timers = {}) {
+  mocks['./RoomTone'] = require('./room-tone-harness.cjs');
   const module = { exports: {} };
   const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
@@ -15,6 +16,12 @@ function load(file, mocks, timers = {}) {
   );
   return module.exports;
 }
+const jewel = load('src/room/RoomHeartJewel.tsx', {
+  'react-native-svg': {
+    __esModule: true, default: 'Svg', Circle: 'Circle', Defs: 'Defs',
+    Path: 'Path', RadialGradient: 'RadialGradient', Stop: 'Stop',
+  },
+});
 function deferred() {
   let resolve, reject;
   const promise = new Promise((yes, no) => { resolve = yes; reject = no; });
@@ -30,13 +37,13 @@ function overlayRuntime(query = Promise.resolve(false)) {
       useWindowDimensions: () => ({ width: 390, height: 844 }),
       AccessibilityInfo: { isReduceMotionEnabled: () => query, addEventListener: (name, fn) => { listeners[name] = fn; return { remove: () => delete listeners[name] }; } },
       AppState: { currentState: 'active', addEventListener: (name, fn) => { listeners[name] = fn; return { remove: () => delete listeners[name] }; } },
-      Easing: { out: fn => fn, quad: 'quad' },
+      Easing: { linear: 'linear' },
       Animated: { View: 'AnimatedView', Value, timing: (value, config) => {
         const animation = { config, stopped: false, start: done => { animation.done = done; }, stop: () => { animation.stopped = true; } };
         animations.push(animation); return animation;
       } },
     },
-    'lucide-react-native': { Heart: 'Heart' },
+    './RoomHeartJewel': jewel,
   };
   const exports = load('src/room/RoomHeartOverlay.tsx', mocks), ref = React.createRef();
   let tree;
@@ -60,7 +67,7 @@ function reactionRuntime() {
   let timerId = 0, nonce = 0, rpc = async () => ({ total: 10 });
   const mocks = {
     'react-native': { View: 'View', Pressable: 'Pressable', Text: 'Text' },
-    'lucide-react-native': { Heart: 'Heart' },
+    './RoomHeartJewel': jewel,
     'expo-crypto': { randomUUID: () => `nonce-${++nonce}` },
     '../services/supabase': { supabase: {
       channel: name => {
@@ -91,7 +98,7 @@ function reactionRuntime() {
   };
 }
 
-test('one tap fans seven native-driven hearts across the measured room from the actual touch point', async () => {
+test('one tap launches a staggered stream of seven native-driven hearts from the actual touch point', async () => {
   const r = overlayRuntime(); await r.mount();
   await act(async () => r.overlay.props.onLayout({ nativeEvent: { layout: { width: 320, height: 690 } } }));
   r.measurements.at(-1)(12, 24, 320, 690);
@@ -99,17 +106,25 @@ test('one tap fans seven native-driven hearts across the measured room from the 
   assert.equal(r.particles.length, 7);
   assert.equal(r.overlay.props.pointerEvents, 'none');
   assert.equal(r.overlay.props.accessibilityElementsHidden, true);
-  const endpoints = [];
+  const paths = [], gradients = new Set();
+  assert.equal(r.particles[0].props.style.opacity.outputRange[0], .75, 'first heart is visible immediately');
+  assert.deepEqual(r.animations.map(({config}) => config.delay), [0,115,230,345,460,575,690]);
   for (const particle of r.particles) {
     const transforms = particle.props.style.transform;
     const x = transforms.find(value => value.translateX).translateX.outputRange;
     const y = transforms.find(value => value.translateY).translateY.outputRange;
-    assert.equal(x[0], 288); assert.equal(y[0], 586); assert.ok(y.at(-1) < 690 * .3);
-    endpoints.push(x.at(-1));
+    assert.equal(x[0], 288); assert.equal(y[0], 586); assert.ok(y.at(-1) < 690 * .37);
+    assert.ok(x.every(value => value > 320 * .68), 'hearts stay to the right of most room content');
+    assert.ok(x.some((value, i) => value > x[i - 1]) && x.some((value, i) => value < x[i - 1]), 'a floating heart curls both ways');
+    const gradient = particle.findByType('RadialGradient').props.id;
+    assert.ok(particle.findAllByType('Path').some(node => node.props.fill === 'url(#' + gradient + ')'));
+    gradients.add(gradient);
+    paths.push(x.join(','));
+    assert.equal(particle.props.style.opacity.outputRange.at(-1), 0);
   }
-  assert.ok(Math.min(...endpoints) < 320 * .1);
-  assert.ok(Math.max(...endpoints) > 320 * .85);
-  assert.ok(r.animations.every(animation => animation.config.useNativeDriver && animation.config.duration < 2500));
+  assert.equal(gradients.size, 7, 'SVG paint references are unique across overlapping hearts');
+  assert.equal(new Set(paths).size, 7);
+  assert.ok(r.animations.every(({config}) => config.useNativeDriver && !config.isInteraction && config.duration < 2500));
   await r.unmount(); assert.ok(r.animations.every(animation => animation.stopped));
 });
 
@@ -138,7 +153,7 @@ test('rapid bursts preserve travelling hearts at the 24 cap and refill only free
   assert.equal(r.particles.length, 24); assert.equal(r.MAX_ROOM_HEART_PARTICLES, 24);
   assert.equal(r.animations.length, 24, 'saturated taps do not restart or replace travelling hearts');
   assert.ok(firstWave.every(animation => !animation.stopped));
-  assert.ok(firstIds.every(id => particleIds().includes(id)), 'the first tap still reaches the upper and opposite room');
+  assert.ok(firstIds.every(id => particleIds().includes(id)), 'the first tap still completes its path');
   await act(async () => { for (const animation of firstWave.slice(0, 3)) animation.done({ finished: true }); });
   assert.equal(r.particles.length, 21);
   const stillTravelling = particleIds();
@@ -234,4 +249,34 @@ test('an old pending RPC cannot overwrite the next room count or reset its in-fl
   await act(async () => second.resolve({ total: 3 }));
   assert.match(r.button.props.accessibilityLabel, /3 room hearts/);
   assert.equal(r.timers.size, 1); await r.unmount(); assert.equal(r.timers.size, 0);
+});
+
+test('keyboard presses use a safe toolbar origin and rapid taps do not push back the first send', async () => {
+  const r = reactionRuntime(); await r.render();
+  assert.equal(r.button.findAllByType('RadialGradient').length, 1);
+  const style = r.button.props.style;
+  assert.notEqual(style({ pressed: true }).backgroundColor, style({ pressed: false }).backgroundColor);
+  await act(async () => r.button.props.onPress({ nativeEvent: { pageX: 0, pageY: 0 } }));
+  assert.deepEqual(r.bursts[0], [1, undefined]);
+  const firstTimer = r.timers.keys().next().value;
+  await r.tap(12);
+  assert.equal(r.timers.size, 1);
+  assert.equal(r.timers.keys().next().value, firstTimer);
+  await r.tick();
+  assert.equal(r.calls[0].args.p_count, 13);
+  await r.unmount();
+});
+
+test('server heart limits leave the count confirmed, clear the queue and can be dismissed without retry', async () => {
+  const r = reactionRuntime();
+  r.setRpc(async () => ({ code: 'daily_limit', total: 4 }));
+  await r.render(); await r.tap(28); await r.tick();
+  assert.match(r.button.props.accessibilityLabel, /4 room hearts/);
+  assert.equal(r.timers.size, 0);
+  const notice = r.tree.root.findAllByType('Pressable')[1];
+  assert.match(notice.props.accessibilityLabel, /dismiss/);
+  await act(async () => notice.props.onPress());
+  assert.equal(r.calls.length, 1);
+  assert.equal(r.tree.root.findAllByType('Pressable').length, 1);
+  await r.unmount();
 });

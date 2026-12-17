@@ -1,14 +1,129 @@
-import React, { useCallback, useState } from 'react';
-import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { ArrowLeft, Copy, Share2, UserPlus } from 'lucide-react-native';
-import * as Clipboard from 'expo-clipboard';
-import { RootStackParamList } from '../navigation/RootNavigator';
-import { useAuth } from '../context/AuthContext';
-import { supabase } from '../services/supabase';
-import { colors, spacing } from '../theme/tokens';
+import { useThemeStyles, type AppPalette } from "../theme/appearance";
+import React, { useCallback, useRef, useState } from "react";
+import { Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
+import { useFocusEffect } from "@react-navigation/native";
+import { NativeStackScreenProps } from "@react-navigation/native-stack";
+import * as Clipboard from "expo-clipboard";
+import { PremiumHeader } from "../components/PremiumHeader";
+import { RootStackParamList } from "../navigation/RootNavigator";
+import { useAuth } from "../context/AuthContext";
+import { supabase } from "../services/supabase";
+import { spacing } from "../theme/tokens";
 
-export function ReferralScreen({navigation}:NativeStackScreenProps<RootStackParamList,'Referral'>){const {session}=useAuth();const [code,setCode]=useState('');const [stats,setStats]=useState({joined:0,qualified:0,rewarded:0});const load=useCallback(async()=>{if(!session?.user)return;const [{data:c},{data:r}]=await Promise.all([supabase.from('referral_codes').select('code').eq('user_id',session.user.id).single(),supabase.from('referrals').select('status').eq('inviter_id',session.user.id)]);setCode(c?.code??'');const rows=r??[];setStats({joined:rows.filter((x:any)=>['joined','qualified','rewarded'].includes(x.status)).length,qualified:rows.filter((x:any)=>['qualified','rewarded'].includes(x.status)).length,rewarded:rows.filter((x:any)=>x.status==='rewarded').length});},[session?.user?.id]);useFocusEffect(useCallback(()=>{void load();},[load]));const copy=async()=>{if(code)await Clipboard.setStringAsync(code);};const share=async()=>{if(code)await Share.share({message:`Join me on Snugglee Live. My invite code is ${code}.`});};return <View style={s.root}><View style={s.content}><View style={s.top}><Pressable onPress={()=>navigation.goBack()} style={s.back}><ArrowLeft size={20} color={colors.text}/></Pressable><View><Text style={s.title}>Invite & earn</Text><Text style={s.sub}>Grow your circle with a real referral code.</Text></View></View><View style={s.hero}><UserPlus size={30} color={colors.primary2}/><Text style={s.heroTitle}>Your Snugglee invite code</Text><Text style={s.code}>{code||'Loading…'}</Text><View style={s.actions}><Pressable onPress={copy} style={s.secondary}><Copy size={16} color={colors.text}/><Text style={s.secondaryText}>Copy</Text></Pressable><Pressable onPress={share} style={s.primary}><Share2 size={16} color="#151515"/><Text style={s.primaryText}>Share</Text></Pressable></View></View><View style={s.stats}><Stat label="Joined" value={stats.joined}/><Stat label="Qualified" value={stats.qualified}/><Stat label="Rewarded" value={stats.rewarded}/></View><View style={s.note}><Text style={s.noteTitle}>Anti-abuse first</Text><Text style={s.noteText}>Referral rewards should only be granted after server-side qualification rules such as verified signup and genuine activity. The client cannot award itself coins or crystals.</Text></View></View></View>}
-function Stat({label,value}:{label:string;value:number}){return <View style={s.stat}><Text style={s.statValue}>{value}</Text><Text style={s.statLabel}>{label}</Text></View>}
-const s=StyleSheet.create({root:{flex:1,backgroundColor:colors.bg},content:{padding:spacing.md,paddingTop:54},top:{flexDirection:'row',alignItems:'center',gap:12},back:{width:42,height:42,borderRadius:14,backgroundColor:colors.surface,borderWidth:1,borderColor:colors.border,alignItems:'center',justifyContent:'center'},title:{color:colors.text,fontSize:23,fontWeight:'900'},sub:{color:colors.text3,fontSize:10.5,marginTop:3},hero:{marginTop:24,borderRadius:24,padding:24,alignItems:'center',backgroundColor:'#1C1923',borderWidth:1,borderColor:'rgba(169,149,211,.26)'},heroTitle:{color:colors.text2,fontSize:11,fontWeight:'800',marginTop:13},code:{color:colors.text,fontSize:31,fontWeight:'900',letterSpacing:3,marginTop:8},actions:{flexDirection:'row',gap:9,marginTop:20},secondary:{height:42,borderRadius:14,paddingHorizontal:15,flexDirection:'row',gap:7,alignItems:'center',backgroundColor:colors.white08},secondaryText:{color:colors.text,fontWeight:'900',fontSize:11},primary:{height:42,borderRadius:14,paddingHorizontal:15,flexDirection:'row',gap:7,alignItems:'center',backgroundColor:colors.goldSoft},primaryText:{color:'#151515',fontWeight:'900',fontSize:11},stats:{marginTop:12,minHeight:82,borderRadius:20,backgroundColor:colors.surface,borderWidth:1,borderColor:colors.border,flexDirection:'row',alignItems:'center'},stat:{flex:1,alignItems:'center'},statValue:{color:colors.text,fontSize:18,fontWeight:'900'},statLabel:{color:colors.text3,fontSize:8.5,marginTop:3},note:{marginTop:12,borderRadius:18,padding:15,backgroundColor:colors.surface,borderWidth:1,borderColor:colors.border},noteTitle:{color:colors.gold,fontWeight:'900',fontSize:12},noteText:{color:colors.text3,fontSize:10,lineHeight:15,marginTop:5}});
+export function ReferralScreen({ navigation }: NativeStackScreenProps<RootStackParamList, "Referral">) {
+  const s = useThemeStyles(buildStyles);
+
+  const { session } = useAuth();
+  const user = session?.user.id;
+  const [code, setCode] = useState("");
+  const [counts, setCounts] = useState("");
+  const [input, setInput] = useState("");
+  const [notice, setNotice] = useState("");
+  const [sharing, setSharing] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [receipt, setReceipt] = useState("");
+  const applied = !!receipt;
+  const generation = useRef(0);
+  const lock = useRef(false);
+
+  useFocusEffect(useCallback(() => {
+    const seq = ++generation.current;
+    setCode(""); setCounts(""); setSharing(""); setNotice(""); setInput("");
+    setBusy(false); setReceipt(""); lock.current = false;
+    if (!user) return;
+    void (async () => {
+      try {
+        const [own, friends] = await Promise.all([
+          supabase.from("referral_codes").select("code").eq("user_id", user).single(),
+          supabase.from("referrals").select("status").eq("inviter_id", user),
+        ]);
+        if (seq !== generation.current) return;
+        if (own.error || !own.data?.code) throw Error();
+        setCode(own.data.code);
+        if (!friends.error && friends.data) {
+          const count = (status: string) => friends.data.filter(row => row.status === status).length;
+          setCounts(count("qualified") + " qualified  ·  " + count("rewarded") + " rewarded");
+        }
+      } catch {
+        if (seq === generation.current) setSharing("Invite code unavailable. Reopen this page to retry.");
+      }
+    })();
+    return () => { generation.current++; };
+  }, [user]));
+
+  async function share(copy: boolean) {
+    if (!code) return;
+    const seq = generation.current;
+    try {
+      if (copy) await Clipboard.setStringAsync(code);
+      else await Share.share({ message: "Come join me on Snugglee! My invite code is " + code + "." });
+      if (copy && seq === generation.current) setSharing("Code copied.");
+    } catch {
+      if (seq === generation.current) setSharing("Select your code above to copy it manually.");
+    }
+  }
+
+  async function apply() {
+    if (!user || !input.trim() || lock.current || applied) return;
+    const seq = generation.current;
+    lock.current = true;
+    setBusy(true); setNotice("");
+    try {
+      const { data, error } = await supabase.rpc("apply_crystal_referral", { p_code: input.trim().toUpperCase() });
+      if (seq !== generation.current) return;
+      if (error || typeof data?.reason !== "string") throw Error();
+      setReceipt(data.ok === true ? "Code applied" : data.alreadyApplied === true ? "Already used" : "");
+      setNotice(data.reason);
+    } catch {
+      if (seq === generation.current) setNotice("Couldn’t confirm the code. Try again when you’re connected.");
+    } finally {
+      if (seq === generation.current) { lock.current = false; setBusy(false); }
+    }
+  }
+
+  return <ScrollView style={s.page} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 44 }}>
+    <PremiumHeader title="Invite friends" subtitle="Bring someone into your next room." onBack={() => navigation.goBack()} />
+    <View style={s.card}>
+      <Text style={s.label}>YOUR INVITE CODE</Text>
+      <Text selectable style={s.code}>{code || "—"}</Text>
+      <Text style={s.body}>Check in first. Earn 50 Crystals when a new friend on a different device qualifies and uses your code. Your daily limit applies.</Text>
+      <View style={s.row}>
+        {["Copy", "Share"].map((title, i) => <Pressable key={title} accessibilityRole="button"
+          disabled={!code} onPress={() => void share(i === 0)} style={[s.button, { flex: 1 }, !i && s.secondary]}>
+          <Text style={s.action}>{title}</Text>
+        </Pressable>)}
+      </View>
+      {sharing ? <Text style={s.body} accessibilityLiveRegion="polite">{sharing}</Text> : null}
+      {counts ? <Text style={s.label}>{counts}</Text> : null}
+    </View>
+    <View style={s.card}>
+      <Text style={s.title}>Have a friend’s code?</Text>
+      <Text style={s.body}>In your first 7 days, check in and spend 15 active minutes in rooms on the same day. Then enter one code to reward your friend.</Text>
+      <TextInput value={input} onChangeText={setInput} autoCorrect={false} autoCapitalize="characters"
+        maxLength={32} placeholder="Invite code" accessibilityLabel="Friend’s invite code" placeholderTextColor="#A6A1BA"
+        style={s.input} editable={!busy && !applied} />
+      <Pressable accessibilityRole="button" disabled={!input.trim() || busy || applied} onPress={() => void apply()}
+        style={[s.button, (!input.trim() || applied) && s.secondary]}>
+        <Text style={s.action}>{busy ? "Checking…" : receipt || "Apply code"}</Text>
+      </Pressable>
+      {notice ? <Text style={s.body} accessibilityLiveRegion="polite">{notice}</Text> : null}
+    </View>
+    <Pressable accessibilityRole="button" style={s.buttonLink} onPress={() => navigation.navigate("CrystalCenter")}>
+      <Text style={s.action}>Open Crystal Center →</Text>
+    </Pressable>
+  </ScrollView>;
+}
+const buildStyles = ({ tokens: colors }: AppPalette) => StyleSheet.create({
+  page: { flex: 1, backgroundColor: colors.bg },
+  card: { marginHorizontal: spacing.md, marginVertical: 8, padding: 20, gap: 14, borderRadius: 22, backgroundColor: colors.surface },
+  title: { color: colors.text, fontSize: 20, fontWeight: "800" },
+  label: { color: "#A9E9DE", fontSize: 14, fontWeight: "700" },
+  code: { color: colors.text, fontWeight: "900", fontSize: 30, letterSpacing: 2 },
+  body: { color: colors.text2, fontSize: 15, lineHeight: 22 },
+  input: { padding: 14, fontSize: 16, color: colors.text, backgroundColor: colors.bg, borderRadius: 12, minHeight: 50 },
+  row: { flexDirection: "row", gap: 12 },
+  button: { minHeight: 48, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: "#6146C0" },
+  secondary: { backgroundColor: colors.surface3 },
+  action: { color: "#fff", fontWeight: "700", fontSize: 15 },
+  buttonLink: { alignItems: "center", padding: 18 },
+});

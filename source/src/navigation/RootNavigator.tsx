@@ -77,7 +77,7 @@ export type RootStackParamList = {
   ModerationCenter: {roomId?:string}|undefined;
   Admin: undefined;
   AdminAccount: {userId: string};
-  Cosmetics: undefined;
+  Cosmetics: { showEntrances?: boolean } | undefined;
   EditProfile: undefined;
   Settings: undefined;
   Moments: undefined;

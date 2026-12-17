@@ -1,11 +1,14 @@
+import { useAppTheme, useThemeStyles, type AppPalette } from "../theme/appearance";
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ChevronRight, Trophy } from 'lucide-react-native';
 import { Avatar } from './Avatar';
-import { clean } from '../theme/clean';
 type Row = { user_id: string; points: number; profile?: { display_name?: string; avatar_url?: string; verified?: boolean } };
 
 export function HomeRankingStrip({ rows, onPress }: { rows: Row[]; onPress: () => void }) {
+  const { clean } = useAppTheme();
+  const s = useThemeStyles(buildStyles);
+
     return (
         <Pressable accessibilityRole="button" accessibilityLabel="Community rankings" onPress={onPress} style={s.card}>
             <Trophy size={19} color="#8A744A" />
@@ -19,11 +22,11 @@ export function HomeRankingStrip({ rows, onPress }: { rows: Row[]; onPress: () =
         </Pressable>
     );
 }
-const s = StyleSheet.create({
+const buildStyles = ({ clean }: AppPalette) => StyleSheet.create({
     card: { marginHorizontal: 18, marginTop: 16, minHeight: 72, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
     copy: { flex: 1, minWidth: 0 },
     title: { color: clean.text, fontSize: 14, fontWeight: '600' },
     sub: { color: clean.text2, fontSize: 11, lineHeight: 16, marginTop: 3 },
     people: { flexDirection: 'row', alignItems: 'center' },
-    avatarWrap: { borderWidth: 2, borderColor: '#F7F6F2', borderRadius: 20 },
+    avatarWrap: { borderWidth: 2, borderColor: clean.card, borderRadius: 20 },
 });

@@ -6,7 +6,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../navigation/RootNavigator";
 import { Avatar } from "../components/Avatar";
-import { Button, Field, Notice, Page, ui } from "../components/ScreenKit";
+import { Button, Field, Notice, Page, useScreenStyles } from "../components/ScreenKit";
 import { MediaPlayer, PhotoViewer } from "../components/MediaPlayer";
 import { localMediaBytes } from "../services/media";
 import { supabase } from "../services/supabase";
@@ -16,6 +16,8 @@ import { GiftTray, CatalogGift } from "../components/GiftTray";
 export function MomentsScreen({
   navigation,
 }: NativeStackScreenProps<RootStackParamList, "Moments">) {
+  const ui = useScreenStyles();
+
   const { profile, wallet, refreshAccount } = useAuth(),
     uid = profile!.id;
   const [rows, setRows] = useState<Moment[]>([]),

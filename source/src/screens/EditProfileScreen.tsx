@@ -1,3 +1,4 @@
+import { useAppTheme, useThemeStyles, type AppPalette } from "../theme/appearance";
 import React, { useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -23,7 +24,7 @@ import { profileImageBytes } from "../services/profileImageBytes";
 import { useAuth } from "../context/AuthContext";
 import { Avatar } from "../components/Avatar";
 import { ProfileCover } from "../components/ProfileCover";
-import { colors, radius, spacing } from "../theme/tokens";
+import { radius, spacing } from "../theme/tokens";
 import { safeRNChild } from "../components/SafeRNChild";
 function cleanUsername(v: string) {
   return v
@@ -62,6 +63,9 @@ const GENDERS = [
   ["prefer_not_to_say", "Prefer not to say"],
 ];
 export function EditProfileScreen() {
+  const { tokens: colors } = useAppTheme();
+  const styles = useThemeStyles(buildStyles);
+
   const nav = useNavigation();
   const insets = useSafeAreaInsets();
   const { session, profile, refreshAccount, updateProfilePhotos } = useAuth();
@@ -452,6 +456,8 @@ export function EditProfileScreen() {
   );
 }
 function Label({ text }: { text: string }) {
+  const styles = useThemeStyles(buildStyles);
+
   return <Text style={styles.label}>{text}</Text>;
 }
 function SelectButton({
@@ -461,6 +467,8 @@ function SelectButton({
   label: string;
   onPress: () => void;
 }) {
+  const styles = useThemeStyles(buildStyles);
+
   return (
     <Pressable onPress={onPress} style={styles.select}>
       <Text style={styles.selectText}>{label}</Text>
@@ -475,6 +483,8 @@ function Section({
   title: string;
   children: React.ReactNode;
 }) {
+  const styles = useThemeStyles(buildStyles);
+
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>{title}</Text>
@@ -482,7 +492,7 @@ function Section({
     </View>
   );
 }
-const styles = StyleSheet.create({
+const buildStyles = ({ tokens: colors }: AppPalette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: spacing.md },
   top: {

@@ -133,6 +133,7 @@ test("restricted players cannot mint publishing tokens; nonmembers cannot mint a
 
 test("room voice off self-mutes through existing room authority before deafening without leaving", async () => {
   const calls = [], module = { exports: {} };
+  const me = {canPublish: true, moderationMuted: false, micRestricted: false};
   const voice = {
     listening: true, joined: true, joining: false, muted: false, isPublisher: true, error: null,
     toggleMute: async () => { calls.push("server-self-mute"); }, setListening: async (value) => { calls.push(["listen", value]); },
@@ -142,7 +143,7 @@ test("room voice off self-mutes through existing room authority before deafening
     if (id === "react-native") return { View: "View", Text: "Text", Pressable: "Button", ActivityIndicator: "Spinner", StyleSheet: { create: (x) => x } };
     if (id === "lucide-react-native") return new Proxy({}, { get: (_, key) => String(key) });
     if (id.endsWith("AuthContext")) return { useAuth: () => ({ session: { user: { id: userId } } }) };
-    if (id.endsWith("LiveRoomProvider")) return { useLiveRoom: () => ({ active: { roomId: "active-room" } }), useRoomVoice: () => voice };
+    if (id.endsWith("LiveRoomProvider")) return { useLiveRoom: () => ({ active: { roomId: "active-room" }, snapshot: {me} }), useRoomVoice: () => voice };
     if (id === "./useGameVoice") return { useGameVoice: (args) => { assert.equal(args.blocked, true); return { state: "off", busy: false, supported: true }; } };
     throw new Error(id);
   }, module.exports);
@@ -152,5 +153,22 @@ test("room voice off self-mutes through existing room authority before deafening
   assert.ok(button);
   await act(async () => button.props.onPress());
   assert.deepEqual(calls, ["server-self-mute", ["listen", false]]);
+  const render = () => act(() => renderer.update(React.createElement(module.exports.GameVoiceControls, { matchId })));
+  const mic = () => renderer.root.findAllByType("Button").find(b => b.props.accessibilityLabel.endsWith("microphone"));
+  voice.isPublisher = false;
+  voice.muted = true;
+  voice.toggleMute = async muted => { calls.push(["mute", muted]); };
+  await render();
+  assert.equal(mic().props.disabled, false);
+  await act(async () => mic().props.onPress());
+  assert.deepEqual(calls.at(-1), ["mute", false]);
+  me.moderationMuted = true;
+  await render();
+  assert.equal(mic().props.disabled, true);
+  voice.muted = false;
+  await render();
+  assert.equal(mic().props.disabled, false, "local mute remains available while a restriction takes effect");
+  await act(async () => mic().props.onPress());
+  assert.deepEqual(calls.at(-1), ["mute", true]);
   await act(async () => renderer.unmount());
 });

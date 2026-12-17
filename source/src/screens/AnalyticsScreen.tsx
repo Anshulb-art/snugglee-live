@@ -6,8 +6,10 @@ import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {RootStackParamList} from '../navigation/RootNavigator';
 import {useAuth} from '../context/AuthContext';
 import {supabase} from '../services/supabase';
-import {Button,Notice,Page,ui} from '../components/ScreenKit';
+import {Button,Notice,Page,useScreenStyles} from '../components/ScreenKit';
 export function AnalyticsScreen({navigation}:NativeStackScreenProps<RootStackParamList,'Analytics'>){
+  const ui = useScreenStyles();
+
  const {profile}=useAuth(),allowed=['owner','super_admin'].includes(profile?.role??''),owner=profile?.role==='owner';
  const [data,setData]=useState<Record<string,number>|null>(null),[error,setError]=useState(''),[retry,setRetry]=useState(0);
  useFocusEffect(useCallback(()=>{let active=true;setData(null);setError('');if(allowed)void supabase.rpc(owner?'owner_analytics':'super_admin_analytics').then(({data,error})=>{if(active){setData(error?null:data);setError(error?'Analytics could not load. Install the 3.8.20 backend update first.':'');}});return()=>{active=false;};},[allowed,owner,profile?.id,retry]));

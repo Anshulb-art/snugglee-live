@@ -6,21 +6,23 @@ const React = require('react');
 const { act, create } = require('react-test-renderer');
 global.IS_REACT_ACT_ENVIRONMENT = true;
 function load(file, mocks) {
+  mocks['./RoomTone'] = require('./room-tone-harness.cjs');
   const module = { exports: {} };
   const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
   }).outputText;
-  new Function('module', 'exports', 'require', code)(module, module.exports, id => mocks[id] ?? require(id));
+  new Function('module', 'exports', 'require', code)(module, module.exports, id => mocks[id.endsWith('/VoiceIcons') ? 'lucide-react-native' : id] ?? require(id));
   return module.exports;
 }
 const content = node => node == null ? '' : typeof node === 'string' ? node : Array.isArray(node) ? node.map(content).join('') : content(node.children);
 function runtime() {
   const calls = [], snap = {
     room: { id: 'room' }, members: [{ user_id: 'viewer', seat_number: null }], requests: [], settings: {},
-    me: { moderationMuted: false, micRestricted: false },
+    me: { canPublish: true, moderationMuted: false, micRestricted: false },
   };
   const voice = { joined: true, muted: false, network: 'good', toggleMute: async () => calls.push('toggle') };
   const mocks = {
+    "../components/Avatar": {Avatar:"Avatar"},
     'react-native': { View: 'View', Text: 'Text', Pressable: 'Pressable', TextInput: 'TextInput', Platform: { OS: 'android' }, FlatList: 'FlatList', Alert: { alert() {} } },
     'expo-linear-gradient': { LinearGradient: 'LinearGradient' },
     'lucide-react-native': new Proxy({}, { get: (_, name) => name }),
@@ -49,6 +51,9 @@ test('the richer chat message keeps full body, badges, reply, translation and al
   const rendered = content(tree.toJSON());
   for (const value of [body, 'VIP 3', 'LV 24', 'Earlier question', 'Translated room conversation']) assert.ok(rendered.includes(value), value);
   const longPress = tree.root.findByType('Pressable');
+  assert.ok(longPress.props.accessibilityLabel.includes(body), 'the accessible message includes the conversation');
+  assert.ok(longPress.props.accessibilityLabel.includes('Translated room conversation'));
+  assert.match(longPress.props.accessibilityHint, /Long press/);
   assert.ok(longPress.props.style.minHeight >= 44);
   await act(() => longPress.props.onLongPress());
   const links = tree.root.findAllByType('Text').filter(node => typeof node.props.onPress === 'function');

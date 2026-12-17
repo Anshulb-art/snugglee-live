@@ -23,6 +23,7 @@ function runtime(options = {}) {
     const m = { exports: {} }, code = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
     new Function('module', 'exports', 'require', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', code)(m, m.exports, id => {
       if (id === 'react') return React;
+      if (id === './usePersonalRoomMutes') return load('src/hooks/usePersonalRoomMutes.ts');
       if (id === 'react-native') return { Platform: { OS: options.ios ? 'ios' : 'android' } };
       if (id === '@livekit/react-native') return native;
       if (id === 'livekit-client') return { Room, RoomEvent: events, AudioPresets: { speech: {} }, ConnectionQuality: {} };
@@ -44,6 +45,7 @@ function runtime(options = {}) {
     renew: async () => act(async () => { for (const fn of intervals.values()) await fn(); }),
     mount: async props => act(async () => { renderer = create(React.createElement(Host, props)); }),
     action: async (name, arg) => act(async () => value[name](arg)),
+    allow: () => { publish=true; serverMuted=false; },
     restrict: async () => act(async () => { publish = false; serverMuted = true; await value.refreshRole(); }),
     expire: async () => act(async () => { for (const { fn, ms } of timers.values()) if (ms === 58000) fn(); }),
     unmount: async () => act(async () => renderer.unmount()),
@@ -112,4 +114,81 @@ test('a mute finishes after an in-flight native enable and restores capture safe
 test('iPhone speaker control uses the SDK force-speaker/default routes', async () => {
   const r = runtime({ ios: true }); await r.mount(); await r.action('setSpeakerphone', true); await r.action('setSpeakerphone', false);
   assert.deepEqual(r.calls.filter(c => c[0] === 'route'), [['route', 'force_speaker'], ['route', 'default']]); await r.unmount();
+});
+
+test('Personal mute follows the stable identity through published tracks, listening changes and reconnects', async () => {
+  const r = runtime();
+  await r.mount();
+  const room = r.instances[0], calls = [];
+  const participant = identity => {
+    const track = {kind:'audio', setSubscribed: value => calls.push([identity, value])};
+    const member = { identity, audioTrackPublications:new Map([['mic',track]]) };
+    room.remoteParticipants.set(identity,member);
+    return member;
+  };
+  try {
+    const a=participant('first'), b=participant('second');
+    await act(() => r.value.setPersonMuted('first', 1801, true));
+    assert.deepEqual(calls,[['first',false]]);
+    room.emit('track', a.audioTrackPublications.get('mic'),a);
+    room.emit('track', b.audioTrackPublications.get('mic'),b);
+    assert.deepEqual(calls.slice(-2),[['first',false],['second',true]]);
+    await r.action('setListening',false);
+    await r.action('setListening',true);
+    assert.deepEqual(calls.slice(-2),[['first',false],['second',true]]);
+    await act(async()=>room.emit('reconnected'));
+    assert.deepEqual(calls.slice(-2),[['first',false],['second',true]]);
+    await r.action('setListening',false);
+    await act(()=>r.value.setPersonMuted('first',1801,false));
+    assert.deepEqual(calls.at(-1),['first',false]);
+    await r.action('setListening',true);
+    assert.deepEqual(calls.slice(-2),[['first',true],['second',true]]);
+    await act(()=>r.value.setPersonMuted('new-speaker',1810,true));
+    const c=participant('new-speaker');
+    room.emit('track', c.audioTrackPublications.get('mic'),c);
+    assert.deepEqual(calls.at(-1),['new-speaker',false]);
+    assert.equal(r.value.muted,true);
+  } finally { await r.unmount(); }
+});
+
+test('A seated listener waits for a new grant after an overlapping token request; a moderation release cannot unmute',async()=>{
+  let release,requests=0;
+  const r=runtime({authorization:async()=>{
+    requests++;
+    if(requests===2)await new Promise(resolve=>{release=resolve;});
+  }});
+  try{
+    await r.mount();
+    let pending,grant;
+    await act(async()=>{pending=r.value.refreshRole();grant=r.value.refreshAfterMicChange();});
+    assert.equal(requests,2);
+    r.allow();
+    await act(async()=>{release();await pending;await grant;});
+    assert.equal(requests,3);
+    assert.equal(r.value.muted,true);
+    assert.ok(!r.calls.some(c=>c[0]==="microphone"&&c[1]));
+    await r.action("setMuted",false);
+    assert.equal(r.value.muted,false);
+    await r.restrict();assert.equal(r.value.muted,true);
+    r.allow();await r.renew();
+    assert.equal(r.value.muted,true);
+    assert.equal(r.calls.filter(c=>c[0]==="microphone"&&c[1]).length,1);
+  }finally{await r.unmount();}
+});
+
+test('A failed native mute stops all local tracks and disconnects audio',async()=>{
+  let failed=false;
+  const r = runtime({publish:true,microphone:async enabled=>{
+    if(!enabled&&failed)throw Error('native mute failed');
+  }});
+  try {
+    await r.mount({muted:false});
+    assert.equal(r.value.muted,false);
+    failed=true;
+    await r.action('setMuted',true);
+    assert.ok(r.calls.some(c=>c[0]==='stop-track'));
+    assert.ok(r.calls.some(c=>c[0]==='disconnect'));
+    assert.equal(r.value.muted,true);
+    assert.equal(r.value.joined,false);
+  } finally {await r.unmount();}
 });

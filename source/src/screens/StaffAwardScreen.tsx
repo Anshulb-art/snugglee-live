@@ -5,11 +5,13 @@ import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {RootStackParamList} from '../navigation/RootNavigator';
 import {useAuth} from '../context/AuthContext';
 import {supabase} from '../services/supabase';
-import {Button,Field,Notice,Page,ui} from '../components/ScreenKit';
+import {Button,Field,Notice,Page,useScreenStyles} from '../components/ScreenKit';
 import {CosmeticPreview} from '../components/CosmeticPreview';
 import {BadgeArtwork} from '../components/PremiumArt';
 type Item={id:string;name:string;sku:string;kind:'cosmetic'|'badge';type:string};
 export function StaffAwardScreen({route,navigation}:NativeStackScreenProps<RootStackParamList,'StaffAward'>){
+  const ui = useScreenStyles();
+
  const {profile}=useAuth();const allowed=['owner','super_admin'].includes(profile?.role??'');
  const [items,setItems]=useState<Item[]>([]),[selected,setSelected]=useState<Item|null>(null),[reason,setReason]=useState(''),[days,setDays]=useState('7'),[name,setName]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[receipt,setReceipt]=useState<any>(null),[ready,setReady]=useState(false),[retry,setRetry]=useState(0),[search,setSearch]=useState('');
  const pending=useRef(false),request=useRef<{key:string;id:string}|null>(null),alive=useRef(true),generation=useRef(0);

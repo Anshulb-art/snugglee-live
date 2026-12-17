@@ -7,7 +7,6 @@ export const VEHICLE_ART: Record<VehicleArt, ImageSourcePropType> = {
   'flight-front': require('../../assets/entrances/classic/flight-front.png'),
   'flight-side': require('../../assets/entrances/classic/flight-side.png'),
   'flight-rear': require('../../assets/entrances/classic/flight-rear.png'),
-  'flight-formation': require('../../assets/entrances/classic/flight-formation.png'),
   'red-sports-car': require('../../assets/entrances/classic/red-sports-car.png'),
   'rosso-wings': require('../../assets/entrances/classic/rosso-wings.png'),
   'obsidian-supercar': require('../../assets/entrances/classic/obsidian-supercar.png'),

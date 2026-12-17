@@ -4,8 +4,8 @@ const flatten=style=>Array.isArray(style)?Object.assign({},...style.map(flatten)
 function runtime(width,fontScale=1,height=800,options={}){
  class Value{interpolate(){return 0;}}
  const rn={View:'View',Text:'Text',Pressable:'Seat',StyleSheet:{create:x=>x},useWindowDimensions:()=>({width,fontScale,height}),AccessibilityInfo:{isReduceMotionEnabled:async()=>false,addEventListener:()=>({remove(){}})},Animated:{Value,View:'AnimatedView',timing:()=>({start(){}})}};
- const modules={'react-native':rn,'expo-linear-gradient':{LinearGradient:'Gradient'},'lucide-react-native':new Proxy({},{get:(_,name)=>String(name)}),'../components/Avatar':{Avatar:'Avatar'},'../components/AvatarFrame':{AnimatedSeatFrame:'Frame',resolveFrameVariant:x=>x},'../services/supabase':{supabase:{from:()=>({select(){return this;},eq(){return this;},or(){return this;},in:async()=>({data:options.frames??[],error:null})}),channel:()=>({on(){return this;},subscribe(){return this;}}),removeChannel:async()=>{}}},'./LiveRoomProvider':{useRoomVoice:()=>({speakerVolumes:{}})},'./RoomSurface':{ink:{}},'./microphoneLabels':{microphoneLabel:(n,host=false)=>host||n===1?'Host microphone':`Mic ${n-1}`} };
- const m={exports:{}};new Function('module','exports','require','setInterval','clearInterval',ts.transpileModule(fs.readFileSync('src/room/RoomStage.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,id=>modules[id]??require(id),()=>1,()=>{});
+ const modules={'./RoomTone':require('./room-tone-harness.cjs'),'react-native-svg':{__esModule:true,default:'Svg',Path:'Path'},'react-native':rn,'expo-linear-gradient':{LinearGradient:'Gradient'},'../components/VoiceIcons':new Proxy({},{get:(_,name)=>String(name)}),'../components/Avatar':{Avatar:'Avatar'},'../components/AvatarFrame':{AnimatedSeatFrame:'Frame',resolveFrameVariant:x=>x},'../services/supabase':{supabase:options.db??{from:()=>({select(){return this;},eq(){return this;},or(){return this;},in(){return this;},abortSignal:async()=>({data:(options.frames??[]).map(row=>({expires_at:null,...row})),error:null})}),channel:()=>({on(){return this;},subscribe(){return this;}}),removeChannel:async()=>{}}},'./LiveRoomProvider':{useRoomVoice:()=>options.voice??{joined:true,network:'good',activeSpeakerUids:[],speakerVolumes:{}}},'./RoomSurface':{ink:{}},'./microphoneLabels':{microphoneLabel:(n,host=false)=>host||n===1?'Host microphone':`Mic ${n-1}`} };
+ const m={exports:{}};new Function('module','exports','require','setInterval','clearInterval','Date','setTimeout','clearTimeout',ts.transpileModule(fs.readFileSync('src/room/RoomStage.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,id=>modules[id]??require(id),()=>1,()=>{},options.clock?.Date??Date,options.clock?.schedule??setTimeout,options.clock?.cancel??clearTimeout);
  return m.exports.MicSeatGrid;
 }
 for(const [width,count,columns] of [[390,9,4],[320,9,4],[350,16,4],[260,7,3]])test(`${count} real microphone seats center the host above guests and fit a ${width}dp screen`,async()=>{
@@ -27,6 +27,36 @@ for(const [width,count,columns] of [[390,9,4],[320,9,4],[350,16,4],[260,7,3]])te
  await act(()=>seats[0].props.onPress());await act(()=>seats.at(-1).props.onPress());assert.deepEqual(selected,['host',count]);
  await act(()=>tree.unmount());
 });
+test('only active, connected and unmuted speakers have a waveform and spoken status', async () => {
+  const voice = { joined: true, network: 'good', activeSpeakerUids: [1, 2, 3], speakerVolumes: { 1: 0, 2: 96, 3: 50, 4: 95 } };
+  const MicSeatGrid = runtime(390, 1, 844, { voice });
+  const snapshot = {
+    room: { id: 'room', created_by: 'user1', seat_count: 5 }, settings: {}, requests: [], invites: [],
+    seats: [{ seat_number: 3, muted_by_host: true }],
+    members: [1, 2, 3, 4].map(n => ({
+      user_id: 'user' + n, seat_number: n, room_role: n === 1 ? 'host' : 'listener', mic_muted: n === 2,
+      profiles: { display_name: 'Member ' + n, public_id: n },
+    })),
+  };
+  let tree;
+  const render = async () => act(async () => {
+    const element = React.createElement(MicSeatGrid, { snapshot, onPerson() {}, onSeat() {} });
+    if (tree) tree.update(element);
+    else tree = create(element);
+  });
+  await render();
+  const host = tree.root.findByProps({ testID: 'room-mic-seat-1' });
+  assert.equal(tree.root.findAllByType('AudioLines').length, 1);
+  assert.equal(host.findAllByType('AudioLines').length, 1, 'a rounded audio level of zero can still have an active speaker ID');
+  assert.match(host.props.accessibilityLabel, /speaking/);
+  assert.equal(tree.root.findAllByType('MicOff').length, 2);
+  voice.network = 'connecting';
+  await render();
+  assert.equal(tree.root.findAllByType('AudioLines').length, 0, 'old volume readings are ignored during reconnection');
+  assert.doesNotMatch(host.props.accessibilityLabel, /speaking/);
+  await act(() => tree.unmount());
+});
+
 test('inviting seat labels retain seat numbers, moderation states and profile versus seat actions',async()=>{
  const MicSeatGrid=runtime(390),selected=[];
  const snapshot={room:{id:'room',created_by:'host',seat_count:6},members:[
@@ -112,6 +142,7 @@ for(const [width,fontScale,height,columns] of [[390,1,844,4],[320,1,800,4],[260,
  for(const n of [1,2]){
   const seat=tree.root.findByProps({testID:`room-mic-seat-${n}`}),art=flatten(seat.findByProps({testID:`room-seat-art-${n}`}).props.style);
   const frame=seat.findByType('Frame'),portrait=seat.findByType('Avatar');
+  if(n===1)assert.equal(flatten(seat.props.style).flexDirection,"column");
   assert.equal(art.width,art.height,'frame rendering viewport must stay square');
   assert.equal(frame.props.size+24,art.width,'authored frame diameter remains unchanged');
   assert.equal(portrait.props.size,frame.props.size+4,'the frame size preserves the compact +20dp square around the requested portrait' );
@@ -120,9 +151,9 @@ for(const [width,fontScale,height,columns] of [[390,1,844,4],[320,1,800,4],[260,
   if(n===2)assert.ok(art.width+6<=(width-24)/columns+.001,'frame and padding fit the actual guest column');
  }
  const host=tree.root.findByProps({testID:'room-mic-seat-1'}).findByType('Avatar');
- assert.equal(host.props.size,height<720?44:48,'host has the intended larger portrait');
+ assert.equal(host.props.size,height<720?50:64,'host has the intended larger portrait');
  const empty=tree.root.findByProps({testID:'room-mic-seat-3'});
- assert.equal(empty.findAllByType('Plus').length,1,'empty microphones use the requested plus join action');
+ assert.equal(empty.findAllByType('JoinSeat').length,1,'empty microphones use the member and plus join action');
  assert.equal(empty.findAllByType('Armchair').length,0);
  assert.equal(empty.findAllByType('Gradient').length,1,'one quiet circular surface marks the empty microphone');
  const circle=flatten(empty.findByType('Gradient').props.style);
@@ -132,7 +163,7 @@ for(const [width,fontScale,height,columns] of [[390,1,844,4],[320,1,800,4],[260,
  await act(()=>tree.unmount());
 });
 
-for(const [width,height,budget] of [[390,844,242],[320,690,230]])test(`all nine seat identities fit the ${budget}dp stage budget at ${width}x${height} with compact portraits and unboxed names`,async()=>{
+for(const [width,height,budget] of [[390,844,296],[320,690,260]])test(`all nine seat identities fit the ${budget}dp stage budget at ${width}x${height} with compact portraits and unboxed names`,async()=>{
  const MicSeatGrid=runtime(width,1,height),snapshot={room:{id:'room',created_by:'host',seat_count:9},members:Array.from({length:9},(_,i)=>({user_id:i?'member-'+i:'host',seat_number:i+1,room_role:i?'listener':'host',mic_muted:false,profiles:{display_name:i?'A guest with a longer display name':'Room host',public_id:i+1,level:30}})),settings:{},seats:[],requests:[],invites:[]};
  let tree;await act(async()=>{tree=create(React.createElement(MicSeatGrid,{snapshot,onPerson(){},onSeat(){}}));});
  const stage=flatten(tree.root.findByProps({testID:'room-mic-stage'}).props.style),hostPosition=flatten(tree.root.findByProps({testID:'room-host-position'}).props.style);
@@ -140,12 +171,12 @@ for(const [width,height,budget] of [[390,844,242],[320,690,230]])test(`all nine 
   const seat=tree.root.findByProps({testID:`room-mic-seat-${n}`}),seatStyle=flatten(seat.props.style);
   const art=flatten(seat.findByProps({testID:`room-seat-art-${n}`}).props.style),identity=seat.findByProps({testID:`room-seat-identity-${n}`}),identityStyle=flatten(identity.props.style);
   const textHeight=Math.max(...identity.findAllByType('Text').map(text=>flatten(text.props.style).lineHeight??0));
-  const renderedHeight=art.height+(identityStyle.marginTop??0)+Math.max(identityStyle.minHeight,textHeight+2*(identityStyle.paddingVertical??0))+(seatStyle.paddingBottom??0);
+  const renderedHeight=seatStyle.flexDirection==="row"?Math.max(art.height,textHeight+32):art.height+(identityStyle.marginTop??0)+Math.max(identityStyle.minHeight,textHeight+2*(identityStyle.paddingVertical??0))+(seatStyle.paddingBottom??0);
   assert.equal(seat.children.filter(child=>child.type==='Text').length,0,'role and level do not create another vertical row below the identity');
   return Math.max(seatStyle.minHeight,renderedHeight);
  }
  const host=tree.root.findByProps({testID:'room-mic-seat-1'}).findByType('Avatar'),guest=tree.root.findByProps({testID:'room-mic-seat-2'}).findByType('Avatar');
- assert.equal(host.props.size,height<720?44:48);assert.equal(guest.props.size,height<720?38:42);
+ assert.equal(host.props.size,height<720?50:64);assert.equal(guest.props.size,height<720?38:49);
  for(let n=1;n<=9;n++){
   const seat=tree.root.findByProps({testID:`room-mic-seat-${n}`}),portrait=seat.findByType('Avatar'),rim=flatten(seat.findByProps({testID:`room-seat-portrait-rim-${n}`}).props.style);
   assert.equal(rim.width,portrait.props.size+6);assert.equal(rim.height,rim.width);assert.equal(rim.borderRadius,rim.width/2,'unframed people receive one circular rim');
@@ -170,8 +201,8 @@ test('reconnection, role and level remain accessible within one compact identity
 
 test('compact frame props keep actual standard, sovereign and milestone portrait openings square and fitted',async()=>{
  const path=require('node:path'),cache=new Map();
- const rn={View:'View',Text:'Text',Image:'Image',Pressable:'PortraitButton',StyleSheet:{create:x=>x,absoluteFill:{position:'absolute'}},AccessibilityInfo:{isReduceMotionEnabled:async()=>true,addEventListener:()=>({remove(){}})},Animated:{View:'AnimatedView',Value:class{setValue(){}stopAnimation(){}interpolate(){return 0;}},timing:()=>({start(){}})}};
- const mocks={'react-native':rn,'expo-linear-gradient':{LinearGradient:'Gradient'},'lucide-react-native':new Proxy({},{get:(_,name)=>String(name)}),'./SovereignArtwork':{SOVEREIGN_FRAME:'sovereign.png'},'./PremiumFrameArt':{PremiumFrameArt:'FrameArt'},'./VerificationBadge':{VerificationBadge:'Verification'},'./PhotoLightbox':{PhotoLightbox:'Lightbox'}};
+ const rn={AppState:{currentState:'active',addEventListener:()=>({remove(){}})},View:'View',Text:'Text',Image:'Image',Pressable:'PortraitButton',StyleSheet:{create:x=>x,absoluteFill:{position:'absolute'}},AccessibilityInfo:{isReduceMotionEnabled:async()=>true,addEventListener:()=>({remove(){}})},Animated:{View:'AnimatedView',Value:class{setValue(){}stopAnimation(){}interpolate(){return 0;}},timing:()=>({start(){}})}};
+ const mocks={'react-native':rn,'expo-linear-gradient':{LinearGradient:'Gradient'},'lucide-react-native':new Proxy({},{get:(_,name)=>String(name)}),'./SovereignArtwork':{SOVEREIGN_FRAME:'sovereign.png'},'./JewelFrameArt':{jewelFrame:()=>undefined},'./PremiumFrameArt':{PremiumFrameArt:'FrameArt'},'./VerificationBadge':{VerificationBadge:'Verification'},'./PhotoLightbox':{PhotoLightbox:'Lightbox'}};
  function load(file){
   file=path.resolve(file);if(cache.has(file))return cache.get(file).exports;
   const m={exports:{}};cache.set(file,m);
@@ -195,4 +226,344 @@ test('compact frame props keep actual standard, sovereign and milestone portrait
   assert.equal(image.props.resizeMode,'cover','the member photo keeps its proportions inside the authored circular opening');
   await act(()=>tree.unmount());
  }
+});
+
+
+test("The host row stays clear as microphones fill and each seat keeps its own status", async () => {
+  const Stage = runtime(390);
+  const snapshot = {
+    room: { id: "room", created_by: "host", seat_count: 7 },
+    settings: {},
+    members: [{ user_id: "host", seat_number: 1, profiles: { display_name: "Mira" } }],
+    invites: [{ seat_number: 5 }],
+    requests: [{ preferred_seat: 6 }],
+    seats: [{ seat_number: 7, locked: true }],
+  };
+  let tree;
+  for (const occupied of [0, 2, 3]) {
+    const members = snapshot.members.concat(Array.from({ length: occupied }, (_, i) => ({
+      user_id: "guest-" + i, seat_number: i + 2, profiles: { display_name: "Guest " + i },
+    })));
+    const view = React.createElement(Stage, { snapshot: { ...snapshot, members } });
+    await act(async () => {
+      if (tree) tree.update(view);
+      else tree = create(view);
+    });
+    const row = tree.root.findByProps({ testID: "room-host-position" });
+    assert.deepEqual(row.findAllByType("Text").map(node => node.props.children), ["Host", "Mira"]);
+    assert.equal(tree.root.findAllByProps({ testID: "room-open-count" }).length, 0);
+    for (const [seat, state] of [[5, "invited"], [6, "requested"], [7, "locked"]]) {
+      const mic = tree.root.findByProps({ testID: "room-mic-seat-" + seat });
+      assert.equal(mic.props.accessibilityLabel, "Mic " + (seat - 1) + ", " + state);
+    }
+  }
+  await act(() => tree.unmount());
+});
+
+test("Stage invitations are separate from mic taps and keep the real host in the middle",async()=>{
+ const Stage=runtime(395);
+ const snapshot={room:{id:"room",created_by:"host",seat_count:9},settings:{}, members:[{user_id:"host",seat_number:1,profiles:{display_name:"Mira"}}],invites:[],requests:[],seats:[]};
+ const calls=[]; let tree;
+ await act(async()=>{tree=create(React.createElement(Stage,{snapshot,onInvite:()=>calls.push("invite"),onPerson:()=>calls.push("profile")}));});
+ const invite=tree.root.findByProps({testID:"room-invite"});
+ const host=tree.root.findByProps({testID:"room-mic-seat-1"});
+ const row=tree.root.findByProps({testID:"room-host-position"});
+ const anchor=flatten(invite.props.style({pressed:false}));
+ assert.equal(flatten(row.props.style).alignItems,"center");
+ assert.equal(anchor.position,"absolute");
+ assert.equal(anchor.right,0);
+ assert.deepEqual(row.findAllByType("Text").map(node=>node.props.children),["Host","Mira","Invite"]);
+ assert.equal(host.findAllByProps({testID:"room-invite"}).length,0);
+ assert.equal(host.findAllByType('Svg').length,1);
+ await act(()=>{invite.props.onPress();host.props.onPress();});
+ assert.deepEqual(calls,["invite","profile"]);
+ await act(()=>tree.unmount());
+});
+
+const { RoomToneProvider, getRoomTone, themes } = require("./room-tone-harness.cjs");
+
+function stageSample() {
+  return {
+    room: { id: "room", seat_count: 6, created_by: "host" },
+    settings: {},
+    requests: [],
+    invites: [],
+    seats: [],
+    me: { micMuted: false },
+    members: ["host", "guest", "muted", "restricted"].map((id, i) => ({
+      user_id: id,
+      seat_number: i + 1,
+      room_role: i === 0 ? "host" : "listener",
+      profiles: { display_name: id, public_id: i + 1 },
+      mic_muted: id === "muted",
+      moderation_muted: id === "restricted",
+    })),
+  };
+}
+
+function stageContrast(a, b) {
+  function luminance(hex) {
+    return [1, 3, 5].reduce((sum, i, channel) => {
+      const value = parseInt(hex.slice(i, i + 2), 16) / 255;
+      const linear = value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+      return sum + linear * [0.2126, 0.7152, 0.0722][channel];
+    }, 0);
+  }
+  const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+  return (high + 0.05) / (low + 0.05);
+}
+
+test("Every theme and custom photo keeps all occupied microphones visible and legible", async () => {
+  const snapshot = stageSample();
+  const voice = { joined: true, network: "good", activeSpeakerUids: [2, 3, 4], speakerVolumes: { 2: 56 } };
+  const Stage = runtime(390, 1, 844, { voice });
+  const props = { snapshot, onPerson() {}, onSeat() {}, onInvite() {} };
+  const tones = themes.LIVE_THEMES.map(({ key }) => getRoomTone(key));
+  tones.push(getRoomTone("royal", "https://example.test/portrait.jpg"), getRoomTone("royal", null, true));
+  let tree;
+  for (const tone of tones) {
+    const element = React.createElement(RoomToneProvider, { value: tone }, React.createElement(Stage, props));
+    await act(async () => {
+      if (tree) tree.update(element);
+      else tree = create(element);
+    });
+    const byId = (testID) => tree.root.findByProps({ testID });
+    const states = [
+      [1, "on", "Mic"],
+      [2, "speaking", "AudioLines"],
+      [3, "muted", "MicOff"],
+      [4, "restricted", "MicOff"],
+    ];
+    for (const [seat, state, icon] of states) {
+      const badge = byId(`room-seat-mic-${seat}-${state}`);
+      const style = flatten(badge.props.style);
+      const glyph = badge.findByType(icon);
+      assert.equal(badge.props.pointerEvents, "none");
+      assert.equal(style.width, style.height);
+      assert.equal(style.width, seat === 1 ? 28 : 23);
+      assert.equal(style.borderColor, tone.base);
+      assert.ok(glyph.props.size >= 17);
+      assert.ok(stageContrast(glyph.props.color, style.backgroundColor) >= 4.5, tone.key + " " + state);
+      const identity = byId("room-seat-identity-" + seat);
+      const backing = flatten(identity.props.style).backgroundColor;
+      const opacity = parseInt(backing.slice(7), 16) / 255;
+      // Worst case for light text is a white image behind the translucent label.
+      const brightest =
+        "#" +
+        [1, 3, 5]
+          .map((i) =>
+            Math.round(parseInt(backing.slice(i, i + 2), 16) * opacity + 255 * (1 - opacity))
+              .toString(16)
+              .padStart(2, "0"),
+          )
+          .join("");
+      const name = identity.findAllByType("Text").at(-1);
+      assert.ok(stageContrast(flatten(name.props.style).color, brightest) >= 4.5, tone.key + " display name");
+    }
+    assert.equal(flatten(byId("room-seat-mic-1-on").props.style).backgroundColor, tone.accent);
+    assert.equal(flatten(byId("room-seat-mic-2-speaking").props.style).backgroundColor, tone.talk);
+    const open = byId("room-mic-seat-5");
+    assert.equal(open.findByType("JoinSeat").props.accent, tone.accent);
+    assert.equal(open.findByType("Gradient").props.colors[0].slice(0, 7), tone.lift);
+    assert.equal(open.findAllByType("Mic").length, 0);
+    assert.equal(tree.root.findAllByType("AnimatedView").length, tone.key === "quiet" ? 0 : 1);
+    assert.equal(byId("room-invite").findByType("Send").props.color, tone.accent);
+    assert.match(byId("room-mic-seat-4").props.accessibilityLabel, /muted by moderation/);
+  }
+  await act(() => tree.unmount());
+});
+
+test("Actual local mute wins over delayed speaker samples and an unmute never bypasses host controls", async () => {
+  const voice = {
+    joined: true,
+    network: "good",
+    isPublisher: true,
+    muted: true,
+    activeSpeakerUids: [1, 2],
+    speakerVolumes: { 1: 81, 2: 33 },
+  };
+  const Stage = runtime(320, 1, 680, { voice });
+  const snapshot = stageSample();
+  let tree;
+  const render = async (viewerId) => {
+    const element = React.createElement(Stage, { viewerId, snapshot, onPerson() {}, onSeat() {} });
+    await act(async () => {
+      if (tree) tree.update(element);
+      else tree = create(element);
+    });
+  };
+  const badge = (seat, status) => tree.root.findByProps({ testID: `room-seat-mic-${seat}-${status}` });
+  await render("host");
+  assert.equal(flatten(badge(1, "muted").props.style).width, 25);
+  assert.equal(flatten(badge(2, "speaking").props.style).width, 21);
+  voice.muted = false;
+  await render("host");
+  assert.equal(badge(1, "speaking").findAllByType("AudioLines").length, 1);
+  snapshot.me.micRestricted = true;
+  await render("host");
+  assert.equal(badge(1, "restricted").findAllByType("MicOff").length, 1);
+  snapshot.me.micRestricted = false;
+  voice.isPublisher = false;
+  await render("guest");
+  assert.equal(badge(2, "muted").findAllByType("MicOff").length, 1);
+  voice.isPublisher = true;
+  snapshot.settings.mute_all = true;
+  await render("guest");
+  assert.equal(badge(2, "restricted").findAllByType("MicOff").length, 1);
+  assert.equal(badge(1, "speaking").findAllByType("AudioLines").length, 1);
+  await act(() => tree.unmount());
+});
+
+test("Earned frames keep their own animation and Quiet view preserves the static mic state", async () => {
+  const voice = { joined: true, network: "good", activeSpeakerUids: [1], speakerVolumes: { 1: 70 } };
+  const frames = [{ user_id: "host", cosmetics: { type: "frame", sku: "level40" } }];
+  const Stage = runtime(390, 1, 812, { voice, frames }),
+    snapshot = stageSample();
+  const element = (quiet, visible = true) => React.createElement(Stage, { snapshot, quiet, visible, onPerson() {}, onSeat() {} });
+  let tree;
+  await act(async () => {
+    tree = create(element(false));
+  });
+  const host = () => tree.root.findByProps({ testID: "room-mic-seat-1" });
+  assert.equal(host().findByType("Frame").props.speaking, true);
+  assert.equal(host().findAllByType("AnimatedView").length, 0);
+  assert.equal(host().findByType("AudioLines").props.size, 22);
+  await act(async () => tree.update(element(true)));
+  for (const kind of ["AnimatedView", "Frame", "Svg"]) assert.equal(host().findAllByType(kind).length, 0);
+  assert.equal(host().findByType("AudioLines").props.size, 22);
+  await act(() => tree.unmount());
+});
+
+
+test("Only current equipped frames are displayed, with one expiry deadline and no stale renewal", async () => {
+  let now = Date.now(),
+    timer = 0,
+    tree;
+  const timers = new Map(),
+    reads = [],
+    channels = [];
+  const clock = {
+    Date: class extends Date {
+      static now() {
+        return now;
+      }
+    },
+    schedule(fn, ms) {
+      timers.set(++timer, { fn, at: now + ms });
+      return timer;
+    },
+    cancel(id) {
+      timers.delete(id);
+    },
+  };
+  const db = {
+    from(table) {
+      assert.equal(table, "user_cosmetics");
+      return {
+        select(columns) {
+          assert.match(columns, /expires_at/);
+          return this;
+        },
+        eq(field, value) {
+          if (field === "equipped") assert.equal(value, true);
+          return this;
+        },
+        or() {
+          return this;
+        },
+        in(field, ids) {
+          assert.equal(field, "user_id");
+          assert.ok(ids.includes("host"));
+          return this;
+        },
+        abortSignal(signal) {
+          return new Promise((resolve) => reads.push({ resolve, signal }));
+        },
+      };
+    },
+    channel(name) {
+      const ch = {
+        name,
+        on(_, filter, notify) {
+          this.notify = notify;
+          return this;
+        },
+        subscribe() {
+          return this;
+        },
+      };
+      channels.push(ch);
+      return ch;
+    },
+    removeChannel(ch) {
+      ch.closed = true;
+    },
+  };
+  const Stage = runtime(390, 1, 820, { db, clock }),
+    snapshot = stageSample();
+  const element = (quiet, visible = true) => React.createElement(Stage, { snapshot, quiet, visible, onPerson() {}, onSeat() {} });
+  const resolve = (i, data) =>
+    act(async () => {
+      reads[i].resolve({ data, error: null });
+    });
+  const item = (id, tier, expires_at = null) => ({
+    user_id: id,
+    expires_at,
+    cosmetics: { type: "frame", sku: "membership_vip_" + tier + "_frame" },
+  });
+  const equipped = () => tree.root.findAllByType("Frame").map((n) => n.props.variant);
+  await act(async () => {
+    tree = create(element(false));
+  });
+  const old = channels[0];
+  old.notify();
+  old.notify();
+  old.notify();
+  assert.equal(reads.length, 1, "burst events do not start concurrent frame reads");
+  await resolve(0, [item("host", 7)]);
+  assert.deepEqual(equipped(), [], "a newer change invalidates the first response");
+  assert.equal(reads.length, 2);
+  await resolve(1, [
+    item("host", 6, new Date(now + 700).toISOString()),
+    item("guest", 4),
+    item("muted", 5, "invalid"),
+    item("restricted", 7, new Date(now - 400).toISOString()),
+  ]);
+  assert.deepEqual(equipped(), ["membership_vip_6_frame", "membership_vip_4_frame"]);
+  assert.match(tree.root.findByProps({ testID: "room-mic-seat-1" }).props.accessibilityLabel, /VIP 6 frame/);
+  assert.equal(timers.size, 1);
+  old.notify();
+  assert.equal(reads.length, 3);
+  now += 700;
+  await act(async () => {
+    for (const entry of [...timers.values()]) if (entry.at <= now) entry.fn();
+  });
+  assert.deepEqual(
+    equipped(),
+    ["membership_vip_4_frame"],
+    "time-limited art expires even while the next read is pending",
+  );
+  await act(async () => tree.update(element(true)));
+  assert.equal(reads[2].signal.aborted, true);
+  assert.equal(old.closed, true);
+  assert.equal(timers.size, 0);
+  await resolve(2, [item("guest", 7)]);
+  old.notify();
+  assert.deepEqual(equipped(), []);
+  assert.equal(reads.length, 3, "quiet view ignores events from the previous subscription");
+  await act(async () => tree.update(element(false)));
+  assert.equal(reads.length, 4);
+  await resolve(3, [
+    { ...item("guest", 5), cosmetics: { type: "bubble", sku: "other" } },
+    { ...item("host", 2), cosmetics: { type: "frame", sku: "former", active: false } },
+  ]);
+  assert.deepEqual(equipped(), []);
+  await act(async () => tree.update(element(false, false)));
+  assert.equal(channels.at(-1).closed, true, "background room stops frame reads");
+  await act(async () => tree.update(element(false, true)));
+  assert.equal(reads.length, 5, "returning from the collection immediately reads new equipment");
+  await resolve(4, [item("host", 3)]);
+  assert.deepEqual(equipped(), ["membership_vip_3_frame"]);
+  await act(() => tree.unmount());
+  assert.equal(timers.size, 0);
 });
