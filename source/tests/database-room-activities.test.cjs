@@ -30,7 +30,8 @@ async function setup(t){
  const room=randomUUID();
  await db.query("insert into public.rooms(id,created_by,name,is_live,seat_count,games_enabled)values($1,$2,'Activities test',true,9,true)",[room,ids.host]);
  for(const name of ['host','opponent','listener','admin','owner'])await db.query('insert into public.room_members(room_id,user_id,room_role,seat_number,last_seen_at)values($1,$2,$3,$4,clock_timestamp())',[room,ids[name],name==='host'?'host':name==='admin'?'cohost':name==='opponent'?'speaker':'listener',name==='host'?1:name==='opponent'?2:null]);
- const call=(who,action='get',payload={},roomId=room)=>asUser(db,ids[who]||who,async()=> (await db.query('select public.room_activity($1,$2,$3) result',[roomId,action,payload])).rows[0].result);
+ // pg sends JS arrays as SQL array literals, so an empty array would become a JSON object.
+ const call=(who,action='get',payload={},roomId=room)=>asUser(db,ids[who]||who,async()=> (await db.query('select public.room_activity($1,$2,$3::text::jsonb) result',[roomId,action,payload===null?null:JSON.stringify(payload)])).rows[0].result);
  const intent=(p={})=>({requestKey:randomUUID(),issuedAt:new Date().toISOString(),...p});
  const start=(p={})=>call('host','start_pk',intent({opponentId:ids.opponent,duration:180,...p}));
  const transition=(who,action,pk)=>call(who,action,intent({pkId:pk.id,version:pk.version}));
