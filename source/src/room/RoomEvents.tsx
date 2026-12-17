@@ -1,3 +1,4 @@
+import { useRoomTone } from "./RoomTone";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import type { RoomIdentity, RoomNotice } from "../hooks/useRoomSocial";
@@ -95,6 +96,7 @@ export function RoomJoinEvent({ notices,quiet=false, onPerson, children, started
     }
     return () => { active = false; clearTimeout(timeout); clearTimeout(timer); if (playbackDeadline.current?.id === current.id) playbackDeadline.current = null; };
   }, [current?.id, finish]);
+  const tone = useRoomTone();
   return <>
     <View testID="room-stage-surface" style={{ position: "relative", flexShrink: 1, width: "100%" }}>
       {children}
@@ -102,13 +104,13 @@ export function RoomJoinEvent({ notices,quiet=false, onPerson, children, started
       {entrance && current && children ? <View testID="room-entrance-overlay" pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, zIndex: 4, overflow: "hidden" }}>
         <View style={{ position: "absolute", top: 0, bottom: 48, left: 0, right: 0 }}><AnimatedEntranceSequence key={current.id} variant={entrance} compact={false} loop={false} onStart={startedPlaying} onComplete={finish} onError={finish}/></View>
         <View testID="room-arrival-identity" accessible accessibilityLabel={`${current.display_name} arrived · ${entranceName}`} style={{ position: "absolute", bottom: 4, left: 20, right: 20, height: 40, alignItems: "center", justifyContent: "center", backgroundColor: "#101820EB", borderRadius: 12, borderWidth: 1, borderColor: "#D6BC8938", paddingHorizontal: 14 }}>
-          <Text numberOfLines={1} style={{ color: ink.gold, fontSize: 13, fontWeight: "600", maxWidth: "100%" }}>{current.display_name}</Text>
-          <Text numberOfLines={1} style={{ color: ink.muted, fontSize: 9, letterSpacing: .6, marginTop: 2, maxWidth: "100%" }}>{entranceName} · ARRIVED</Text>
+          <Text numberOfLines={1} style={{ color: tone.accent, fontSize: 13, fontWeight: "600", maxWidth: "100%" }}>{current.display_name}</Text>
+          <Text numberOfLines={1} style={{ color: tone.muted, fontSize: 9, letterSpacing: .6, marginTop: 2, maxWidth: "100%" }}>{entranceName} · ARRIVED</Text>
         </View>
       </View> : null}
     </View>
     <View pointerEvents="box-none" style={{ height: 27, justifyContent: "center", paddingHorizontal: 16, zIndex: 8 }}>
-    {current ? <Pressable accessibilityRole="button" accessibilityLabel={`View ${current.display_name}`} onPress={() => onPerson(current.user_id)} hitSlop={{ top: 8, bottom: 8 }}><Text numberOfLines={1} style={{ color: ink.muted, fontSize: 11 }}><Text style={{ color: ink.gold }}>{current.display_name}</Text> {suffix[current.kind] ?? "updated their room status"}</Text></Pressable> : null}
+    {current ? <Pressable accessibilityRole="button" accessibilityLabel={`View ${current.display_name}`} onPress={() => onPerson(current.user_id)} hitSlop={{ top: 8, bottom: 8 }}><Text numberOfLines={1} style={{ color: tone.muted, fontSize: 11 }}><Text style={{ color: tone.accent }}>{current.display_name}</Text> {suffix[current.kind] ?? "updated their room status"}</Text></Pressable> : null}
     </View>
   </>;
 }

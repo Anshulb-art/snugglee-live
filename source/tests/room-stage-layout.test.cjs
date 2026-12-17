@@ -4,7 +4,7 @@ const flatten=style=>Array.isArray(style)?Object.assign({},...style.map(flatten)
 function runtime(width,fontScale=1,height=800,options={}){
  class Value{interpolate(){return 0;}}
  const rn={View:'View',Text:'Text',Pressable:'Seat',StyleSheet:{create:x=>x},useWindowDimensions:()=>({width,fontScale,height}),AccessibilityInfo:{isReduceMotionEnabled:async()=>false,addEventListener:()=>({remove(){}})},Animated:{Value,View:'AnimatedView',timing:()=>({start(){}})}};
- const modules={'react-native-svg':{__esModule:true,default:'Svg',Path:'Path'},'react-native':rn,'expo-linear-gradient':{LinearGradient:'Gradient'},'../components/VoiceIcons':new Proxy({},{get:(_,name)=>String(name)}),'../components/Avatar':{Avatar:'Avatar'},'../components/AvatarFrame':{AnimatedSeatFrame:'Frame',resolveFrameVariant:x=>x},'../services/supabase':{supabase:{from:()=>({select(){return this;},eq(){return this;},or(){return this;},in:async()=>({data:options.frames??[],error:null})}),channel:()=>({on(){return this;},subscribe(){return this;}}),removeChannel:async()=>{}}},'./LiveRoomProvider':{useRoomVoice:()=>options.voice??{joined:true,network:'good',activeSpeakerUids:[],speakerVolumes:{}}},'./RoomSurface':{ink:{}},'./microphoneLabels':{microphoneLabel:(n,host=false)=>host||n===1?'Host microphone':`Mic ${n-1}`} };
+ const modules={'./RoomTone':require('./room-tone-harness.cjs'),'react-native-svg':{__esModule:true,default:'Svg',Path:'Path'},'react-native':rn,'expo-linear-gradient':{LinearGradient:'Gradient'},'../components/VoiceIcons':new Proxy({},{get:(_,name)=>String(name)}),'../components/Avatar':{Avatar:'Avatar'},'../components/AvatarFrame':{AnimatedSeatFrame:'Frame',resolveFrameVariant:x=>x},'../services/supabase':{supabase:{from:()=>({select(){return this;},eq(){return this;},or(){return this;},in:async()=>({data:options.frames??[],error:null})}),channel:()=>({on(){return this;},subscribe(){return this;}}),removeChannel:async()=>{}}},'./LiveRoomProvider':{useRoomVoice:()=>options.voice??{joined:true,network:'good',activeSpeakerUids:[],speakerVolumes:{}}},'./RoomSurface':{ink:{}},'./microphoneLabels':{microphoneLabel:(n,host=false)=>host||n===1?'Host microphone':`Mic ${n-1}`} };
  const m={exports:{}};new Function('module','exports','require','setInterval','clearInterval',ts.transpileModule(fs.readFileSync('src/room/RoomStage.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,id=>modules[id]??require(id),()=>1,()=>{});
  return m.exports.MicSeatGrid;
 }
@@ -251,4 +251,158 @@ test("Stage invitations are separate from mic taps and keep the real host in the
  await act(()=>{invite.props.onPress();host.props.onPress();});
  assert.deepEqual(calls,["invite","profile"]);
  await act(()=>tree.unmount());
+});
+
+const { RoomToneProvider, getRoomTone, themes } = require("./room-tone-harness.cjs");
+
+function stageSample() {
+  return {
+    room: { id: "room", seat_count: 6, created_by: "host" },
+    settings: {},
+    requests: [],
+    invites: [],
+    seats: [],
+    me: { micMuted: false },
+    members: ["host", "guest", "muted", "restricted"].map((id, i) => ({
+      user_id: id,
+      seat_number: i + 1,
+      room_role: i === 0 ? "host" : "listener",
+      profiles: { display_name: id, public_id: i + 1 },
+      mic_muted: id === "muted",
+      moderation_muted: id === "restricted",
+    })),
+  };
+}
+
+function stageContrast(a, b) {
+  function luminance(hex) {
+    return [1, 3, 5].reduce((sum, i, channel) => {
+      const value = parseInt(hex.slice(i, i + 2), 16) / 255;
+      const linear = value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+      return sum + linear * [0.2126, 0.7152, 0.0722][channel];
+    }, 0);
+  }
+  const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+  return (high + 0.05) / (low + 0.05);
+}
+
+test("Every theme and custom photo keeps all occupied microphones visible and legible", async () => {
+  const snapshot = stageSample();
+  const voice = { joined: true, network: "good", activeSpeakerUids: [2, 3, 4], speakerVolumes: { 2: 56 } };
+  const Stage = runtime(390, 1, 844, { voice });
+  const props = { snapshot, onPerson() {}, onSeat() {}, onInvite() {} };
+  const tones = themes.LIVE_THEMES.map(({ key }) => getRoomTone(key));
+  tones.push(getRoomTone("royal", "https://example.test/portrait.jpg"), getRoomTone("royal", null, true));
+  let tree;
+  for (const tone of tones) {
+    const element = React.createElement(RoomToneProvider, { value: tone }, React.createElement(Stage, props));
+    await act(async () => {
+      if (tree) tree.update(element);
+      else tree = create(element);
+    });
+    const byId = (testID) => tree.root.findByProps({ testID });
+    const states = [
+      [1, "on", "Mic"],
+      [2, "speaking", "AudioLines"],
+      [3, "muted", "MicOff"],
+      [4, "restricted", "MicOff"],
+    ];
+    for (const [seat, state, icon] of states) {
+      const badge = byId(`room-seat-mic-${seat}-${state}`);
+      const style = flatten(badge.props.style);
+      const glyph = badge.findByType(icon);
+      assert.equal(badge.props.pointerEvents, "none");
+      assert.equal(style.width, style.height);
+      assert.equal(style.width, seat === 1 ? 28 : 23);
+      assert.equal(style.borderColor, tone.base);
+      assert.ok(glyph.props.size >= 17);
+      assert.ok(stageContrast(glyph.props.color, style.backgroundColor) >= 4.5, tone.key + " " + state);
+      const identity = byId("room-seat-identity-" + seat);
+      const backing = flatten(identity.props.style).backgroundColor;
+      const opacity = parseInt(backing.slice(7), 16) / 255;
+      // Worst case for light text is a white image behind the translucent label.
+      const brightest =
+        "#" +
+        [1, 3, 5]
+          .map((i) =>
+            Math.round(parseInt(backing.slice(i, i + 2), 16) * opacity + 255 * (1 - opacity))
+              .toString(16)
+              .padStart(2, "0"),
+          )
+          .join("");
+      const name = identity.findAllByType("Text").at(-1);
+      assert.ok(stageContrast(flatten(name.props.style).color, brightest) >= 4.5, tone.key + " display name");
+    }
+    assert.equal(flatten(byId("room-seat-mic-1-on").props.style).backgroundColor, tone.accent);
+    assert.equal(flatten(byId("room-seat-mic-2-speaking").props.style).backgroundColor, tone.talk);
+    const open = byId("room-mic-seat-5");
+    assert.equal(open.findByType("JoinSeat").props.accent, tone.accent);
+    assert.equal(open.findByType("Gradient").props.colors[0].slice(0, 7), tone.lift);
+    assert.equal(open.findAllByType("Mic").length, 0);
+    assert.equal(tree.root.findAllByType("AnimatedView").length, tone.key === "quiet" ? 0 : 1);
+    assert.equal(byId("room-invite").findByType("Send").props.color, tone.accent);
+    assert.match(byId("room-mic-seat-4").props.accessibilityLabel, /muted by moderation/);
+  }
+  await act(() => tree.unmount());
+});
+
+test("Actual local mute wins over delayed speaker samples and an unmute never bypasses host controls", async () => {
+  const voice = {
+    joined: true,
+    network: "good",
+    isPublisher: true,
+    muted: true,
+    activeSpeakerUids: [1, 2],
+    speakerVolumes: { 1: 81, 2: 33 },
+  };
+  const Stage = runtime(320, 1, 680, { voice });
+  const snapshot = stageSample();
+  let tree;
+  const render = async (viewerId) => {
+    const element = React.createElement(Stage, { viewerId, snapshot, onPerson() {}, onSeat() {} });
+    await act(async () => {
+      if (tree) tree.update(element);
+      else tree = create(element);
+    });
+  };
+  const badge = (seat, status) => tree.root.findByProps({ testID: `room-seat-mic-${seat}-${status}` });
+  await render("host");
+  assert.equal(flatten(badge(1, "muted").props.style).width, 25);
+  assert.equal(flatten(badge(2, "speaking").props.style).width, 21);
+  voice.muted = false;
+  await render("host");
+  assert.equal(badge(1, "speaking").findAllByType("AudioLines").length, 1);
+  snapshot.me.micRestricted = true;
+  await render("host");
+  assert.equal(badge(1, "restricted").findAllByType("MicOff").length, 1);
+  snapshot.me.micRestricted = false;
+  voice.isPublisher = false;
+  await render("guest");
+  assert.equal(badge(2, "muted").findAllByType("MicOff").length, 1);
+  voice.isPublisher = true;
+  snapshot.settings.mute_all = true;
+  await render("guest");
+  assert.equal(badge(2, "restricted").findAllByType("MicOff").length, 1);
+  assert.equal(badge(1, "speaking").findAllByType("AudioLines").length, 1);
+  await act(() => tree.unmount());
+});
+
+test("Earned frames keep their own animation and Quiet view preserves the static mic state", async () => {
+  const voice = { joined: true, network: "good", activeSpeakerUids: [1], speakerVolumes: { 1: 70 } };
+  const frames = [{ user_id: "host", cosmetics: { type: "frame", sku: "level40" } }];
+  const Stage = runtime(390, 1, 812, { voice, frames }),
+    snapshot = stageSample();
+  const element = (quiet) => React.createElement(Stage, { snapshot, quiet, onPerson() {}, onSeat() {} });
+  let tree;
+  await act(async () => {
+    tree = create(element(false));
+  });
+  const host = () => tree.root.findByProps({ testID: "room-mic-seat-1" });
+  assert.equal(host().findByType("Frame").props.speaking, true);
+  assert.equal(host().findAllByType("AnimatedView").length, 0);
+  assert.equal(host().findByType("AudioLines").props.size, 22);
+  await act(async () => tree.update(element(true)));
+  for (const kind of ["AnimatedView", "Frame", "Svg"]) assert.equal(host().findAllByType(kind).length, 0);
+  assert.equal(host().findByType("AudioLines").props.size, 22);
+  await act(() => tree.unmount());
 });

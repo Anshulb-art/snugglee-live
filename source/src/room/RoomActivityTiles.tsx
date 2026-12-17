@@ -1,33 +1,72 @@
+import { useRoomTone } from "./RoomTone";
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Dice, Gamepad2, Gift, Ludo, MessagesSquare, Swords } from "../components/VoiceIcons";
+import { ChevronRight, Dice, Gamepad2, Gift, Ludo, MessagesSquare, Swords } from "../components/VoiceIcons";
 
 export type ActivityKey = "games" | "pk" | "lucky" | "dice" | "truth" | "ludo";
 const activities = [
-  { key: "games", label: "Games", Icon: Gamepad2, color: "#DACBFF" },
-  { key: "pk", label: "PK", Icon: Swords, color: "#F1B6CD" },
-  { key: "lucky", label: "Lucky Draw", Icon: Gift, color: "#EAD3A3" },
-  { key: "dice", label: "Dice", Icon: Dice, color: "#A0E9D8" },
-  { key: "truth", label: "Truth or Dare", Icon: MessagesSquare, color: "#D6C0EA" },
-  { key: "ludo", label: "Ludo", Icon: Ludo, color: "#B8D7FF" },
+  { key: "games", label: "Games", Icon: Gamepad2 },
+  { key: "pk", label: "PK", Icon: Swords },
+  { key: "lucky", label: "Lucky Draw", Icon: Gift },
+  { key: "dice", label: "Dice", Icon: Dice },
+  { key: "truth", label: "Truth or Dare", Icon: MessagesSquare },
+  { key: "ludo", label: "Ludo", Icon: Ludo },
 ] as const;
 
 /** Shortcuts only: starting or joining remains an explicit action in the activity panel. */
 export function RoomActivityTiles({
   enabled,
+  foldable = false,
   onActivity,
 }: {
   enabled: boolean;
+  foldable?: boolean;
   onActivity: (activity: ActivityKey) => void;
 }) {
+  const tone = useRoomTone();
+  const [expanded, setExpanded] = React.useState(false);
+  if (foldable && !expanded) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: false }}
+        accessibilityLabel="Show room activities"
+        onPress={() => setExpanded(true)}
+        style={({ pressed }) => [
+          s.folded,
+          { backgroundColor: tone.base + "D6", borderColor: tone.edge, opacity: pressed ? 0.76 : 1 },
+        ]}
+      >
+        <View style={[s.token, { backgroundColor: tone.lift, borderColor: tone.panel }]}>
+          <Gamepad2 size={20} color={tone.light} accent={tone.accent} />
+        </View>
+        <View style={[s.token, { marginLeft: -12, borderColor: tone.base, backgroundColor: tone.accent }]}>
+          <Dice size={17} color={tone.onAccent} />
+        </View>
+        <Text style={{ color: tone.text, fontWeight: "700", fontSize: 13 }}>Activities</Text>
+        <ChevronRight size={17} color={tone.accent} />
+      </Pressable>
+    );
+  }
   return (
     <ScrollView
       testID="room-activity-tiles"
       horizontal
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={s.rail}
-      style={s.scroll}
+      style={[s.scroll, { backgroundColor: tone.base + "A8", borderColor: tone.edge }]}
     >
+      {foldable && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: true }}
+          accessibilityLabel="Hide room activities"
+          onPress={() => setExpanded(false)}
+          style={[s.tile, { alignItems: "center", transform: [{ rotate: "180deg" }] }]}
+        >
+          <ChevronRight size={20} color={tone.accent} />
+        </Pressable>
+      )}
       {activities.map((activity) => (
         <Pressable
           key={activity.key}
@@ -46,10 +85,16 @@ export function RoomActivityTiles({
           style={({ pressed }) => [s.tile, { opacity: !enabled ? 0.4 : pressed ? 0.7 : 1 }]}
         >
           <View style={s.chip}>
-            <View style={[s.glyph, { borderColor: activity.color + "66", backgroundColor: "#151B37D9" }]}>
-              <activity.Icon size={20} color={activity.color} strokeWidth={1.85} accessible={false} />
+            <View style={[s.glyph, { borderColor: tone.edge, backgroundColor: tone.panel + "88" }]}>
+              <activity.Icon
+                size={20}
+                color={tone.light}
+                accent={tone.accent}
+                strokeWidth={1.85}
+                accessible={false}
+              />
             </View>
-            <Text numberOfLines={1} style={s.label}>
+            <Text numberOfLines={1} style={[s.label, { color: tone.text }]}>
               {activity.key === "lucky" ? "Lucky" : activity.key === "truth" ? "Truth" : activity.label}
             </Text>
           </View>
@@ -60,9 +105,36 @@ export function RoomActivityTiles({
 }
 
 const s = StyleSheet.create({
-  scroll: { flexGrow: 0, flexShrink: 0 },
-  rail: { paddingHorizontal: 10, paddingVertical: 5, gap: 5, flexGrow: 1, justifyContent: "space-around" },
-  tile: { minWidth: 46, minHeight: 50, justifyContent: "center" },
+  folded: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    minHeight: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    marginLeft: 12,
+    marginVertical: 6,
+    paddingHorizontal: 9,
+    gap: 6,
+  },
+  token: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  scroll: {
+    flexGrow: 0,
+    flexShrink: 0,
+    marginHorizontal: 12,
+    borderWidth: 1,
+    marginVertical: 5,
+    borderRadius: 20,
+  },
+  rail: { paddingHorizontal: 4, paddingVertical: 5, gap: 1, flexGrow: 1, justifyContent: "space-around" },
+  tile: { minWidth: 44, minHeight: 50, justifyContent: "center" },
   chip: { flexDirection: "column", gap: 3, alignItems: "center" },
   glyph: {
     width: 34,
@@ -73,12 +145,8 @@ const s = StyleSheet.create({
     alignItems: "center",
   },
   label: {
-    color: "#FFFDF9",
     fontSize: 11,
     lineHeight: 15,
     fontWeight: "700",
-    textShadowColor: "#080B1B",
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 3,
   },
 });

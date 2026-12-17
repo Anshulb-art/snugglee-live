@@ -15,6 +15,7 @@ import {
   Crown,
   Hand,
   LockKeyhole,
+  Mic,
   MicOff,
   Shield,
   Hourglass,
@@ -28,9 +29,10 @@ import { RoomPerson, RoomSnapshot } from "./api";
 import type { RoomStyle } from "./roomThemes";
 import { useRoomVoice } from "./LiveRoomProvider";
 import { microphoneLabel } from "./microphoneLabels";
-const speakingColor = "#79F2D2";
+import { useRoomTone } from "./RoomTone";
 
 export function SpeakingIndicator({ volume, size }: { volume: number; size: number }) {
+  const tone = useRoomTone();
   const progress = useRef(new Animated.Value(0)).current;
   const [reduce, setReduce] = useState(true);
   useEffect(() => {
@@ -63,7 +65,7 @@ export function SpeakingIndicator({ volume, size }: { volume: number; size: numb
         height: size,
         borderRadius: size / 2,
         borderWidth: 2,
-        borderColor: speakingColor,
+        borderColor: tone.talk,
         opacity: progress.interpolate({
           inputRange: [0, 0.08, 1],
           outputRange: [0, 0.72, 1],
@@ -82,15 +84,6 @@ export function SpeakingIndicator({ volume, size }: { volume: number; size: numb
     />
   );
 }
-const stylesByCollection: Record<RoomStyle, { accent: string; muted: string }> = {
-  Palace: { accent: "#FFE1A8", muted: "#3F2937" },
-  Storybook: { accent: "#FFE3B7", muted: "#492A27" },
-  Music: { accent: "#FFBAEB", muted: "#2F1B55" },
-  Nature: { accent: "#BAF8ED", muted: "#103640" },
-  Dreams: { accent: "#E4D0FF", muted: "#2D2547" },
-  Minimal: { accent: "#D6E6FF", muted: "#1D2838" },
-};
-
 // The two quills follow the portrait circle. Keep the central opening clear
 // for photos and leave members’ equipped frames unaltered.
 const HostCrest = memo(function HostCrest({
@@ -101,7 +94,8 @@ const HostCrest = memo(function HostCrest({
   collection: RoomStyle;
 }) {
   const width = diameter * 1.65;
-  const { accent } = stylesByCollection[collection];
+  const tone = useRoomTone();
+  const { accent } = tone;
   if (collection !== "Palace")
     return (
       <View
@@ -116,13 +110,13 @@ const HostCrest = memo(function HostCrest({
             <>
               <Path
                 d="M7 47v6 m6-13v20 m6-32v44 m6-33v22 m6-17v12 M134 44v12 m6-19v26 m6-41v56 m6-43v30 m6-19v8"
-                stroke="#71F3FF"
+                stroke={tone.light}
                 strokeLinecap="round"
                 strokeWidth="3"
               />
               <Path
                 d="M19 48v24 M25 50v11 M13 46v14 M146 46v32 M152 53v12 M140 44v19"
-                stroke="#FF72C2"
+                stroke={accent}
                 strokeLinecap="round"
                 strokeWidth="3"
               />
@@ -138,7 +132,7 @@ const HostCrest = memo(function HostCrest({
               />
               <Path
                 d="M11 65Q23 73 36 65 M129 65Q144 73 154 65"
-                stroke="#65DFC2"
+                stroke={tone.light}
                 strokeWidth="1.6"
                 strokeLinecap="round"
               />
@@ -148,7 +142,7 @@ const HostCrest = memo(function HostCrest({
             <>
               <Path
                 d="M13 44 Q22 48 32 40 L32 60 Q22 67 13 61Z M152 44 Q143 48 133 40 L133 60 Q143 67 152 61Z"
-                fill="#C67A48"
+                fill={tone.lift}
                 stroke={accent}
                 strokeWidth="1.3"
               />
@@ -170,7 +164,7 @@ const HostCrest = memo(function HostCrest({
                 d="M31 30 a17 17 0 1 0 3 33 Q12 51 31 30 M142 27 l4 17 12 4 -12 4 -4 17 -4 -17 -7 -4 7 -4 Z M156 19 l1 6 5 1 -5 1 -1 6 -1 -6 -5 -1 5 -1 Z"
                 fill={accent}
               />
-              <Path d="M22 46l3-9 3 9 5 2-5 2-3 9-3-9-5-2z" fill="#FCF5D6" />
+              <Path d="M22 46l3-9 3 9 5 2-5 2-3 9-3-9-5-2z" fill={tone.light} />
             </>
           )}
         </Svg>
@@ -179,26 +173,26 @@ const HostCrest = memo(function HostCrest({
   return (
     <View pointerEvents="none" accessible={false} style={{ position: "absolute", width, height: diameter }}>
       <Svg width={width} height={diameter} viewBox="0 0 165 100" fill="none">
-        <Path d="M82.5 4 A46 46 0 1 1 82.49 4" stroke="#F3C574" strokeWidth="1.25" />
-        <Path d="M82.5 8 A42 42 0 1 1 82.49 8" stroke="#FFE4A3" strokeWidth="3" />
+        <Path d="M82.5 4 A46 46 0 1 1 82.49 4" stroke={accent} strokeWidth="1.25" />
+        <Path d="M82.5 8 A42 42 0 1 1 82.49 8" stroke={tone.light} strokeWidth="3" />
         <Path
           d="M39 62 Q38 83 63 94 Q44 90 29 76 L37 79 Q21 71 16 58 L27 64 Q11 47 5 26 Q21 43 34 44 Z M126 62 Q127 83 102 94 Q121 90 136 76 L128 79 Q144 71 149 58 L138 64 Q154 47 160 26 Q144 43 131 44 Z"
-          fill="#955320"
-          stroke="#FDCF88"
+          fill={tone.lift}
+          stroke={accent}
           strokeWidth=".8"
         />
         <Path
           d="M5 26 Q19 39 34 44 L35 53 Q17 45 5 26 M15 49 Q26 57 36 58 L39 67 Q23 60 15 49 M23 67 Q34 72 41 73 L48 82 Q32 77 23 67 M160 26 Q146 39 131 44 L130 53 Q148 45 160 26 M150 49 Q139 57 129 58 L126 67 Q142 60 150 49 M142 67 Q131 72 124 73 L117 82 Q133 77 142 67"
-          fill="#FFDF96"
+          fill={accent}
         />
         <Path
           d="M5 26 Q17 39 34 44 M160 26 Q148 39 131 44 M52 16 Q82 -7 113 16"
-          stroke="#FFF8D6"
+          stroke={tone.light}
           strokeWidth="1.5"
         />
         <Path
           d="M28 20 l2 6 5 2 -5 2 -2 6 -2 -6 -5 -2 5 -2 Z M137 20 l2 6 5 2 -5 2 -2 6 -2 -6 -5 -2 5 -2 Z M82.5 89 L88 95 82.5 100 77 95 Z"
-          fill="#FFE3A0"
+          fill={tone.light}
         />
       </Svg>
     </View>
@@ -214,12 +208,17 @@ const EmptyMicSlot = memo(function EmptyMicSlot({
   waiting: boolean;
   locked: boolean;
 }) {
+  const tone = useRoomTone();
   const circleSize = diameter - 18;
   return (
     <LinearGradient
       pointerEvents="none"
       accessible={false}
-      colors={locked ? ["#100F25CB", "#160F29BB"] : ["#474962C4", "#132447D9"]}
+      colors={
+        locked
+          ? [tone.panel + "DB", tone.base + "F2"]
+          : [tone.lift + "F5", tone.panel + "EB", tone.base + "F2"]
+      }
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={{
@@ -231,11 +230,54 @@ const EmptyMicSlot = memo(function EmptyMicSlot({
         borderRadius: circleSize / 2,
         borderWidth: 1,
         borderStyle: "solid",
-        borderColor: waiting ? "#EBCFAEDD" : locked ? "#CDBBDC45" : "#FFEBD284",
+        borderColor: waiting ? tone.accent : locked ? tone.edge : tone.accent + "92",
+        borderTopColor: locked ? tone.edge : tone.light + "D9",
+        borderBottomColor: waiting ? tone.accent : tone.edge,
       }}
     />
   );
 });
+// Use a solid disc and a different silhouette for each state. Photos, busy
+// artwork and dark earned frames should never be the icon's background.
+const MicrophoneStatus = memo(function MicrophoneStatus({
+  number,
+  host,
+  size,
+  state,
+}: {
+  number: number;
+  host: boolean;
+  size: number;
+  state: "muted" | "restricted" | "on" | "speaking";
+}) {
+  const tone = useRoomTone();
+  const diameter = host ? (size >= 60 ? 28 : 25) : size >= 44 ? 23 : 21;
+  const muted = state === "muted" || state === "restricted";
+  const Icon = muted ? MicOff : state === "speaking" ? AudioLines : Mic;
+  const backgroundColor =
+    state === "speaking" ? tone.talk : state === "restricted" ? "#9A2143" : muted ? "#FFE2E5" : tone.accent;
+  const ink = state === "restricted" ? "#FFFFFF" : muted ? "#861638" : tone.onAccent;
+  return (
+    <View
+      testID={`room-seat-mic-${number}-${state}`}
+      pointerEvents="none"
+      accessible={false}
+      style={[
+        s.micState,
+        {
+          width: diameter,
+          height: diameter,
+          borderRadius: diameter / 2,
+          backgroundColor,
+          borderColor: tone.base,
+        },
+      ]}
+    >
+      <Icon color={ink} accent={ink} size={diameter - 6} strokeWidth={muted ? 2.85 : 2.5} />
+    </View>
+  );
+});
+
 const MicSeat = memo(function MicSeat({
   person,
   number,
@@ -246,6 +288,8 @@ const MicSeat = memo(function MicSeat({
   frame,
   volume,
   muted,
+  restricted,
+  quiet,
   onPerson,
   onSeat,
   columns,
@@ -266,10 +310,13 @@ const MicSeat = memo(function MicSeat({
   frame?: string;
   volume: number;
   muted: boolean;
+  restricted: boolean;
+  quiet: boolean;
   onPerson: (person: RoomPerson) => void;
   onSeat: (seat: number) => void;
 }) {
-  const { accent } = stylesByCollection[collection];
+  const tone = useRoomTone();
+  const { accent } = tone;
   const name = person?.profiles.display_name,
     admin = person && ["cohost", "moderator"].includes(person.room_role);
   // The shared frame adds 24dp to its size prop. Reserve a square +20dp
@@ -278,13 +325,14 @@ const MicSeat = memo(function MicSeat({
   const diameter = size + 20;
   const guestNumber = number - 1;
   const reconnecting = !!(person?.last_seen_at && Date.now() - Date.parse(person.last_seen_at) > 25000);
-  const speaking = !!person && !muted && !reconnecting && volume > 0;
+  const speaking = !!person && !muted && !restricted && !reconnecting && volume > 0;
+  const status = restricted ? "restricted" : muted ? "muted" : speaking ? "speaking" : "on";
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={
         person
-          ? `${name}, ${host ? "Host microphone" : admin ? "admin" : microphoneLabel(number)}, ${muted ? "muted" : "microphone on"}${person.profiles.level ? `, level ${person.profiles.level}` : ""}${reconnecting ? ", reconnecting" : speaking ? ", speaking" : ""}`
+          ? `${name}, ${host ? "Host microphone" : admin ? "admin" : microphoneLabel(number)}, ${restricted ? "muted by moderation" : muted ? "muted" : "microphone on"}${person.profiles.level ? `, level ${person.profiles.level}` : ""}${reconnecting ? ", reconnecting" : speaking ? ", speaking" : ""}`
           : `${microphoneLabel(number)}, ${locked ? "locked" : invited ? "invited" : requested ? "requested" : "empty"}`
       }
       accessibilityHint={
@@ -315,8 +363,10 @@ const MicSeat = memo(function MicSeat({
         {!person ? (
           <EmptyMicSlot diameter={diameter} waiting={!locked && !!(invited || requested)} locked={locked} />
         ) : null}
-        {featured && person && !frame ? <HostCrest diameter={diameter} collection={collection} /> : null}
-        <SpeakingIndicator size={size + 12} volume={speaking ? volume : 0} />
+        {featured && person && !frame && !quiet ? (
+          <HostCrest diameter={diameter} collection={collection} />
+        ) : null}
+        {speaking && !quiet && !frame ? <SpeakingIndicator size={size + 12} volume={volume} /> : null}
         {person ? (
           <>
             {frame ? (
@@ -337,7 +387,8 @@ const MicSeat = memo(function MicSeat({
                     width: size + 6,
                     height: size + 6,
                     borderRadius: (size + 6) / 2,
-                    borderColor: host ? accent : "#FFF1DDB8",
+                    borderColor: speaking ? tone.talk : host ? accent : tone.light + "CB",
+                    backgroundColor: tone.base + "C9",
                   },
                 ]}
               >
@@ -349,15 +400,7 @@ const MicSeat = memo(function MicSeat({
                 />
               </View>
             )}
-            {muted ? (
-              <View style={s.micState}>
-                <MicOff size={12} color={person.moderation_muted ? "#FFB7CF" : "#E8E0FF"} />
-              </View>
-            ) : speaking ? (
-              <View style={[s.micState, s.speaking]} pointerEvents="none" accessible={false}>
-                <AudioLines size={13} strokeWidth={2.5} color="#201938" />
-              </View>
-            ) : null}
+            <MicrophoneStatus number={number} size={size} host={!!host} state={status} />
           </>
         ) : (
           <>
@@ -367,37 +410,64 @@ const MicSeat = memo(function MicSeat({
               style={{ width: diameter, height: diameter, alignItems: "center", justifyContent: "center" }}
             >
               {locked ? (
-                <LockKeyhole color="#C8C7DB" size={size * 0.43} />
+                <LockKeyhole color={tone.muted} size={Math.max(18, size * 0.44)} />
               ) : (
                 <JoinSeat
-                  color="#FFF7FC"
+                  color={tone.light}
                   accent={accent}
-                  size={Math.max(23, size * 0.54)}
-                  strokeWidth={2.2}
+                  size={Math.max(22, size * 0.56)}
+                  strokeWidth={2.5}
                 />
               )}
             </View>
             {!locked && (invited || requested) ? (
-              <View pointerEvents="none" accessible={false} style={s.pendingMarker}>
-                {invited ? <Hourglass color="#EBCFAE" size={12} /> : <Hand color="#EBCFAE" size={12} />}
+              <View
+                pointerEvents="none"
+                accessible={false}
+                style={[s.pendingMarker, { backgroundColor: accent, borderColor: tone.base }]}
+              >
+                {invited ? (
+                  <Hourglass color={tone.onAccent} size={12} />
+                ) : (
+                  <Hand color={tone.onAccent} size={12} />
+                )}
               </View>
             ) : null}
           </>
         )}
       </View>
-      <View testID={`room-seat-identity-${number}`} style={[s.identity, featured && s.featuredIdentity]}>
+      <View
+        testID={`room-seat-identity-${number}`}
+        style={[
+          s.identity,
+          featured && s.featuredIdentity,
+          (person || locked || invited || requested) && {
+            backgroundColor: tone.base + "C9",
+            paddingHorizontal: featured ? 8 : 5,
+          },
+        ]}
+      >
         {featured && host ? (
           <View style={s.hostByline}>
             <Crown size={13} color={accent} />
             <Text style={[s.roleText, { color: accent }]} numberOfLines={1}>
               Host
             </Text>
-            {reconnecting ? <Hourglass size={12} color="#FFE2A3" /> : null}
+            {reconnecting ? <Hourglass size={12} color={accent} /> : null}
           </View>
         ) : admin ? (
-          <Shield size={12} color="#DACBFF" />
+          <Shield size={12} color={tone.light} />
         ) : null}
-        <Text numberOfLines={1} style={[s.name, !person && s.emptyName, featured && s.featuredName]}>
+        <Text
+          numberOfLines={1}
+          ellipsizeMode={person ? "tail" : "middle"}
+          style={[
+            s.name,
+            !person && s.emptyName,
+            featured && s.featuredName,
+            { color: person ? tone.text : tone.light, textShadowColor: tone.base },
+          ]}
+        >
           {name ??
             (locked
               ? `Locked · ${guestNumber}`
@@ -407,13 +477,14 @@ const MicSeat = memo(function MicSeat({
                   ? `Requested · ${guestNumber}`
                   : guestNumber)}
         </Text>
-        {!featured && reconnecting ? <Hourglass size={11} color="#FFE2A3" /> : null}
+        {!featured && reconnecting ? <Hourglass size={11} color={accent} /> : null}
       </View>
     </Pressable>
   );
 });
 export const MicSeatGrid = memo(function MicSeatGrid({
   snapshot,
+  viewerId,
   onPerson,
   onSeat,
   onInvite,
@@ -424,11 +495,14 @@ export const MicSeatGrid = memo(function MicSeatGrid({
   quiet?: boolean;
   onInvite?: () => void;
   snapshot: RoomSnapshot;
+  viewerId?: string;
   onPerson: (p: RoomPerson) => void;
   onSeat: (n: number) => void;
 }) {
   const { width, height = 800, fontScale = 1 } = useWindowDimensions();
-  const { accent, muted: surface } = stylesByCollection[collection];
+  const tone = useRoomTone();
+  const { accent } = tone;
+  const minimal = quiet || tone.key === "quiet";
   const requestedCount = Number(snapshot.room.seat_count ?? 9);
   const count = Number.isInteger(requestedCount) ? Math.max(1, Math.min(16, requestedCount)) : 9;
   const columns = width < 300 || fontScale >= 1.7 ? 3 : 4;
@@ -455,7 +529,7 @@ export const MicSeatGrid = memo(function MicSeatGrid({
   ).length;
   const voice = useRoomVoice(),
     [frames, setFrames] = useState<Record<string, string>>({});
-  const ids = quiet
+  const ids = minimal
     ? ""
     : snapshot.members
         .filter((m) => m.seat_number !== null)
@@ -506,11 +580,21 @@ export const MicSeatGrid = memo(function MicSeatGrid({
       state = snapshot.seats.find((s) => s.seat_number === n);
     // Both voice engines report active IDs. A cached level alone can outlast a speaker.
     const publicId = Number(person?.profiles.public_id);
-    const active =
-      voice.joined &&
-      voice.network !== "connecting" &&
-      voice.network !== "offline" &&
-      voice.activeSpeakerUids.includes(publicId);
+    const connected = voice.joined && voice.network !== "connecting" && voice.network !== "offline";
+    const active = connected && voice.activeSpeakerUids.includes(publicId);
+    const ownSeat = !!viewerId && person?.user_id === viewerId;
+    // The local microphone may already be silenced while a snapshot is
+    // pending. An active speaker sample must never override a server mute.
+    const muted = !!(
+      person?.mic_muted ||
+      (ownSeat && (!connected || voice.muted || voice.isPublisher === false || snapshot.me?.micMuted))
+    );
+    const restricted = !!(
+      person?.moderation_muted ||
+      state?.muted_by_host ||
+      (!host && snapshot.settings?.mute_all) ||
+      (ownSeat && (snapshot.me?.moderationMuted || snapshot.me?.micRestricted))
+    );
     return (
       <MicSeat
         key={n}
@@ -524,16 +608,11 @@ export const MicSeatGrid = memo(function MicSeatGrid({
         locked={!!state?.locked}
         invited={snapshot.invites.some((i) => i.seat_number === n)}
         requested={snapshot.requests.some((r) => r.preferred_seat === n)}
-        frame={person && !quiet ? frames[person.user_id] : undefined}
+        quiet={minimal}
+        frame={person && !minimal ? frames[person.user_id] : undefined}
         volume={active ? Math.max(12, voice.speakerVolumes[publicId] ?? 0) : 0}
-        muted={
-          !!(
-            person?.mic_muted ||
-            person?.moderation_muted ||
-            state?.muted_by_host ||
-            (!host && snapshot.settings?.mute_all)
-          )
-        }
+        muted={muted}
+        restricted={restricted}
         onPerson={onPerson}
         onSeat={onSeat}
       />
@@ -544,9 +623,13 @@ export const MicSeatGrid = memo(function MicSeatGrid({
       {hostSeat != null ? (
         <View testID="room-host-position" style={s.hostPosition}>
           {width >= 336 && fontScale < 1.4 && count > 1 ? (
-            <View style={s.availability} testID="room-open-count" pointerEvents="none">
-              <View style={[s.dot, { backgroundColor: available > 0 ? "#81EFD2" : "#C5BBD4" }]} />
-              <Text style={s.availabilityText} numberOfLines={1}>
+            <View
+              style={[s.availability, { backgroundColor: tone.base + "C9" }]}
+              testID="room-open-count"
+              pointerEvents="none"
+            >
+              <View style={[s.dot, { backgroundColor: available > 0 ? tone.talk : tone.muted }]} />
+              <Text style={[s.availabilityText, { color: tone.text }]} numberOfLines={1}>
                 {available ? available + (available === 1 ? " open mic" : " open mics") : "Full stage"}
               </Text>
             </View>
@@ -562,7 +645,9 @@ export const MicSeatGrid = memo(function MicSeatGrid({
               style={({ pressed }) => [s.invite, { opacity: pressed ? 0.7 : 1 }]}
               onPress={onInvite}
             >
-              <View style={[s.invitePill, { backgroundColor: surface + "DC", borderColor: accent + "77" }]}>
+              <View
+                style={[s.invitePill, { backgroundColor: tone.panel + "EB", borderColor: accent + "87" }]}
+              >
                 <Send size={15} color={accent} />
                 <Text style={[s.inviteText, { color: accent }]} numberOfLines={1}>
                   Invite
@@ -600,12 +685,10 @@ const s = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 12,
     borderRadius: 18,
-    backgroundColor: "#332644A6",
-    borderColor: "#FFE1A462",
     borderWidth: 1,
     minHeight: 31,
   },
-  inviteText: { fontSize: 12, fontWeight: "700", color: "#FFE6AB", flexShrink: 1 },
+  inviteText: { fontSize: 12, fontWeight: "700", flexShrink: 1 },
   grid: { width: "100%", flexDirection: "row", flexWrap: "wrap", justifyContent: "center" },
   seat: {
     width: "25%",
@@ -619,7 +702,8 @@ const s = StyleSheet.create({
   availability: {
     position: "absolute",
     left: 0,
-    width: "30%",
+    maxWidth: "30%",
+    paddingHorizontal: 7,
     justifyContent: "center",
     flexDirection: "row",
     alignItems: "center",
@@ -628,12 +712,11 @@ const s = StyleSheet.create({
     borderRadius: 17,
   },
   dot: { width: 6, height: 6, borderRadius: 3 },
-  availabilityText: { flexShrink: 1, color: "#F3EEFF", fontSize: 12, fontWeight: "500" },
+  availabilityText: { flexShrink: 1, fontSize: 12, fontWeight: "600" },
   portraitRim: {
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    backgroundColor: "#FFF0F60A",
   },
   identity: {
     maxWidth: "100%",
@@ -643,52 +726,44 @@ const s = StyleSheet.create({
     justifyContent: "center",
     gap: 3,
     paddingHorizontal: 1,
+    paddingVertical: 1,
+    borderRadius: 12,
     marginTop: 0,
   },
   featuredIdentity: { maxWidth: "100%", minHeight: 21, flexDirection: "row", alignItems: "center", gap: 5 },
   name: {
-    color: "#FFFFFF",
     fontSize: 13,
     lineHeight: 16,
     fontWeight: "600",
     maxWidth: "100%",
     flexShrink: 1,
     minWidth: 0,
-    textShadowColor: "#0B0C1FF0",
     textShadowRadius: 3,
     textShadowOffset: { width: 0, height: 1 },
   },
-  emptyName: { color: "#EEE9FF", fontSize: 11, fontWeight: "500" },
+  emptyName: { fontSize: 12, fontWeight: "600" },
   featuredName: { fontSize: 16, lineHeight: 21, fontWeight: "700" },
   pendingMarker: {
     position: "absolute",
     right: 4,
     top: 6,
-    width: 17,
-    height: 17,
+    width: 19,
+    height: 19,
     borderRadius: 10,
-    backgroundColor: "#35243F",
-    borderWidth: 1,
-    borderColor: "#EBCFAE3D",
+    borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
   },
   micState: {
     position: "absolute",
-    bottom: 6,
-    right: 6,
-    width: 19,
-    height: 19,
-    backgroundColor: "#201938",
-    borderRadius: 10,
+    zIndex: 4,
+    bottom: 3,
+    right: 2,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "#DACBFF80",
+    borderWidth: 1.5,
   },
-  speaking: { backgroundColor: speakingColor, borderColor: "#201938" },
   roleText: {
-    color: "#FFE2A3",
     fontSize: 12,
     lineHeight: 16,
     fontWeight: "700",

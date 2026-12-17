@@ -43,6 +43,7 @@ function runtime(options = {}) {
               ? o[k]
               : (...args) => {
                   calls.push([k, ...args]);
+                  if (options.failNative?.(k,...args)) return -1;
                   return 0;
                 },
         },
@@ -306,4 +307,46 @@ test("Personal playback filters persist across reconnects and reset when switchi
     assert.equal(h.voice.personallyMuted.size,0);
     assert.ok(!h.calls.slice(next).some(c=>c[0]==="playback-filter"));
   } finally { if(tree) await act(()=>tree.unmount()); }
+});
+
+test("A later self-mute wins over a delayed capture permission and authorization refresh",async()=>{
+  let approve,tree;
+  const permissionPromise=new Promise(resolve=>{approve=resolve;});
+  const h=runtime({desiredMuted:true,permissionPromise});
+  try {
+    await act(async()=>{tree=create(React.createElement(h.Component));});
+    await act(()=>h.handler.onJoinChannelSuccess());
+    const opening=h.voice.setMuted(false);
+    await act(async()=>{await h.voice.setMuted(true);approve();await opening;await h.voice.refreshRole();});
+    assert.equal(h.voice.muted,true);
+    assert.ok(!h.calls.some(c=>c[0]==="enableLocalAudio"&&c[1]===true));
+  } finally { if(tree)await act(()=>tree.unmount()); }
+});
+
+test("Native capture refusal immediately closes publication and never displays a live microphone",async()=>{
+  let tree;
+  const h=runtime({desiredMuted:true,failNative:(name,value)=>name==="enableLocalAudio"&&value===true});
+  try{
+    await act(async()=>{tree=create(React.createElement(h.Component));});
+    await act(()=>h.handler.onJoinChannelSuccess());
+    await act(async()=>assert.rejects(h.voice.setMuted(false),/start your microphone/));
+    assert.equal(h.voice.muted,true);
+    assert.ok(!h.calls.some(c=>c[0]==="muteLocalAudioStream"&&c[1]===false));
+    assert.deepEqual(h.calls.filter(c=>c[0]==="enableLocalAudio").at(-1),["enableLocalAudio",false]);
+  } finally { if(tree)await act(()=>tree.unmount()); }
+});
+
+test("A channel leaves if all native mute operations refuse to stop capture and publication",async()=>{
+  let fail=false,tree;
+  const h=runtime({failNative:name=>fail&&["enableLocalAudio","muteLocalAudioStream","updateChannelMediaOptions"].includes(name)});
+  try{
+    await act(async()=>{tree=create(React.createElement(h.Component));});
+    await act(()=>h.handler.onJoinChannelSuccess());
+    assert.equal(h.voice.muted,false);
+    fail=true;
+    await act(async()=>{await h.voice.setMuted(true);});
+    assert.ok(h.calls.some(c=>c[0]==="leaveChannel"));
+    assert.equal(h.voice.muted,true);
+    assert.equal(h.voice.joined,false);
+  } finally{if(tree)await act(()=>tree.unmount());}
 });

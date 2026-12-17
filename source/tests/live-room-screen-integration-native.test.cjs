@@ -6,6 +6,7 @@ const React = require('react');
 const { act, create } = require('react-test-renderer');
 global.IS_REACT_ACT_ENVIRONMENT = true;
 function load(file, mocks) {
+  mocks['./RoomTone'] = require('./room-tone-harness.cjs');
   const mod = { exports: {} };
   const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true, target: ts.ScriptTarget.ES2022 } }).outputText;
   new Function('module', 'exports', 'require', 'setInterval', 'clearInterval', code)(mod, mod.exports, id => mocks[id.endsWith('/VoiceIcons') ? 'lucide-react-native' : id] ?? require(id), () => 1, () => {});
@@ -21,7 +22,7 @@ function runtime({ role = 'listener', initialGame, resetBackground = false, dime
   const snapshot = {
     room: { id: room, name: 'Evening lounge', room_id: 50005, created_by: 'host', games_enabled: true, gifts_enabled: true },
     members: [member('host', 'host', 1), ...(uid === 'host' ? [] : [member(uid, role === 'cohost' ? 'cohost' : 'listener', role === 'cohost' ? 2 : null)])],
-    settings: { allow_raise_hand: true, allow_reactions: true }, me: {}, seats: [], requests: [], invites: [],
+    settings: { allow_raise_hand: true, allow_reactions: true }, me: {canPublish:role==="host"||role==="cohost"}, seats: [], requests: [], invites: [],
   };
   const auth = { session: { user: { id: uid } }, profile: { id: uid, role: platformRole, display_name: 'Member' }, wallet: { coins: 12, crystals: 8 }, refreshAccount: async () => calls.push(['refresh-account']) };
   const live = { snapshot, active: { roomId: room }, session: { admitted: true, busy: false, visitId: 'visit-a' }, enter: args => calls.push(['enter', args]), setVisible: value => calls.push(['visible', value]), leave: () => calls.push(['leave']), refresh: async () => calls.push(['refresh']) };

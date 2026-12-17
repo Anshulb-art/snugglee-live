@@ -17,7 +17,7 @@ const { outputText } = ts.transpileModule(source, {
 });
 global.IS_REACT_ACT_ENVIRONMENT = true;
 
-async function room(t) {
+async function room(t, options = {}) {
   let now = 0,
     id = 0,
     live,
@@ -83,14 +83,16 @@ async function room(t) {
     "../context/AuthContext": { useAuth: () => ({ session: { user: { id: "me" } } }) },
     "../hooks/useRoomSession": { useRoomSession: () => session },
     "../services/supabase": { supabase },
-    "../services/mic": { controlRoomMic: () => new Promise((resolve) => mic.push(resolve)) },
+    "../services/mic": { controlRoomMic: options.controlRoomMic || (() => new Promise((resolve) => mic.push(resolve))) },
     "../hooks/useRoomVoiceEngine": {
-      useRoomVoiceEngine: () => ({
-        joined: true,
-        muted: true,
+      useRoomVoiceEngine: (_roomId,ready,mutedOnJoin) => ({
+        joined: options.joined !== false && ready,
+        muted: options.muted ?? true,
+        mutedOnJoin,
+        requestMicrophonePermission: options.permission || (async () => true),
         refreshRole: async () => {},
-        refreshAfterMicChange: async () => mic.push("token"),
-        setMuted: async (value) => mic.push(value),
+        refreshAfterMicChange: options.refreshAfterMicChange || (async () => mic.push("token")),
+        setMuted: options.setMuted || (async (value) => mic.push(value)),
       }),
     },
     "./api": {
@@ -183,7 +185,7 @@ async function room(t) {
         else
           read.resolve({
             room: { id: read.room, room_id: 23, is_live: true, name },
-            me: { micMuted: true },
+            me: { micMuted: true, canPublish: true, ...options.me },
             members: [],
             settings: {},
             seats: [],
@@ -316,6 +318,7 @@ test("A late unmute cannot publish the microphone in a new visit to the same roo
   await r.finish(0);
   const toggle = r.voice.toggleMute;
   const old = toggle();
+  await Promise.resolve();
   assert.equal(r.mic.length, 1);
   await r.update({ visitId: "renewed" });
   await r.finish(1);
@@ -324,4 +327,74 @@ test("A late unmute cannot publish the microphone in a new visit to the same roo
   await assert.rejects(toggle(), /Join a live room/);
   assert.equal(r.mic.length, 1);
   assert.equal(r.reads.length, 2);
+});
+
+test("A legacy open host seat starts muted locally and publishes only after consent and fresh authority",async t=>{
+  const events=[];
+  const opts={
+    me:{roomRole:"host",micMuted:false,canPublish:true},
+    permission:async()=>{events.push("permission");return true;},
+    controlRoomMic:async p=>events.push(p),
+    refreshAfterMicChange:async()=>events.push("auth"),
+    setMuted:async value=>{events.push(value);return true;},
+  };
+  const r=await room(t,opts);
+  await r.finish(0);
+  assert.equal(r.voice.mutedOnJoin,true);
+  assert.deepEqual(events,[]);
+  await r.voice.toggleMute(false);
+  assert.deepEqual(events,["permission",{action:"self_mute",roomId:"a",muted:false},"auth",false]);
+  assert.equal(r.reads.length,2,"mic control must not wait on a pending snapshot after going live");
+  await r.voice.toggleMute(true);
+  assert.deepEqual(events.slice(-3),[true,{action:"self_mute",roomId:"a",muted:true},"auth"]);
+});
+
+test("A mute preempts a pending permission dialog before it can request an unmute",async t=>{
+  let grant;
+  const r=await room(t,{permission:()=>new Promise(res=>{grant=res;})});
+  await r.finish(0);
+  const old=r.voice.toggleMute(false);
+  const safer=r.voice.toggleMute(true);
+  assert.deepEqual(r.mic,[true]);
+  grant(true);
+  await old;
+  assert.equal(r.mic.length,2);
+  r.mic[1]();
+  await safer;
+  assert.ok(!r.mic.includes(false));
+});
+
+test("Denied device access, disconnected voice, a lost seat or a restriction never request an open microphone",async t=>{
+  for(const options of [
+    {permission:async()=>false},
+    {joined:false},
+    {me:{canPublish:false}},
+    {me:{micRestricted:true}},
+    {me:{moderationMuted:true}},
+  ]){
+    const r=await room(t,options);
+    await r.finish(0);
+    await assert.rejects(r.voice.toggleMute(false),/settings|reconnecting|restricted/);
+    assert.deepEqual(r.mic,[]);
+    const close=r.voice.toggleMute(true);
+    assert.deepEqual(r.mic,[true],"local mute always starts first");
+    await Promise.resolve();
+    r.mic[1]();
+    await close;
+    assert.ok(!r.mic.includes(false));
+  }
+});
+
+test("Failed voice grant or failed native capture restores the muted preference without reopening",async t=>{
+  for(const fail of ["token","capture"]){
+    const sent=[];
+    const r=await room(t,{
+      controlRoomMic:async p=>sent.push(p.muted),
+      refreshAfterMicChange:async()=>{if(fail==="token")throw Error("grant failed");},
+      setMuted:async value=>{sent.push(value?"closed":"attempt");return value;},
+    });
+    await r.finish(0);
+    await assert.rejects(r.voice.toggleMute(false),/grant failed|access changed/);
+    assert.deepEqual(sent,fail==="token"?[false,"closed",true]:[false,"attempt","closed",true]);
+  }
 });

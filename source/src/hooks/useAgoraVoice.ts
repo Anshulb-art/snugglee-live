@@ -63,7 +63,8 @@ async function fetchVoiceToken(roomId: string): Promise<AgoraTokenPayload> {
             : "Voice connection interrupted. Please try again.",
     );
   }
-  if (!data?.token || !data?.channel || !data?.uid)
+  if (!data?.token || !data?.channel || !data?.uid ||
+      !["publisher", "subscriber"].includes(data.rtcRole) || typeof data.micMuted !== "boolean")
     throw new Error(data?.error || "Voice token could not be created.");
   return data as AgoraTokenPayload;
 }
@@ -80,6 +81,7 @@ export function useAgoraVoice(
   const mutedRef = useRef(Boolean(desiredMuted));
   const desiredMutedRef = useRef(Boolean(desiredMuted));
   const interruptedRef = useRef(false);
+  const microphoneRevision = useRef(0);
 
   const refreshing = useRef<Promise<void> | null>(null);
   const [connectionAttempt, setConnectionAttempt] = useState(0);
@@ -124,71 +126,61 @@ export function useAgoraVoice(
   }, []);
 
   const applyMicrophoneState = useCallback(
-    (engine: IRtcEngine, value: boolean) => {
-      mutedRef.current = value;
-      try {
-        engine.muteLocalAudioStream(value);
-      } catch {}
-      // Strong mic gating: stop capture as well as publication. This prevents a UI mute
-      // from leaving a live microphone track behind on some Android devices.
-      if (value) {
-        try {
-          engine.stopAudioMixing();
-        } catch {}
+    (engine: IRtcEngine, mute: boolean, joining = false) => {
+      const accepted = (call: () => number) => {
+        try { return call() === 0; } catch { return false; }
+      };
+      // Refuse to display a live mic if a native capture or publishing step failed.
+      const failed = !mute && !(
+        accepted(() => engine.enableLocalAudio(true)) &&
+        accepted(() => engine.adjustRecordingSignalVolume(100)) &&
+        (joining || (
+          accepted(() => engine.updateChannelMediaOptions({ publishMicrophoneTrack: true })) &&
+          accepted(() => engine.muteLocalAudioStream(false))
+        ))
+      );
+      const closed = mute || failed;
+      if (closed) {
+        const silenced = accepted(() => engine.muteLocalAudioStream(true));
+        try { engine.stopAudioMixing(); } catch {}
         if (mountedRef.current) setMusicMixing("idle");
-        try {
-          (engine as any).updateChannelMediaOptions?.({
-            publishMicrophoneTrack: false,
-          });
-        } catch {}
-        try {
-          (engine as any).adjustRecordingSignalVolume?.(0);
-        } catch {}
-        try {
-          engine.enableLocalAudio(false);
-        } catch {}
-      } else {
-        try {
-          engine.enableLocalAudio(true);
-        } catch {}
-        try {
-          (engine as any).adjustRecordingSignalVolume?.(100);
-        } catch {}
-        try {
-          (engine as any).updateChannelMediaOptions?.({
-            publishMicrophoneTrack: true,
-          });
-        } catch {}
-        try {
-          engine.muteLocalAudioStream(false);
-        } catch {}
-      }
-      if (mountedRef.current) {
-        setMutedState(value);
-        if (value) {
-          const localUid = tokenRef.current?.uid;
-          if (localUid)
-            setActiveSpeakerUids((current) =>
-              current.filter((id) => id !== localUid),
-            );
+        const unpublished = accepted(() => engine.updateChannelMediaOptions({ publishMicrophoneTrack: false }));
+        accepted(() => engine.adjustRecordingSignalVolume(0));
+        const disabled = accepted(() => engine.enableLocalAudio(false));
+        // If neither capture nor publication responds, close the channel itself.
+        if (!joining && !silenced && !unpublished && !disabled) {
+          accepted(() => engine.leaveChannel());
+          desiredMutedRef.current = true;
+          setJoined(false);
+          setNetwork("offline");
+          setError("Voice disconnected because the microphone could not be muted.");
         }
       }
+      mutedRef.current = closed;
+      if (failed) {
+        desiredMutedRef.current = true;
+        setError("Your microphone could not start. Check microphone access and try again.");
+      }
+      if (mountedRef.current) {
+        setMutedState(closed);
+        if (closed) {
+          const localUid = tokenRef.current?.uid;
+          if (localUid)
+            setActiveSpeakerUids((current) => current.filter((id) => id !== localUid));
+        }
+      }
+      return !failed;
     },
     [],
   );
 
   useEffect(() => {
-    desiredMutedRef.current = Boolean(desiredMuted);
-    const safeMuted =
-      Boolean(desiredMuted) || tokenRef.current?.micMuted === true || interruptedRef.current;
-    if (
-      !engineRef.current ||
-      rtcRole !== "publisher" ||
-      mutedRef.current === safeMuted
-    )
-      return;
-    applyMicrophoneState(engineRef.current, safeMuted);
-  }, [desiredMuted, rtcRole, applyMicrophoneState]);
+    // A snapshot can take permission away. Only an explicit tap can reopen capture.
+    if (!desiredMuted) return;
+    desiredMutedRef.current = true;
+    microphoneRevision.current++;
+    if (engineRef.current && !mutedRef.current) applyMicrophoneState(engineRef.current, true);
+  }, [desiredMuted, applyMicrophoneState]);
 
   const applyServerRole = useCallback(async () => {
     if (!roomId || !engineRef.current) return;
@@ -199,35 +191,31 @@ export function useAgoraVoice(
         const Agora = getAgora(),
           next = await fetchVoiceToken(roomId);
         if (engineRef.current !== engine || !mountedRef.current) return;
-        if (
-          next.rtcRole === "publisher" &&
-          tokenRef.current?.rtcRole !== "publisher" &&
-          !next.micMuted && !desiredMutedRef.current
-        ) {
-          if (!(await ensureMicrophonePermission()))
-            throw new Error(
-              "Microphone permission is required to take a mic seat.",
-            );
-          if (engineRef.current !== engine || !mountedRef.current) return;
-        }
-        tokenRef.current = next;
-        // Gate capture before changing roles or refreshing privileges.
+        if (tokenRef.current && (next.uid !== tokenRef.current.uid || next.channel !== tokenRef.current.channel))
+          throw new Error("Voice identity changed. Rejoin the room.");
         const publish = next.rtcRole === "publisher";
-        applyMicrophoneState(
-          engine,
-          !publish || next.micMuted || desiredMutedRef.current || interruptedRef.current,
-        );
-        engine.setClientRole(
-          publish
-            ? Agora.ClientRoleType.ClientRoleBroadcaster
-            : Agora.ClientRoleType.ClientRoleAudience,
-        );
-        engine.renewToken(next.token);
+        if (!publish || next.micMuted) {
+          desiredMutedRef.current = true;
+          microphoneRevision.current++;
+          applyMicrophoneState(engine, true);
+        }
+        const changingRole = tokenRef.current?.rtcRole !== next.rtcRole;
+        tokenRef.current = next;
+        const role = publish
+          ? Agora.ClientRoleType.ClientRoleBroadcaster
+          : Agora.ClientRoleType.ClientRoleAudience;
+        if (engine.renewToken(next.token) !== 0 || (changingRole && engine.setClientRole(role) !== 0))
+          throw new Error("Voice permissions could not be renewed.");
+        if (changingRole && desiredMutedRef.current) applyMicrophoneState(engine, true);
+        // Renewing privileges must never turn on capture. A fresh explicit
+        // unmute below is the only way to move from muted to speaking.
         setRtcRole(next.rtcRole);
         setRoomRole(next.roomRole);
         setError(null);
       } catch (e) {
         if (engineRef.current === engine && mountedRef.current) {
+          desiredMutedRef.current = true;
+          microphoneRevision.current++;
           applyMicrophoneState(engine, true);
           setError(
             "Voice authorization interrupted. Your microphone is off while we reconnect.",
@@ -247,31 +235,30 @@ export function useAgoraVoice(
 
   const setMuted = useCallback(
     async (value: boolean) => {
-      if (!engineRef.current) {
-        if (!value)
-          throw new Error("Voice is still connecting. Try again shortly.");
-        return;
-      }
+      const ticket = ++microphoneRevision.current;
       const engine = engineRef.current;
-      if (
-        !value &&
-        (tokenRef.current?.rtcRole !== "publisher" ||
-          tokenRef.current?.micMuted)
-      )
-        throw new Error("Your microphone is restricted.");
-      if (!value && !(await ensureMicrophonePermission()))
-        throw new Error(
-          "Allow microphone access in your phone settings to speak.",
-        );
-      // A system permission sheet can outlive this room or a moderation change.
-      if (engineRef.current !== engine || !mountedRef.current) return;
-      if (!value && (tokenRef.current?.rtcRole !== "publisher" || tokenRef.current?.micMuted))
-        throw new Error("Your microphone is restricted.");
-      if (!value) interruptedRef.current = false;
-      desiredMutedRef.current = value;
-      applyMicrophoneState(engine, value);
+      if (value) {
+        desiredMutedRef.current = true;
+        if (engine) applyMicrophoneState(engine, true);
+        return true;
+      }
+      if (!engine) throw new Error("Voice is still connecting. Try again shortly.");
+      const permitted = () => tokenRef.current?.rtcRole === "publisher" && !tokenRef.current.micMuted;
+      if (!permitted()) throw new Error("Your microphone is restricted.");
+      if (!(await ensureMicrophonePermission()))
+        throw new Error("Allow microphone access in your phone settings to speak.");
+      // A room change, newer mute or interruption wins over a late system dialog.
+      if (engineRef.current !== engine || !mountedRef.current) return false;
+      if (!permitted()) throw new Error("Your microphone is restricted.");
+      if (ticket !== microphoneRevision.current) return false;
+      interruptedRef.current = false;
+      desiredMutedRef.current = false;
+      if (!applyMicrophoneState(engine, false))
+        throw new Error("Couldn’t start your microphone. Check microphone access and try again.");
+      setError(null);
+      return true;
     },
-    [rtcRole, applyMicrophoneState],
+    [applyMicrophoneState],
   );
 
   const setSpeakerphone = useCallback(async (value: boolean) => {
@@ -365,6 +352,7 @@ export function useAgoraVoice(
         tokenRef.current = auth;
 
         const publisher = auth.rtcRole === "publisher";
+        if (!publisher || auth.micMuted) desiredMutedRef.current = true;
         if (publisher && !desiredMutedRef.current && !auth.micMuted) {
           const allowed = await ensureMicrophonePermission();
           if (!allowed)
@@ -449,6 +437,7 @@ export function useAgoraVoice(
           onLocalAudioStateChanged: (_connection, state, reason) => {
             if (Number(state) !== 3 && Number(reason) !== 8) return;
             interruptedRef.current = true;
+            microphoneRevision.current++;
             desiredMutedRef.current = true;
             if (engineRef.current) applyMicrophoneState(engineRef.current, true);
             setError(Number(reason) === 8
@@ -458,6 +447,7 @@ export function useAgoraVoice(
           onPermissionError: (permission) => {
             if (Number(permission) !== 0) return;
             interruptedRef.current = true;
+            microphoneRevision.current++;
             desiredMutedRef.current = true;
             if (engineRef.current) applyMicrophoneState(engineRef.current, true);
             setError("Allow microphone access in your phone settings to speak.");
@@ -470,6 +460,8 @@ export function useAgoraVoice(
                 current === "offline" ? "good" : current,
               );
             else if (numeric === 1 || numeric === 5) {
+              desiredMutedRef.current = true;
+              microphoneRevision.current++;
               setNetwork("offline");
               setJoined(false);
               setJoining(false);
@@ -500,6 +492,8 @@ export function useAgoraVoice(
               console.log("Agora audio mixing", state, reason);
           },
           onError: (_err, message) => {
+            desiredMutedRef.current = true;
+            microphoneRevision.current++;
             if (message) setError(message);
             setJoining(false);
             if (engineRef.current)
@@ -540,9 +534,11 @@ export function useAgoraVoice(
         if (publisher) {
           // Set the join option as well as the engine state so a microphone track is never
           // published for a muted member during the join transition.
-          applyMicrophoneState(engine, initialMuted);
+          if (!applyMicrophoneState(engine, initialMuted, true))
+            throw new Error("Your microphone could not start. Reconnect and try again.");
         } else {
-          applyMicrophoneState(engine, true);
+          desiredMutedRef.current = true;
+          applyMicrophoneState(engine, true, true);
         }
         setRtcRole(auth.rtcRole);
         setRoomRole(auth.roomRole);
@@ -601,6 +597,10 @@ export function useAgoraVoice(
           engine.release();
         } catch {}
       }
+      desiredMutedRef.current = true;
+      microphoneRevision.current++;
+      mutedRef.current = true;
+      setMutedState(true);
       engineRef.current = null;
       handlerRef.current = null;
       tokenRef.current = null;
@@ -649,6 +649,7 @@ export function useAgoraVoice(
     error,
     musicMixing,
     setMuted,
+    requestMicrophonePermission: ensureMicrophonePermission,
     setSpeakerphone,
     setListening,
     personallyMuted,

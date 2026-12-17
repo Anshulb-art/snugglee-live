@@ -20,6 +20,7 @@ function runtime() {
   const code = ts.transpileModule(fs.readFileSync("src/room/RoomEvents.tsx", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
   const module = { exports: {} };
   new Function("require", "exports", "setTimeout", "clearTimeout", code)((id) => {
+    if (id === "./RoomTone") return require("./room-tone-harness.cjs");
     if (id === "react" || id === "react/jsx-runtime") return require(id);
     if (id === "react-native") return { View: "View", Text: "Text", Pressable: "Button" };
     if (id.endsWith("/services/supabase")) return { supabase };

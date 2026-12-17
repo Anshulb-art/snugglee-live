@@ -23,22 +23,28 @@ export function GameVoiceControls({ matchId, enabled = true, onActiveChange, mat
   const muted = roomMode ? roomVoice.muted : game.muted;
   const connecting = roomMode ? roomVoice.joining : ["connecting", "reconnecting"].includes(game.state);
   const busy = roomBusy || game.busy;
-  const canSpeak = roomMode ? roomVoice.isPublisher : game.canSpeak;
+  // A muted speaker may have a receive-only token until they opt in again.
+  const me = room.snapshot?.me;
+  const canSpeak = roomMode
+    ? !!me?.canPublish && !me.micRestricted && !me.moderationMuted
+    : game.canSpeak;
+  const micDisabled = roomMode && !muted ? false : busy || (!canSpeak && muted);
   const error = roomError || (roomMode ? roomVoice.error : game.error);
   const active = enabled && listening;
   useEffect(() => { onActiveChange?.(active); }, [active, onActiveChange]);
   useEffect(() => () => onActiveChange?.(false), [onActiveChange]);
 
   const toggleRoom = async (mic: boolean) => {
-    if (roomBusy) return;
+    if (mic && micDisabled) return;
+    if (roomBusy && !(mic && !muted)) return;
     setRoomBusy(true); setRoomError("");
     try {
       if (mic) {
-        if (!roomVoice.listening) await roomVoice.setListening(true);
-        await roomVoice.toggleMute();
+        if (muted && !roomVoice.listening) await roomVoice.setListening(true);
+        await roomVoice.toggleMute(!muted);
       } else if (roomVoice.listening) {
         // Self-mute through the existing server flow before turning playback off.
-        if (!roomVoice.muted) await roomVoice.toggleMute();
+        if (!roomVoice.muted) await roomVoice.toggleMute(true);
         await roomVoice.setListening(false);
       } else await roomVoice.setListening(true);
     } catch (e) { setRoomError(e instanceof Error ? e.message : "Voice could not change."); }
@@ -58,9 +64,9 @@ export function GameVoiceControls({ matchId, enabled = true, onActiveChange, mat
         {connecting ? <ActivityIndicator size="small" color={ink(true)} /> : listening ? <Headphones size={17} color={ink(true)} /> : <VolumeX size={17} color={ink(false)} />}
         <Text style={[styles.label, listening && styles.activeLabel, {color:ink(listening)}]}>{voiceLabel}</Text>
       </Pressable>
-      {connected && <Pressable accessibilityRole="button" accessibilityLabel={muted ? "Unmute microphone" : "Mute microphone"} accessibilityState={{ disabled: busy || (!canSpeak && muted), selected: !muted }} disabled={busy || (!canSpeak && muted)} onPress={() => roomMode ? void toggleRoom(true) : void game.toggleMic()} style={[styles.control, !muted && styles.selected, !canSpeak && styles.disabled, controlStyle(!muted)]}>
+      {connected && <Pressable accessibilityRole="button" accessibilityLabel={muted ? "Unmute microphone" : "Mute microphone"} accessibilityState={{ disabled: micDisabled, selected: !muted }} disabled={micDisabled} onPress={() => roomMode ? void toggleRoom(true) : void game.toggleMic()} style={[styles.control, !muted && styles.selected, !canSpeak && muted && styles.disabled, controlStyle(!muted)]}>
         {muted ? <MicOff size={17} color={ink(false)} /> : <Mic size={17} color={ink(true)} />}
-        <Text style={[styles.label, !muted && styles.activeLabel,{color:ink(!muted)}]}>{!canSpeak ? "Listen only" : muted ? "Mic off" : "Mic on"}</Text>
+        <Text style={[styles.label, !muted && styles.activeLabel,{color:ink(!muted)}]}>{muted && !canSpeak ? "Listen only" : muted ? "Unmute" : "Mute"}</Text>
       </Pressable>}
       {(roomMode || connected) && <Text style={[styles.detail, material && {color:material.muted}]}>{roomMode ? "Room audio" : `${game.remoteCount} on voice`}</Text>}
     </View>

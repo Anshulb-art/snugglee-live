@@ -45,6 +45,7 @@ function runtime(options = {}) {
     renew: async () => act(async () => { for (const fn of intervals.values()) await fn(); }),
     mount: async props => act(async () => { renderer = create(React.createElement(Host, props)); }),
     action: async (name, arg) => act(async () => value[name](arg)),
+    allow: () => { publish=true; serverMuted=false; },
     restrict: async () => act(async () => { publish = false; serverMuted = true; await value.refreshRole(); }),
     expire: async () => act(async () => { for (const { fn, ms } of timers.values()) if (ms === 58000) fn(); }),
     unmount: async () => act(async () => renderer.unmount()),
@@ -148,4 +149,46 @@ test('Personal mute follows the stable identity through published tracks, listen
     assert.deepEqual(calls.at(-1),['new-speaker',false]);
     assert.equal(r.value.muted,true);
   } finally { await r.unmount(); }
+});
+
+test('A seated listener waits for a new grant after an overlapping token request; a moderation release cannot unmute',async()=>{
+  let release,requests=0;
+  const r=runtime({authorization:async()=>{
+    requests++;
+    if(requests===2)await new Promise(resolve=>{release=resolve;});
+  }});
+  try{
+    await r.mount();
+    let pending,grant;
+    await act(async()=>{pending=r.value.refreshRole();grant=r.value.refreshAfterMicChange();});
+    assert.equal(requests,2);
+    r.allow();
+    await act(async()=>{release();await pending;await grant;});
+    assert.equal(requests,3);
+    assert.equal(r.value.muted,true);
+    assert.ok(!r.calls.some(c=>c[0]==="microphone"&&c[1]));
+    await r.action("setMuted",false);
+    assert.equal(r.value.muted,false);
+    await r.restrict();assert.equal(r.value.muted,true);
+    r.allow();await r.renew();
+    assert.equal(r.value.muted,true);
+    assert.equal(r.calls.filter(c=>c[0]==="microphone"&&c[1]).length,1);
+  }finally{await r.unmount();}
+});
+
+test('A failed native mute stops all local tracks and disconnects audio',async()=>{
+  let failed=false;
+  const r = runtime({publish:true,microphone:async enabled=>{
+    if(!enabled&&failed)throw Error('native mute failed');
+  }});
+  try {
+    await r.mount({muted:false});
+    assert.equal(r.value.muted,false);
+    failed=true;
+    await r.action('setMuted',true);
+    assert.ok(r.calls.some(c=>c[0]==='stop-track'));
+    assert.ok(r.calls.some(c=>c[0]==='disconnect'));
+    assert.equal(r.value.muted,true);
+    assert.equal(r.value.joined,false);
+  } finally {await r.unmount();}
 });

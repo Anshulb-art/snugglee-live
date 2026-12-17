@@ -1,3 +1,4 @@
+import { getRoomTone, RoomToneProvider } from "./RoomTone";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -282,6 +283,7 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
         <Action label="Minimize room" onPress={back} />
       </View>
     );
+  const tone = getRoomTone(snapshot.room.theme_key, snapshot.room.background_url, quiet);
   const stageInvite =
     !keyboard &&
     screenWidth >= 336 &&
@@ -331,8 +333,9 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
       ],
     );
   return (
+    <RoomToneProvider value={tone}>
     <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: ink.bg }}
+      style={{ flex: 1, backgroundColor: tone.base }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <StatusBar style="light" />
@@ -399,10 +402,10 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
                 paddingHorizontal: 18,
                 paddingVertical: 10,
                 minHeight: 44,
-                backgroundColor: "#08121ED9",
+                backgroundColor: tone.base + "EA",
               }}
             >
-              <Text style={{ color: ink.gold, fontSize: 12 }}>
+              <Text style={{ color: tone.accent, fontSize: 12, fontWeight:"700" }}>
                 Your background could not be updated. Tap to retry.
               </Text>
             </Pressable>
@@ -456,15 +459,16 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
                       paddingHorizontal: 12,
                       paddingVertical: 8,
                       borderRadius: 9,
-                      backgroundColor: "#FFFFFF06",
+                      backgroundColor: tone.base + "C9",
                     }}
                   >
-                    <Text numberOfLines={1} style={{ color: ink.muted, fontSize: 11 }}>
+                    <Text numberOfLines={1} style={{ color: tone.muted, fontSize: 12 }}>
                       {snapshot.settings.announcement}
                     </Text>
                   </Pressable>
                 ) : null}
                 <MicSeatGrid
+                  viewerId={uid}
                   quiet={quiet}
                   collection={
                     quiet ? "Minimal" : getRoomStyle(snapshot.room.theme_key, snapshot.room.background_url)
@@ -478,9 +482,9 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
                   <Pressable
                     accessibilityRole="button"
                     onPress={() => selectPanel("requests")}
-                    style={{ alignSelf: "center", padding: 10 }}
+                    style={{ alignSelf: "center", padding: 12, minHeight:44, borderRadius:22, borderWidth:1, borderColor:tone.edge, backgroundColor:tone.panel+"EC" }}
                   >
-                    <Text style={{ color: ink.gold, fontSize: 12 }}>
+                    <Text style={{ color: tone.accent, fontSize: 12, fontWeight:"700" }}>
                       {snapshot.requests.length} mic request
                       {snapshot.requests.length === 1 ? "" : "s"} waiting
                     </Text>
@@ -490,7 +494,7 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
             ) : null}
           </RoomJoinEvent>
           {!quiet && !keyboard && snapshot.room.games_enabled !== false ? (
-            <RoomActivityTiles enabled onActivity={openActivity} />
+            <RoomActivityTiles key={snapshot.room.id} enabled foldable onActivity={openActivity} />
           ) : null}
           <RoomChat
             key={`chat:${snapshot.room.id}:${uid}:${live.session.visitId ?? "joining"}`}
@@ -503,7 +507,7 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
             renderComposer={(composer, hasDraft) => (
               <RoomActionBar
                 composer={composer}
-                expanded={screenWidth < 360 || fontScale >= 1.4 || hasDraft}
+                expanded={screenWidth < 382 || fontScale >= 1.15 || hasDraft}
                 reactionControl={
                   <RoomReactionLayer
                     roomId={snapshot.room.id}
@@ -866,5 +870,6 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
         }}
       />
     </KeyboardAvoidingView>
+    </RoomToneProvider>
   );
 }

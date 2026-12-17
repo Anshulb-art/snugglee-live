@@ -1,3 +1,4 @@
+import { useRoomTone } from "./RoomTone";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Heart } from "../components/VoiceIcons";
@@ -30,6 +31,7 @@ export function RoomReactionLayer({
   enabled: boolean;
   onBurst?: (amount: number, origin?: RoomHeartOrigin) => void;
 }) {
+  const tone = useRoomTone();
   const [confirmed, setConfirmed] = useState(total ?? 0);
   const [error, setError] = useState("");
   const session = useRef<HeartSession | null>(null);
@@ -60,9 +62,7 @@ export function RoomReactionLayer({
       if (!currentSession.active || session.current !== currentSession) return;
       currentSession.batch = null;
       setConfirmed((value) => Math.max(value, Number(result.total) || 0));
-      setError(
-        result.code === "daily_limit" ? "Daily room heart limit reached." : "",
-      );
+      setError(result.code === "daily_limit" ? "Daily room heart limit reached." : "");
     } catch (e: any) {
       if (currentSession.active && session.current === currentSession)
         setError(e.message || "Room hearts could not be sent.");
@@ -101,8 +101,7 @@ export function RoomReactionLayer({
           const row = event.new as any;
           if (!row || row.actor_id === userId) return;
           const amount = Number(row.amount ?? 1);
-          if (Number.isFinite(amount) && amount > 0)
-            burst.current?.(Math.min(amount, 20));
+          if (Number.isFinite(amount) && amount > 0) burst.current?.(Math.min(amount, 20));
         },
       )
       .subscribe();
@@ -131,9 +130,7 @@ export function RoomReactionLayer({
           const current = session.current;
           if (!enabled || !current?.active) return;
           const { pageX, pageY } = event?.nativeEvent ?? {};
-          const origin = Number.isFinite(pageX) && Number.isFinite(pageY)
-            ? { pageX, pageY }
-            : undefined;
+          const origin = Number.isFinite(pageX) && Number.isFinite(pageY) ? { pageX, pageY } : undefined;
           burst.current?.(1, origin);
           current.queued = Math.min(60, current.queued + 1);
           if (!current.pending) {
@@ -150,19 +147,19 @@ export function RoomReactionLayer({
           transform: [{ scale: pressed && enabled ? 0.94 : 1 }],
         })}
       >
-        <View style={{
-          width: 32,
-          height: 32,
-          borderRadius: 16,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: "#FF91BA1F",
-          borderWidth: 1,
-          borderColor: "#FFD5E64D",
-        }}>
-          <Heart size={23} color="#FFBBD5" fill="#FF91BA" strokeWidth={1.4} />
+        <View
+          style={{
+            width: 32,
+            height: 32,
+            borderRadius: 16,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: "transparent",
+          }}
+        >
+          <Heart size={23} color={tone.accent} fill={tone.accent} strokeWidth={1.4} />
         </View>
-        <Text style={{ fontSize: 10, fontWeight: "600", color: "#F2D4EA", marginTop: 2 }}>
+        <Text style={{ fontSize: 10, fontWeight: "600", color: tone.light, marginTop: 2 }}>
           {confirmed >= 1000 ? (confirmed / 1000).toFixed(1) + "K" : confirmed}
         </Text>
       </Pressable>
@@ -181,7 +178,7 @@ export function RoomReactionLayer({
             position: "absolute",
             bottom: 53,
             right: 0,
-            backgroundColor: ink.surface,
+            backgroundColor: tone.base,
             width: 190,
             borderRadius: 10,
             padding: 10,

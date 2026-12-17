@@ -4,6 +4,7 @@ const fs = require('node:fs'), ts = require('typescript');
 const React = require('react'), { act, create } = require('react-test-renderer');
 global.IS_REACT_ACT_ENVIRONMENT = true;
 function load(file, mocks, timer = () => 1, clear = () => {}) {
+  mocks['./RoomTone'] = require('./room-tone-harness.cjs');
   const mod = { exports: {} };
   const source = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
   new Function('module', 'exports', 'require', 'setInterval', 'clearInterval', source)(mod, mod.exports, id => {
@@ -125,4 +126,19 @@ test('party account changes discard the old pending snapshot and sign-out stops 
     assert.ok(!r.tree.root.findAllByType('Text').some(x => x.props.children === 'Old account only'));
     await r.user(null); await r.tick(); assert.equal(r.calls.length, 2); assert.equal(r.timers.size, 0);
   } finally { await r.unmount(); }
+});
+
+test('folding the activity row keeps all six activities available without launching one', async () => {
+  const calls = [], rn = { View: 'View', Text: 'Text', Pressable: 'Button', ScrollView: 'Scroll', StyleSheet: { create: x => x } };
+  const { RoomActivityTiles } = load('src/room/RoomActivityTiles.tsx', { 'react-native': rn });
+  let tree;
+  await act(() => { tree = create(React.createElement(RoomActivityTiles, { enabled: true, foldable: true, onActivity: k => calls.push(k) })); });
+  const button = label => tree.root.findByProps({accessibilityLabel: label});
+  await act(() => button('Show room activities').props.onPress());
+  assert.equal(tree.root.findAllByType('Button').length, 7);
+  await act(() => button('Open PK').props.onPress());
+  await act(() => button('Hide room activities').props.onPress());
+  assert.equal(tree.root.findAllByType('Button').length, 1);
+  assert.deepEqual(calls, ['pk']);
+  await act(() => tree.unmount());
 });

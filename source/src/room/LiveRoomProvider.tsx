@@ -30,7 +30,7 @@ type Core = {
 };
 const CoreContext = createContext<Core | null>(null);
 const VoiceContext = createContext<
-  | (ReturnType<typeof useRoomVoiceEngine> & { toggleMute: () => Promise<void> })
+  | (ReturnType<typeof useRoomVoiceEngine> & { toggleMute: (muted?: boolean) => Promise<void> })
   | null
 >(null);
 export function LiveRoomProvider({ children }: { children: React.ReactNode }) {
@@ -56,7 +56,7 @@ export function LiveRoomProvider({ children }: { children: React.ReactNode }) {
   );
   const reader = useRef<{ scope: typeof scope; run: () => Promise<void> } | null>(null);
   const channelNumber = useRef(0);
-  const mutating = useRef(false);
+  const mutating = useRef<{scope: typeof scope; mute: boolean} | null>(null);
   const enter = useCallback(
     (next: Destination) =>
       setActive((previous) =>
@@ -210,11 +210,11 @@ export function LiveRoomProvider({ children }: { children: React.ReactNode }) {
       session.admitted &&
       snapshot.room.is_live,
   );
-  const voice = useRoomVoiceEngine(
-    active?.roomId,
-    ready,
-    snapshot?.me.micMuted ?? true,
-  );
+  // A membership or server grant is never a request to start local capture.
+  // This also covers a host visiting a server with the old open-mic default.
+  const voice = useRoomVoiceEngine(active?.roomId, ready, true);
+  const permissions = useRef(snapshot?.me);
+  permissions.current = snapshot?.me;
   const voiceRef = useRef(voice);
   voiceRef.current = voice;
   useEffect(() => {
@@ -262,31 +262,79 @@ export function LiveRoomProvider({ children }: { children: React.ReactNode }) {
   ]);
   const permissionKey = JSON.stringify(snapshot?.me);
   useEffect(() => {
-    if (ready) void voiceRef.current.refreshRole().catch(() => {});
+    // A grant pending through a native disconnect does not transfer to a new engine.
+    if ((!ready || !voice.joined) && mutating.current?.mute === false) mutating.current = null;
+  }, [ready, voice.joined]);
+  useEffect(() => {
+    if (!ready) return;
+    const me = permissions.current;
+    const restricted = !me?.canPublish || me.moderationMuted || me.micRestricted;
+    if (restricted || me.micMuted) {
+      // A server or moderator can always close a mic. Releasing a restriction
+      // does not give a new instruction to enable capture.
+      const cancelOpening = restricted && mutating.current?.mute === false;
+      if (cancelOpening) mutating.current = null;
+      if (cancelOpening || !voiceRef.current.muted)
+        void voiceRef.current.setMuted(true).catch(() => setError("Couldn’t mute. Reconnect to room audio."));
+    }
+    void voiceRef.current.refreshRole().catch(() => {});
   }, [permissionKey, ready]);
-  const toggleMute = useCallback(async () => {
-    if (mutating.current) return;
+  const toggleMute = useCallback(async (muted?: boolean) => {
     const room = current.current?.roomId;
     const owner = reader.current;
     if (!room || owner?.scope !== scope) throw new Error("Join a live room first.");
-    const sameVisit = () =>
+    const mute = muted ?? !voiceRef.current.muted;
+    const previous = mutating.current;
+    // Never let an earlier operation keep someone from turning off a live mic.
+    if (previous?.scope === scope && (!mute || previous.mute)) return;
+    const operation = { scope, mute };
+    mutating.current = operation;
+    const currentOperation = () => mutating.current === operation &&
       reader.current === owner && current.current?.roomId === room;
-    mutating.current = true;
-    const next = !voiceRef.current.muted;
+    const requireSeat = () => {
+      if (!voiceRef.current.joined) throw new Error("Voice is reconnecting. Try again shortly.");
+      const me = permissions.current;
+      if (!me?.canPublish || me.micRestricted || me.moderationMuted)
+        throw new Error("Your microphone is restricted or you no longer have a seat.");
+    };
+    let requested = false;
     try {
-      if (next) await voiceRef.current.setMuted(true);
-      else if (!voiceRef.current.joined)
-        throw new Error("Voice is reconnecting. Try again shortly.");
-      if (!sameVisit()) return;
-      await controlRoomMic({ roomId: room, action: "self_mute", muted: next });
-      if (!sameVisit()) return;
-      await voiceRef.current.refreshAfterMicChange();
-      if (sameVisit()) {
-        await voiceRef.current.setMuted(next);
-        await refresh();
+      if (mute) {
+        // Stop capture first, even with a slow network or a new room restriction.
+        await voiceRef.current.setMuted(true);
+      } else {
+        requireSeat();
+        if (!(await voiceRef.current.requestMicrophonePermission()))
+          throw new Error("Allow microphone access in your phone settings to speak.");
+        if (!currentOperation()) return;
+        requireSeat();
       }
+      if (!currentOperation()) return;
+      requested = true;
+      await controlRoomMic({ roomId: room, action: "self_mute", muted: mute });
+      if (!currentOperation()) return;
+      await voiceRef.current.refreshAfterMicChange();
+      if (!currentOperation()) return;
+      if (!mute) {
+        requireSeat();
+        const opened = await voiceRef.current.setMuted(false);
+        if (!currentOperation()) return;
+        if (opened === false) throw new Error("Microphone access changed. Tap the mic to try again.");
+      }
+      // A slow snapshot must not hold the button in a busy state while recording.
+      void refresh();
+    } catch (failure) {
+      if (!currentOperation()) return;
+      if (!mute && requested) {
+        await voiceRef.current.setMuted(true).catch(() => {});
+        // The preference may have been saved even when voice authorization failed.
+        if (currentOperation())
+          await controlRoomMic({ roomId: room, action: "self_mute", muted: true }).catch(() => {});
+      }
+      if (currentOperation()) void refresh();
+      throw failure;
     } finally {
-      mutating.current = false;
+      if (mutating.current === operation) mutating.current = null;
     }
   }, [refresh, scope]);
   const core = useMemo(

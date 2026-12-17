@@ -2,6 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const React = require("react");
 const { act, create } = require("react-test-renderer");
+const { getRoomTone, RoomToneProvider } = require("./room-tone-harness.cjs");
 const ts = require("typescript"),
   path = require("node:path"),
   fs = require("node:fs");
@@ -14,18 +15,28 @@ function harness(options = {}) {
     blocked = !!options.blocked;
   const target = {
     user_id: options.target ?? "peer",
-    room_role: "speaker",
-    seat_number: 2,
-    mic_muted: false,
-    profiles: { display_name: "Mina", public_id: 6123, verified: options.verified ?? true, role: options.role ?? "user" },
+    room_role: options.guestRole ?? "speaker",
+    seat_number: options.listener ? null : 2,
+    mic_muted: !!options.micMuted,
+    moderation_muted: !!options.restricted,
+    profiles: {
+      display_name: "Mina",
+      public_id: 6123,
+      verified: options.verified ?? true,
+      role: options.role ?? "user",
+    },
   };
   const snapshot = {
     room: { id: "room", created_by: options.host ? "me" : "host", seat_count: 8 },
     members:
       target.user_id === "me"
         ? [target]
-        : [{ user_id: "me", room_role: options.host ? "host" : "listener" }, target],
-    seats: [],
+        : [
+            { user_id: "me", room_role: options.host ? "host" : options.cohost ? "cohost" : "listener" },
+            target,
+          ],
+    seats: [{ seat_number: 2, locked: !!options.locked, muted_by_host: !!options.seatMuted }],
+    settings: { mute_all: !!options.muteAll },
   };
   const voice = {
     personallyMuted: new Map(),
@@ -43,6 +54,11 @@ function harness(options = {}) {
     goBack: () => calls.push(["back"]),
   };
   const supabase = {
+    functions: {
+      async invoke(name) {
+        calls.push(["invoke", name]);
+      },
+    },
     from(table) {
       const ids = {};
       return {
@@ -71,6 +87,7 @@ function harness(options = {}) {
       return {
         async abortSignal() {
           calls.push(["rpc", name, args]);
+          if (name === "live_moderation" && options.moderate) return options.moderate(args);
           if (options.missingReceipt) return { data: null };
           if (options.failWrite) return { error: { message: "Please retry." } };
           if (args.p_action === "block") blocked = args.p_payload.blocked;
@@ -117,16 +134,24 @@ function harness(options = {}) {
       if (id === "@react-navigation/native") return { useNavigation: () => nav };
       if (id === "lucide-react-native" || id.endsWith("/VoiceIcons"))
         return new Proxy({}, { get: (_, key) => String(key) });
+      if (id === "./RoomTone") return require("./room-tone-harness.cjs");
       if (id.endsWith("/LiveRoomProvider"))
-        return { useLiveRoom: () => ({ snapshot }), useRoomVoice: () => voice };
+        return {
+          useLiveRoom: () => ({
+            snapshot,
+            refresh: async () => {
+              calls.push(["refresh"]);
+            },
+          }),
+          useRoomVoice: () => voice,
+        };
       if (id.endsWith("/AuthContext"))
         return { useAuth: () => ({ session: { user: { id: "me" } }, profile: { role: "user" } }) };
       if (id.endsWith("/supabase")) return { supabase };
       if (id.endsWith("/appearance")) return require("./appearance-fixture.cjs");
       if (id.endsWith("/Avatar")) return { Avatar: "Avatar" };
       if (id.endsWith("/useFriendship")) return { useFriendship: () => ({ label: "Add friend" }) };
-      if (["/mic", "/api", "/ModerationSheet", "/AvatarFrame", "/TierEmblem"].some((s) => id.endsWith(s)))
-        return {};
+      if (["/mic", "/AvatarFrame", "/TierEmblem"].some((s) => id.endsWith(s))) return {};
       return id.startsWith(".") ? load(path.resolve(path.dirname(name), id)) : require(id);
     });
     return mod.exports;
@@ -135,7 +160,11 @@ function harness(options = {}) {
   const safety = load(path.resolve(__dirname, "../src/screens/SafetyScreen")).SafetyScreen;
   const mount = async (type, properties) =>
     act(async () => {
-      const child = React.createElement(type, properties);
+      const child = React.createElement(
+        RoomToneProvider,
+        { value: getRoomTone(options.theme) },
+        React.createElement(type, properties),
+      );
       if (renderer) renderer.update(child);
       else renderer = create(child);
     });
@@ -150,6 +179,8 @@ function harness(options = {}) {
   return {
     calls,
     voice,
+    snapshot,
+    target,
     quick: () =>
       mount(quick, {
         person: target,
@@ -336,7 +367,168 @@ test("When no report receipt arrives the member can edit or retry without a fals
   }
 });
 
-test("An unverified role alone cannot show an official identity or a verified profile",async()=>{
- const h=harness({role:"official",verified:false});
- try {await h.quick();assert.doesNotMatch(h.text(),/Official account|Verified profile/);}finally{await h.close();}
+test("An unverified role alone cannot show an official identity or a verified profile", async () => {
+  const h = harness({ role: "official", verified: false });
+  try {
+    await h.quick();
+    assert.doesNotMatch(h.text(), /Official account|Verified profile/);
+  } finally {
+    await h.close();
+  }
+});
+
+test("Host mic controls appear before personal playback and match the room scene", async () => {
+  for (const theme of ["coast", "library"]) {
+    const h = harness({ host: true, theme });
+    try {
+      await h.quick();
+      assert.match(h.text(), /Room microphone Mic on Mute for everyone.*Mute for me/);
+      const primary = h.button("Mute for everyone");
+      const style = Object.assign({}, ...primary.props.style({ pressed: false }));
+      assert.equal(style.backgroundColor, getRoomTone(theme).accent);
+      assert.ok(style.minHeight >= 44);
+      await h.press("Mute for everyone");
+      assert.ok(h.button("5 minutes").props.accessibilityState.checked);
+      assert.ok(h.button("Until lifted"));
+      await h.press("Cancel mute");
+      assert.deepEqual(h.rpc(), []);
+      assert.equal(h.button("Mute for 5 minutes"), undefined);
+    } finally {
+      await h.close();
+    }
+  }
+});
+
+test("Timed guest mute and permission release use the correct room and never start capture", async () => {
+  const h = harness({ host: true, blocked: true });
+  try {
+    await h.quick();
+    await h.press("Mute for everyone");
+    await h.press("30 minutes");
+    const reason = h.root.findByProps({ accessibilityLabel: "Reason for microphone mute" });
+    await act(async () => reason.props.onChangeText("  Background noise  "));
+    const submit = h.button("Mute for 30 minutes").props.onPress;
+    await act(async () => {
+      await Promise.all([submit(), submit()]);
+    });
+    assert.deepEqual(h.rpc(), [
+      [
+        "rpc",
+        "live_moderation",
+        {
+          p_room: "room",
+          p_action: "restrict",
+          p_payload: { userId: "peer", scope: "ROOM_MIC_MUTE", minutes: 30, reason: "Background noise" },
+        },
+      ],
+    ]);
+    assert.ok(h.button("Refresh mic status"));
+    await h.press("Refresh mic status");
+    assert.equal(h.rpc().length, 1);
+    assert.equal(h.button("Allow self-unmute"), undefined);
+    h.target.mic_muted = true;
+    h.target.moderation_muted = true;
+    await h.quick();
+    assert.match(h.text(), /Muted for everyone.*Only they can turn it on/);
+    assert.equal(h.button("Mute for everyone"), undefined);
+    const lift = h.button("Allow self-unmute").props.onPress;
+    await act(async () => {
+      await Promise.all([lift(), lift()]);
+    });
+    assert.deepEqual(h.rpc().slice(1), [
+      ["rpc", "live_moderation", { p_room: "room", p_action: "release_mic", p_payload: { userId: "peer" } }],
+    ]);
+    h.target.moderation_muted = false;
+    await h.quick();
+    assert.equal(h.button("Allow self-unmute"), undefined);
+    assert.match(h.text(), /Mic off.*They can turn their mic back on/);
+    assert.ok(h.button("Mute for everyone"));
+    assert.deepEqual(
+      h.calls.filter((c) => c[0] === "listen"),
+      [],
+    );
+    assert.equal(h.calls.filter((c) => c[0] === "refresh").length, 3);
+    assert.equal(h.calls.filter((c) => c[0] === "invoke" && c[1] === "apply-room-moderation").length, 2);
+  } finally {
+    await h.close();
+  }
+});
+
+test("Staff hierarchy, seat status and a guest leaving are respected while choosing a mute", async () => {
+  for (const options of [
+    {},
+    { host: true, target: "me" },
+    { host: true, listener: true },
+    { host: true, role: "owner" },
+    { host: true, role: "super_admin" },
+    { cohost: true, guestRole: "cohost" },
+  ]) {
+    const h = harness(options);
+    try {
+      await h.quick();
+      assert.doesNotMatch(h.text(), /Room microphone|Allow self-unmute/);
+      assert.deepEqual(h.rpc(), []);
+    } finally {
+      await h.close();
+    }
+  }
+  const h = harness({ cohost: true });
+  try {
+    await h.quick();
+    await h.press("Mute for everyone");
+    assert.equal(h.button("Until lifted"), undefined);
+    h.snapshot.members[0].room_role = "listener";
+    await h.quick();
+    assert.equal(h.button("Mute for 5 minutes"), undefined);
+    assert.doesNotMatch(h.text(), /Room microphone|ROOM MODERATION/);
+    h.snapshot.members[0].room_role = "cohost";
+    await h.quick();
+    await h.press("Mute for everyone");
+    h.snapshot.members.pop();
+    await h.quick();
+    assert.equal(h.button("Mute for 5 minutes"), undefined);
+    assert.match(h.text(), /Left this room/);
+    assert.deepEqual(h.rpc(), []);
+  } finally {
+    await h.close();
+  }
+});
+
+test("Room and seat overrides prevent misleading permission switches", async () => {
+  for (const [option, status] of [
+    ["muteAll", "Room muted"],
+    ["locked", "Seat locked"],
+    ["seatMuted", "Seat muted"],
+  ]) {
+    const h = harness({ host: true, restricted: true, [option]: true });
+    try {
+      await h.quick();
+      assert.ok(h.text().includes(status));
+      assert.equal(h.button("Allow self-unmute"), undefined);
+      assert.equal(h.button("Mute for everyone"), undefined);
+      assert.ok(h.button("Mute for me"));
+    } finally {
+      await h.close();
+    }
+  }
+});
+
+test("A refused release or missing server receipt never displays a false mic change", async () => {
+  for (const [response, warning] of [
+    [{ error: { message: "A higher authority must release this restriction" } }, /higher authority/],
+    [{ data: null }, /confirm the mic change/],
+  ]) {
+    const h = harness({ host: true, restricted: true, moderate: async () => response });
+    try {
+      await h.quick();
+      await h.press("Allow self-unmute");
+      assert.match(h.text(), warning);
+      assert.match(h.text(), /Muted for everyone/);
+      assert.ok(h.button("Allow self-unmute"));
+      assert.equal(h.button("Refresh mic status"), undefined);
+      assert.equal(h.calls.filter((c) => c[0] === "refresh").length, 0);
+    } finally {
+      await h.close();
+    }
+  }
 });

@@ -1,13 +1,6 @@
+import { useRoomTone } from "./RoomTone";
 import React, { useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { X } from "../components/VoiceIcons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 export const ink = {
@@ -68,7 +61,7 @@ export function IconButton({
   label,
   onPress,
   disabled = false,
-  color = ink.text,
+  color,
 }: {
   icon: any;
   label: string;
@@ -76,6 +69,7 @@ export function IconButton({
   disabled?: boolean;
   color?: string;
 }) {
+  const tone = useRoomTone();
   return (
     <Pressable
       accessibilityRole="button"
@@ -92,7 +86,7 @@ export function IconButton({
         opacity: disabled ? 0.35 : pressed ? 0.6 : 1,
       })}
     >
-      <Icon size={23} color={color} strokeWidth={1.7} />
+      <Icon size={23} color={color ?? tone.light} accent={tone.accent} strokeWidth={1.9} />
     </Pressable>
   );
 }
@@ -109,14 +103,10 @@ export function Sheet({
   children: React.ReactNode;
   scroll?: boolean;
 }) {
+  const tone = useRoomTone();
   const insets = useSafeAreaInsets();
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={{ flex: 1, justifyContent: "flex-end" }}>
         <Pressable
           accessibilityLabel="Close panel"
@@ -126,7 +116,9 @@ export function Sheet({
         <View
           accessibilityViewIsModal
           style={{
-            backgroundColor: ink.surface,
+            backgroundColor: tone.base,
+            borderWidth: 1,
+            borderColor: tone.edge,
             borderTopLeftRadius: 24,
             borderTopRightRadius: 24,
             maxHeight: "88%",
@@ -140,27 +132,19 @@ export function Sheet({
               width: 32,
               height: 4,
               borderRadius: 2,
-              backgroundColor: "#FFFFFF28",
+              backgroundColor: tone.edge,
               alignSelf: "center",
               margin: 4,
             }}
           />
-          <View
-            style={[
-              roomStyles.row,
-              { justifyContent: "space-between", marginBottom: 10 },
-            ]}
-          >
-            <Text accessibilityRole="header" style={roomStyles.title}>
+          <View style={[roomStyles.row, { justifyContent: "space-between", marginBottom: 10 }]}>
+            <Text accessibilityRole="header" style={[roomStyles.title, { color: tone.text }]}>
               {title}
             </Text>
             <IconButton icon={X} label="Close panel" onPress={onClose} />
           </View>
           {scroll ? (
-            <ScrollView
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={{ paddingBottom: 12 }}
-            >
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 12 }}>
               {children}
             </ScrollView>
           ) : (
@@ -182,6 +166,7 @@ export function Action({
   danger?: boolean;
   disabled?: boolean;
 }) {
+  const tone = useRoomTone();
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     pending = useRef(false);
@@ -207,17 +192,19 @@ export function Action({
         }}
         style={[
           roomStyles.button,
-          { marginVertical: 4, opacity: disabled ? 0.4 : 1 },
+          {
+            marginVertical: 4,
+            backgroundColor: danger ? "#471D29" : tone.panel,
+            borderWidth: 1,
+            borderColor: danger ? "#EF8B9A47" : tone.edge,
+            opacity: disabled ? 0.45 : 1,
+          },
         ]}
       >
         {busy ? (
-          <ActivityIndicator color={ink.gold} />
+          <ActivityIndicator color={tone.accent} />
         ) : (
-          <Text
-            style={[roomStyles.buttonText, danger && { color: ink.danger }]}
-          >
-            {label}
-          </Text>
+          <Text style={[roomStyles.buttonText, { color: danger ? ink.danger : tone.light }]}>{label}</Text>
         )}
       </Pressable>
       {error ? (

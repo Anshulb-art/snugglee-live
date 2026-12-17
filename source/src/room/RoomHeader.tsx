@@ -1,3 +1,4 @@
+import { useRoomTone } from "./RoomTone";
 import React, { memo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ChevronDown, MoreHorizontal, Share2, Users } from "../components/VoiceIcons";
@@ -21,6 +22,7 @@ export const RoomHeader = memo(function RoomHeader({
   onAudience: () => void;
   onHost: () => void;
 }) {
+  const tone = useRoomTone();
   const host = snapshot.members.find((member) => member.user_id === snapshot.room.created_by);
   // Show listeners only, speakers already have portraits on stage.
   const listeners = snapshot.members
@@ -37,7 +39,7 @@ export const RoomHeader = memo(function RoomHeader({
       <View style={h.primary}>
         <IconButton
           icon={ChevronDown}
-          color="#F5F1FA"
+          color={tone.light}
           label="Minimize room and keep listening"
           onPress={onBack}
         />
@@ -45,9 +47,12 @@ export const RoomHeader = memo(function RoomHeader({
           accessibilityLabel={`${snapshot.room.name}, hosted by ${host?.profiles.display_name ?? "the room host"}. Open room and host information`}
           accessibilityRole="button"
           onPress={onHost}
-          style={({ pressed }) => [h.identity, { opacity: pressed ? 0.72 : 1 }]}
+          style={({ pressed }) => [
+            h.identity,
+            { backgroundColor: tone.base + "C9", borderColor: tone.edge, opacity: pressed ? 0.72 : 1 },
+          ]}
         >
-          <View style={h.coverRim}>
+          <View style={[h.coverRim, { backgroundColor: tone.accent + "70" }]}>
             <RoomPhoto
               uri={snapshot.room.cover_url}
               category={snapshot.room.category}
@@ -56,10 +61,10 @@ export const RoomHeader = memo(function RoomHeader({
             />
           </View>
           <View style={h.copy}>
-            <Text numberOfLines={2} style={h.title}>
+            <Text numberOfLines={2} style={[h.title, { color: tone.text }]}>
               {snapshot.room.name}
             </Text>
-            <Text numberOfLines={1} style={h.metadataText}>
+            <Text numberOfLines={1} style={[h.metadataText, { color: tone.muted }]}>
               {metadata}
             </Text>
           </View>
@@ -79,8 +84,8 @@ export const RoomHeader = memo(function RoomHeader({
                     marginLeft: index ? -8 : 0,
                     borderRadius: 14,
                     borderWidth: 1.5,
-                    borderColor: "#141629",
-                    backgroundColor: "#141629",
+                    borderColor: tone.panel,
+                    backgroundColor: tone.panel,
                   }}
                 >
                   <Avatar name={member.profiles.display_name} uri={member.profiles.avatar_url} size={24} />
@@ -88,14 +93,16 @@ export const RoomHeader = memo(function RoomHeader({
               ))}
             </View>
           ) : (
-            <Users size={19} color="#FEF8F1" accent="#FFB995" />
+            <Users size={19} color={tone.light} accent={tone.accent} />
           )}
-          <Text numberOfLines={1} style={h.audienceText}>
+          <Text numberOfLines={1} style={[h.audienceText, { color: tone.text }]}>
             {snapshot.members.length}
           </Text>
         </Pressable>
-        {onShare ? <IconButton icon={Share2} color="#EEE8F5" label="Share room" onPress={onShare} /> : null}
-        <IconButton icon={MoreHorizontal} color="#EEE8F5" label="More room controls" onPress={onMore} />
+        {onShare ? (
+          <IconButton icon={Share2} color={tone.light} label="Share room" onPress={onShare} />
+        ) : null}
+        <IconButton icon={MoreHorizontal} color={tone.light} label="More room controls" onPress={onMore} />
       </View>
     </View>
   );
@@ -114,8 +121,6 @@ const h = StyleSheet.create({
     paddingHorizontal: 5,
     paddingVertical: 4,
     borderRadius: 22,
-    backgroundColor: "#141729BE",
-    borderColor: "#FBF1DE24",
     borderWidth: 1,
   },
   coverRim: {
@@ -124,11 +129,10 @@ const h = StyleSheet.create({
     borderRadius: 18,
     padding: 1,
     flexShrink: 0,
-    backgroundColor: "#FFFFFF25",
   },
   copy: { flex: 1, minWidth: 0 },
-  title: { fontSize: 15, fontWeight: "700", color: "#FFFFFF", letterSpacing: -0.15 },
-  metadataText: { color: "#E0D9F5", fontSize: 11, marginTop: 2, flexShrink: 1 },
+  title: { fontSize: 15, fontWeight: "700", letterSpacing: -0.15 },
+  metadataText: { fontSize: 11, marginTop: 2, flexShrink: 1 },
   audience: {
     minWidth: 44,
     maxWidth: 82,
@@ -139,5 +143,5 @@ const h = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 4,
   },
-  audienceText: { color: "#FFFFFF", fontSize: 12, lineHeight: 15, fontWeight: "700", flexShrink: 1 },
+  audienceText: { fontSize: 12, lineHeight: 15, fontWeight: "700", flexShrink: 1 },
 });

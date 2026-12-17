@@ -14,8 +14,9 @@ import { usePersonalBlock } from "../hooks/usePersonalBlock";
 import { MemberSafety } from "./MemberSafety";
 import { RoomPerson, checkedRpc, liveAction, moderationAction } from "./api";
 import { useLiveRoom } from "./LiveRoomProvider";
-import { Action, ink, roomStyles as s, Sheet } from "./RoomSurface";
-import { ModerationDurationSheet } from "./ModerationSheet";
+import { Action, roomStyles as s, Sheet } from "./RoomSurface";
+import { GuestMicControls, ModerationDurationSheet } from "./ModerationSheet";
+import { useRoomTone } from "./RoomTone";
 export function UserQuickProfile({
   person,
   onClose,
@@ -30,6 +31,7 @@ export function UserQuickProfile({
   const { session, profile } = useAuth(),
     uid = session?.user.id ?? "",
     nav = useNavigation<any>(),
+    tone = useRoomTone(),
     live = useLiveRoom(),
     snap = live.snapshot!;
   const target = snap.members.find((p) => p.user_id === person.user_id) ?? person,
@@ -51,6 +53,16 @@ export function UserQuickProfile({
   const friendship = useFriendship(uid, id);
   const block = usePersonalBlock(uid, id);
   const present = snap.members.some((m) => m.user_id === id);
+  const canModerate = permissions.moderate && present && !!own;
+  const permanent = snap.room.created_by === uid || ["owner", "super_admin"].includes(profile?.role ?? "");
+  const seat = snap.seats.find((row) => row.seat_number === target.seat_number);
+  const roomMuted = !!snap.settings?.mute_all && id !== snap.room.created_by;
+  useEffect(() => {
+    if (!canModerate) {
+      setScope(null);
+      setMove(false);
+    }
+  }, [canModerate]);
   useEffect(() => {
     let active = true;
     void Promise.all([
@@ -110,15 +122,15 @@ export function UserQuickProfile({
       ),
     );
   return (
-    <Sheet title={scope ? "Moderation" : "Member"} visible onClose={onClose}>
-      {scope ? (
+    <Sheet title={scope && canModerate ? "Moderation" : "Member"} visible onClose={onClose}>
+      {scope && canModerate ? (
         <>
           <ModerationDurationSheet
             roomId={snap.room.id}
             userId={id}
             name={name}
             scope={scope}
-            permanent={snap.room.created_by === uid || ["owner", "super_admin"].includes(profile?.role ?? "")}
+            permanent={permanent}
             onSaved={() => {
               setScope(null);
               void live.refresh();
@@ -161,7 +173,7 @@ export function UserQuickProfile({
                 ID {target.profiles.public_id ?? "—"}
                 {target.profiles.country_code ? " · " + target.profiles.country_code : ""}
               </Text>
-              <Text style={{ color: ink.teal, fontSize: 12, marginTop: 5 }}>
+              <Text style={{ color: tone.accent, fontSize: 12, marginTop: 5 }}>
                 {present ? "In this room" : "Left this room"}
                 {present && target.seat_number
                   ? ` · ${microphoneLabel(target.seat_number, target.user_id === snap.room.created_by)}`
@@ -180,6 +192,31 @@ export function UserQuickProfile({
               </Text>
             </View>
           </View>
+          {canModerate && target.seat_number ? (
+            <GuestMicControls
+              key={[
+                snap.room.id,
+                uid,
+                id,
+                target.seat_number,
+                !!target.moderation_muted,
+                !!seat?.locked,
+                !!seat?.muted_by_host,
+                roomMuted,
+                permanent,
+              ].join(":")}
+              roomId={snap.room.id}
+              userId={id}
+              name={name}
+              muted={target.mic_muted}
+              restricted={!!target.moderation_muted}
+              seatLocked={!!seat?.locked}
+              seatMuted={!!seat?.muted_by_host}
+              roomMuted={roomMuted}
+              permanent={permanent}
+              refresh={live.refresh}
+            />
+          ) : null}
           {block.available && (
             <MemberSafety
               name={name}
@@ -294,7 +331,7 @@ export function UserQuickProfile({
               nav.navigate("MemberProfile", { userId: id });
             }}
           />
-          {permissions.moderate && present ? (
+          {canModerate ? (
             <>
               <Text style={s.section}>ROOM MODERATION</Text>
               <Text style={s.muted}>These controls affect the room for everyone.</Text>
@@ -339,17 +376,6 @@ export function UserQuickProfile({
                         );
                       })
                     }
-                  />
-                  <Action label="Mute microphone" onPress={() => setScope("ROOM_MIC_MUTE")} />
-                  <Action
-                    label="Release microphone mute"
-                    onPress={async () => {
-                      await after(
-                        moderationAction(snap.room.id, "release_mic", {
-                          userId: id,
-                        }),
-                      );
-                    }}
                   />
                 </>
               ) : (

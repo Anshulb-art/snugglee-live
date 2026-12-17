@@ -1,3 +1,4 @@
+import { useRoomTone } from "./RoomTone";
 import React, { memo, useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AppState, FlatList, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { Avatar } from "../components/Avatar";
@@ -44,6 +45,7 @@ export const ChatMessage = memo(function ChatMessage({
   onMention: (name: string) => void;
   reply?: Message;
 }) {
+  const tone = useRoomTone();
   return (
     <Pressable
       onLongPress={onActions}
@@ -60,7 +62,9 @@ export const ChatMessage = memo(function ChatMessage({
         marginHorizontal: 12,
         marginVertical: 2,
         borderRadius: 19,
-        backgroundColor: "#100F21CF",
+        backgroundColor: tone.base + "D9",
+        borderColor: vip ? tone.edge : tone.accent + "1F",
+        borderWidth: 1,
         flexDirection: "row",
         gap: 7,
         alignItems: "center",
@@ -74,10 +78,10 @@ export const ChatMessage = memo(function ChatMessage({
           <Text
             numberOfLines={1}
             style={{
-              color: "#E5DEF9",
+              color: tone.muted,
               fontSize: 12,
               borderLeftWidth: 2,
-              borderLeftColor: "#C9B9FF",
+              borderLeftColor: tone.accent,
               paddingLeft: 8,
               marginBottom: 4,
             }}
@@ -85,29 +89,29 @@ export const ChatMessage = memo(function ChatMessage({
             ↳ {reply.profiles.display_name}: {reply.body}
           </Text>
         ) : null}
-        <Text style={{ color: "#FFFFFF", fontSize: 14, lineHeight: 21 }}>
+        <Text style={{ color: tone.text, fontSize: 14, lineHeight: 21 }}>
           {vip ? (
-            <Text style={{ fontSize: 11, fontWeight: "700", color: "#FFE2A3" }}>
+            <Text style={{ fontSize: 11, fontWeight: "700", color: tone.accent }}>
               VIP {vip}
               {"  "}
             </Text>
           ) : null}
           {level ? (
-            <Text style={{ fontSize: 11, fontWeight: "600", color: "#DCCAFF" }}>
+            <Text style={{ fontSize: 11, fontWeight: "600", color: tone.muted }}>
               LV {level}
               {"  "}
             </Text>
           ) : null}
-          <Text onPress={onProfile} style={{ color: vip ? "#FCD298" : "#D7CCFF", fontWeight: "700" }}>
+          <Text onPress={onProfile} style={{ color: vip ? tone.accent : tone.light, fontWeight: "700" }}>
             {message.profiles.display_name}
           </Text>
-          <Text style={{ color: "#D8CFE7" }}>{" · "}</Text>
+          <Text style={{ color: tone.muted }}>{" · "}</Text>
           {message.body.split(/(@[a-zA-Z0-9_.]+)/g).map((t, i) =>
             t.startsWith("@") ? (
               <Text
                 key={i}
                 onPress={() => onMention(t.slice(1))}
-                style={{ color: "#95F5DA", fontWeight: "600" }}
+                style={{ color: tone.talk, fontWeight: "600" }}
               >
                 {t}
               </Text>
@@ -120,7 +124,7 @@ export const ChatMessage = memo(function ChatMessage({
           <Text
             style={{
               fontSize: 13,
-              color: "#E5DEF9",
+              color: tone.muted,
               lineHeight: 19,
               marginTop: 3,
             }}
@@ -155,6 +159,7 @@ export function RoomChat({
   onPerson: (p: RoomPerson) => void;
   onReport: (m: Message) => void;
 }) {
+  const tone = useRoomTone();
   const { session } = useAuth(),
     uid = session?.user.id ?? "",
     { snapshot } = useLiveRoom();
@@ -352,11 +357,11 @@ export function RoomChat({
         flexDirection: "row",
         minWidth: 0,
         alignItems: "flex-end",
-        backgroundColor: "#393548AD",
+        backgroundColor: tone.panel + "CE",
         borderWidth: 1,
-        borderColor: "#EDE3FF30",
+        borderColor: tone.edge,
         borderRadius: 23,
-        paddingLeft: 14,
+        paddingLeft: 11,
         paddingRight: 2,
       }}
     >
@@ -364,7 +369,7 @@ export function RoomChat({
         accessibilityLabel="Room message"
         numberOfLines={1}
         placeholder={!visitId || !startedAt ? "Connecting…" : restricted ? "Chat restricted" : "Say hello…"}
-        placeholderTextColor="#E0D9F5"
+        placeholderTextColor={tone.muted}
         value={body}
         onChangeText={setBody}
         onFocus={() => {
@@ -374,12 +379,12 @@ export function RoomChat({
         editable={!restricted && !busy}
         multiline
         keyboardAppearance="dark"
-        selectionColor="#D5BAFF"
+        selectionColor={tone.accent}
         maxLength={1000}
         style={{
           flex: 1,
           minWidth: 0,
-          color: "#FFFFFF",
+          color: tone.text,
           fontSize: 14,
           lineHeight: 20,
           minHeight: 44,
@@ -395,7 +400,7 @@ export function RoomChat({
           icon={Send}
           label="Send message"
           disabled={restricted || busy || !body.trim()}
-          color="#DFC6FF"
+          color={tone.accent}
           onPress={() => void send()}
         />
       ) : null}
@@ -459,14 +464,14 @@ export function RoomChat({
             style={[
               s.muted,
               {
-                color: "#EEE9FF",
+                color: tone.light,
                 alignSelf: "flex-start",
                 marginHorizontal: 12,
                 marginVertical: 4,
                 paddingHorizontal: 12,
                 paddingVertical: 9,
                 borderRadius: 14,
-                backgroundColor: "#18132EDB",
+                backgroundColor: tone.base + "D9",
               },
             ]}
           >
@@ -504,12 +509,12 @@ export function RoomChat({
               marginBottom: 5,
               borderRadius: 14,
               borderLeftWidth: 2,
-              borderLeftColor: "#C9B9FF",
-              backgroundColor: "#241C38B8",
+              borderLeftColor: tone.accent,
+              backgroundColor: tone.panel + "ED",
             },
           ]}
         >
-          <Text numberOfLines={1} style={[s.muted, { flex: 1, color: "#E0D5F1", fontSize: 12 }]}>
+          <Text numberOfLines={1} style={[s.muted, { flex: 1, color: tone.muted, fontSize: 12 }]}>
             Replying to {reply.profiles.display_name}
           </Text>
           <IconButton icon={X} label="Cancel reply" onPress={() => setReply(null)} />
