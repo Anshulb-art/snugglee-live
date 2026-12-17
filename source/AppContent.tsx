@@ -10,6 +10,7 @@ import { AuthProvider, useAuth } from "./src/context/AuthContext";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AppErrorBoundary } from "./src/components/AppErrorBoundary";
 import { PhotoViewerProvider } from "./src/components/PhotoLightbox";
+import { PoolCueProvider } from "./src/gaming/CueShop";
 function AccountContent() {
   const { dark, colors } = useAppTheme();
   const base = dark ? DarkTheme : DefaultTheme;
@@ -31,9 +32,11 @@ function AccountContent() {
       <StatusBar style={dark ? "light" : "dark"} />
       <RoomLinkListener />
       <LiveRoomProvider>
-        <NavigationContainer theme={theme}>
-          <RootNavigator />
-        </NavigationContainer>
+        <PoolCueProvider>
+          <NavigationContainer theme={theme}>
+            <RootNavigator />
+          </NavigationContainer>
+        </PoolCueProvider>
       </LiveRoomProvider>
     </PhotoViewerProvider>
   );
