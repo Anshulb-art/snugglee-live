@@ -23,6 +23,7 @@ function runtime(options = {}) {
     const m = { exports: {} }, code = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
     new Function('module', 'exports', 'require', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', code)(m, m.exports, id => {
       if (id === 'react') return React;
+      if (id === './usePersonalRoomMutes') return load('src/hooks/usePersonalRoomMutes.ts');
       if (id === 'react-native') return { Platform: { OS: options.ios ? 'ios' : 'android' } };
       if (id === '@livekit/react-native') return native;
       if (id === 'livekit-client') return { Room, RoomEvent: events, AudioPresets: { speech: {} }, ConnectionQuality: {} };
@@ -112,4 +113,39 @@ test('a mute finishes after an in-flight native enable and restores capture safe
 test('iPhone speaker control uses the SDK force-speaker/default routes', async () => {
   const r = runtime({ ios: true }); await r.mount(); await r.action('setSpeakerphone', true); await r.action('setSpeakerphone', false);
   assert.deepEqual(r.calls.filter(c => c[0] === 'route'), [['route', 'force_speaker'], ['route', 'default']]); await r.unmount();
+});
+
+test('Personal mute follows the stable identity through published tracks, listening changes and reconnects', async () => {
+  const r = runtime();
+  await r.mount();
+  const room = r.instances[0], calls = [];
+  const participant = identity => {
+    const track = {kind:'audio', setSubscribed: value => calls.push([identity, value])};
+    const member = { identity, audioTrackPublications:new Map([['mic',track]]) };
+    room.remoteParticipants.set(identity,member);
+    return member;
+  };
+  try {
+    const a=participant('first'), b=participant('second');
+    await act(() => r.value.setPersonMuted('first', 1801, true));
+    assert.deepEqual(calls,[['first',false]]);
+    room.emit('track', a.audioTrackPublications.get('mic'),a);
+    room.emit('track', b.audioTrackPublications.get('mic'),b);
+    assert.deepEqual(calls.slice(-2),[['first',false],['second',true]]);
+    await r.action('setListening',false);
+    await r.action('setListening',true);
+    assert.deepEqual(calls.slice(-2),[['first',false],['second',true]]);
+    await act(async()=>room.emit('reconnected'));
+    assert.deepEqual(calls.slice(-2),[['first',false],['second',true]]);
+    await r.action('setListening',false);
+    await act(()=>r.value.setPersonMuted('first',1801,false));
+    assert.deepEqual(calls.at(-1),['first',false]);
+    await r.action('setListening',true);
+    assert.deepEqual(calls.slice(-2),[['first',true],['second',true]]);
+    await act(()=>r.value.setPersonMuted('new-speaker',1810,true));
+    const c=participant('new-speaker');
+    room.emit('track', c.audioTrackPublications.get('mic'),c);
+    assert.deepEqual(calls.at(-1),['new-speaker',false]);
+    assert.equal(r.value.muted,true);
+  } finally { await r.unmount(); }
 });

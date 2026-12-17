@@ -48,9 +48,15 @@ export function LiveRoomProvider({ children }: { children: React.ReactNode }) {
   );
   const current = useRef<Destination | null>(active);
   current.current = active;
-  const generation = useRef(0),
-    inflight = useRef<Promise<void> | null>(null),
-    mutating = useRef(false);
+  // A renewed visit can have the same room and admission flags. An old
+  // request or delayed control callback must never target that new visit.
+  const scope = useMemo(
+    () => ({ active, uid, admitted: session.admitted, visit: session.visitId }),
+    [active, uid, session.admitted, session.visitId],
+  );
+  const reader = useRef<{ scope: typeof scope; run: () => Promise<void> } | null>(null);
+  const channelNumber = useRef(0);
+  const mutating = useRef(false);
   const enter = useCallback(
     (next: Destination) =>
       setActive((previous) =>
@@ -59,7 +65,7 @@ export function LiveRoomProvider({ children }: { children: React.ReactNode }) {
     [],
   );
   const leave = useCallback(() => {
-    generation.current++;
+    reader.current = null;
     backgroundAudio.stop();
     setAudioPaused(false);
     setActive(null);
@@ -70,47 +76,84 @@ export function LiveRoomProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     leave();
   }, [uid, leave]);
-  const refresh = useCallback(async () => {
-    if (!active || !session.admitted) return;
-    if (inflight.current) return inflight.current;
-    const ticket = generation.current,
-      room = active.roomId;
-    const work = (async () => {
-      try {
-        const next: RoomSnapshot = await liveAction(room, "snapshot");
-        if (ticket === generation.current && current.current?.roomId === room) {
-          setSnapshot((old) =>
-            JSON.stringify(old) === JSON.stringify(next) ? old : next,
-          );
-          setError("");
-          backgroundAudio.confirm();
-        }
-      } catch (e: any) {
-        if (ticket === generation.current) setError(e.message);
-      } finally {
-        if (ticket === generation.current) inflight.current = null;
-      }
-    })();
-    inflight.current = work;
-    return work;
-  }, [active?.roomId, session.admitted]);
+  const refresh = useCallback(() => {
+    const bound = reader.current;
+    return bound?.scope === scope ? bound.run() : Promise.resolve();
+  }, [scope]);
   useEffect(() => {
-    generation.current++;
-    inflight.current = null;
     setSnapshot(null);
     setError("");
-    if (!active || !session.admitted) return;
-    void refresh();
+    const { active, uid, admitted } = scope;
+    if (!active || !uid || !admitted) return;
+    const room = active.roomId;
+    const fallbackMs = 5000;
+    let poll: ReturnType<typeof setInterval> | undefined;
     let queued: ReturnType<typeof setTimeout> | undefined;
+    let inflight: Promise<void> | null = null;
+    let trailing: Promise<void> | null = null;
+    let lastStarted = 0;
+    let previous: string | undefined;
+    const live = (): boolean =>
+      reader.current === handle && current.current?.roomId === room;
+
+    // A real-time change or completed mutation can postdate the query
+    // already on the wire. Share one follow-up among all such callers.
+    function run(): Promise<void> {
+      if (!live()) return Promise.resolve();
+      clearTimeout(queued);
+      queued = undefined;
+      if (inflight) {
+        trailing ??= inflight.then(() => {
+          trailing = null;
+          return run();
+        });
+        return trailing;
+      }
+
+      // Every read covers the next safety poll. Keep the same five-second
+      // fallback during silence or channel loss, including in the mini player.
+      lastStarted = Date.now();
+      clearInterval(poll);
+      poll = setInterval(() => {
+        if (!inflight) void run();
+      }, fallbackMs);
+      inflight = (async () => {
+        try {
+          const next: RoomSnapshot = await liveAction(room, "snapshot");
+          if (!live()) return;
+          const signature = JSON.stringify(next);
+          if (previous !== signature) {
+            previous = signature;
+            setSnapshot(next);
+          }
+          setError("");
+          backgroundAudio.confirm();
+        } catch (e: any) {
+          if (live()) setError(e.message);
+        }
+      })().finally(() => {
+        inflight = null;
+      });
+      return inflight;
+    }
+    const handle = { scope, run };
+    reader.current = handle;
+    void run();
     const schedule = () => {
-      if (!queued)
-        queued = setTimeout(() => {
-          queued = undefined;
-          void refresh();
-        }, 100);
+      if (!live() || queued !== undefined || trailing) return;
+      queued = setTimeout(() => void run(), 100);
     };
+    // Android also emits native service ticks when JS timers are suspended.
+    // Avoid a second snapshot just after a tick coincides with a regular read.
+    const stopTick = backgroundAudio.onTick(() => {
+      const elapsed = Date.now() - lastStarted;
+      if (!inflight && (elapsed < 0 || elapsed >= fallbackMs)) void run();
+    });
+    let reconnect = false;
+    // Channel removal is asynchronous. A new visit must not attach to
+    // the previous visit's still-closing channel for the same room.
     const channel = supabase
-      .channel("live-session:" + active.roomId)
+      .channel("live-session:" + room + ":" + ++channelNumber.current)
       .on(
         "postgres_changes",
         {
@@ -131,19 +174,18 @@ export function LiveRoomProvider({ children }: { children: React.ReactNode }) {
         },
         schedule,
       )
-      .subscribe();
-    const timer = setInterval(() => void refresh(), 5000),
-      app = AppState.addEventListener("change", (s) => {
-        if (s === "active") void refresh();
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED" && reconnect) schedule();
+        reconnect = true;
       });
     return () => {
-      generation.current++;
-      clearInterval(timer);
+      if (reader.current === handle) reader.current = null;
+      clearInterval(poll);
       clearTimeout(queued);
-      app.remove();
+      stopTick();
       void supabase.removeChannel(channel);
     };
-  }, [active?.roomId, session.admitted, uid, refresh]);
+  }, [scope]);
   useEffect(
     () =>
       backgroundAudio.onStopped(() => {
@@ -154,10 +196,13 @@ export function LiveRoomProvider({ children }: { children: React.ReactNode }) {
   );
   useEffect(() => {
     const sub = AppState.addEventListener("change", (state) => {
-      if (state === "active") setAudioPaused(false);
+      if (state === "active") {
+        setAudioPaused(false);
+        void refresh();
+      }
     });
     return () => sub.remove();
-  }, []);
+  }, [refresh]);
   const ready = Boolean(
     !audioPaused &&
       active &&
@@ -188,7 +233,6 @@ export function LiveRoomProvider({ children }: { children: React.ReactNode }) {
     snapshot?.room.room_id,
   ]);
   useEffect(() => () => backgroundAudio.stop(), []);
-  useEffect(() => backgroundAudio.onTick(() => void refresh()), [refresh]);
   useEffect(() => {
     if (!active || !session.admitted || snapshot?.room.created_by !== uid)
       return;
@@ -223,23 +267,28 @@ export function LiveRoomProvider({ children }: { children: React.ReactNode }) {
   const toggleMute = useCallback(async () => {
     if (mutating.current) return;
     const room = current.current?.roomId;
-    if (!room) throw new Error("Join a live room first.");
+    const owner = reader.current;
+    if (!room || owner?.scope !== scope) throw new Error("Join a live room first.");
+    const sameVisit = () =>
+      reader.current === owner && current.current?.roomId === room;
     mutating.current = true;
     const next = !voiceRef.current.muted;
     try {
       if (next) await voiceRef.current.setMuted(true);
       else if (!voiceRef.current.joined)
         throw new Error("Voice is reconnecting. Try again shortly.");
+      if (!sameVisit()) return;
       await controlRoomMic({ roomId: room, action: "self_mute", muted: next });
+      if (!sameVisit()) return;
       await voiceRef.current.refreshAfterMicChange();
-      if (current.current?.roomId === room) {
+      if (sameVisit()) {
         await voiceRef.current.setMuted(next);
         await refresh();
       }
     } finally {
       mutating.current = false;
     }
-  }, [refresh]);
+  }, [refresh, scope]);
   const core = useMemo(
     () => ({
       active,

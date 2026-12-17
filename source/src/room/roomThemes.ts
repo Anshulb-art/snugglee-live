@@ -1,30 +1,36 @@
-export type LiveThemeKey = 'phoenix'|'midnight'|'aurora'|'velvet'|'royal'|'ocean'|'forest'|'nebula'|'sakura'|'cyber'|'ember'|'moon'|'ice'|'sunset'|'jade'|'rose'|'desert'|'neon'|'starlight'|'lavender'|'obsidian';
+export type LiveThemeKey = 'library'|'coast'|'arcade'|'phoenix'|'midnight'|'aurora'|'velvet'|'royal'|'ocean'|'forest'|'nebula'|'sakura'|'cyber'|'ember'|'moon'|'ice'|'sunset'|'jade'|'rose'|'desert'|'neon'|'starlight'|'lavender'|'obsidian';
 
 export const LIVE_THEMES: Array<{key:LiveThemeKey;name:string;subtitle:string;swatches:[string,string,string]}> = [
   {key:'phoenix',name:'Golden Phoenix',subtitle:'Midnight · firelight',swatches:['#060E22','#352437','#FFC56A']},
+  {key:'library',name:'Honey Library',subtitle:'Amber · illustrated',swatches:['#411E16','#8A4017','#FFD77D']},
+  {key:'coast',name:'Blue Hour',subtitle:'Sea breeze · sunset',swatches:['#052135','#0B5362','#B7F9E8']},
+  {key:'arcade',name:'Mixtape',subtitle:'City pop · neon',swatches:['#11042B','#582980','#FF8DC9']},
   {key:'midnight',name:'Snugglee Night',subtitle:'Deep indigo · signature',swatches:['#07111F','#182B4D','#8F63E8']},
-  {key:'aurora',name:'Aurora',subtitle:'Teal · violet glow',swatches:['#06222B','#15536C','#8E5DCE']},
-  {key:'velvet',name:'Velvet',subtitle:'Plum · rose ambience',swatches:['#1B0D25','#5D244F','#E079A9']},
-  {key:'royal',name:'Royal',subtitle:'Black · warm gold',swatches:['#090A0E','#282119','#B88636']},
-  {key:'ocean',name:'Ocean',subtitle:'Deep blue · aqua',swatches:['#04192B','#075A78','#3DCAD1']},
-  {key:'forest',name:'Enchanted',subtitle:'Forest · emerald',swatches:['#071B17','#124236','#6ABF83']},
-  {key:'nebula',name:'Nebula',subtitle:'Cosmic violet · starlight',swatches:['#09081D','#37246C','#B76CFF']},
   {key:'sakura',name:'Sakura Night',subtitle:'Rose · moonlit blossom',swatches:['#1A0C18','#6B274D','#F2A6C5']},
-  {key:'cyber',name:'Cyber Pulse',subtitle:'Black · electric cyan',swatches:['#03090D','#083B45','#28E7D5']},
-  {key:'ember',name:'Ember Lounge',subtitle:'Charcoal · amber heat',swatches:['#110B08','#4B2516','#F08A38']},
-  {key:'moon',name:'Moon Palace',subtitle:'Midnight · silver blue',swatches:['#080B15','#29344F','#B6C7E7']},
-  {key:'ice',name:'Crystal Ice',subtitle:'Navy · frozen glow',swatches:['#03111A','#165268','#98F1F7']},
+  {key:'royal',name:'Royal',subtitle:'Black · warm gold',swatches:['#090A0E','#282119','#B88636']},
   {key:'sunset',name:'Sunset Rooftop',subtitle:'Coral · violet dusk',swatches:['#20101A','#8B355B','#FF9A72']},
-  {key:'jade',name:'Jade Palace',subtitle:'Emerald · soft gold',swatches:['#061813','#14513F','#D5C27A']},
-  {key:'rose',name:'Rose Lounge',subtitle:'Burgundy · champagne',swatches:['#19090D','#66263C','#EFB5A5']},
-  {key:'desert',name:'Desert Night',subtitle:'Indigo · warm sand',swatches:['#0B0C1A','#3D315A','#D9A65D']},
+  {key:'ice',name:'Crystal Ice',subtitle:'Navy · frozen glow',swatches:['#03111A','#165268','#98F1F7']},
+  {key:'velvet',name:'Velvet',subtitle:'Plum · rose ambience',swatches:['#1B0D25','#5D244F','#E079A9']},
   {key:'neon',name:'Neon City',subtitle:'Navy · magenta cyan',swatches:['#030714','#16225A','#F24AC6']},
+  {key:'aurora',name:'Aurora',subtitle:'Teal · violet glow',swatches:['#06222B','#15536C','#8E5DCE']},
+  {key:'jade',name:'Jade Palace',subtitle:'Emerald · soft gold',swatches:['#061813','#14513F','#D5C27A']},
+  {key:'forest',name:'Enchanted',subtitle:'Forest · emerald',swatches:['#071B17','#124236','#6ABF83']},
+  {key:'moon',name:'Moon Palace',subtitle:'Midnight · silver blue',swatches:['#080B15','#29344F','#B6C7E7']},
+  {key:'rose',name:'Rose Lounge',subtitle:'Burgundy · champagne',swatches:['#19090D','#66263C','#EFB5A5']},
+  {key:'cyber',name:'Cyber Pulse',subtitle:'Black · electric cyan',swatches:['#03090D','#083B45','#28E7D5']},
   {key:'starlight',name:'Starlight',subtitle:'Black · silver stars',swatches:['#03040A','#151A2A','#D7E2FF']},
+  {key:'desert',name:'Desert Night',subtitle:'Indigo · warm sand',swatches:['#0B0C1A','#3D315A','#D9A65D']},
+  {key:'ocean',name:'Ocean',subtitle:'Deep blue · aqua',swatches:['#04192B','#075A78','#3DCAD1']},
+  {key:'ember',name:'Ember Lounge',subtitle:'Charcoal · amber heat',swatches:['#110B08','#4B2516','#F08A38']},
   {key:'lavender',name:'Lavender Dream',subtitle:'Lilac · soft blue',swatches:['#151126','#5B4F8A','#B8B1FF']},
   {key:'obsidian',name:'Obsidian Gold',subtitle:'Black · restrained gold',swatches:['#030303','#17130E','#CFA65D']},
+  {key:'nebula',name:'Nebula',subtitle:'Cosmic violet · starlight',swatches:['#09081D','#37246C','#B76CFF']},
 ];
 
 export const roomThemePalette:Record<LiveThemeKey,{colors:[string,string,string];glow1:string;glow2:string;line:string;accent:string}> = {
+  library:{colors:['#391816','#662D13','#512212'],glow1:'#FFC763',glow2:'#FD9B51',line:'#FBC185',accent:'#FFF0CF'},
+  coast:{colors:['#051B2A','#0A3647','#0B1C32'],glow1:'#56DACD',glow2:'#F69C84',line:'#88EFD8',accent:'#CCFCEE'},
+  arcade:{colors:['#140627','#191544','#231632'],glow1:'#FF70B6',glow2:'#8265EA',line:'#FF9FDB',accent:'#FFCEEF'},
   phoenix:{colors:['#08152F','#111830','#1E122C'],glow1:'#FFC16B',glow2:'#E49847',line:'#F9C079',accent:'#FFE0A6'},
   midnight:{colors:['#07111F','#15294A','#2F2147'],glow1:'#566BFF',glow2:'#A961E8',line:'#7CC7FF',accent:'#D19AFF'},
   aurora:{colors:['#061A25','#0F4558','#362757'],glow1:'#20D5D0',glow2:'#9E6CFF',line:'#6DE8E0',accent:'#BC8AFF'},
@@ -50,6 +56,9 @@ export const roomThemePalette:Record<LiveThemeKey,{colors:[string,string,string]
 
 
 const sceneAssets = {
+  library: require('../../assets/room-scenes/library.png'),
+  coast: require('../../assets/room-scenes/coast.png'),
+  arcade: require('../../assets/room-scenes/arcade.png'),
   phoenix: require('../../assets/room-scenes/phoenix-palace.png'),
   night: require('../../assets/room-scenes/night-lounge.png'),
   midnight: require('../../assets/room-scenes/midnight-salon.png'),
@@ -60,7 +69,7 @@ const sceneAssets = {
   gold: require('../../assets/room-scenes/golden-lounge.png'),
 } satisfies Record<string, number>;
 const sceneFamilies: Record<LiveThemeKey, keyof typeof sceneAssets> = {
-  phoenix:'phoenix', midnight: 'midnight', aurora: 'night', velvet: 'velvet', royal: 'gilded',
+  library:'library',coast:'coast',arcade:'arcade',phoenix:'phoenix', midnight: 'midnight', aurora: 'night', velvet: 'velvet', royal: 'gilded',
   ocean: 'ocean', forest: 'garden', nebula: 'night', sakura: 'garden',
   cyber: 'night', ember: 'gold', moon: 'garden', ice: 'ocean',
   sunset: 'ocean', jade: 'gold', rose: 'velvet', desert: 'ocean',
@@ -80,4 +89,14 @@ export function getRoomThemeKey(themeKey?: string, backgroundUrl?: string | null
 }
 export function getRoomSceneSource(key: LiveThemeKey): number {
   return sceneAssets[sceneFamilies[key]];
+}
+
+
+// Each collection also controls the host portrait, joining accents and mic placeholders.
+export const roomCollections = {"Storybook":["library","rose","velvet","desert"],"Nature":["coast","forest","ocean","sunset"],"Music":["arcade","cyber","neon","ember"],"Palace":["phoenix","royal","jade","obsidian"],"Dreams":["sakura","moon","ice","lavender"],"Minimal":["midnight","aurora","nebula","starlight"]} as const satisfies Record<string, readonly LiveThemeKey[]>;
+export type RoomStyle=keyof typeof roomCollections;
+export const roomStyles = Object.keys(roomCollections) as RoomStyle[];
+export function getRoomStyle(key?:string, url?:string|null): RoomStyle {
+  const resolved=getRoomThemeKey(key,url);
+  return roomStyles.find(style=>(roomCollections[style] as readonly LiveThemeKey[]).includes(resolved)) ?? 'Minimal';
 }

@@ -1,82 +1,442 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Check, ChevronRight, ImagePlus, X } from 'lucide-react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LIVE_THEMES, getRoomThemeKey } from './LiveRoomBackdrop';
-import { getBuiltinThemeFromUrl } from '../room/roomThemes';
-import { RoomThemePreview } from './RoomThemePreview';
+import React, { useEffect, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  FlatList,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from "react-native";
+import { Check, ChevronRight, ImagePlus, X, Eye, LayoutGrid } from "lucide-react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LIVE_THEMES, getRoomThemeKey } from "./LiveRoomBackdrop";
+import { getBuiltinThemeFromUrl, getRoomStyle, roomStyles, type RoomStyle } from "../room/roomThemes";
+import { RoomThemePreview } from "./RoomThemePreview";
 
-export function RoomThemePicker({ value, onChange, backgroundUrl, disabled = false, onCustom }: {
+const categories = ["All", ...roomStyles] as const;
+export function RoomThemePicker({
+  value,
+  onChange,
+  backgroundUrl,
+  disabled = false,
+  onCustom,
+  roomId,
+  hostId,
+}: {
+  roomId?: string;
+  hostId?: string;
   value: string;
   onChange: (key: string) => void | Promise<void>;
   backgroundUrl?: string | null;
   disabled?: boolean;
-  onCustom?: () => void | Promise<void>;
+  onCustom?: () => void | boolean | Promise<void | boolean>;
 }) {
-  const insets = useSafeAreaInsets(), committed = getRoomThemeKey(value, backgroundUrl);
-  const [open, setOpen] = useState(false), [draft, setDraft] = useState(committed);
-  const [busy, setBusy] = useState(false), [error, setError] = useState('');
-  const pending = useRef(false), mounted = useRef(true);
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  const selected = LIVE_THEMES.find(theme => theme.key === committed)!;
-  const close = () => { if (!pending.current) { setOpen(false); setError(''); } };
-  const show = () => { if (!disabled && !pending.current) { setDraft(committed); setError(''); setOpen(true); } };
-  const apply = async (custom = false) => {
-    if (pending.current || disabled || (custom && !onCustom)) return;
-    pending.current = true; setBusy(true); setError('');
+  const insets = useSafeAreaInsets(),
+    { width, height, fontScale } = useWindowDimensions();
+  const committed = getRoomThemeKey(value, backgroundUrl);
+  const [open, setOpen] = useState(false),
+    [draft, setDraft] = useState(committed);
+  const [filter, setFilter] = useState<RoomStyle | "All">("All"),
+    [preview, setPreview] = useState(false);
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  const pending = useRef(false),
+    mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const current = LIVE_THEMES.find((t) => t.key === committed)!;
+  const selected = LIVE_THEMES.find((t) => t.key === draft)!;
+  const custom = !!backgroundUrl && !getBuiltinThemeFromUrl(backgroundUrl);
+  const themes = filter === "All" ? LIVE_THEMES : LIVE_THEMES.filter((t) => getRoomStyle(t.key) === filter);
+  const columns = width >= 640 && fontScale < 1.4 ? 3 : fontScale >= 1.55 || width < 310 ? 1 : 2;
+  const small = height < 580 || fontScale >= 1.5;
+  const close = () => {
+    if (!pending.current) {
+      setOpen(false);
+      setError("");
+    }
+  };
+  const show = () => {
+    if (!disabled && !pending.current) {
+      setFilter("All");
+      setDraft(committed);
+      setPreview(false);
+      setError("");
+      setOpen(true);
+    }
+  };
+  const apply = async (photo = false) => {
+    if (pending.current || disabled || (photo && !onCustom)) return;
+    pending.current = true;
+    setBusy(true);
+    setError("");
     try {
-      if (custom) await onCustom!(); else await onChange(draft);
+      if (photo) {
+        if ((await onCustom!()) === false) return;
+      } else await onChange(draft);
       if (mounted.current) setOpen(false);
     } catch (e: any) {
-      if (mounted.current) setError(e?.message || 'The background could not be saved. Try again.');
+      if (mounted.current) setError(e?.message || "The background could not be saved. Try again.");
     } finally {
       pending.current = false;
       if (mounted.current) setBusy(false);
     }
   };
-  return <View>
-    <Pressable accessibilityRole="button" accessibilityLabel="Choose room background" accessibilityState={{ disabled }} disabled={disabled} onPress={show} style={({ pressed }) => [s.preview, { opacity: disabled ? .5 : pressed ? .82 : 1 }]}>
-      <RoomThemePreview themeKey={committed} backgroundUrl={backgroundUrl} />
-      <View style={s.selection}><View style={{ flex: 1 }}><Text style={s.name}>{backgroundUrl && !getBuiltinThemeFromUrl(backgroundUrl) ? 'Your room photo' : selected.name}</Text><Text style={s.muted}>Preview your room · Change background</Text></View><ChevronRight size={19} color="#E2C793" /></View>
-    </Pressable>
-    <Modal visible={open} transparent animationType="slide" onRequestClose={close}>
-      <View style={s.overlay}>
-        <Pressable disabled={busy} accessibilityRole="button" accessibilityLabel="Cancel background selection" onPress={close} style={StyleSheet.absoluteFill} />
-        <View accessibilityViewIsModal style={[s.sheet, { paddingBottom: Math.max(12, insets.bottom), maxHeight: '92%', marginTop: insets.top + 12 }]}>
-          <View style={s.handle} />
-          <View style={s.header}><View style={{ flex: 1 }}><Text accessibilityRole="header" style={s.title}>Your room, your mood</Text><Text style={s.muted}>{LIVE_THEMES.length} room themes</Text></View><Pressable accessibilityRole="button" accessibilityLabel="Close background picker" accessibilityState={{ disabled: busy }} disabled={busy} onPress={close} style={s.icon}><X color="#F5EFE4" size={22} /></Pressable></View>
-          <FlatList
-            data={LIVE_THEMES} numColumns={2} keyExtractor={item => item.key} extraData={`${draft}:${busy}`}
-            style={{ flexGrow: 0, flexShrink: 1 }}
-            initialNumToRender={6} maxToRenderPerBatch={4} windowSize={3}
-            showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 8, gap: 12 }} columnWrapperStyle={{ gap: 12 }}
-            renderItem={({ item }) => <Pressable accessibilityRole="radio" accessibilityLabel={item.name} accessibilityState={{ checked: item.key === draft, disabled: busy }} disabled={busy} onPress={() => { if (!pending.current) setDraft(item.key); }} style={[s.card, draft === item.key && s.cardOn]}>
-              <RoomThemePreview themeKey={item.key} compact />
-              {draft === item.key ? <View style={s.check}><Check size={14} color="#151C22" /></View> : null}
-              <Text style={s.cardName}>{item.name}</Text><Text style={[s.muted, { paddingHorizontal: 9, paddingBottom: 10 }]}>{item.subtitle}</Text>
-            </Pressable>}
-          />
-          {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
-          {onCustom ? <Pressable accessibilityRole="button" accessibilityLabel="Choose your own room photo" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => void apply(true)} style={s.custom}><ImagePlus size={19} color="#C7D5DA" /><Text style={s.name}>Use your own photo</Text></Pressable> : null}
-          <Pressable accessibilityRole="button" accessibilityLabel="Apply room background" accessibilityState={{ disabled: busy || disabled }} disabled={busy || disabled} onPress={() => void apply()} style={[s.apply, (busy || disabled) && { opacity: .55 }]}>{busy ? <ActivityIndicator color="#18212A" /> : <Text style={s.applyText}>Use {LIVE_THEMES.find(theme => theme.key === draft)!.name}</Text>}</Pressable>
+  const visible = themes.some((t) => t.key === draft);
+  const locked = busy || disabled || !visible;
+  return (
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Choose room background"
+        accessibilityState={{ disabled }}
+        disabled={disabled}
+        onPress={show}
+        style={({ pressed }) => [s.preview, { opacity: disabled ? 0.5 : pressed ? 0.82 : 1 }]}
+      >
+        <RoomThemePreview
+          themeKey={committed}
+          backgroundUrl={backgroundUrl}
+          roomId={roomId}
+          hostId={hostId}
+        />
+        <View style={s.selection}>
+          <View style={{ flex: 1 }}>
+            <Text style={s.name}>{custom ? "Your room photo" : current.name}</Text>
+            <Text style={s.muted}>Browse {LIVE_THEMES.length} room themes</Text>
+          </View>
+          <ChevronRight size={20} color="#FFCC9E" />
         </View>
-      </View>
-    </Modal>
-  </View>;
+      </Pressable>
+      <Modal
+        visible={open}
+        transparent
+        animationType="slide"
+        onRequestClose={() => {
+          if (preview && !pending.current) setPreview(false);
+          else close();
+        }}
+      >
+        <View style={s.overlay}>
+          <Pressable
+            disabled={busy}
+            accessibilityRole="button"
+            accessibilityLabel="Cancel background selection"
+            onPress={close}
+            style={StyleSheet.absoluteFill}
+          />
+          <View
+            accessibilityViewIsModal
+            style={[
+              s.sheet,
+              {
+                paddingBottom: Math.max(12, insets.bottom),
+                height: Math.min(height * 0.95, height - insets.top - 6, 925),
+              },
+            ]}
+          >
+            <View style={s.handle} />
+            <View style={s.header}>
+              <View style={{ flex: 1 }}>
+                <Text accessibilityRole="header" style={s.title}>
+                  {preview ? selected.name : "Room themes"}
+                </Text>
+                {!small && (
+                  <Text style={s.muted}>
+                    {preview
+                      ? "Only you can see this preview."
+                      : LIVE_THEMES.length + " themes · " + roomStyles.length + " collections"}
+                  </Text>
+                )}
+              </View>
+              {onCustom && !preview ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Choose your own room photo"
+                  disabled={busy || disabled}
+                  onPress={() => void apply(true)}
+                  style={s.photo}
+                >
+                  <ImagePlus size={19} color="#FAE5D9" />
+                  {!small && <Text style={s.photoText}>Photo</Text>}
+                </Pressable>
+              ) : null}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Close background picker"
+                accessibilityState={{ disabled: busy }}
+                disabled={busy}
+                onPress={close}
+                style={s.icon}
+              >
+                <X color="#F6F1F4" size={22} />
+              </Pressable>
+            </View>
+            {preview ? (
+              <View
+                testID="room-theme-preview"
+                style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 8 }}
+              >
+                <View
+                  style={{
+                    aspectRatio: 0.49,
+                    height: "100%",
+                    maxWidth: "100%",
+                    borderRadius: 24,
+                    overflow: "hidden",
+                  }}
+                >
+                  <RoomThemePreview themeKey={draft} portrait />
+                </View>
+              </View>
+            ) : (
+              <>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  style={{ flexGrow: 0, flexShrink: 0 }}
+                  contentContainerStyle={s.filters}
+                >
+                  {categories.map((group) => (
+                    <Pressable
+                      key={group}
+                      accessibilityRole="button"
+                      accessibilityLabel={group === "All" ? "All themes" : group + " collection"}
+                      accessibilityState={{ selected: filter === group, disabled: busy }}
+                      disabled={busy}
+                      style={s.hit}
+                      onPress={() => {
+                        if (pending.current) return;
+                        setFilter(group);
+                        setError("");
+                      }}
+                    >
+                      <View style={[s.tab, filter === group && s.activeTab]}>
+                        <Text style={[s.tabLabel, filter === group && s.activeLabel]}>{group}</Text>
+                      </View>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+                <FlatList
+                  key={filter + "-" + columns}
+                  data={open ? themes : []}
+                  numColumns={columns}
+                  keyExtractor={(item) => item.key}
+                  extraData={draft + ":" + busy}
+                  style={{ flex: 1 }}
+                  initialNumToRender={6}
+                  maxToRenderPerBatch={4}
+                  windowSize={3}
+                  showsVerticalScrollIndicator={false}
+                  columnWrapperStyle={columns > 1 ? { gap: 12 } : undefined}
+                  contentContainerStyle={{ gap: 12, paddingBottom: 16 }}
+                  renderItem={({ item }) => (
+                    <Pressable
+                      accessibilityRole="radio"
+                      accessibilityLabel={item.name}
+                      accessibilityState={{ checked: item.key === draft, disabled: busy }}
+                      disabled={busy}
+                      onPress={() => {
+                        if (!pending.current) {
+                          setDraft(item.key);
+                          setError("");
+                        }
+                      }}
+                      style={[s.card, draft === item.key && s.selected]}
+                    >
+                      <RoomThemePreview themeKey={item.key} compact />
+                      {draft === item.key ? (
+                        <View style={s.check}>
+                          <Check size={16} color="#321F1B" strokeWidth={3} />
+                        </View>
+                      ) : null}
+                      {!custom && item.key === committed ? (
+                        <View style={s.current}>
+                          <Text style={s.currentInk}>Current</Text>
+                        </View>
+                      ) : null}
+                      <View style={s.legend}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={s.name}>{item.name}</Text>
+                          <Text style={s.muted}>{getRoomStyle(item.key)}</Text>
+                        </View>
+                        {fontScale < 1.3 ? (
+                          <View style={{ flexDirection: "row", marginLeft: 5 }}>
+                            {item.swatches.map((color) => (
+                              <View key={color} style={[s.swatch, { backgroundColor: color }]} />
+                            ))}
+                          </View>
+                        ) : null}
+                      </View>
+                    </Pressable>
+                  )}
+                />
+              </>
+            )}
+            {!!error && (
+              <Text accessibilityRole="alert" style={s.error}>
+                {error}
+              </Text>
+            )}
+            <View style={s.footer}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={preview ? "Back to themes" : "Preview room theme"}
+                disabled={busy || !visible}
+                style={[s.secondary, (!visible || busy) && s.dim]}
+                onPress={() => setPreview(!preview)}
+              >
+                {preview ? <LayoutGrid size={18} color="#FFDEC4" /> : <Eye size={19} color="#FFDEC4" />}
+                {width >= 370 && !small && <Text style={s.photoText}>{preview ? "Browse" : "Preview"}</Text>}
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Apply room background"
+                accessibilityState={{ disabled: locked }}
+                disabled={locked}
+                onPress={() => {
+                  if (!locked) void apply();
+                }}
+                style={[s.apply, locked && s.dim]}
+              >
+                {busy ? (
+                  <ActivityIndicator color="#201718" />
+                ) : (
+                  <Text style={s.applyText}>{visible ? "Use " + selected.name : "Choose a theme"}</Text>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
 }
 const s = StyleSheet.create({
-  preview: { borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: '#D2C3A830', backgroundColor: '#17222C' },
-  selection: { padding: 13, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  name: { color: '#F5EFE4', fontSize: 14, fontWeight: '600' }, muted: { color: '#C0C8CD', fontSize: 11, lineHeight: 17, marginTop: 3 },
-  overlay: { flex: 1, backgroundColor: '#030711B0', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#14202A', borderTopLeftRadius: 26, borderTopRightRadius: 26, borderWidth: 1, borderColor: '#D5DEEA20', paddingHorizontal: 16 },
-  handle: { width: 34, height: 4, borderRadius: 2, backgroundColor: '#FFFFFF30', alignSelf: 'center', marginVertical: 10 },
-  header: { flexDirection: 'row', gap: 8, alignItems: 'center', paddingBottom: 16 },
-  title: { color: '#F5EFE4', fontSize: 19, fontWeight: '700' }, icon: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  card: { flex: 1, borderRadius: 17, overflow: 'hidden', borderWidth: 1, borderColor: '#FFFFFF1F', backgroundColor: '#1A2935' },
-  cardOn: { borderWidth: 2, borderColor: '#E1C897' }, cardName: { color: '#F5EFE4', fontSize: 13, fontWeight: '600', paddingHorizontal: 9, paddingTop: 9 },
-  check: { position: 'absolute', right: 8, top: 8, width: 23, height: 23, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E1C897' },
-  apply: { minHeight: 50, borderRadius: 15, backgroundColor: '#E1C897', alignItems: 'center', justifyContent: 'center', marginTop: 10 }, applyText: { color: '#18212A', fontWeight: '700', fontSize: 14 },
-  custom: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 9, minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: '#FFFFFF2D', marginTop: 8 },
-  error: { color: '#FFC4BA', fontSize: 13, lineHeight: 19, marginTop: 10 },
+  preview: {
+    borderRadius: 18,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "#FFE7D532",
+    backgroundColor: "#1C1C29",
+  },
+  selection: { padding: 14, flexDirection: "row", alignItems: "center", gap: 10 },
+  name: { color: "#FCFAFC", fontSize: 14, fontWeight: "700" },
+  muted: { color: "#BBB9CE", fontSize: 12, lineHeight: 17, marginTop: 3 },
+  overlay: { flex: 1, backgroundColor: "#020515A6", justifyContent: "flex-end", alignItems: "center" },
+  sheet: {
+    backgroundColor: "#131320",
+    borderTopLeftRadius: 27,
+    borderTopRightRadius: 27,
+    borderWidth: 1,
+    borderColor: "#FFFFFF20",
+    paddingHorizontal: 15,
+    width: "100%",
+    maxWidth: 720,
+  },
+  handle: {
+    width: 42,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "#FFFFFF35",
+    alignSelf: "center",
+    marginVertical: 10,
+  },
+  header: { flexDirection: "row", alignItems: "center", gap: 4, paddingBottom: 5 },
+  title: { color: "#FFF9F2", fontSize: 22, fontWeight: "700", letterSpacing: -0.6 },
+  icon: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
+  photo: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    minWidth: 44,
+    minHeight: 44,
+    gap: 6,
+    paddingHorizontal: 7,
+  },
+  photoText: { fontSize: 13, fontWeight: "600", color: "#FFDEC4" },
+  filters: { gap: 8, alignItems: "center", paddingTop: 3, paddingBottom: 12 },
+  hit: { minHeight: 44, justifyContent: "center" },
+  tab: { borderRadius: 22, paddingHorizontal: 15, paddingVertical: 9, backgroundColor: "#252535" },
+  activeTab: { backgroundColor: "#FFE0C6" },
+  tabLabel: { fontSize: 13, color: "#DFDCEF", fontWeight: "600" },
+  activeLabel: { color: "#281B1F" },
+  card: {
+    flex: 1,
+    borderRadius: 18,
+    overflow: "hidden",
+    borderWidth: 2,
+    borderColor: "#2C2B3C",
+    backgroundColor: "#212130",
+  },
+  selected: { borderColor: "#FFD1A5", backgroundColor: "#38292D" },
+  legend: { flexDirection: "row", alignItems: "center", paddingHorizontal: 10, paddingVertical: 11 },
+  swatch: {
+    height: 12,
+    width: 12,
+    borderRadius: 6,
+    borderColor: "#FFFFFF5C",
+    borderWidth: 1,
+    marginLeft: -3,
+  },
+  check: {
+    position: "absolute",
+    right: 8,
+    top: 8,
+    width: 25,
+    height: 25,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#FFD1A5",
+  },
+  current: {
+    position: "absolute",
+    top: 9,
+    left: 8,
+    borderRadius: 10,
+    backgroundColor: "#0D0D1DDC",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  currentInk: { fontSize: 10, fontWeight: "600", color: "white" },
+  footer: {
+    flexDirection: "row",
+    gap: 10,
+    borderTopWidth: 1,
+    borderTopColor: "#FFFFFF22",
+    paddingTop: 12,
+    paddingBottom: 4,
+  },
+  apply: {
+    flex: 1,
+    minHeight: 50,
+    paddingHorizontal: 8,
+    borderRadius: 16,
+    backgroundColor: "#FFD1A5",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  applyText: { textAlign: "center", color: "#22141B", fontWeight: "700", fontSize: 15 },
+  dim: { opacity: 0.5 },
+  secondary: {
+    minWidth: 54,
+    minHeight: 50,
+    paddingHorizontal: 13,
+    borderWidth: 1,
+    borderColor: "#FFE5DC52",
+    borderRadius: 16,
+    flexDirection: "row",
+    gap: 6,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  error: { color: "#FFC4BA", fontSize: 13, lineHeight: 19, marginTop: 10 },
 });

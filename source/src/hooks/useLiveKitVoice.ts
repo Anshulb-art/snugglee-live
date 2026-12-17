@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { usePersonalRoomMutes } from './usePersonalRoomMutes';
 import { Platform } from 'react-native';
 import type { Room } from 'livekit-client';
 import { supabase } from '../services/supabase';
@@ -17,6 +18,21 @@ export function useLiveKitVoice(roomId: string | undefined, ready: boolean, desi
   const authorization = useRef<Authorization | null>(null);
   const desired = useRef(desiredMuted);
   const listen = useRef(true);
+  const { personallyMuted, setPersonMuted, mutedPeople } = usePersonalRoomMutes(
+    roomId, useCallback((next: ReadonlyMap<string, number>, userId: string) => {
+      const current = room.current;
+      if (!current) throw new Error('Voice is still connecting.');
+      if (userId === authorization.current?.identity) throw new Error('Use the microphone button to mute yourself.');
+      // A listener without a track can be muted before going on stage.
+      current.remoteParticipants.get(userId)?.audioTrackPublications.forEach(publication =>
+        publication.setSubscribed(listen.current && !next.has(userId)));
+    }, []),
+  );
+  const syncListening = useCallback((current: Room, enabled: boolean) => {
+    current.remoteParticipants.forEach(participant =>
+      participant.audioTrackPublications.forEach(publication =>
+        publication.setSubscribed(enabled && !mutedPeople.current.has(participant.identity))));
+  }, [mutedPeople]);
   const revision = useRef(0);
   const microphoneRevision = useRef(0);
   const microphoneWork = useRef<Promise<unknown>>(Promise.resolve());
@@ -140,9 +156,17 @@ export function useLiveKitVoice(roomId: string | undefined, ready: boolean, desi
           setVolumes(Object.fromEntries(speakers.filter(p => liveKitPublicId(p) !== null).map(p => [liveKitPublicId(p)!, Math.round(p.audioLevel * 100)])));
         });
         instance.on(sdk.RoomEvent.ParticipantConnected, syncRemotes).on(sdk.RoomEvent.ParticipantDisconnected, syncRemotes);
-        instance.on(sdk.RoomEvent.TrackPublished, publication => { if (!listen.current) publication.setSubscribed(false); });
+        instance.on(sdk.RoomEvent.TrackPublished, (publication, participant) => {
+          if (valid() && publication.kind === 'audio')
+            publication.setSubscribed(listen.current && !mutedPeople.current.has(participant.identity));
+        });
         instance.on(sdk.RoomEvent.Reconnecting, () => { if (valid()) setNetwork('connecting'); });
-        instance.on(sdk.RoomEvent.Reconnected, () => { if (valid()) { setNetwork('good'); void renew().catch(() => {}); } });
+        instance.on(sdk.RoomEvent.Reconnected, () => {
+          if (!valid() || !instance) return;
+          syncListening(instance, listen.current);
+          setNetwork('good');
+          void renew().catch(() => {});
+        });
         instance.on(sdk.RoomEvent.Disconnected, () => {
           if (valid()) {
             closed = true; clearTimeout(deadline);
@@ -154,8 +178,10 @@ export function useLiveKitVoice(roomId: string | undefined, ready: boolean, desi
         instance.on(sdk.RoomEvent.ConnectionQualityChanged, (quality, participant) => {
           if (valid() && participant.identity === auth.identity) setNetwork(quality === sdk.ConnectionQuality.Excellent ? 'excellent' : quality === sdk.ConnectionQuality.Good ? 'good' : quality === sdk.ConnectionQuality.Poor ? 'poor' : 'offline');
         });
-        await instance.connect(auth.url, auth.token, { autoSubscribe: listen.current });
+        // Subscribe explicitly so muted members do not start playing during a reconnect.
+        await instance.connect(auth.url, auth.token, { autoSubscribe: false });
         if (!valid()) { await stop(); return; }
+        syncListening(instance, listen.current);
         setJoined(true); setJoining(false); setNetwork('good'); syncRemotes();
         setRtcRole(auth.rtcRole); setRoomRole(auth.roomRole);
         const microphoneError = await synchronizeMicrophone();
@@ -174,7 +200,7 @@ export function useLiveKitVoice(roomId: string | undefined, ready: boolean, desi
       void stop().catch(() => {}); setJoined(false); setJoining(false); setMutedState(true); setRtcRole('subscriber');
       setNetwork('offline'); setActiveSpeakers([]); setVolumes({}); setRemotes([]);
     };
-  }, [ready, roomId, attempt, applyMute]);
+  }, [ready, roomId, attempt, applyMute, mutedPeople, syncListening]);
   useEffect(() => {
     desired.current = desiredMuted;
     if (room.current) void applyMute(desiredMuted).catch(() => setError('Microphone could not change.'));
@@ -193,13 +219,14 @@ export function useLiveKitVoice(roomId: string | undefined, ready: boolean, desi
   }, []);
   const setListening = useCallback(async (enabled: boolean) => {
     if (!room.current) throw new Error('Voice is still connecting.');
-    listen.current = enabled; setListeningState(enabled);
-    room.current?.remoteParticipants.forEach(participant => participant.trackPublications.forEach(publication => publication.setSubscribed(enabled)));
-  }, []);
+    syncListening(room.current, enabled);
+    listen.current = enabled;
+    setListeningState(enabled);
+  }, [syncListening]);
   const noMusic = async (..._args: unknown[]) => { throw new Error('Room music requires the existing voice provider until LiveKit music migration is verified.'); };
   return { joined, joining, muted, speakerphone, listening, rtcRole, roomRole, isPublisher: rtcRole === 'publisher',
     network, activeSpeakerUids, speakerVolumes, remoteUids, error, musicMixing: 'idle' as 'idle' | 'playing' | 'paused',
-    setMuted, setSpeakerphone, setListening, startMusic: noMusic, pauseMusic: noMusic,
+    setMuted, setSpeakerphone, setListening, personallyMuted, setPersonMuted, startMusic: noMusic, pauseMusic: noMusic,
     resumeMusic: noMusic, stopMusic: async () => {}, setMusicVolume: noMusic,
     refreshRole: () => refresh.current(), refreshAfterMicChange: () => refresh.current(), reconnect: () => setAttempt(n => n + 1) };
 }

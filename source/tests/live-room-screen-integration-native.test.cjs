@@ -47,7 +47,8 @@ function runtime({ role = 'listener', initialGame, resetBackground = false, dime
     '../components/RoomAccessPanel': { RoomAdmission: 'Admission', RoomAccessPanel: 'AccessPanel' },
     '../components/RoomShareSheet': { RoomShareSheet: 'ShareSheet' },
     '../components/RoomEditor': { RoomEditor: 'Editor' },
-    '../components/LiveRoomBackdrop': { LiveRoomBackdrop: 'RoomBackdrop' },
+    '@react-native-async-storage/async-storage':{getItem:async()=>null,setItem:async(k,v)=>calls.push(['save-view',k,v])},
+    '../components/LiveRoomBackdrop': { LiveRoomBackdrop: 'RoomBackdrop',getRoomStyle:()=> 'Palace' },
     '../components/RoomGamePanel': { RoomGamePanel: 'GamePanel' },
     '../components/RoomBlocks': { RoomBlocks: 'Blocks' },
     '../components/GiftTray': { GiftAnimation: 'GiftAnimation', GiftTray: 'GiftTray' },
@@ -316,4 +317,25 @@ test('PK gifting preserves the intended recipient and refuses self, departed or 
  r.snapshot.room.gifts_enabled=false;await r.update();await act(()=>panel().props.onGift('host'));assert.equal(gift().props.visible,false);
  r.snapshot.room.gifts_enabled=true;await r.update();await act(()=>panel().props.onGift('host'));assert.equal(gift().props.visible,true);assert.equal(gift().props.initialRecipient,'host');
  }finally{await r.unmount();}
+});
+
+test('The host can reach the theme picker from More, and a member can use Quiet view without changing room settings', async()=>{
+  const r=runtime();
+  await r.mount();await r.more();
+  assert.ok(!r.action('Themes & room settings'));
+  await r.press('Turn on Quiet view');
+  assert.equal(r.tree.root.findByType('MicSeatGrid').props.collection,'Minimal');
+  assert.equal(r.tree.root.findByType('MicSeatGrid').props.quiet,true);
+  assert.equal(r.tree.root.findAllByType('ActivityTiles').length,0);
+  assert.equal(r.tree.root.findAllByType('RoomBackdrop').length,0);
+  assert.ok(r.calls.some(c=>c[0]==='save-view'&&c[2]==='on'));
+  assert.ok(!r.calls.some(c=>c[0]==='live-action'&&c[2]==='settings'));
+  await r.more();await r.press('Turn off Quiet view');
+  assert.equal(r.tree.root.findAllByType('RoomBackdrop').length,1);
+  assert.equal(r.tree.root.findAllByType('ActivityTiles').length,1);
+  await r.unmount();
+  const host=runtime({role:'host'});await host.mount();await host.more();
+  await host.press('Themes & room settings');
+  assert.equal(host.tree.root.findAllByType('Settings').length,1);
+  await host.unmount();
 });

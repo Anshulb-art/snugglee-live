@@ -3,17 +3,15 @@ import { Alert, Text, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { MembershipBadge } from "../components/TierEmblem";
 import { Avatar } from "../components/Avatar";
-import {
-  AnimatedSeatFrame,
-  resolveFrameVariant,
-} from "../components/AvatarFrame";
+import { AnimatedSeatFrame, resolveFrameVariant } from "../components/AvatarFrame";
 import { useAuth } from "../context/AuthContext";
 import { useFriendship } from "../hooks/useFriendship";
 import { memberPermissions } from "../services/roomModeration";
 import { microphoneLabel } from "./microphoneLabels";
 import { controlRoomMic, setRoomAdmin } from "../services/mic";
 import { supabase } from "../services/supabase";
-import { setPersonalBlock } from "../services/moderation";
+import { usePersonalBlock } from "../hooks/usePersonalBlock";
+import { MemberSafety } from "./MemberSafety";
 import { RoomPerson, checkedRpc, liveAction, moderationAction } from "./api";
 import { useLiveRoom } from "./LiveRoomProvider";
 import { Action, ink, roomStyles as s, Sheet } from "./RoomSurface";
@@ -34,8 +32,7 @@ export function UserQuickProfile({
     nav = useNavigation<any>(),
     live = useLiveRoom(),
     snap = live.snapshot!;
-  const target =
-      snap.members.find((p) => p.user_id === person.user_id) ?? person,
+  const target = snap.members.find((p) => p.user_id === person.user_id) ?? person,
     own = snap.members.find((p) => p.user_id === uid),
     id = target.user_id,
     name = target.profiles.display_name;
@@ -52,6 +49,8 @@ export function UserQuickProfile({
     [frame, setFrame] = useState<string | null>(null),
     [move, setMove] = useState(false);
   const friendship = useFriendship(uid, id);
+  const block = usePersonalBlock(uid, id);
+  const present = snap.members.some((m) => m.user_id === id);
   useEffect(() => {
     let active = true;
     void Promise.all([
@@ -67,22 +66,21 @@ export function UserQuickProfile({
         .eq("user_id", id)
         .maybeSingle(),
       supabase.rpc("public_profile_showcase", { p_user: id }),
-    ]).then(([f, l, a]) => {
-      if (!active) return;
-      if (!f.error) setFollowing(!!f.data);
-      if (!l.error) setLevels(l.data);
-      if (!a.error) {
-        setShowcase(a.data);
-        setFrame(
-          a.data?.cosmetics?.find((c: any) => c.type === "frame" && c.equipped)
-            ?.sku ?? null,
-        );
-      }
-      if (f.error || l.error || a.error)
-        setError(
-          "Some profile details could not load. Open the full profile to retry.",
-        );
-    });
+    ])
+      .then(([f, l, a]) => {
+        if (!active) return;
+        if (!f.error) setFollowing(!!f.data);
+        if (!l.error) setLevels(l.data);
+        if (!a.error) {
+          setShowcase(a.data);
+          setFrame(a.data?.cosmetics?.find((c: any) => c.type === "frame" && c.equipped)?.sku ?? null);
+        }
+        if (f.error || l.error || a.error)
+          setError("Some profile details could not load. Open the full profile to retry.");
+      })
+      .catch(() => {
+        if (active) setError("Some profile details could not load. Open the full profile to retry.");
+      });
     return () => {
       active = false;
     };
@@ -120,10 +118,7 @@ export function UserQuickProfile({
             userId={id}
             name={name}
             scope={scope}
-            permanent={
-              snap.room.created_by === uid ||
-              ["owner", "super_admin"].includes(profile?.role ?? "")
-            }
+            permanent={snap.room.created_by === uid || ["owner", "super_admin"].includes(profile?.role ?? "")}
             onSaved={() => {
               setScope(null);
               void live.refresh();
@@ -140,6 +135,8 @@ export function UserQuickProfile({
                   size={64}
                   name={name}
                   uri={target.profiles.avatar_url}
+                  role={target.profiles.role}
+                  verified={target.profiles.verified === true}
                 />
               </AnimatedSeatFrame>
             ) : (
@@ -148,21 +145,27 @@ export function UserQuickProfile({
                 name={name}
                 uri={target.profiles.avatar_url}
                 role={target.profiles.role}
+                verified={target.profiles.verified === true}
               />
             )}
             <View style={{ flex: 1 }}>
-              <Text style={s.title}>{name}</Text>
+              <Text style={s.title} numberOfLines={2}>
+                {name}
+              </Text>
+              {!!target.profiles.username && (
+                <Text style={s.muted} numberOfLines={1}>
+                  @{target.profiles.username}
+                </Text>
+              )}
               <Text style={s.muted}>
                 ID {target.profiles.public_id ?? "—"}
-                {target.profiles.country_code
-                  ? " · " + target.profiles.country_code
-                  : ""}
+                {target.profiles.country_code ? " · " + target.profiles.country_code : ""}
               </Text>
               <Text style={{ color: ink.teal, fontSize: 12, marginTop: 5 }}>
-                {snap.members.some((m) => m.user_id === id)
-                  ? "In this room"
-                  : "Left this room"}
-                {target.seat_number ? ` · ${microphoneLabel(target.seat_number, target.user_id === snap.room.created_by)}` : ""}
+                {present ? "In this room" : "Left this room"}
+                {present && target.seat_number
+                  ? ` · ${microphoneLabel(target.seat_number, target.user_id === snap.room.created_by)}`
+                  : ""}
                 {target.profiles.gender
                   ? " · " +
                     (
@@ -177,25 +180,39 @@ export function UserQuickProfile({
               </Text>
             </View>
           </View>
+          {block.available && (
+            <MemberSafety
+              name={name}
+              userId={id}
+              publicId={target.profiles.public_id}
+              block={block}
+              onReport={() => {
+                onClose();
+                nav.navigate("Safety", { userId: id, roomId: snap.room.id });
+              }}
+            />
+          )}
           <View style={[s.row, { flexWrap: "wrap", gap: 6, marginBottom: 10 }]}>
             {levels ? (
               <>
-                <Text style={s.chip}>lvl.{levels.user_level}</Text>
-                <Text style={s.chip}>hlvl.{levels.host_level}</Text>
-                <Text style={s.chip}>glvl.{levels.gifter_level}</Text>
+                <Text style={s.chip}>Member {levels.user_level}</Text>
+                <Text style={s.chip}>Host level {levels.host_level}</Text>
+                <Text style={s.chip}>Gift level {levels.gifter_level}</Text>
               </>
             ) : null}
-            {target.profiles.verified ||
-            ["owner", "super_admin", "official"].includes(
-              target.profiles.role,
-            ) ? (
-              <Text style={[s.chip, { color: "#82BFFF" }]}>✓ Official</Text>
+            {target.profiles.verified === true &&
+            ["official", "owner", "super_admin"].includes(target.profiles.role) ? (
+              <Text style={[s.chip, { color: "#B7D9FF" }]}>Official account</Text>
+            ) : target.profiles.verified === true ? (
+              <Text style={[s.chip, { color: "#B7D9FF" }]}>Verified profile</Text>
             ) : null}
-            {identity?.vip ? (
-              <Text style={s.chip}>VIP {identity.vip}</Text>
-            ) : null}
+            {identity?.vip ? <Text style={s.chip}>VIP {identity.vip}</Text> : null}
             {identity?.aristocracy ? (
-              <MembershipBadge kind="aristocracy" tier={identity.aristocracy} name={identity.aristocracyName} />
+              <MembershipBadge
+                kind="aristocracy"
+                tier={identity.aristocracy}
+                name={identity.aristocracyName}
+              />
             ) : null}
             {showcase?.badges
               ?.filter((b: any) => b.equipped)
@@ -205,8 +222,14 @@ export function UserQuickProfile({
                 </Text>
               ))}
           </View>
+          {id !== uid && (target.profiles.verified || identity?.vip || identity?.aristocracy) ? (
+            <Text style={[s.muted, { marginBottom: 12 }]}>
+              Badges and levels don’t guarantee trust. Never share login codes or pay someone to verify your
+              account.
+            </Text>
+          ) : null}
           {error ? <Text style={s.muted}>{error}</Text> : null}
-          {id !== uid ? (
+          {id !== uid && !block.blocked && !block.loading ? (
             <>
               <View style={[s.row, { gap: 8 }]}>
                 <View style={{ flex: 1 }}>
@@ -220,9 +243,7 @@ export function UserQuickProfile({
                             .delete()
                             .eq("follower_id", uid)
                             .eq("following_id", id)
-                        : await supabase
-                            .from("follows")
-                            .insert({ follower_id: uid, following_id: id });
+                        : await supabase.from("follows").insert({ follower_id: uid, following_id: id });
                       if (result.error) throw result.error;
                       setFollowing(!following);
                     }}
@@ -244,11 +265,7 @@ export function UserQuickProfile({
                 disabled={friendship.loading || friendship.busy}
                 onPress={() =>
                   friendship.accepted
-                    ? confirm(
-                        "Remove friend?",
-                        `Remove ${name} from your friends?`,
-                        friendship.remove,
-                      )
+                    ? confirm("Remove friend?", `Remove ${name} from your friends?`, friendship.remove)
                     : friendship.error
                       ? friendship.reload()
                       : friendship.act()
@@ -257,10 +274,9 @@ export function UserQuickProfile({
               <Action
                 label="Message"
                 onPress={async () => {
-                  const conversationId = await checkedRpc(
-                    "get_or_create_direct_conversation",
-                    { p_peer_id: id },
-                  );
+                  const conversationId = await checkedRpc("get_or_create_direct_conversation", {
+                    p_peer_id: id,
+                  });
                   onClose();
                   nav.navigate("Conversation", {
                     conversationId,
@@ -278,27 +294,20 @@ export function UserQuickProfile({
               nav.navigate("MemberProfile", { userId: id });
             }}
           />
-          {permissions.moderate ? (
+          {permissions.moderate && present ? (
             <>
               <Text style={s.section}>ROOM MODERATION</Text>
+              <Text style={s.muted}>These controls affect the room for everyone.</Text>
               {target.seat_number ? (
                 <>
-                  <Action
-                    label="Move microphone"
-                    onPress={() => setMove(!move)}
-                  />
+                  <Action label="Move microphone" onPress={() => setMove(!move)} />
                   {move ? (
                     <View style={[s.row, { flexWrap: "wrap" }]}>
-                      {Array.from(
-                        { length: snap.room.seat_count - 1 },
-                        (_, i) => i + 2,
-                      )
+                      {Array.from({ length: snap.room.seat_count - 1 }, (_, i) => i + 2)
                         .filter(
                           (n) =>
                             !snap.members.some((m) => m.seat_number === n) &&
-                            !snap.seats.some(
-                              (s) => s.seat_number === n && s.locked,
-                            ),
+                            !snap.seats.some((s) => s.seat_number === n && s.locked),
                         )
                         .map((n) => (
                           <Action
@@ -331,10 +340,7 @@ export function UserQuickProfile({
                       })
                     }
                   />
-                  <Action
-                    label="Mute microphone"
-                    onPress={() => setScope("ROOM_MIC_MUTE")}
-                  />
+                  <Action label="Mute microphone" onPress={() => setScope("ROOM_MIC_MUTE")} />
                   <Action
                     label="Release microphone mute"
                     onPress={async () => {
@@ -349,29 +355,18 @@ export function UserQuickProfile({
               ) : (
                 <Action
                   label="Invite to microphone"
-                  onPress={() =>
-                    after(
-                      liveAction(snap.room.id, "invite_mic", { userId: id }),
-                    )
-                  }
+                  onPress={() => after(liveAction(snap.room.id, "invite_mic", { userId: id }))}
                 />
               )}
-              {["ROOM_CHAT", "ROOM_MIC", "ROOM_CHAT_MIC", "ROOM_ACCESS"].map(
-                (scope, i) => (
-                  <Action
-                    key={scope}
-                    label={
-                      [
-                        "Mute room chat",
-                        "Restrict microphone",
-                        "Restrict chat + mic",
-                        "Kick with duration",
-                      ][i]
-                    }
-                    onPress={() => setScope(scope)}
-                  />
-                ),
-              )}
+              {["ROOM_CHAT", "ROOM_MIC", "ROOM_CHAT_MIC", "ROOM_ACCESS"].map((scope, i) => (
+                <Action
+                  key={scope}
+                  label={
+                    ["Mute room chat", "Restrict microphone", "Restrict chat + mic", "Kick with duration"][i]
+                  }
+                  onPress={() => setScope(scope)}
+                />
+              ))}
               {permissions.blockRoom ? (
                 <Action
                   label="Block from room"
@@ -405,43 +400,13 @@ export function UserQuickProfile({
                   onPress={() =>
                     confirm("Change room admin?", name, async () => {
                       await after(
-                        setRoomAdmin(
-                          snap.room.id,
-                          id,
-                          !["cohost", "moderator"].includes(target.room_role),
-                        ),
+                        setRoomAdmin(snap.room.id, id, !["cohost", "moderator"].includes(target.room_role)),
                       );
                       onClose();
                     })
                   }
                 />
               ) : null}
-            </>
-          ) : null}
-          {id !== uid ? (
-            <>
-              <Text style={s.section}>SAFETY</Text>
-              <Action
-                label="Report member"
-                onPress={() => {
-                  onClose();
-                  nav.navigate("Safety", { userId: id, roomId: snap.room.id });
-                }}
-              />
-              <Action
-                label="Block personal contact"
-                danger
-                onPress={() =>
-                  confirm(
-                    "Block personal contact?",
-                    `Prevent ${name} from contacting you. This is separate from room moderation.`,
-                    async () => {
-                      await setPersonalBlock(id, true);
-                      onClose();
-                    },
-                  )
-                }
-              />
             </>
           ) : null}
         </>

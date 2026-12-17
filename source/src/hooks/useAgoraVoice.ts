@@ -1,9 +1,20 @@
+import { usePersonalRoomMutes } from "./usePersonalRoomMutes";
 import { backgroundAudio } from "../room/backgroundAudio";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { ensureMicrophonePermission } from "../services/microphonePermission";
 import type { IRtcEngine, IRtcEngineEventHandler } from "react-native-agora";
 import { supabase } from "../services/supabase";
+
+// This native subscription list is independent of the microphone and the room-wide
+// listening switch. Reinstall it before joining each replacement engine.
+function applyPersonalMutes(engine: IRtcEngine, people: ReadonlyMap<string, number>) {
+  const ids = [...people.values()];
+  if (ids.some(id => !Number.isSafeInteger(id) || id < 1 || id > 4294967295))
+    throw new Error("This member’s audio ID is unavailable. Reopen their profile.");
+  if (engine.setSubscribeAudioBlocklist(ids, ids.length) !== 0)
+    throw new Error("Personal mute could not change. Try again.");
+}
 
 export type VoiceNetwork =
   | "offline"
@@ -89,6 +100,15 @@ export function useAgoraVoice(
   const [error, setError] = useState<string | null>(null);
   const [musicMixing, setMusicMixing] = useState<"idle" | "playing" | "paused">(
     "idle",
+  );
+
+  const { personallyMuted, setPersonMuted, mutedPeople } = usePersonalRoomMutes(
+    roomId, useCallback((next: ReadonlyMap<string, number>) => {
+      if (!engineRef.current) throw new Error("Voice is still connecting.");
+      if (tokenRef.current && [...next.values()].includes(tokenRef.current.uid))
+        throw new Error("Use the microphone button to mute yourself.");
+      applyPersonalMutes(engineRef.current, next);
+    }, []),
   );
 
   const getAgora = useCallback(() => {
@@ -504,6 +524,7 @@ export function useAgoraVoice(
         });
         engine.registerEventHandler(handler);
         engine.enableAudio();
+        if (mutedPeople.current.size) applyPersonalMutes(engine, mutedPeople.current);
         engine.enableAudioVolumeIndication(200, 3, true);
         // Choose a speaker default without overriding a wired or Bluetooth headset.
         engine.setDefaultAudioRouteToSpeakerphone(true);
@@ -596,6 +617,7 @@ export function useAgoraVoice(
     roomId,
     applyMicrophoneState,
     connectionAttempt,
+    mutedPeople,
   ]);
 
   useEffect(() => {
@@ -629,6 +651,8 @@ export function useAgoraVoice(
     setMuted,
     setSpeakerphone,
     setListening,
+    personallyMuted,
+    setPersonMuted,
     startMusic,
     pauseMusic,
     resumeMusic,

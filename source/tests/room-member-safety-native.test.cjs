@@ -1,0 +1,342 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const React = require("react");
+const { act, create } = require("react-test-renderer");
+const ts = require("typescript"),
+  path = require("node:path"),
+  fs = require("node:fs");
+global.IS_REACT_ACT_ENVIRONMENT = true;
+
+function harness(options = {}) {
+  const calls = [],
+    cache = new Map();
+  let renderer,
+    blocked = !!options.blocked;
+  const target = {
+    user_id: options.target ?? "peer",
+    room_role: "speaker",
+    seat_number: 2,
+    mic_muted: false,
+    profiles: { display_name: "Mina", public_id: 6123, verified: options.verified ?? true, role: options.role ?? "user" },
+  };
+  const snapshot = {
+    room: { id: "room", created_by: options.host ? "me" : "host", seat_count: 8 },
+    members:
+      target.user_id === "me"
+        ? [target]
+        : [{ user_id: "me", room_role: options.host ? "host" : "listener" }, target],
+    seats: [],
+  };
+  const voice = {
+    personallyMuted: new Map(),
+    joined: options.joined !== false,
+    joining: false,
+    setPersonMuted(id, publicId, muted) {
+      calls.push(["listen", id, publicId, muted]);
+      if (options.failMute) throw Error("transport failure");
+      if (muted) this.personallyMuted.set(id, publicId);
+      else this.personallyMuted.delete(id);
+    },
+  };
+  const nav = {
+    navigate: (...args) => calls.push(["navigate", ...args]),
+    goBack: () => calls.push(["back"]),
+  };
+  const supabase = {
+    from(table) {
+      const ids = {};
+      return {
+        select() {
+          return this;
+        },
+        abortSignal() {
+          return this;
+        },
+        eq(col, val) {
+          ids[col] = val;
+          return this;
+        },
+        async maybeSingle() {
+          if (table === "user_blocks") {
+            calls.push(["read", ids]);
+            if (options.failRead) return { error: { message: "offline" } };
+            return { data: blocked ? { blocked_id: target.user_id } : null };
+          }
+          return { data: table === "profiles" ? target.profiles : null };
+        },
+      };
+    },
+    rpc(name, args) {
+      if (name === "public_profile_showcase") return Promise.resolve({ data: null });
+      return {
+        async abortSignal() {
+          calls.push(["rpc", name, args]);
+          if (options.missingReceipt) return { data: null };
+          if (options.failWrite) return { error: { message: "Please retry." } };
+          if (args.p_action === "block") blocked = args.p_payload.blocked;
+          return { data: args.p_action === "report" ? { id: "saved" } : { ok: true } };
+        },
+      };
+    },
+  };
+  const rn = {
+    StyleSheet: { create: (x) => x },
+    View: "View",
+    Text: "Text",
+    Modal: "Modal",
+    Pressable: "Pressable",
+    TextInput: "Input",
+    ActivityIndicator: "Spinner",
+    ScrollView: "Scroll",
+    Alert: {
+      alert() {
+        throw Error("unexpected native dialog");
+      },
+    },
+  };
+  function load(file) {
+    const base = path.resolve(file),
+      name = [base, base + ".tsx", base + ".ts", base + ".js"].find((p) => fs.existsSync(p));
+    if (!name) throw Error("Module missing " + file);
+    if (name.endsWith(".js")) return require(name);
+    if (cache.has(name)) return cache.get(name);
+    const mod = { exports: {} };
+    cache.set(name, mod.exports);
+    const code = ts.transpileModule(fs.readFileSync(name, "utf8"), {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        jsx: ts.JsxEmit.ReactJSX,
+        esModuleInterop: true,
+        target: ts.ScriptTarget.ES2022,
+      },
+    }).outputText;
+    new Function("exports", "module", "require", code)(mod.exports, mod, (id) => {
+      if (id === "react-native") return rn;
+      if (id === "react-native-safe-area-context")
+        return { useSafeAreaInsets: () => ({ bottom: 10, top: 15 }) };
+      if (id === "@react-navigation/native") return { useNavigation: () => nav };
+      if (id === "lucide-react-native" || id.endsWith("/VoiceIcons"))
+        return new Proxy({}, { get: (_, key) => String(key) });
+      if (id.endsWith("/LiveRoomProvider"))
+        return { useLiveRoom: () => ({ snapshot }), useRoomVoice: () => voice };
+      if (id.endsWith("/AuthContext"))
+        return { useAuth: () => ({ session: { user: { id: "me" } }, profile: { role: "user" } }) };
+      if (id.endsWith("/supabase")) return { supabase };
+      if (id.endsWith("/appearance")) return require("./appearance-fixture.cjs");
+      if (id.endsWith("/Avatar")) return { Avatar: "Avatar" };
+      if (id.endsWith("/useFriendship")) return { useFriendship: () => ({ label: "Add friend" }) };
+      if (["/mic", "/api", "/ModerationSheet", "/AvatarFrame", "/TierEmblem"].some((s) => id.endsWith(s)))
+        return {};
+      return id.startsWith(".") ? load(path.resolve(path.dirname(name), id)) : require(id);
+    });
+    return mod.exports;
+  }
+  const quick = load(path.resolve(__dirname, "../src/room/UserQuickProfile")).UserQuickProfile;
+  const safety = load(path.resolve(__dirname, "../src/screens/SafetyScreen")).SafetyScreen;
+  const mount = async (type, properties) =>
+    act(async () => {
+      const child = React.createElement(type, properties);
+      if (renderer) renderer.update(child);
+      else renderer = create(child);
+    });
+  const button = (label) =>
+    renderer.root
+      .findAllByType("Pressable")
+      .find(
+        (n) =>
+          n.props.accessibilityLabel === label ||
+          n.findAllByType("Text").some((t) => t.props.children === label),
+      );
+  return {
+    calls,
+    voice,
+    quick: () =>
+      mount(quick, {
+        person: target,
+        onClose() {
+          calls.push(["closed"]);
+        },
+        onGift() {},
+      }),
+    safety: (params) => mount(safety, { route: { params }, navigation: nav }),
+    text: () =>
+      renderer.root
+        .findAllByType("Text")
+        .flatMap((n) => n.children.filter((v) => typeof v === "string"))
+        .join(" "),
+    button,
+    press: async (label) => {
+      const b = button(label);
+      assert.ok(b, "missing " + label);
+      assert.ok(!b.props.disabled, label + " disabled");
+      await act(async () => {
+        await b.props.onPress();
+      });
+    },
+    get root() {
+      return renderer.root;
+    },
+    rpc: () => calls.filter((c) => c[0] === "rpc"),
+    close: async () => {
+      if (renderer) await act(() => renderer.unmount());
+    },
+  };
+}
+
+test("A listener can mute only one voice, report the correct member and block or undo personal contact", async () => {
+  const h = harness();
+  try {
+    await h.quick();
+    assert.deepEqual(h.calls[0], ["read", { blocker_id: "me", blocked_id: "peer" }]);
+    assert.doesNotMatch(h.text(), /Official|ROOM MODERATION/);
+    assert.match(h.text(), /Verified profile/);
+    assert.equal(h.root.findByType("Avatar").props.verified, true);
+    await h.press("Mute for me");
+    await h.quick();
+    assert.match(h.text(), /Muted for you until you leave/);
+    assert.deepEqual(h.calls.at(-1), ["listen", "peer", 6123, true]);
+    await h.press("Unmute for me");
+    assert.deepEqual(h.calls.at(-1), ["listen", "peer", 6123, false]);
+    await h.press("Block");
+    assert.match(h.text(), /direct messages/);
+    await h.press("Cancel");
+    assert.deepEqual(h.rpc(), []);
+    await h.press("Block");
+    const save = h.button("Confirm block").props.onPress;
+    await act(async () => {
+      await Promise.all([save(), save()]);
+    });
+    assert.deepEqual(h.rpc(), [
+      ["rpc", "release_action", { p_action: "block", p_payload: { userId: "peer", blocked: true } }],
+    ]);
+    assert.equal(h.button("Message"), undefined);
+    await h.press("Unblock");
+    await h.press("Confirm unblock");
+    assert.equal(h.rpc()[1][2].p_payload.blocked, false);
+    assert.ok(h.button("Message"));
+    await h.press("Report");
+    assert.deepEqual(h.calls.slice(-2), [
+      ["closed"],
+      ["navigate", "Safety", { userId: "peer", roomId: "room" }],
+    ]);
+  } finally {
+    await h.close();
+  }
+});
+
+test("Safety works for privileged targets, self actions are absent, and a disconnected member never claims a mute", async () => {
+  for (const options of [
+    { role: "owner", joined: false },
+    { host: true, failMute: true },
+    { target: "me" },
+  ]) {
+    const h = harness(options);
+    try {
+      await h.quick();
+      if (options.target === "me") {
+        for (const label of ["Mute for me", "Report", "Block"]) assert.equal(h.button(label), undefined);
+        assert.equal(h.calls.length, 0);
+      } else if (!options.host) {
+        assert.ok(h.button("Mute for me").props.disabled);
+        assert.ok(h.button("Block") && h.button("Report"));
+        assert.equal(h.button("Block from room"), undefined);
+        assert.match(h.text(), /Official account/);
+        assert.doesNotMatch(h.text(), /Muted for you/);
+      } else {
+        assert.ok(h.button("Block from room"));
+        await h.press("Mute for me");
+        assert.match(h.text(), /Couldn’t change playback/);
+        assert.doesNotMatch(h.text(), /Muted for you/);
+        assert.deepEqual(h.rpc(), []);
+      }
+    } finally {
+      await h.close();
+    }
+  }
+});
+
+test("Lost block status, failed saves and missing acknowledgments never show an unconfirmed change", async () => {
+  const options = { failRead: true, missingReceipt: true },
+    h = harness(options);
+  try {
+    await h.quick();
+    assert.match(h.text(), /Couldn’t check your block list/);
+    await h.press("Block");
+    await h.press("Confirm block");
+    assert.match(h.text(), /Couldn’t confirm the change/);
+    assert.equal(h.button("Unblock"), undefined);
+    options.failRead = false;
+    options.missingReceipt = false;
+    await h.press("Check block status again");
+    await h.press("Block");
+    await h.press("Confirm block");
+    assert.ok(h.button("Unblock"));
+    assert.ok(h.button("Report"));
+  } finally {
+    await h.close();
+  }
+});
+
+test("A report requires reason and review, preserves the room message target, and submits once", async () => {
+  const h = harness({ blocked: true });
+  try {
+    const params = { roomId: "room", userId: "peer", messageId: "message" };
+    await h.safety(params);
+    assert.ok(h.button("Review report").props.disabled);
+    assert.ok(h.button("Unblock this account"));
+    assert.equal(h.button("Block this account"), undefined);
+    await h.press("Child safety");
+    assert.ok(h.button("Child safety").props.accessibilityState.checked);
+    assert.match(h.text(), /Do not upload/);
+    const field = h.root.findByType("Input");
+    assert.equal(field.props.maxLength, 650);
+    await act(() => field.props.onChangeText(" My report "));
+    await h.press("Review report");
+    assert.match(h.text(), /excerpt/);
+    assert.deepEqual(h.rpc(), []);
+    await h.press("Edit report");
+    await h.press("Review report");
+    const submit = h.button("Submit report").props.onPress;
+    await act(async () => {
+      submit();
+      submit();
+    });
+    assert.equal(h.rpc().length, 1);
+    assert.deepEqual(JSON.parse(JSON.stringify(h.rpc()[0])), [
+      "rpc",
+      "release_action",
+      { p_action: "report", p_payload: { ...params, category: "child_safety", note: "My report" } },
+    ]);
+    assert.match(h.text(), /submitted for review/);
+    assert.equal(h.button("Submit report"), undefined);
+    await h.safety({ roomId: "new-room" });
+    assert.doesNotMatch(h.text(), /My report|submitted for review/);
+    assert.ok(h.button("Review report").props.disabled);
+    assert.equal(h.button("Block this account"), undefined);
+  } finally {
+    await h.close();
+  }
+});
+
+test("When no report receipt arrives the member can edit or retry without a false success", async () => {
+  const options = { missingReceipt: true },
+    h = harness(options);
+  try {
+    await h.safety({ userId: "peer", roomId: "room" });
+    await h.press("Harassment");
+    await h.press("Review report");
+    await h.press("Submit report");
+    assert.match(h.text(), /couldn’t confirm whether your report arrived/);
+    assert.doesNotMatch(h.text(), /submitted for review/);
+    options.missingReceipt = false;
+    await h.press("Submit report");
+    assert.match(h.text(), /submitted for review/);
+  } finally {
+    await h.close();
+  }
+});
+
+test("An unverified role alone cannot show an official identity or a verified profile",async()=>{
+ const h=harness({role:"official",verified:false});
+ try {await h.quick();assert.doesNotMatch(h.text(),/Official account|Verified profile/);}finally{await h.close();}
+});

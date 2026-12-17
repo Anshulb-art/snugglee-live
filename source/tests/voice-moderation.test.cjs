@@ -28,6 +28,10 @@ function runtime(options = {}) {
     createAgoraRtcEngine: () => {
       const engine = new Proxy(
         {
+          setSubscribeAudioBlocklist: (ids, count) => {
+            calls.push(["playback-filter", ids, count]);
+            return options.rejectFilter ? -1 : 0;
+          },
           registerEventHandler: (h) => {
             handler = h;
             calls.push(["register"]);
@@ -47,6 +51,11 @@ function runtime(options = {}) {
       return engine;
     },
   };
+  const personal = {};
+  new Function("exports", "require", ts.transpileModule(
+    fs.readFileSync(path.join(__dirname, "../src/hooks/usePersonalRoomMutes.ts"), "utf8"),
+    { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
+  ).outputText)(personal, require);
   const code = ts.transpileModule(
       fs.readFileSync(
         path.join(__dirname, "../src/hooks/useAgoraVoice.ts"),
@@ -73,6 +82,7 @@ function runtime(options = {}) {
     m,
     m.exports,
     (id) =>
+      id === "./usePersonalRoomMutes" ? personal :
       id === "../services/microphonePermission" ? { ensureMicrophonePermission: async () => { permissionRequests++; if (options.permissionPromise) await options.permissionPromise; return options.permission !== false; } } : id === "../room/backgroundAudio" ? {backgroundAudio:{onTick:()=>()=>{}}} : id === "react-native"
         ? {
             Platform: { OS: "ios" },
@@ -110,8 +120,8 @@ function runtime(options = {}) {
     },
     (id) => calls.push(["clearInterval", id]),
   );
-  const Component = ({ ready = true }) => {
-    value = m.exports.useAgoraVoice("room", ready, options.desiredMuted ?? false);
+  const Component = ({ ready = true, room = "room" }) => {
+    value = m.exports.useAgoraVoice(room, ready, options.desiredMuted ?? false);
     return null;
   };
   return {
@@ -263,4 +273,37 @@ test("a delayed iOS permission answer cannot touch a left room or bypass a new m
   await act(() => second.voice.refreshRole());
   await act(async () => { approve(); await assert.rejects(pendingUnmute, /restricted/); });
   assert.equal(second.voice.muted, true); await act(() => tree.unmount());
+});
+
+test("Personal playback filters persist across reconnects and reset when switching rooms", async () => {
+  const options = {}, h = runtime(options);
+  let tree;
+  try {
+    await act(async () => { tree = create(React.createElement(h.Component)); });
+    await act(() => h.handler.onJoinChannelSuccess());
+    assert.equal(h.voice.muted, false);
+    await act(() => h.voice.setPersonMuted("a", 2201, true));
+    await act(() => h.voice.setPersonMuted("b", 2202, true));
+    assert.deepEqual(h.calls.at(-1), ["playback-filter", [2201,2202], 2]);
+    assert.equal(h.voice.muted, false);
+    await act(async () => { await h.voice.setListening(false); await h.voice.setListening(true); });
+    assert.equal(h.voice.personallyMuted.has("a"), true);
+    options.rejectFilter = true;
+    assert.throws(() => h.voice.setPersonMuted("a", 2201, false), /could not change/);
+    assert.equal(h.voice.personallyMuted.has("a"), true);
+    options.rejectFilter = false;
+    assert.throws(() => h.voice.setPersonMuted("unknown", NaN, true), /audio ID/);
+    assert.throws(() => h.voice.setPersonMuted("me", 11, true), /yourself/);
+    await act(() => h.voice.setPersonMuted("a", 2201, false));
+    assert.deepEqual(h.calls.at(-1), ["playback-filter", [2202], 1]);
+    const start = h.calls.length;
+    await act(async () => { h.voice.reconnect(); });
+    const resume = h.calls.slice(start);
+    assert.deepEqual(resume.find(c => c[0] === "playback-filter"), ["playback-filter", [2202], 1]);
+    assert.ok(resume.findIndex(c=>c[0]==="playback-filter") < resume.findIndex(c=>c[0]==="joinChannel"));
+    const next = h.calls.length;
+    await act(async () => tree.update(React.createElement(h.Component,{room:"second"})));
+    assert.equal(h.voice.personallyMuted.size,0);
+    assert.ok(!h.calls.slice(next).some(c=>c[0]==="playback-filter"));
+  } finally { if(tree) await act(()=>tree.unmount()); }
 });

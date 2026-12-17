@@ -24,12 +24,12 @@ function noticeHistory(visitKey?: string) {
   return history;
 }
 /** Bounded, one-shot room events. New arrivals never restart the active entrance. */
-export function RoomJoinEvent({ notices, onPerson, children, startedAt, visitKey, identities = noIdentities }: { notices: RoomNotice[]; identities?: Record<string, RoomIdentity>; onPerson: (id: string) => void; children?: React.ReactNode; startedAt?: string | null; visitKey?: string }) {
+export function RoomJoinEvent({ notices,quiet=false, onPerson, children, startedAt, visitKey, identities = noIdentities }: { notices: RoomNotice[]; quiet?:boolean; identities?: Record<string, RoomIdentity>; onPerson: (id: string) => void; children?: React.ReactNode; startedAt?: string | null; visitKey?: string }) {
   const [queue, setQueue] = useState<Array<RoomNotice & { nobilityTier?: number }>>([]), [entrance, setEntrance] = useState<SequenceEntranceVariant | null>(null);
   const [entranceName, setEntranceName] = useState("");
   const playbackDeadline = useRef<{ id: string; start: () => void } | null>(null);
   const seen = useRef(noticeHistory(visitKey)), started = useRef(Date.now());
-  const current = queue[0] ?? null;
+  const current = quiet ? null : queue[0] ?? null;
   const tier = current?.nobilityTier ?? 0;
   const rank = nobilityRank(tier);
   const activeId = useRef<string | null>(null), completed = useRef<string | null>(null);
@@ -42,11 +42,15 @@ export function RoomJoinEvent({ notices, onPerson, children, startedAt, visitKey
     const fresh = notices.filter(n => !seen.current.has(n.id) && Date.parse(n.created_at) >= boundary);
     for (const n of notices) seen.current.add(n.id);
     while (seen.current.size > 256) seen.current.delete(seen.current.values().next().value!);
+    if (quiet) {
+      setQueue(previous => previous.length ? [] : previous);
+      return;
+    }
     if (fresh.length) {
       const entries = fresh.map(n => ({ ...n, nobilityTier: n.kind === "joined" ? identities[n.user_id]?.aristocracy : undefined }));
       setQueue(previous => [...previous, ...entries].slice(0, 8));
     }
-  }, [identities, notices, startedAt]);
+  }, [identities, notices, startedAt, quiet]);
   const finish = useCallback(() => {
     const id = current?.id;
     if (!id || activeId.current !== id || completed.current === id) return;
