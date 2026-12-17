@@ -37,7 +37,7 @@ function row(user, sku = "motorcycle", name = sku) {
     cosmetics: { active: true, type: "entrance", sku, name },
   };
 }
-function runtime({ reduced = false } = {}) {
+function runtime({ reduced = false, preference } = {}) {
   let renderer,
     timerId = 0,
     clock = 0,
@@ -83,7 +83,7 @@ function runtime({ reduced = false } = {}) {
     StyleSheet: { create: (x) => x },
     Easing: { linear: (t) => t },
     AccessibilityInfo: {
-      isReduceMotionEnabled: async () => reduced,
+      isReduceMotionEnabled: () => preference ?? Promise.resolve(reduced),
       addEventListener: (_, fn) => {
         onMotion = fn;
         return {
@@ -594,4 +594,45 @@ test("New editions share the real lead player, preserve their SKU, and skip only
     assert.equal(r.button,undefined);
     assert.deepEqual(r.selected,[]);
   } finally { await r.unmount(); }
+});
+
+test("A new visit waits for motion preferences before the first fast equipment response", async () => {
+  for (const reduced of [true,false]) {
+    let settle;
+    const r=runtime({preference:new Promise(resolve=>{settle=resolve;})});
+    try {
+      await r.mount([notice("first")]);
+      assert.equal(r.queries.length,0);
+      assert.equal(r.entranceMounts,0);
+      await act(async()=>settle(reduced));
+      assert.equal(r.queries.length,1);
+      await r.resolve(0,"entrance_blazing_motorcycle");
+      assert.equal(r.entranceMounts,reduced ? 0 : 1);
+      if (!reduced) {
+        await act(async()=>r.animation.props.onStart());
+        assert.equal(r.motion[0].duration,8000);
+      } else {
+        assert.equal(r.motion.length,0);
+        assert.equal(r.plaques.length,1);
+      }
+    } finally {await r.unmount();}
+    assert.equal(r.timers.size,0);
+  }
+});
+
+test("An unavailable motion setting keeps the queue usable and falls back without animation",async()=>{
+  let settle;
+  const r=runtime({preference:new Promise(resolve=>{settle=resolve;})});
+  try {
+    await r.mount([notice("wait")]);
+    await r.nextTimer();
+    assert.equal(r.queries.length,1);
+    await r.resolve(0,"entrance_phoenix_pursuit");
+    assert.equal(r.entranceMounts,0);
+    assert.equal(r.plaques.length,1);
+    await act(async()=>settle(false));
+    assert.equal(r.entranceMounts,0,"a late preference does not replay the same arrival");
+    await r.nextTimer();
+    assert.equal(r.button,undefined);
+  } finally {await r.unmount();}
 });

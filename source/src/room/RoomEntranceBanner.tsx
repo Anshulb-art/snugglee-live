@@ -169,22 +169,33 @@ function Plate({ id, finish }: { id: string; finish: Finish }) {
 }
 
 export function useEntranceMotionPreference(enabled = true) {
-  const [reduced, setReduced] = useState(true);
+  // Unknown is distinct from a request to reduce motion. A fast catalog response
+  // must not permanently suppress the first entrance while the setting is read.
+  const [reduced, setReduced] = useState<boolean | null>(null);
   useEffect(() => {
-    if (!enabled || !AccessibilityInfo?.isReduceMotionEnabled) return;
+    if (!enabled) return;
+    if (!AccessibilityInfo?.isReduceMotionEnabled) {
+      setReduced(true);
+      return;
+    }
     let mounted = true,
       changed = false;
-    void AccessibilityInfo.isReduceMotionEnabled()
-      .then((value) => {
-        if (mounted && !changed) setReduced(value);
-      })
-      .catch(() => {});
+    const fallback = setTimeout(() => {
+      if (mounted && !changed) setReduced(true);
+    }, 850);
+    const settle = (value: boolean) => {
+      clearTimeout(fallback);
+      if (mounted && !changed) setReduced(value !== false);
+    };
+    void AccessibilityInfo.isReduceMotionEnabled().then(settle, () => settle(true));
     const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", (value) => {
       changed = true;
+      clearTimeout(fallback);
       if (mounted) setReduced(value);
     });
     return () => {
       mounted = false;
+      clearTimeout(fallback);
       subscription.remove();
     };
   }, [enabled]);
@@ -211,7 +222,7 @@ export function RoomEntranceBanner({
 }: Props) {
   const id = "entry" + useId().replace(/[^a-z0-9]/gi, "");
   const preference = useEntranceMotionPreference(reducedMotion === undefined && progress === undefined);
-  const still = reducedMotion ?? (progress === undefined && preference);
+  const still = reducedMotion ?? (progress === undefined && preference !== false);
   const frozen = still || progress !== undefined;
   const phase = useMemo(() => (frozen ? null : new Animated.Value(0)), [frozen]);
   useEffect(() => {

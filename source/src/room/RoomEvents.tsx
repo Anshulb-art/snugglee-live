@@ -86,12 +86,13 @@ export function RoomJoinEvent({
   visitKey?: string;
 }) {
   const tone = useRoomTone();
-  const reduced = useEntranceMotionPreference();
+  const motionPreference = useEntranceMotionPreference();
+  const reduced = motionPreference !== false;
   const [queue, setQueue] = useState<RoomNotice[]>([]);
   const [arrival, setArrival] = useState<Arrival | null>(null);
   const seen = useRef(noticeHistory(visitKey)),
     started = useRef(Date.now());
-  const current = quiet ? null : (queue[0] ?? null);
+  const current = quiet || motionPreference === null ? null : (queue[0] ?? null);
   const identity = current?.kind === "joined" ? identities[current.user_id] : undefined;
   const tier = identity?.user_id === current?.user_id ? (identity?.aristocracy ?? 0) : 0;
   const rank = nobilityRank(tier);
