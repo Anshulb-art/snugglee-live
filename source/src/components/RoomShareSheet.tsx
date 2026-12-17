@@ -1,3 +1,4 @@
+import { Users } from "./VoiceIcons";
 import React, {
   useCallback,
   useEffect,
@@ -30,7 +31,6 @@ import {
   MessageCircle,
   QrCode,
   Share2,
-  Users,
   X,
   ChartNoAxesCombined,
 } from "lucide-react-native";

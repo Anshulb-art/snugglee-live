@@ -1,19 +1,28 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Modal, Platform, Pressable, Text, View, Image } from "react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useIsFocused } from "@react-navigation/native";
 import { Notice, Button } from "./ScreenKit";
-import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { PhotoLightbox } from "./PhotoLightbox";
 import { useLiveRoom } from "../room/LiveRoomProvider";
 import { useGameVoiceAudioActive } from "../gaming/useGameVoice";
-export function MediaPlayer({ uri }: { uri: string }) {
+export function MediaPlayer({
+  uri,
+  startRequested = false,
+  onRetry,
+}: {
+  uri: string;
+  startRequested?: boolean;
+  onRetry?: () => void;
+}) {
   const focused = useIsFocused();
   const room = useLiveRoom();
   const gameVoiceActive = useGameVoiceAudioActive();
   const deferred = Platform.OS === "ios" && (!!room.active || gameVoiceActive);
-  const [resumeRequired, setResumeRequired] = useState(true);
-  useEffect(() => { setResumeRequired(true); }, [uri]);
+  const [resumeRequired, setResumeRequired] = useState(!startRequested);
+  useEffect(() => {
+    setResumeRequired(!startRequested);
+  }, [uri, startRequested]);
   useEffect(() => {
     if (deferred || (Platform.OS === "ios" && !focused)) setResumeRequired(true);
   }, [deferred, focused]);
@@ -21,34 +30,51 @@ export function MediaPlayer({ uri }: { uri: string }) {
   // even when muted or mixing. Do not construct it while Agora owns the session.
   // This protects membership and capture rather than silently leaving the room.
   if (Platform.OS === "ios" && !focused) return null;
-  if (deferred) return <View style={{ paddingVertical: 16, gap: 6 }}>
-    <Text accessibilityRole="header" style={{ color: "#DCE3EB", fontWeight: "600" }}>Voice chat is active</Text>
-    <Text accessibilityLiveRegion="polite" style={{ color: "#ADB9C9", fontSize: 13, lineHeight: 19 }}>{room.active
-      ? "Leave the live room to watch this video. You stay connected while browsing messages."
-      : "Turn off game voice to watch this video. You can keep playing."}</Text>
-  </View>;
+  if (deferred)
+    return (
+      <View style={{ paddingVertical: 16, gap: 6 }}>
+        <Text accessibilityRole="header" style={{ color: "#DCE3EB", fontWeight: "600" }}>
+          Voice chat is active
+        </Text>
+        <Text accessibilityLiveRegion="polite" style={{ color: "#ADB9C9", fontSize: 13, lineHeight: 19 }}>
+          {room.active
+            ? "Leave the live room to watch this video. You stay connected while browsing messages."
+            : "Turn off game voice to watch this video. You can keep playing."}
+        </Text>
+      </View>
+    );
   if (resumeRequired) return <Button title="Play video" onPress={() => setResumeRequired(false)} />;
-  return <VideoPlayback key={uri} uri={uri} />;
+  return <VideoPlayback key={uri} uri={uri} onRetry={onRetry} />;
 }
-function VideoPlayback({ uri }: { uri: string }) {
+function VideoPlayback({ uri, onRetry }: { uri: string; onRetry?: () => void }) {
   const [error, setError] = useState("");
   const focused = useIsFocused();
   const player = useVideoPlayer(uri, (p) => {
     p.loop = false;
   });
+  const startPending = useRef(true);
+  const failure = "This video could not load. Refresh and try again.";
+  // Subscribe before play() so a synchronous source failure is recoverable.
   useEffect(() => {
-    if (!focused) player.pause();
-  }, [focused, player]);
-  useEffect(() => {
-    const sub = player.addListener("statusChange", (s) =>
-      setError(
-        s.status === "error"
-          ? "This video could not load. Refresh and try again."
-          : "",
-      ),
-    );
+    const sub = player.addListener("statusChange", (s) => {
+      if (s.status === "error") setError(failure);
+      if (s.status === "readyToPlay") setError("");
+    });
     return () => sub.remove();
   }, [player]);
+  useEffect(() => {
+    const shouldStart = startPending.current;
+    startPending.current = false;
+    try {
+      if (!focused) player.pause();
+      else if (shouldStart) {
+        if (player.status === "error") setError(failure);
+        else player.play?.();
+      }
+    } catch {
+      setError(failure);
+    }
+  }, [focused, player]);
   return (
     <View style={{ marginVertical: 10 }}>
       <VideoView
@@ -57,14 +83,23 @@ function VideoPlayback({ uri }: { uri: string }) {
         style={{ width: "100%", height: 240, borderRadius: 16 }}
         contentFit="contain"
       />
-      {error ? <Notice text={error} error /> : null}
+      {error ? (
+        onRetry ? (
+          <Button title="Reload video" onPress={onRetry} />
+        ) : (
+          <Notice text={error} error />
+        )
+      ) : null}
     </View>
   );
 }
-export function PhotoViewer({ uri }: { uri: string }) {
+export function PhotoViewer({ uri, onRetry }: { uri: string; onRetry?: () => void }) {
   const [open, setOpen] = useState(false),
     [failed, setFailed] = useState(false);
-  useEffect(() => { setFailed(false); }, [uri]);
+  useEffect(() => {
+    setFailed(false);
+  }, [uri]);
+  if (failed && onRetry) return <Button title="Reload photo" onPress={onRetry} />;
   return (
     <>
       <Pressable accessibilityLabel="Open photo" onPress={() => setOpen(true)}>
@@ -74,40 +109,9 @@ export function PhotoViewer({ uri }: { uri: string }) {
           resizeMode="cover"
           onError={() => setFailed(true)}
         />
-        {failed ? (
-          <Notice error text="Photo could not load. Please refresh." />
-        ) : null}
+        {failed ? <Notice error text="Photo could not load. Please refresh." /> : null}
       </Pressable>
-      <PhotoLightbox uri={open ? uri : null} onClose={() => setOpen(false)}/>
+      <PhotoLightbox uri={open ? uri : null} onClose={() => setOpen(false)} />
     </>
-  );
-}
-export function AudioPlayer({ uri }: { uri: string }) {
-  // A voice note may be played while a persistent Agora room is active.
-  // Pause/completion must release only this transport, not the shared session.
-  const player = useAudioPlayer(uri, { keepAudioSessionActive: true }),
-    status = useAudioPlayerStatus(player),
-    focused = useIsFocused();
-  useEffect(() => {
-    if (!focused) player.pause();
-  }, [focused, player]);
-  const toggle = () => {
-    if (status.playing) player.pause();
-    else {
-      if (status.didJustFinish) void player.seekTo(0);
-      player.play();
-    }
-  };
-  return (
-    <View style={{ minWidth: 220 }}>
-      <Button
-        title={status.playing ? "Pause audio" : "Play audio"}
-        onPress={toggle}
-      />
-      <Text style={{ color: "#806AB5" }}>
-        {Math.floor(status.currentTime || 0)}s /{" "}
-        {Math.floor(status.duration || 0)}s
-      </Text>
-    </View>
   );
 }

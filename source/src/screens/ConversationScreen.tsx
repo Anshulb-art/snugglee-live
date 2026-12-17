@@ -1,108 +1,113 @@
-import {roomLinkInText} from '../services/roomLinks';
-import { MessageAssist } from "../components/MessageAssist";
-import { Avatar } from "../components/Avatar";
-import { useFriendship } from "../hooks/useFriendship";
-import { publicError } from "../services/publicError";
-import { safeRNChild } from "../components/SafeRNChild";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { KeyboardAvoidingView, Platform } from "react-native";
-import { useKeyboardVisible } from "../hooks/useKeyboardVisible";
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Image,
-  Linking,
+  AppState,
   Keyboard,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useIsFocused } from "@react-navigation/native";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
-import { NativeStackScreenProps } from "@react-navigation/native-stack";
+import type { RootStackParamList } from "../navigation/RootNavigator";
 import {
   ArrowLeft,
-  Bot,
   FileAudio,
-  Image as ImageIcon,
+  Image as Photo,
   Languages,
+  Mic,
   MoreHorizontal,
-  Paperclip,
+  Plus,
+  Radio,
   Send,
   Sparkles,
   Video,
   X,
-} from "lucide-react-native";
-import { RootStackParamList } from "../navigation/RootNavigator";
+} from "../components/VoiceIcons";
+import { roomLinkInText } from "../services/roomLinks";
+import { MessageAssist } from "../components/MessageAssist";
+import { Avatar } from "../components/Avatar";
+import { ChatAttachment, mediaSize } from "../components/ChatAttachment";
+import { VoiceNoteRecorder, type VoiceClip } from "../components/VoiceNoteRecorder";
+import { useFriendship } from "../hooks/useFriendship";
+import { publicError } from "../services/publicError";
+import { useKeyboardVisible } from "../hooks/useKeyboardVisible";
 import { useAuth } from "../context/AuthContext";
 import {
+  attachmentErrorMessage,
   createMessageMediaUrl,
-  DirectMessage,
+  createMessageMediaUrls,
+  type DirectMessage,
   listMessages,
   markConversationRead,
   sendTextMessage,
-  smartReplySuggestions,
   uploadMessageAttachment,
 } from "../services/messaging";
 import { supabase } from "../services/supabase";
 import { edgeAction } from "../services/release";
-import {
-  MediaPlayer,
-  PhotoViewer,
-  AudioPlayer,
-} from "../components/MediaPlayer";
-import { Button, Notice } from "../components/ScreenKit";
-import { colors, spacing } from "../theme/tokens";
+import { Button } from "../components/ScreenKit";
+
 type Props = NativeStackScreenProps<RootStackParamList, "Conversation">;
+type Upload = Omit<Parameters<typeof uploadMessageAttachment>[0], "userId" | "conversationId">;
+type Kind = Upload["type"];
+type Cache = Record<string, { url: string; issued: number }>;
+const coral = "#FF9278";
+const ivory = "#FFF9F2";
+const languages = [
+  ["en", "English"],
+  ["tl", "Filipino"],
+  ["ar", "العربية"],
+  ["id", "Bahasa Indonesia"],
+  ["de", "Deutsch"],
+  ["hi", "हिन्दी"],
+] as const;
+const tools = [
+  { title: "Photo", icon: Photo, kind: "image" },
+  { title: "Video", icon: Video, kind: "video" },
+  { title: "Audio file", icon: FileAudio, kind: "audio" },
+] as const;
+
 export function ConversationScreen(props: Props) {
   const { session } = useAuth();
   return <ConversationPanel key={session?.user.id + ":" + props.route.params.conversationId} {...props} />;
 }
 function ConversationPanel({ navigation, route }: Props) {
-  const { session, profile } = useAuth();
+  const { session } = useAuth();
   const insets = useSafeAreaInsets();
+  const focused = useIsFocused();
   const keyboardVisible = useKeyboardVisible();
-  const scroll = useRef<ScrollView>(null),
-    nearBottom = useRef(true);
+  const { width } = useWindowDimensions();
+  const scroll = useRef<ScrollView>(null);
+  const nearBottom = useRef(true);
   const [loadError, setLoadError] = useState("");
   const uid = session?.user.id ?? "";
   const { conversationId, title } = route.params;
   const [peerId, setPeerId] = useState(route.params.peerId);
   const friendship = useFriendship(uid, peerId);
-  const [peer, setPeer] = useState<{
-    display_name: string;
-    avatar_url: string | null;
-  } | null>(null);
+  const [peer, setPeer] = useState<{ display_name: string; avatar_url: string | null } | null>(null);
   useEffect(() => {
-    let active = true;
-    setPeer(null);
-    if (peerId)
+    let current = true;
+    if (peerId) {
       void supabase
         .from("profiles")
         .select("display_name,avatar_url")
         .eq("id", peerId)
         .maybeSingle()
         .then(({ data }) => {
-          if (active) setPeer(data);
+          if (current) setPeer(data);
         });
-    return () => {
-      active = false;
-    };
-  }, [peerId]);
-  useEffect(() => {
-    let active = true;
-    if (!peerId && uid)
+    } else if (uid) {
       void supabase
         .from("conversation_members")
         .select("user_id")
@@ -110,313 +115,445 @@ function ConversationPanel({ navigation, route }: Props) {
         .neq("user_id", uid)
         .limit(1)
         .maybeSingle()
-        .then(({ data, error }) => {
-          if (active && !error && data) setPeerId(data.user_id);
+        .then(({ data }) => {
+          if (current && data) setPeerId(data.user_id);
         });
+    }
     return () => {
-      active = false;
+      current = false;
     };
   }, [conversationId, uid, peerId]);
+
   const [messages, setMessages] = useState<DirectMessage[]>([]);
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [attachOpen, setAttachOpen] = useState(false);
   const [assistOpen, setAssistOpen] = useState(false);
-  const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({});
-  const [translationLanguage, setTranslationLanguage] = useState("en");
+  const [recording, setRecording] = useState(false);
+  const [draft, setDraft] = useState<Upload | null>(null);
+  const [preview, setPreview] = useState(false);
+  const [playing, setPlaying] = useState("");
+  const [issue, setIssue] = useState("");
+  const [language, setLanguage] = useState("en");
+  const [translations, setTranslations] = useState<Record<string, string>>({});
+  const cache = useRef<Cache>({});
+  const [media, setMedia] = useState<Cache>({});
+  const alive = useRef(true);
+  const sendingRef = useRef(false);
+  const pickingRef = useRef(false);
+  const version = useRef(0);
+  const active = useRef(true);
+  const permissionsVersion = useRef(0);
+  const busy = sending || picking;
+  const displayName = peer?.display_name || title;
+  const stop = () => {
+    setPlaying("");
+    setPreview(false);
+  };
+  useEffect(() => {
+    if (friendship.accepted) return;
+    permissionsVersion.current++;
+    setRecording(false);
+    setAttachOpen(false);
+    setAssistOpen(false);
+    setDraft(null);
+    setIssue("");
+    stop();
+  }, [friendship.accepted]);
   const load = useCallback(async () => {
+    if (!uid || !active.current) return;
+    const seq = ++version.current;
     try {
-      const data = await listMessages(conversationId);
-      setMessages(data);
+      const rows = await listMessages(conversationId);
+      if (!alive.current || !active.current || seq !== version.current) return;
+      setMessages(rows);
       setLoadError("");
-      if (uid) void markConversationRead(conversationId, uid);
-      const paths = data.filter((x) => x.media_url).map((x) => x.media_url!);
-      const missing = paths.filter((p) => !mediaUrls[p]);
-      if (missing.length) {
-        const pairs = await Promise.all(
-          missing.map(async (p) => {
-            try {
-              return [p, await createMessageMediaUrl(p)] as const;
-            } catch {
-              return [p, ""] as const;
-            }
-          }),
-        );
-        setMediaUrls((v) => ({ ...v, ...Object.fromEntries(pairs) }));
-      }
-    } catch {
-      setLoadError("Could not load this conversation. Please try again.");
-    } finally {
       setLoading(false);
+      void markConversationRead(conversationId, uid).catch(() => undefined);
+      const now = Date.now();
+      const paths = [...new Set(rows.flatMap((m) => (m.media_url ? [m.media_url] : [])))];
+      const missing = paths.filter(
+        (path) => !cache.current[path]?.url || now - cache.current[path].issued > 50 * 60 * 1000,
+      );
+      if (!missing.length && paths.length === Object.keys(cache.current).length) return;
+      const fresh = missing.length
+        ? await createMessageMediaUrls(missing).catch(() => ({}) as Record<string, string>)
+        : {};
+      if (!alive.current || !active.current || seq !== version.current) return;
+      const next: Cache = {};
+      for (const path of paths) {
+        next[path] = missing.includes(path) ? { url: fresh[path] || "", issued: now } : cache.current[path];
+      }
+      setPlaying((id) =>
+        rows.some((m) => m.id === id && !!m.media_url && missing.includes(m.media_url)) ? "" : id,
+      );
+      cache.current = next;
+      setMedia(next);
+    } catch {
+      if (alive.current && seq === version.current) {
+        setLoading(false);
+        setLoadError("Couldn’t load the conversation. Tap to retry.");
+      }
     }
   }, [conversationId, uid]);
   useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      version.current++;
+    };
+  }, []);
+  useEffect(() => {
+    active.current = focused;
+    if (!focused || !uid) {
+      stop();
+      setAssistOpen(false);
+      setAttachOpen(false);
+      setRecording(false);
+      return;
+    }
     void load();
     const channel = supabase
-      .channel(`dm:${conversationId}`)
+      .channel("dm:" + conversationId)
       .on(
         "postgres_changes",
         {
-          event: "INSERT",
+          event: "*",
           schema: "public",
           table: "direct_messages",
-          filter: `conversation_id=eq.${conversationId}`,
+          filter: "conversation_id=eq." + conversationId,
         },
         () => void load(),
       )
       .subscribe();
+    const sub = AppState.addEventListener("change", (state) => {
+      active.current = state === "active";
+      if (active.current) void load();
+      else stop();
+    });
+    const timer = setInterval(
+      () => {
+        if (Object.keys(cache.current).length) void load();
+      },
+      10 * 60 * 1000,
+    );
     return () => {
+      active.current = false;
+      version.current++;
+      sub.remove();
+      clearInterval(timer);
       void supabase.removeChannel(channel);
     };
-  }, [load, conversationId]);
-  const lastIncoming = useMemo(
-    () =>
-      [...messages].reverse().find((m) => m.sender_id !== uid && m.body)
-        ?.body ?? "",
-    [messages, uid],
-  );
-  const suggestions = useMemo(
-    () => smartReplySuggestions(lastIncoming),
-    [lastIncoming],
-  );
-  const send = async (body = text) => {
-    const clean = body.trim();
-    if (!clean || !uid || !friendship.accepted || sending) return;
+  }, [focused, conversationId, uid, load]);
+  async function retry(path: string) {
+    stop();
+    const next = { ...cache.current };
+    delete next[path];
+    cache.current = next;
+    setMedia(next);
     try {
-      setSending(true);
-      await sendTextMessage(conversationId, uid, clean);
-      setText("");
+      const url = await createMessageMediaUrl(path);
+      if (!alive.current || !active.current) return;
+      cache.current = { ...cache.current, [path]: { url, issued: Date.now() } };
+      setMedia(cache.current);
+    } catch {
+      if (alive.current) {
+        cache.current = { ...cache.current, [path]: { url: "", issued: 0 } };
+        setMedia(cache.current);
+        Alert.alert("Attachment unavailable", "Check your connection or ask your friend to share it again.");
+      }
+    }
+  }
+
+  async function send(attachment?: Upload) {
+    const body = text.trim();
+    if (sendingRef.current || !uid || !friendship.accepted || (!attachment && !body)) return false;
+    sendingRef.current = true;
+    setSending(true);
+    setIssue("");
+    try {
+      if (attachment) await uploadMessageAttachment({ ...attachment, userId: uid, conversationId });
+      else await sendTextMessage(conversationId, uid, body);
+      if (!alive.current) return true;
+      if (attachment) {
+        setDraft(null);
+        setPreview(false);
+      } else setText((value) => (value.trim() === body ? "" : value));
       nearBottom.current = true;
-      await load();
-    } catch (e: any) {
-      Alert.alert(
-        "Message not sent",
-        e?.code === "42501"
-          ? "Messaging is unavailable. You may need an accepted friend request, or this person’s privacy settings may prevent messages."
-          : "Please check your connection and try again.",
-      );
+      void load();
+      return true;
+    } catch (e) {
+      if (alive.current && !recording)
+        setIssue(
+          attachment
+            ? attachmentErrorMessage(e)
+            : "Message unsent. Check your connection and chat access, then try again.",
+        );
+      return false;
     } finally {
-      setSending(false);
+      sendingRef.current = false;
+      if (alive.current) setSending(false);
     }
-  };
-  const pickMedia = async () => {
-    if (!friendship.accepted || sending) return;
+  }
+  async function sendRecording(clip: VoiceClip) {
+    const ok = await send({ type: "audio", ...clip });
+    if (!ok) throw Error("Voice note unsent");
+    if (alive.current) setRecording(false);
+  }
+
+  async function pick(kind: Kind) {
+    if (!uid || !friendship.accepted || sendingRef.current || pickingRef.current) return;
+    const permissions = permissionsVersion.current;
+    pickingRef.current = true;
+    setPicking(true);
+    setIssue("");
+    stop();
     setAttachOpen(false);
-    const res = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images", "videos"],
-      quality: 0.85,
-    });
-    if (res.canceled || !res.assets[0] || !uid) return;
-    const a = res.assets[0];
-    const type = (a.type === "video" ? "video" : "image") as "image" | "video";
-    const name =
-      a.fileName ?? `${type}-${Date.now()}.${type === "video" ? "mp4" : "jpg"}`;
-    const mime = a.mimeType ?? (type === "video" ? "video/mp4" : "image/jpeg");
+    Keyboard.dismiss();
     try {
-      setSending(true);
-      await uploadMessageAttachment({
-        conversationId,
-        userId: uid,
-        uri: a.uri,
-        name,
-        mimeType: mime,
-        size: a.fileSize,
-        type,
-      });
-      await load();
-    } catch (e: any) {
-      Alert.alert(
-        "Upload failed",
-        "Please check your connection and file size, then try again.",
-      );
+      let chosen: Upload;
+      if (kind === "audio") {
+        const res = await DocumentPicker.getDocumentAsync({
+          type: "audio/*",
+          copyToCacheDirectory: true,
+          multiple: false,
+        });
+        if (res.canceled || !res.assets[0]) return;
+        const a = res.assets[0];
+        chosen = { type: "audio", uri: a.uri, name: a.name, mimeType: a.mimeType ?? "", size: a.size };
+      } else {
+        const res = await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: kind === "image" ? ["images"] : ["videos"],
+          quality: 0.88,
+          preferredAssetRepresentationMode:
+            ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+        });
+        if (res.canceled || !res.assets[0]) return;
+        const a = res.assets[0];
+        chosen = {
+          type: kind,
+          uri: a.uri,
+          name: a.fileName ?? kind,
+          mimeType: a.mimeType ?? "",
+          size: a.fileSize,
+        };
+      }
+      if (!alive.current || permissionsVersion.current !== permissions) return;
+      if ((chosen.size ?? 0) > 50 * 1024 * 1024) {
+        setIssue("Choose a file up to 50 MB.");
+        return;
+      }
+      setDraft(chosen);
+    } catch {
+      if (alive.current) setIssue("Couldn’t open that file. Check access on your phone and try again.");
     } finally {
-      setSending(false);
+      pickingRef.current = false;
+      if (alive.current) setPicking(false);
     }
-  };
-  const pickAudio = async () => {
-    if (!friendship.accepted || sending) return;
-    setAttachOpen(false);
-    const res = await DocumentPicker.getDocumentAsync({
-      type: "audio/*",
-      copyToCacheDirectory: true,
-      multiple: false,
-    });
-    if (res.canceled || !res.assets[0] || !uid) return;
-    const a = res.assets[0];
+  }
+  async function translate(m: DirectMessage) {
+    const key = language + "/" + m.id;
+    if (translations[key]) {
+      setTranslations((v) => ({ ...v, [key]: "" }));
+      return;
+    }
     try {
-      setSending(true);
-      await uploadMessageAttachment({
-        conversationId,
-        userId: uid,
-        uri: a.uri,
-        name: a.name,
-        mimeType: a.mimeType ?? "audio/mpeg",
-        size: a.size,
-        type: "audio",
-      });
-      await load();
+      const res = await edgeAction("translate-message", { messageId: m.id, language });
+      if (alive.current) setTranslations((v) => ({ ...v, [key]: res.text }));
     } catch (e: any) {
-      Alert.alert(
-        "Upload failed",
-        "Please check your connection and file size, then try again.",
-      );
-    } finally {
-      setSending(false);
+      if (alive.current) Alert.alert("Translation", publicError(e.message));
     }
-  };
-  const [translations, setTranslations] = useState<Record<string, string>>({});
-  const requestTranslation = async (m: DirectMessage) => {
-    try {
-      const data = await edgeAction("translate-message", {
-        messageId: m.id,
-        language: translationLanguage,
-      });
-      setTranslations((v) => ({ ...v, [m.id]: data.text }));
-    } catch (e: any) {
-      Alert.alert("Translation", publicError(e.message));
-    }
-  };
+  }
+  const mediaWidth = Math.min(272, Math.max(145, width - 102));
+  function voice() {
+    Keyboard.dismiss();
+    stop();
+    setIssue("");
+    setRecording(true);
+  }
+  const showComposer = friendship.accepted && !recording && !draft;
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       style={[s.root, { paddingTop: insets.top, paddingBottom: keyboardVisible ? 0 : insets.bottom }]}
     >
       <View style={s.header}>
-        <Pressable onPress={() => navigation.goBack()} style={s.icon}>
-          <ArrowLeft size={20} color={colors.text} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Back to messages"
+          style={s.hit}
+          onPress={() => navigation.goBack()}
+        >
+          <ArrowLeft color={ivory} size={23} />
         </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="View profile"
           disabled={!peerId}
-          onPress={() =>
-            navigation.navigate("MemberProfile", { userId: peerId! })
-          }
-          style={{
-            flex: 1,
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 10,
-          }}
+          style={s.peer}
+          onPress={() => navigation.navigate("MemberProfile", { userId: peerId! })}
         >
-          <Avatar
-            name={peer?.display_name || title}
-            uri={peer?.avatar_url}
-            size={40}
-          />
-          <View style={{ flex: 1 }}>
-            <Text numberOfLines={1} style={s.title}>
-              {peer?.display_name || title}
+          <Avatar name={displayName} uri={peer?.avatar_url} size={34} />
+          <View style={s.flex}>
+            <Text numberOfLines={1} style={s.name}>
+              {displayName}
             </Text>
             <Text style={s.sub}>View profile</Text>
           </View>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Open message assist"
-          onPress={() => { Keyboard.dismiss(); setAssistOpen(true); }} style={s.icon}>
-          <Sparkles size={18} color={colors.goldSoft} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open message assist"
+          disabled={recording || busy}
+          style={s.assist}
+          onPress={() => {
+            stop();
+            Keyboard.dismiss();
+            setAssistOpen(true);
+          }}
+        >
+          <Sparkles color="#FFAA90" accent="#FFE5B1" size={23} />
+          {width >= 350 && <Text style={s.assistLabel}>Assist</Text>}
         </Pressable>
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Safety and reporting"
+          style={s.hit}
           onPress={() => navigation.navigate("Safety", { userId: peerId })}
-          style={s.icon}
         >
-          <MoreHorizontal size={19} color={colors.text2} />
+          <MoreHorizontal color={ivory} size={23} />
         </Pressable>
       </View>
-      {loadError ? <Notice error text={loadError} /> : null}
+      {loadError ? (
+        <Pressable accessibilityRole="button" onPress={() => void load()} style={s.error}>
+          <Text style={s.warning}>{loadError}</Text>
+        </Pressable>
+      ) : null}
       <ScrollView
         ref={scroll}
-        onScroll={({ nativeEvent: e }) => {
-          nearBottom.current =
-            e.contentSize.height -
-              e.layoutMeasurement.height -
-              e.contentOffset.y <
-            80;
-        }}
-        scrollEventThrottle={32}
-        onContentSizeChange={() => {
-          if (nearBottom.current)
-            scroll.current?.scrollToEnd({ animated: false });
-        }}
+        style={s.flex}
+        contentContainerStyle={s.list}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
         contentInsetAdjustmentBehavior="never"
+        scrollEventThrottle={48}
+        onScroll={({ nativeEvent: e }) => {
+          nearBottom.current = e.contentSize.height - e.layoutMeasurement.height - e.contentOffset.y < 86;
+        }}
         onLayout={() => {
           if (nearBottom.current) scroll.current?.scrollToEnd({ animated: false });
         }}
-        style={{ flex: 1 }}
-        contentContainerStyle={s.messages}
+        onContentSizeChange={() => {
+          if (nearBottom.current) scroll.current?.scrollToEnd({ animated: false });
+        }}
       >
-        {safeRNChild(
-          loading ? (
-            <ActivityIndicator color={colors.primary2} />
-          ) : messages.length === 0 ? (
-            <View style={s.empty}>
-              <Text style={s.emptyTitle}>Say hello</Text>
-              <Text style={s.emptyText}>
-                You can send text, images, video and audio files. Tap their name
-                above to view their profile.
-              </Text>
-            </View>
-          ) : (
-            messages.map((m) => (
-              <View key={m.id}><MessageBubble
-                message={m}
-                mine={m.sender_id === uid}
-                avatarUrl={
-                  m.sender_id === uid ? profile?.avatar_url : peer?.avatar_url
-                }
-                name={
-                  m.sender_id === uid
-                    ? profile?.display_name || "You"
-                    : peer?.display_name || title
-                }
-                onProfile={() =>
-                  navigation.navigate("MemberProfile", { userId: m.sender_id })
-                }
-                mediaUrl={m.media_url ? mediaUrls[m.media_url] : ""}
-                translation={translations[m.id]}
-                onTranslate={() => requestTranslation(m)}
-              />{roomLinkInText(m.body || '') ? <Pressable accessibilityRole="button" accessibilityLabel="Join shared room" onPress={() => navigation.navigate('SharedRoom', roomLinkInText(m.body || '')!)} style={{padding:12,alignSelf:'flex-start'}}><Text style={{color:colors.primary2,fontWeight:'700'}}>Join room →</Text></Pressable> : null}</View>
-            ))
-          ),
-        )}
+        {loading ? (
+          <ActivityIndicator color={coral} />
+        ) : messages.length === 0 && !loadError ? (
+          <View style={s.empty}>
+            <Avatar name={displayName} uri={peer?.avatar_url} size={72} />
+            <Text style={s.title}>{displayName}</Text>
+            <Text style={s.muted}>Say hello with a message, a photo or a voice note.</Text>
+          </View>
+        ) : null}
+        {messages.map((m, i) => {
+          const mine = m.sender_id === uid;
+          const prev = messages[i - 1];
+          const stamp = new Date(m.created_at);
+          const day = !prev || stamp.toDateString() !== new Date(prev.created_at).toDateString();
+          const link = roomLinkInText(m.body || "");
+          const translated = translations[language + "/" + m.id];
+          const path = m.media_url;
+          const kind = m.message_type;
+          const showMedia = path && (kind === "image" || kind === "video" || kind === "audio");
+          const grouped =
+            !day && prev?.sender_id === m.sender_id && stamp.getTime() - Date.parse(prev.created_at) < 180000;
+          return (
+            <React.Fragment key={m.id}>
+              {day && (
+                <Text style={s.date}>
+                  {stamp.toDateString() === new Date().toDateString()
+                    ? "Today"
+                    : stamp.toLocaleDateString(undefined, {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      })}
+                </Text>
+              )}
+              <View style={[s.wrap, mine ? s.right : s.left, grouped && { marginTop: 4 }]}>
+                <View style={[s.bubble, mine ? s.mine : s.theirs, showMedia && s.mediaBubble]}>
+                  {showMedia && (
+                    <View style={{ width: mediaWidth, maxWidth: "100%" }}>
+                      <ChatAttachment
+                        kind={kind}
+                        uri={media[path]?.url}
+                        name={m.media_name}
+                        bytes={m.media_size_bytes}
+                        durationMs={m.voice_duration_ms}
+                        peaks={m.voice_peaks}
+                        active={playing === m.id}
+                        onActivate={() => {
+                          if (!recording) {
+                            setPreview(false);
+                            setPlaying(m.id);
+                          }
+                        }}
+                        onRetry={() => void retry(path)}
+                      />
+                    </View>
+                  )}
+                  {m.body ? (
+                    <Pressable
+                      accessibilityHint={kind === "text" ? "Hold to translate" : undefined}
+                      onLongPress={kind === "text" ? () => void translate(m) : undefined}
+                    >
+                      <Text style={s.body}>{m.body}</Text>
+                    </Pressable>
+                  ) : null}
+                  {translated ? <Text style={s.translation}>{translated}</Text> : null}
+                  {link && (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Join shared room"
+                      style={s.join}
+                      onPress={() => navigation.navigate("SharedRoom", link)}
+                    >
+                      <Radio size={20} color={coral} />
+                      <Text style={s.assistLabel}>Join room</Text>
+                    </Pressable>
+                  )}
+                  <View style={s.meta}>
+                    {translated ? (
+                      <Pressable accessibilityRole="button" onPress={() => void translate(m)}>
+                        <Text style={s.time}>Hide translation</Text>
+                      </Pressable>
+                    ) : null}
+                    <Text style={s.time}>
+                      {stamp.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            </React.Fragment>
+          );
+        })}
       </ScrollView>
-      {safeRNChild(
-        lastIncoming ? (
-          <ScrollView
-            horizontal
-            style={{ flexGrow: 0, maxHeight: 52 }}
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={s.suggestions}
-          >
-            <View style={s.smartLabel}>
-              <Bot size={13} color={colors.primary2} />
-              <Text style={s.smartLabelText}>SMART</Text>
-            </View>
-            {safeRNChild(
-              suggestions.map((x) => (
-                <Pressable
-                  key={x}
-                  onPress={() => setText(x)}
-                  style={s.suggestion}
-                >
-                  <Text style={s.suggestionText}>{x}</Text>
-                </Pressable>
-              )),
-            )}
-          </ScrollView>
-        ) : null,
-      )}
+      {issue ? (
+        <View style={s.error}>
+          <Text accessibilityRole="alert" style={s.warning}>
+            {issue}
+          </Text>
+        </View>
+      ) : null}
       {!friendship.accepted ? (
-        <View style={{ padding: 16 }}>
+        <View style={s.pad}>
           {friendship.loading ? (
             <ActivityIndicator />
           ) : friendship.error ? (
-            <Button
-              title="Retry connection check"
-              onPress={() => void friendship.reload()}
-            />
+            <Button title="Retry connection check" onPress={() => void friendship.reload()} />
           ) : (
             <Button
               title={friendship.label}
@@ -429,19 +566,11 @@ function ConversationPanel({ navigation, route }: Props) {
                   [
                     { text: "Cancel", style: "cancel" },
                     {
-                      text:
-                        friendship.row?.status === "pending"
-                          ? "Accept"
-                          : "Send request",
+                      text: friendship.row?.status === "pending" ? "Accept" : "Send request",
                       onPress: () =>
                         void friendship
                           .act()
-                          .catch(() =>
-                            Alert.alert(
-                              "Could not connect",
-                              "Please try again.",
-                            ),
-                          ),
+                          .catch(() => Alert.alert("Couldn’t connect", "Please try again.")),
                     },
                   ],
                 )
@@ -449,75 +578,214 @@ function ConversationPanel({ navigation, route }: Props) {
             />
           )}
         </View>
-      ) : (
+      ) : recording ? (
         <View style={s.composer}>
-          <Pressable onPress={() => setAttachOpen(true)} style={s.attach}>
-            <Paperclip size={19} color={colors.text2} />
-          </Pressable>
-          <TextInput
-            accessibilityLabel="Message"
-            value={text}
-            onChangeText={setText}
-            onFocus={() => {
-              nearBottom.current = true;
-              scroll.current?.scrollToEnd({ animated: false });
-            }}
-            multiline
-            textAlignVertical="top"
-            cursorColor={colors.primary2}
-            selectionColor={colors.primary2}
-            keyboardAppearance="dark"
-            placeholder="Message…"
-            placeholderTextColor={colors.text3}
-            style={s.input}
+          <VoiceNoteRecorder
+            key={uid + ":" + conversationId}
+            onCancel={() => setRecording(false)}
+            onSend={sendRecording}
           />
+        </View>
+      ) : draft ? (
+        <View style={s.draft}>
+          <View style={s.draftHead}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Discard attachment"
+              disabled={sending}
+              style={s.hit}
+              onPress={() => {
+                stop();
+                setDraft(null);
+                setIssue("");
+              }}
+            >
+              <X color={ivory} size={21} />
+            </Pressable>
+            <View style={s.flex}>
+              <Text numberOfLines={1} style={s.main}>
+                Send to {displayName}
+              </Text>
+              <Text style={s.sub}>
+                {mediaSize(draft.size) || "Up to 50 MB"}
+                {text ? "  ·  Your text stays in drafts" : ""}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={"Send " + draft.type}
+              style={s.send}
+              disabled={sending}
+              onPress={() => {
+                stop();
+                void send(draft);
+              }}
+            >
+              {sending ? <ActivityIndicator color="#321923" /> : <Send size={23} color="#321923" />}
+            </Pressable>
+          </View>
+          <ScrollView style={{ maxHeight: 262 }} contentContainerStyle={{ alignItems: "center" }}>
+            <View style={{ width: mediaWidth }}>
+              <ChatAttachment
+                kind={draft.type}
+                uri={draft.uri}
+                bytes={draft.size}
+                name={draft.type === "audio" ? "Audio" : draft.name}
+                active={preview}
+                onActivate={() => {
+                  if (!sending) {
+                    setPlaying("");
+                    setPreview(true);
+                  }
+                }}
+              />
+            </View>
+          </ScrollView>
+        </View>
+      ) : null}
+      {showComposer && (
+        <View style={s.composer}>
           <Pressable
-            disabled={sending || !text.trim()}
-            onPress={() => send()}
-            style={[s.send, (!text.trim() || sending) && { opacity: 0.45 }]}
+            accessibilityRole="button"
+            accessibilityLabel="Add photo, video or audio"
+            style={s.add}
+            disabled={busy}
+            onPress={() => {
+              Keyboard.dismiss();
+              stop();
+              setAttachOpen(true);
+            }}
           >
-            {safeRNChild(
-              sending ? (
-                <ActivityIndicator size="small" color="#151515" />
-              ) : (
-                <Send size={18} color="#151515" />
-              ),
+            {picking ? (
+              <ActivityIndicator color={coral} />
+            ) : (
+              <Plus color={ivory} size={23} strokeWidth={2.2} />
+            )}
+          </Pressable>
+          <View style={s.inputWrap}>
+            <TextInput
+              accessibilityLabel="Message"
+              value={text}
+              onChangeText={(value) => {
+                setText(value);
+                setIssue("");
+              }}
+              onFocus={() => {
+                nearBottom.current = true;
+                scroll.current?.scrollToEnd({ animated: false });
+              }}
+              multiline
+              keyboardAppearance="dark"
+              placeholder="Message…"
+              placeholderTextColor="#ABA8B7"
+              cursorColor={coral}
+              selectionColor={coral}
+              style={s.input}
+            />
+            {!text.trim() && (
+              <>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Choose a photo"
+                  style={s.hit}
+                  disabled={busy}
+                  onPress={() => void pick("image")}
+                >
+                  <Photo color="#DBD8E6" size={23} accent="#FFAC85" />
+                </Pressable>
+                {width >= 380 && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Choose a video"
+                    style={s.hit}
+                    disabled={busy}
+                    onPress={() => void pick("video")}
+                  >
+                    <Video color="#DBD8E6" size={22} accent="#FFAC85" />
+                  </Pressable>
+                )}
+              </>
+            )}
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={text.trim() ? "Send message" : "Record voice note"}
+            disabled={busy}
+            style={({ pressed }) => [s.send, (pressed || busy) && { opacity: 0.72 }]}
+            onPress={text.trim() ? () => void send() : voice}
+          >
+            {sending ? (
+              <ActivityIndicator color="#301521" />
+            ) : text.trim() ? (
+              <Send size={24} color="#301521" />
+            ) : (
+              <Mic size={25} color="#301521" />
             )}
           </Pressable>
         </View>
       )}
+
       <Modal
         visible={attachOpen}
         transparent
-        animationType="fade"
+        animationType="none"
         onRequestClose={() => setAttachOpen(false)}
       >
-        <Pressable style={s.backdrop} onPress={() => setAttachOpen(false)} />
-        <View style={[s.sheet, { bottom: insets.bottom + 16 }]}>
-          <View style={s.sheetHead}>
-            <Text style={s.sheetTitle}>Attach to message</Text>
-            <Pressable onPress={() => setAttachOpen(false)}>
-              <X size={20} color={colors.text2} />
+        <Pressable
+          accessibilityLabel="Dismiss attachments"
+          style={s.backdrop}
+          onPress={() => setAttachOpen(false)}
+        />
+        <View
+          style={[
+            s.sheet,
+            { position: "absolute", bottom: 0, left: 0, right: 0, paddingBottom: insets.bottom + 16 },
+          ]}
+        >
+          <View style={s.handle} />
+          <View style={s.draftHead}>
+            <Text style={[s.title, s.flex]}>Share with {displayName}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close attachments"
+              onPress={() => setAttachOpen(false)}
+              style={s.hit}
+            >
+              <X color={ivory} />
             </Pressable>
           </View>
-          <Pressable onPress={pickMedia} style={s.sheetRow}>
-            <View style={s.sheetIcon}>
-              <ImageIcon size={20} color="#B7A7D6" />
-            </View>
-            <View>
-              <Text style={s.sheetRowTitle}>Photo or video</Text>
-              <Text style={s.sheetRowSub}>Share a photo or video</Text>
-            </View>
+          <View style={s.tools}>
+            {tools.map((t) => (
+              <Pressable
+                key={t.kind}
+                disabled={busy}
+                accessibilityRole="button"
+                accessibilityLabel={"Attach " + t.title.toLowerCase()}
+                style={s.tile}
+                onPress={() => void pick(t.kind)}
+              >
+                <t.icon
+                  size={29}
+                  color={t.kind === "video" ? "#BEB3FF" : t.kind === "image" ? coral : "#87E5CD"}
+                />
+                <Text style={s.toolText}>{t.title}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="New voice note"
+            style={[s.draftHead, { minHeight: 48 }]}
+            disabled={busy}
+            onPress={() => {
+              setAttachOpen(false);
+              voice();
+            }}
+          >
+            <Mic size={24} color={coral} />
+            <Text style={s.main}>Record a voice note</Text>
           </Pressable>
-          <Pressable onPress={pickAudio} style={s.sheetRow}>
-            <View style={s.sheetIcon}>
-              <FileAudio size={20} color="#88B7AD" />
-            </View>
-            <View>
-              <Text style={s.sheetRowTitle}>Audio file</Text>
-              <Text style={s.sheetRowSub}>MP3, M4A, WAV or OGG</Text>
-            </View>
-          </Pressable>
+          <Text style={s.sub}>Up to 50 MB per file. Review before sending.</Text>
         </View>
       </Modal>
       <Modal
@@ -526,381 +794,218 @@ function ConversationPanel({ navigation, route }: Props) {
         animationType="slide"
         onRequestClose={() => setAssistOpen(false)}
       >
-        <Pressable style={s.backdrop} onPress={() => setAssistOpen(false)} />
-        <KeyboardAvoidingView pointerEvents="box-none" behavior={Platform.OS === "ios" ? "padding" : "height"}
-          style={{ flex: 1, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 12, justifyContent: "flex-end" }}>
-        <View style={s.assistSheet}>
-          <View style={s.sheetHead}>
-            <View style={{ flex: 1 }}>
-              <Text style={s.sheetTitle}>Snugglee Assist</Text>
-              <Text style={s.assistSub}>
-                Reply ideas, draft editing and chat highlights
-              </Text>
+        <Pressable
+          style={s.backdrop}
+          accessibilityLabel="Dismiss Assist"
+          onPress={() => setAssistOpen(false)}
+        />
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          pointerEvents="box-none"
+          style={{ flex: 1, paddingTop: insets.top + 20, justifyContent: "flex-end" }}
+        >
+          <View style={[s.sheet, { paddingBottom: insets.bottom + 12 }]}>
+            <View style={s.handle} />
+            <View style={s.draftHead}>
+              <Sparkles color={coral} accent="#FFDC9D" size={28} />
+              <Text style={[s.title, s.flex]}>Message Assist</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Close Assist"
+                style={s.hit}
+                onPress={() => setAssistOpen(false)}
+              >
+                <X color={ivory} size={22} />
+              </Pressable>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close Assist" style={s.icon} onPress={() => setAssistOpen(false)}>
-              <X size={20} color={colors.text2} />
-            </Pressable>
-          </View>
-          <ScrollView keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }}>
-          {assistOpen && friendship.accepted && uid ? (
-            <MessageAssist key={uid + ":" + conversationId} conversationId={conversationId} uid={uid} draft={text} messages={messages}
-              onUse={value => { setText(value); setAssistOpen(false); }} />
-          ) : <Text style={s.assistText}>Message assistance is available after you connect.</Text>}
-          <View style={s.assistCard}>
-            <Languages size={19} color={colors.cyan} />
-            <View style={{ flex: 1 }}>
-              <Text style={s.assistTitle}>Translation target</Text>
-              <Text style={s.assistText}>
-                Choose the language you want cached translations in.
-              </Text>
-              <View style={s.langs}>
-                {safeRNChild(
-                  [
-                    ["en", "English"],
-                    ["tl", "Tagalog / Filipino"],
-                    ["ar", "العربية"],
-                    ["id", "Bahasa Indonesia"],
-                    ["de", "Deutsch"],
-                    ["hi", "हिन्दी"],
-                  ].map(([code, label]) => (
-                    <Pressable
-                      key={code}
-                      onPress={() => setTranslationLanguage(code)}
-                      style={[s.lang, translationLanguage === code && s.langOn]}
-                    >
-                      <Text
-                        style={[
-                          s.langText,
-                          translationLanguage === code && { color: "#151515" },
-                        ]}
-                      >
-                        {label}
-                      </Text>
-                    </Pressable>
-                  )),
-                )}
+            <ScrollView keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }}>
+              {assistOpen && friendship.accepted && uid ? (
+                <MessageAssist
+                  key={uid + ":" + conversationId}
+                  conversationId={conversationId}
+                  uid={uid}
+                  draft={text}
+                  messages={messages}
+                  onUse={(value) => {
+                    setText(value);
+                    setIssue("");
+                    setAssistOpen(false);
+                  }}
+                />
+              ) : (
+                <Text style={s.muted}>Connect with this person to use Assist.</Text>
+              )}
+              <View style={s.languages}>
+                <Languages color={ivory} size={22} />
+                <Text style={[s.main, s.flex]}>Translate messages into</Text>
               </View>
-            </View>
+              <Text style={s.sub}>Hold a text message to translate it.</Text>
+              <View style={s.tools}>
+                {languages.map(([code, label]) => (
+                  <Pressable
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: language === code }}
+                    key={code}
+                    onPress={() => setLanguage(code)}
+                    style={[s.lang, language === code && s.selected]}
+                  >
+                    <Text style={[s.toolText, language === code && { color: coral }]}>{label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </ScrollView>
           </View>
-          </ScrollView>
-        </View>
         </KeyboardAvoidingView>
       </Modal>
     </KeyboardAvoidingView>
   );
 }
-function MessageBubble({
-  message,
-  mine,
-  mediaUrl,
-  translation,
-  onTranslate,
-  avatarUrl,
-  name,
-  onProfile,
-}: {
-  message: DirectMessage;
-  mine: boolean;
-  mediaUrl?: string;
-  translation?: string;
-  onTranslate: () => void;
-  avatarUrl?: string | null;
-  name: string;
-  onProfile: () => void;
-}) {
-  return (
-    <View
-      style={[
-        s.bubbleWrap,
-        {
-          flexDirection: mine ? "row-reverse" : "row",
-          alignItems: "flex-end",
-          gap: 8,
-        },
-      ]}
-    >
-      <Pressable
-        accessibilityLabel={"View " + name + " profile"}
-        onPress={onProfile}
-      >
-        <Avatar name={name} uri={avatarUrl} size={30} />
-      </Pressable>
-      <View style={[s.bubble, mine ? s.mine : s.theirs]}>
-        {message.body ? <Text style={s.body}>{message.body}</Text> : null}
-        {translation ? (
-          <View
-            style={{
-              marginTop: 7,
-              paddingTop: 7,
-              borderTopWidth: 1,
-              borderTopColor: colors.borderSoft,
-            }}
-          >
-            <Text
-              style={{ color: colors.cyan, fontSize: 10, fontWeight: "900" }}
-            >
-              TRANSLATION
-            </Text>
-            <Text style={s.body}>{translation}</Text>
-          </View>
-        ) : null}
-        {message.message_type === "image" && mediaUrl ? (
-          <View style={{ width: 230 }}>
-            <PhotoViewer uri={mediaUrl} />
-          </View>
-        ) : null}
-        {message.message_type === "video" && mediaUrl ? (
-          <View style={{ width: 240 }}>
-            <MediaPlayer uri={mediaUrl} />
-          </View>
-        ) : null}
-        {message.message_type === "audio" && mediaUrl ? (
-          <AudioPlayer uri={mediaUrl} />
-        ) : null}
-        {message.media_url && !mediaUrl ? (
-          <Notice
-            error
-            text="Media could not load. Reopen this conversation to retry."
-          />
-        ) : null}
-        <View style={s.meta}>
-          <Text style={s.metaText}>
-            {new Date(message.created_at).toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
-          </Text>
-          {message.body ? (
-            <Pressable onPress={onTranslate}>
-              <Text style={s.translate}>Translate</Text>
-            </Pressable>
-          ) : null}
-        </View>
-      </View>
-    </View>
-  );
-}
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg, paddingTop: 0 },
+  root: { flex: 1, backgroundColor: "#101117" },
   header: {
-    height: 58,
-    paddingHorizontal: 12,
+    paddingHorizontal: 6,
+    minHeight: 70,
     flexDirection: "row",
     alignItems: "center",
-    gap: 9,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderSoft,
+    backgroundColor: "#16171E",
+    borderBottomColor: "#2A2A34",
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  icon: {
-    width: 40,
-    height: 40,
-    borderRadius: 14,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+  hit: { width: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
+  peer: { minHeight: 50, flex: 1, flexDirection: "row", gap: 9, alignItems: "center", marginRight: 6 },
+  flex: { flex: 1, minWidth: 0 },
+  name: { fontSize: 17, fontWeight: "700", letterSpacing: -0.35, color: ivory },
+  sub: { fontSize: 13, lineHeight: 18, color: "#B6B4C2", marginTop: 2 },
+  assist: {
+    minWidth: 44,
+    minHeight: 44,
+    paddingHorizontal: 9,
+    borderRadius: 17,
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    gap: 4,
+    backgroundColor: "#352529",
   },
-  title: { color: colors.text, fontWeight: "900", fontSize: 15 },
-  sub: { color: colors.text3, fontSize: 12, marginTop: 3 },
-  messages: { padding: spacing.md, paddingBottom: 18, gap: 9 },
-  empty: {
-    alignSelf: "center",
-    marginTop: 100,
-    maxWidth: 310,
-    alignItems: "center",
+  assistLabel: { color: "#FFB496", fontSize: 14, fontWeight: "700" },
+  list: { flexGrow: 1, paddingHorizontal: 15, paddingBottom: 12 },
+  date: { marginVertical: 21, textAlign: "center", color: "#B2AEBD", fontSize: 13, fontWeight: "500" },
+  wrap: { marginTop: 11, maxWidth: "85%" },
+  right: { alignSelf: "flex-end" },
+  left: { alignSelf: "flex-start" },
+  bubble: { borderRadius: 21, paddingHorizontal: 15, paddingTop: 11, paddingBottom: 8, minWidth: 78 },
+  mine: {
+    backgroundColor: "#563037",
+    borderBottomRightRadius: 6,
+    borderColor: "#744049",
+    borderWidth: StyleSheet.hairlineWidth,
   },
-  emptyTitle: { color: colors.text, fontSize: 18, fontWeight: "900" },
-  emptyText: {
-    color: colors.text3,
-    fontSize: 11.5,
-    lineHeight: 18,
-    textAlign: "center",
-    marginTop: 7,
-  },
-  bubbleWrap: { alignItems: "flex-start" },
-  bubble: {
-    maxWidth: "82%",
-    borderRadius: 18,
-    padding: 11,
-    borderWidth: 1,
-    borderColor: colors.borderSoft,
-  },
-  mine: { backgroundColor: "#24202E", borderBottomRightRadius: 6 },
-  theirs: { backgroundColor: colors.surface, borderBottomLeftRadius: 6 },
-  body: { color: colors.text, fontSize: 16, lineHeight: 23 },
+  theirs: { backgroundColor: "#232530", borderBottomLeftRadius: 6 },
+  mediaBubble: { paddingTop: 5, paddingHorizontal: 5 },
+  body: { fontSize: 16, lineHeight: 22, color: ivory },
   meta: {
     flexDirection: "row",
-    gap: 10,
+    alignItems: "center",
     justifyContent: "flex-end",
-    alignItems: "center",
-    marginTop: 7,
+    flexWrap: "wrap",
+    paddingHorizontal: 4,
+    gap: 12,
+    marginTop: 5,
   },
-  metaText: { color: colors.text3, fontSize: 10 },
-  translate: { color: colors.cyan, fontSize: 10, fontWeight: "900" },
-  mediaImage: {
-    width: 220,
-    height: 180,
-    borderRadius: 13,
-    marginTop: 4,
-    backgroundColor: colors.bgElevated,
-  },
-  mediaTile: {
-    minWidth: 210,
-    flexDirection: "row",
-    gap: 10,
-    alignItems: "center",
-    padding: 10,
-    borderRadius: 13,
-    backgroundColor: colors.white05,
-  },
-  mediaTitle: {
-    color: colors.text,
-    fontSize: 11,
-    fontWeight: "900",
-    maxWidth: 160,
-  },
-  mediaSub: { color: colors.text3, fontSize: 12, marginTop: 3 },
-  suggestions: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    gap: 7,
-    alignItems: "center",
-  },
-  smartLabel: {
-    height: 32,
-    borderRadius: 16,
-    paddingHorizontal: 9,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: "rgba(169,149,211,.08)",
-  },
-  smartLabelText: { color: colors.primary2, fontSize: 10, fontWeight: "900" },
-  suggestion: {
-    height: 32,
-    borderRadius: 16,
-    paddingHorizontal: 11,
-    justifyContent: "center",
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  suggestionText: { color: colors.text2, fontSize: 10 },
-  composer: {
-    paddingHorizontal: 12,
-    paddingTop: 9,
-    paddingBottom: 16,
+  time: { fontSize: 11.5, lineHeight: 15, fontVariant: ["tabular-nums"], color: "#D9CBD0" },
+  translation: {
+    fontSize: 15,
+    lineHeight: 21,
+    marginTop: 8,
+    paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: colors.borderSoft,
-    flexDirection: "row",
-    gap: 8,
-    alignItems: "flex-end",
+    borderTopColor: "#FFFFFF29",
+    color: "#AEECD5",
   },
-  attach: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: colors.surface,
+  join: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 },
+  empty: { flex: 1, gap: 13, alignItems: "center", justifyContent: "center", paddingHorizontal: 26 },
+  muted: { fontSize: 15, lineHeight: 22, color: "#C5C2D0", textAlign: "center" },
+  title: { fontSize: 21, fontWeight: "700", letterSpacing: -0.5, color: ivory },
+  pad: { padding: 16 },
+  composer: {
+    paddingVertical: 11,
+    paddingHorizontal: 11,
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: 8,
+    backgroundColor: "#16171E",
+    borderTopColor: "#35343E",
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  add: {
+    width: 44,
+    height: 46,
     alignItems: "center",
     justifyContent: "center",
+    backgroundColor: "#2B2C37",
+    borderRadius: 23,
+  },
+  inputWrap: {
+    flex: 1,
+    minHeight: 46,
+    alignItems: "center",
+    borderRadius: 23,
+    flexDirection: "row",
+    paddingHorizontal: 4,
+    backgroundColor: "#272933",
   },
   input: {
     flex: 1,
-    minHeight: 42,
-    maxHeight: 110,
-    borderRadius: 18,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 13,
-    paddingVertical: 10,
-    color: colors.text,
-    fontSize: 13,
+    minWidth: 0,
+    color: ivory,
+    fontSize: 16,
+    lineHeight: 21,
+    paddingHorizontal: 10,
+    paddingVertical: 11,
+    maxHeight: 120,
   },
   send: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: colors.goldSoft,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     alignItems: "center",
     justifyContent: "center",
+    backgroundColor: coral,
   },
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,.64)" },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: "#06060AA6" },
   sheet: {
-    position: "absolute",
-    left: 12,
-    right: 12,
-    bottom: 16,
-    borderRadius: 24,
-    backgroundColor: "#181A20",
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 16,
+    backgroundColor: "#191A22",
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    padding: 18,
+    paddingTop: 9,
+    gap: 10,
+    flexShrink: 1,
   },
-  sheetHead: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 10,
-  },
-  sheetTitle: { color: colors.text, fontSize: 17, fontWeight: "900" },
-  sheetRow: {
-    minHeight: 68,
-    flexDirection: "row",
-    gap: 12,
-    alignItems: "center",
-    borderTopWidth: 1,
-    borderTopColor: colors.borderSoft,
-  },
-  sheetIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: colors.white05,
+  handle: { height: 4, width: 38, borderRadius: 2, alignSelf: "center", backgroundColor: "#51505C" },
+  draft: { padding: 12, borderTopColor: "#34353F", borderTopWidth: 1, gap: 9, backgroundColor: "#191A22" },
+  draftHead: { flexDirection: "row", alignItems: "center", gap: 10 },
+  tools: { flexDirection: "row", flexWrap: "wrap", gap: 9, marginVertical: 10 },
+  tile: {
+    borderRadius: 18,
+    backgroundColor: "#292A35",
+    minHeight: 90,
+    gap: 8,
     alignItems: "center",
     justifyContent: "center",
+    flex: 1,
   },
-  sheetRowTitle: { color: colors.text, fontWeight: "900", fontSize: 12.5 },
-  sheetRowSub: { color: colors.text3, fontSize: 9.5, marginTop: 3 },
-  assistSheet: {
-    maxHeight: "100%",
-    marginHorizontal: 12,
-    borderRadius: 24,
-    backgroundColor: "#181A20",
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 16,
-  },
-  assistSub: { color: colors.text3, fontSize: 12, marginTop: 3 },
-  assistCard: {
-    marginTop: 10,
-    padding: 13,
-    borderRadius: 17,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    flexDirection: "row",
-    gap: 10,
-  },
-  assistTitle: { color: colors.text, fontWeight: "900", fontSize: 12.5 },
-  assistText: {
-    color: colors.text3,
-    fontSize: 13,
-    lineHeight: 19,
-    marginTop: 4,
-  },
-  langs: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 9 },
+  main: { fontSize: 16, fontWeight: "600", color: ivory },
+  languages: { marginTop: 23, gap: 10, flexDirection: "row", alignItems: "center" },
   lang: {
+    paddingHorizontal: 14,
     minHeight: 44,
     justifyContent: "center",
-    paddingHorizontal: 9,
-    paddingVertical: 6,
-    borderRadius: 10,
-    backgroundColor: colors.bgElevated,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: 14,
+    backgroundColor: "#282934",
   },
-  langOn: { backgroundColor: colors.goldSoft, borderColor: colors.goldSoft },
-  langText: { color: colors.text2, fontSize: 12, fontWeight: "800" },
+  selected: { backgroundColor: "#432B32" },
+  toolText: { color: ivory, fontSize: 14, fontWeight: "600" },
+  error: { backgroundColor: "#42242D", padding: 13 },
+  warning: { fontSize: 14, color: "#FFBDAD" },
 });

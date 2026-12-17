@@ -36,7 +36,7 @@ function overlayRuntime(query = Promise.resolve(false)) {
         animations.push(animation); return animation;
       } },
     },
-    'lucide-react-native': { Heart: 'Heart' },
+    './VoiceIcons': { Heart: 'Heart' }, '../components/VoiceIcons': { Heart: 'Heart' },
   };
   const exports = load('src/room/RoomHeartOverlay.tsx', mocks), ref = React.createRef();
   let tree;
@@ -60,7 +60,7 @@ function reactionRuntime() {
   let timerId = 0, nonce = 0, rpc = async () => ({ total: 10 });
   const mocks = {
     'react-native': { View: 'View', Pressable: 'Pressable', Text: 'Text' },
-    'lucide-react-native': { Heart: 'Heart' },
+    './VoiceIcons': { Heart: 'Heart' }, '../components/VoiceIcons': { Heart: 'Heart' },
     'expo-crypto': { randomUUID: () => `nonce-${++nonce}` },
     '../services/supabase': { supabase: {
       channel: name => {

@@ -1,3 +1,4 @@
+import { Users } from "../components/VoiceIcons";
 import { roomAction } from "../services/roomSession";
 import React, { useRef, useState } from "react";
 import {
@@ -9,7 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import {
   ArrowLeft, ChevronDown, ChevronUp, Gamepad2, Gift, Globe2, Lock,
-  Music2, SlidersHorizontal, Users,
+  Music2, SlidersHorizontal,
 } from "lucide-react-native";
 import { RootStackParamList } from "../navigation/RootNavigator";
 import { useAuth } from "../context/AuthContext";

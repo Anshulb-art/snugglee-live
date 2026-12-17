@@ -19,7 +19,7 @@ function runtime() {
         const listeners = new Set();
         const value = {
           source, keepAudioSessionActive, playing: false, loop: false, released: false,
-          status: { playing: false, currentTime: 0, duration: 10, didJustFinish: false },
+          status: { isLoaded:true, playing: false, currentTime: 0, duration: 10, didJustFinish: false },
           play() { this.playing = true; this.status = { ...this.status, playing: true, didJustFinish: false }; sessionActive = true; listeners.forEach(fn => fn(this.status)); },
           pause() { this.playing = false; this.status = { ...this.status, playing: false }; listeners.forEach(fn => fn(this.status)); if (!keepAudioSessionActive) pendingDeactivations.push(true); },
           finish() { this.playing = false; this.status = { ...this.status, playing: false, didJustFinish: true }; listeners.forEach(fn => fn(this.status)); if (!keepAudioSessionActive) pendingDeactivations.push(true); },
@@ -43,10 +43,12 @@ function runtime() {
   const req = id => {
     if (id === 'react' || id === 'react/jsx-runtime') return require(id);
     if (id === 'react-native') return {
-      View: 'View', Text: 'Text', Modal: 'Modal', Pressable: 'Pressable', Image: 'Image',
+      StyleSheet: {create: styles=>styles}, ActivityIndicator:'ActivityIndicator', View: 'View', Text: 'Text', Modal: 'Modal', Pressable: 'Pressable', Image: 'Image',
       AppState: { currentState: 'active', addEventListener(_, callback) { appListeners.add(callback); return { remove: () => appListeners.delete(callback) }; } },
     };
     if (id === 'expo-audio') return sdk;
+    if (id === './MediaPlayer') return load('src/components/MediaPlayer.tsx');
+    if (id === './VoiceIcons') return { Play:'Play', Pause:'Pause', Video:'Video', RefreshCw:'RefreshCw' };
     if (id === 'expo-video') return {};
     if (id === '@react-navigation/native') return { useIsFocused: () => focused };
     if (id === '@react-native-async-storage/async-storage') return { getItem: async () => 'on', setItem: async () => {} };
@@ -64,7 +66,12 @@ function runtime() {
     return module.exports;
   }
   const { useGameMusic } = load('src/gaming/useGameMusic.ts');
-  const { AudioPlayer } = load('src/components/MediaPlayer.tsx');
+  const { ChatAttachment } = load('src/components/ChatAttachment.tsx');
+  function Clip() {
+    const [active, setActive] = React.useState(false);
+    return React.createElement(ChatAttachment, { kind:'audio', name:'Voice note.m4a', active,
+      onActivate:()=>setActive(true), uri:'https://example.invalid/voice-note.m4a' });
+  }
   function Music(props) { music = useGameMusic(props.game, props.active, { voiceActive: props.voiceActive }); return null; }
   return {
     players, get music() { return music; }, get sessionActive() { return sessionActive; },
@@ -72,9 +79,13 @@ function runtime() {
     async mountMusic(props) { await act(async () => { tree = create(React.createElement(Music, props)); }); },
     async updateMusic(props) { await act(async () => { tree.update(React.createElement(Music, props)); }); },
     async appState(state) { await act(async () => { appListeners.forEach(callback => callback(state)); }); },
-    async mountClip() { await act(async () => { tree = create(React.createElement(AudioPlayer, { uri: 'https://example.invalid/voice-note.m4a' })); }); },
-    async tapClip() { await act(async () => { tree.root.findByType('Button').props.onPress(); }); },
-    async focus(value) { focused = value; await act(async () => { tree.update(React.createElement(AudioPlayer, { uri: 'https://example.invalid/voice-note.m4a' })); }); },
+    async mountClip() { await act(async () => { tree = create(React.createElement(Clip)); }); },
+    async tapClip() {
+      const playPause = tree.root.findAllByType('Pressable').find(node =>
+        ['Play voice note','Play audio','Pause audio'].includes(node.props.accessibilityLabel));
+      await act(async () => { playPause.props.onPress(); });
+    },
+    async focus(value) { focused = value; await act(async () => { tree.update(React.createElement(Clip)); }); },
     async close() { if (tree) { await act(async () => tree.unmount()); tree = null; } },
   };
 }
@@ -105,8 +116,8 @@ test('turning game music off, backgrounding and releasing its player preserve th
 test('voice-note pause, natural completion and screen blur preserve ongoing room audio', async () => {
   const h = runtime();
   try {
-    await h.mountClip(); const player = h.players[0];
-    await h.tapClip(); assert.equal(player.playing, true);
+    await h.mountClip(); assert.equal(h.players.length, 0);
+    await h.tapClip(); const player = h.players[0]; assert.equal(player.playing, true);
     await h.tapClip(); h.flushSession();
     assert.equal(player.playing, false); assert.equal(h.sessionActive, true, 'voice-note pause must not deactivate Agora audio');
     await h.tapClip(); await act(async () => player.finish()); h.flushSession();

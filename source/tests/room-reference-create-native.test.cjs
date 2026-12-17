@@ -21,7 +21,7 @@ function runtime({ os = 'android', roomAction = async () => ({ roomId: 'new-room
       if (id === 'react-native') return native;
       if (id === 'react-native-safe-area-context') return { useSafeAreaInsets: () => ({ top: 47, bottom: 34, left: 0, right: 0 }) };
       if (id === 'expo-status-bar') return { StatusBar: 'StatusBar' };
-      if (id === 'lucide-react-native') return new Proxy({}, { get: (_, key) => String(key) });
+      if (id === 'lucide-react-native' || id.endsWith('/VoiceIcons')) return new Proxy({}, { get: (_, key) => String(key) });
       if (id.endsWith('/services/roomSession')) return { roomAction };
       if (id.endsWith('/context/AuthContext')) return { useAuth: () => ({ session: signedIn ? { user: { id: 'viewer' } } : null }) };
       if (id.endsWith('/components/RoomThemePicker')) return { RoomThemePicker: props => React.createElement('ThemePicker', props) };

@@ -9,13 +9,14 @@ function load(file, mocks, timer = () => 1, clear = () => {}) {
   new Function('module', 'exports', 'require', 'setInterval', 'clearInterval', source)(mod, mod.exports, id => {
     if (Object.hasOwn(mocks, id)) return mocks[id];
     if (id.endsWith('.jpg')) return id;
+    if (id.endsWith('/VoiceIcons')) return new Proxy({}, {get: (_,name) => String(name)});
     return require(id);
   }, timer, clear);
   return mod.exports;
 }
 const flat = style => Array.isArray(style) ? Object.assign({}, ...style.map(flat)) : style || {};
 
-test('the six square shortcuts only open the selected activity and preserve original game artwork', async () => {
+test('all six vector shortcuts only open the selected activity', async () => {
   const calls = [], rn = { View: 'View', Text: 'Text', Pressable: 'Button', Image: 'Image', ScrollView: 'Scroll', StyleSheet: { create: x => x } };
   const { RoomActivityTiles } = load('src/room/RoomActivityTiles.tsx', { 'react-native': rn, 'lucide-react-native': new Proxy({}, { get: (_, key) => String(key) }) });
   let tree;
@@ -33,10 +34,10 @@ test('the six square shortcuts only open the selected activity and preserve orig
       await act(() => button.props.onPress());
     }
     assert.deepEqual(calls, ['games', 'pk', 'lucky', 'dice', 'truth', 'ludo']);
-    const images = tree.root.findAllByType('Image'); assert.equal(images.length, 2);
-    assert.ok(images.some(x => x.props.source.endsWith('/dice.jpg')));
-    assert.ok(images.some(x => x.props.source.endsWith('/ludo.jpg')));
-    for (const image of images) assert.equal(image.props.resizeMode, 'cover');
+    assert.equal(tree.root.findAllByType('Image').length, 0);
+    for (const [i, title] of ['Gamepad2','Swords','Gift','Dice','MessagesSquare','Ludo'].entries()) {
+      assert.equal(buttons[i].findByType(title).props.size,26);
+    }
     await act(() => tree.update(React.createElement(RoomActivityTiles, { enabled: false, onActivity: key => calls.push(key) })));
     for (const button of tree.root.findAllByType('Button')) {
       assert.equal(button.props.disabled, true); assert.equal(button.props.accessibilityState.disabled, true);

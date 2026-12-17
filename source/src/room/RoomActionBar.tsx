@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
-import { Gamepad2, Gift, Hand, Mic, MicOff, MoreHorizontal } from "lucide-react-native";
+import { Gamepad2, Gift, Hand, Mic, MicOff, MoreHorizontal } from "../components/VoiceIcons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useAuth } from "../context/AuthContext";
 import { controlRoomMic } from "../services/mic";
@@ -30,8 +30,8 @@ export function RoomConnectionIndicator() {
       ])}
       style={[s.row, { minHeight: 44, paddingHorizontal: 14, marginHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: "#D7C6FF20", backgroundColor: "#201831B8", justifyContent: "space-between", gap: 10 }]}
     >
-      <Text accessibilityLiveRegion="polite" style={{ color: "#E8D5A7", fontSize: 11, flexShrink: 1 }}>{text}</Text>
-      <Text style={{ color: "#D6C6F4", fontSize: 11 }}>Retry</Text>
+      <Text accessibilityLiveRegion="polite" style={{ color: "#FFE2A3", fontSize: 13, flexShrink: 1 }}>{text}</Text>
+      <Text style={{ color: "#E0D9F5", fontSize: 13, fontWeight: "700" }}>Retry</Text>
     </Pressable>
   );
 }
@@ -60,11 +60,11 @@ function RoomControl({ icon: Icon, label, accessibilityLabel, onPress, disabled 
     >
       <View style={{ height: 42, alignItems: "center", justifyContent: "center" }}>
         <LinearGradient
-          colors={featured ? ["#684656", "#47304B", "#352642"] : active ? ["#FFFFFF15", "#FFFFFF0B"] : ["#FFFFFF00", "#FFFFFF00"]}
+          colors={featured ? ["#FFB08D", "#FF856E", "#FC6D61"] : active ? ["#93F6DE", "#5AE1BB"] : ["#39354FDE", "#1A1A2DD9"]}
           start={{ x: .1, y: 0 }} end={{ x: .9, y: 1 }}
-          style={{ width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center", borderWidth: featured ? 1 : 0, borderColor: "#E7CFA87A" }}
+          style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: featured ? "#FFD3B3B0" : "#EDE3FF2E" }}
         >
-          <Icon size={featured ? 25 : 22} color={featured ? "#FFF0CA" : color} strokeWidth={featured ? 1.8 : 1.7} />
+          <Icon size={featured ? 26 : 24} color={featured ? "#401D33" : color} accent={featured ? "#FFF4CD" : active ? "#1A3D33" : "#FFC4A8"} strokeWidth={2} />
         </LinearGradient>
         {indicator ? <View testID="room-microphone-state-dot" pointerEvents="none" style={{ position: "absolute", width: 8, height: 8, right: 3, bottom: 3, borderRadius: 4, backgroundColor: indicator, borderWidth: 1.5, borderColor: "#191326" }} /> : null}
       </View>
@@ -120,10 +120,10 @@ export function RoomActionBar({ onGift, onGames, onMore, composer, reactionContr
         label={micLabel}
         accessibilityLabel={seated ? (hostMuted ? "Microphone muted by the host" : voice.muted ? "Unmute my microphone" : "Mute my microphone") : requested ? "Cancel mic request" : "Request microphone"}
         disabled={disabled}
-        color={microphoneOn ? "#D8C7FF" : "#E7DDF9"}
+        color={microphoneOn ? "#201938" : "#F0EBFF"}
         active={microphoneOn}
         compact={!!composer}
-        indicator={seated ? hostMuted ? "#F59ABD" : voice.muted || !voice.joined ? "#A49AB8" : "#C9B9FF" : requested ? "#E8D5A7" : undefined}
+        indicator={seated ? hostMuted ? "#FFB7CF" : voice.muted || !voice.joined ? "#C8BDDD" : "#79F2D2" : requested ? "#FFE2A3" : undefined}
         onPress={() => void mic()}
       />
       {!composer ? <RoomControl icon={Gift} label="Gift" accessibilityLabel="Send gift" featured disabled={snap.room.gifts_enabled === false} onPress={onGift} /> : null}

@@ -18,6 +18,7 @@ function loader(mocks) {
     }).outputText;
     new Function('module', 'exports', 'require', code)(module, module.exports, id => {
       if (Object.hasOwn(mocks, id)) return mocks[id];
+      if (id.endsWith("/VoiceIcons")) return new Proxy({}, {get: (_,name) => String(name)});
       if (id.startsWith('.')) {
         const candidate = path.resolve(path.dirname(file), id);
         for (const ext of ['.ts', '.tsx']) if (fs.existsSync(candidate + ext)) return load(candidate + ext);
@@ -29,14 +30,14 @@ function loader(mocks) {
   return load;
 }
 
-function discoveryRuntime({ error = null } = {}) {
+function discoveryRuntime({ error = null, attendanceError = null } = {}) {
   const queries = [], rows = {
     rooms: [
       { id: 'room-a', created_by: 'a', room_id: 50001, name: 'Music night', cover_url: ' https://photos.invalid/room-a.jpg ', category: 'Music', seat_count: 9 },
       { id: 'duplicate-a', created_by: 'a', room_id: 50002, name: 'Duplicate', cover_url: 'https://photos.invalid/other.jpg' },
       { id: 'room-b', created_by: 'b', room_id: 50003, name: 'Game night', cover_url: null, category: 'Games' },
     ],
-    room_members: [{ room_id: 'room-a', room_role: 'host' }, { room_id: 'room-a', room_role: 'listener' }],
+    room_members: [{ room_id: 'room-a', room_role: 'host', seat_number: 1 }, { room_id: 'room-a', room_role: 'moderator', seat_number: null }],
     profiles: [{ id: 'a', display_name: 'Aria', avatar_url: 'https://photos.invalid/host.jpg' }],
   };
   const supabase = { from(table) {
@@ -47,9 +48,10 @@ function discoveryRuntime({ error = null } = {}) {
       order(...args) { call.ordering.push(args); return query; },
       limit(value) { call.limit = value; return query; },
       in(...args) { call.ids.push(args); return query; },
+      gt(...args) { call.after = args; return query; },
       then(resolve, reject) {
         const data = rows[table].map(row => Object.fromEntries(call.columns.split(',').map(key => [key, row[key]])));
-        return Promise.resolve({ data, error: table === 'rooms' ? error : null }).then(resolve, reject);
+        return Promise.resolve({ data, error: table === 'rooms' ? error : table === 'room_members' ? attendanceError : null }).then(resolve, reject);
       },
     };
     return query;
@@ -67,6 +69,13 @@ test('discovery carries the persisted room picture through host deduplication an
   assert.deepEqual(queries[0].filters, [['is_live', true], ['is_private', false]]);
   assert.deepEqual(queries[0].ordering, [['is_primary', { ascending: false }], ['updated_at', { ascending: false }]]);
   assert.deepEqual(queries[1].ids, [['room_id', ['room-a', 'room-b']]]);
+  assert.equal(queries[1].after[0], 'last_seen_at');
+  assert.ok(Math.abs(Date.now() - Date.parse(queries[1].after[1]) - 90000) < 5000);
+});
+
+test('a failed attendance query cannot make every room look empty', async () => {
+  const { service } = discoveryRuntime({ attendanceError: new Error('database') });
+  await assert.rejects(service.listLiveRooms(), /attendance is unavailable/);
 });
 
 test('room discovery surfaces a failed read without returning invented covers or querying member data', async () => {
@@ -77,12 +86,16 @@ test('room discovery surfaces a failed read without returning invented covers or
 
 const rn = {
   View: 'View', Image: 'Image', Text: 'Text', TextInput: 'TextInput', Pressable: 'Pressable', ScrollView: 'ScrollView',
-  ActivityIndicator: 'ActivityIndicator', StyleSheet: { create: value => value }, Alert: { alert() {} },
+  ActivityIndicator: 'ActivityIndicator', RefreshControl: 'RefreshControl', StyleSheet: { create: value => value }, Alert: { alert() {} },
 };
 function photoLoader(extra = {}) {
   return loader({
     'react-native': rn,
+    'expo-linear-gradient': { LinearGradient: 'Gradient' },
+    './LiveRoomBackdrop': { LiveRoomBackdrop: 'Backdrop' },
+    'lucide-react-native': new Proxy({}, { get: (_, name) => String(name) }),
     './RoomCoverArt': { RoomCoverArt: 'RoomCoverArt' },
+    './Avatar': { Avatar: 'Avatar' },
     '../services/discovery': { roomKind: category => /music/i.test(category ?? '') ? 'music' : /game/i.test(category ?? '') ? 'games' : 'talk', ...extra.discovery },
     ...extra.mocks,
   });
@@ -113,6 +126,52 @@ test('a replacement room photo retries independently and ignores a late failure 
   await act(() => oldError());
   assert.equal(tree.root.findByType('Image').props.source.uri, 'https://photos.invalid/new.jpg');
   assert.equal(tree.root.findAllByType('RoomCoverArt').length, 0);
+  await act(() => tree.unmount());
+});
+
+test('Home prioritizes a seated room once and filters by actual size, language and topic', async () => {
+  const { HomeRooms } = photoLoader()('src/components/HomeRooms.tsx');
+  const base = { publicId: 1, category: 'Music', themeKey: 'moon', languageCode: 'hi', listenerCount: 0, activeSpeakers: 0 };
+  const rooms = [
+    { ...base, id: 'a', name: 'Quiet' },
+    { ...base, id: 'b', name: 'Table', category: 'Games', languageCode: 'en', listenerCount: 5 },
+    { ...base, id: 'c', name: 'Unplugged', listenerCount: 18, activeSpeakers: 4 },
+  ];
+  const joined = [];
+  const render = items => React.createElement(HomeRooms, { rooms: items, onJoin: id => joined.push(id) });
+  let tree;
+  await act(() => { tree = create(render(rooms)); });
+  const entries = () => tree.root.findAllByType('Pressable').filter(b => b.props.accessibilityLabel?.startsWith('Join '));
+  const choose = async label => act(() => tree.root.findByProps({ accessibilityLabel: label + ' room filter' }).props.onPress());
+  const names = () => entries().map(b => b.props.accessibilityLabel.split(',')[0]);
+  assert.deepEqual(names(), ['Join Unplugged', 'Join Quiet', 'Join Table']);
+  assert.match(entries()[0].props.accessibilityLabel, /18 people, 4 on stage/);
+  await act(() => entries()[0].props.onPress());
+  await choose('1–5 people');
+  assert.deepEqual(names(), ['Join Table']);
+  await act(() => entries()[0].props.onPress());
+  assert.deepEqual(joined, ['c', 'b']);
+  await choose('Hindi');
+  assert.deepEqual(names(), ['Join Unplugged', 'Join Quiet']);
+  await choose('Games');
+  assert.deepEqual(names(), ['Join Table']);
+  await act(() => tree.update(render([rooms[0]])));
+  assert.deepEqual(names(), ['Join Quiet']);
+  assert.equal(tree.root.findAllByType('Backdrop').length, 0, 'no spotlight for empty rooms');
+  await act(() => tree.unmount());
+});
+
+test('Home offers hosting when empty and retry after a load failure', async () => {
+  const { HomeRooms } = photoLoader()('src/components/HomeRooms.tsx');
+  const actions = [];
+  const render = failed => React.createElement(HomeRooms, { failed, rooms: [],
+    onRetry: () => actions.push('retry'), onStart: () => actions.push('create') });
+  let tree;
+  await act(() => { tree = create(render(false)); });
+  await act(() => tree.root.findByType('Pressable').props.onPress());
+  await act(() => tree.update(render(true)));
+  await act(() => tree.root.findByType('Pressable').props.onPress());
+  assert.deepEqual(actions, ['create', 'retry']);
   await act(() => tree.unmount());
 });
 

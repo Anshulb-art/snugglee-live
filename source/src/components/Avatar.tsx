@@ -6,6 +6,17 @@ import { VerificationBadge } from './VerificationBadge';
 import { PhotoLightbox } from './PhotoLightbox';
 import { AvatarDecorationContext } from './AvatarDecorationContext';
 
+// Pick a stable monogram colour when no usable profile photo is available.
+const portraitTints: [string, string][] = [
+  ["#94584F","#492936"], ["#517B78","#193940"], ["#655BA2","#302D5C"],
+  ["#697A99","#2B374F"], ["#A05A7C","#512A4F"], ["#80694E","#3E3026"],
+];
+function monogramTint(name: string) {
+  let index = 0;
+  for (const letter of name.trim().normalize().toLowerCase()) index = (index*31 + letter.codePointAt(0)!) >>> 0;
+  return portraitTints[index % portraitTints.length];
+}
+
 type Props = {
   name: string;
   uri?: string | null;
@@ -40,8 +51,8 @@ export const Avatar = memo(function Avatar({ name, uri, size = 48, speaking = fa
     {!decoratedSize ? <LinearGradient colors={metal} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: diameter / 2, opacity: gold || protectedRole ? 1 : .72 }]} /> : null}
     <View style={[s.portrait, { width: portrait, height: portrait, borderRadius: portrait / 2 }]}>
       {photo ? <Image source={{ uri: uri! }} onError={() => setFailedUri(uri!)} fadeDuration={0} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <>
-        <LinearGradient colors={['#344650', '#1B2931']} style={StyleSheet.absoluteFill} />
-        <Text allowFontScaling={false} style={[s.initials, { fontSize: portrait * .32 }]}>{initials}</Text>
+        <LinearGradient colors={monogramTint(name)} start={{x: .2,y: 0}} end={{x: .85,y: 1}} style={StyleSheet.absoluteFill} />
+        <Text allowFontScaling={false} style={[s.initials, { fontSize: portrait * .36 }]}>{initials}</Text>
       </>}
     </View>
     {role === 'owner' || protectedRole ? <View accessible accessibilityLabel={role === 'owner' ? 'Platform owner' : 'Super admin'} style={[s.marker, { left: -1, top: -1, width: marker, height: marker, borderRadius: marker / 2, backgroundColor: gold ? '#30291C' : '#203A33' }]}>

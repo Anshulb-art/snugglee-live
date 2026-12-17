@@ -4,7 +4,7 @@ const flatten=style=>Array.isArray(style)?Object.assign({},...style.map(flatten)
 function runtime(width,fontScale=1,height=800,options={}){
  class Value{interpolate(){return 0;}}
  const rn={View:'View',Text:'Text',Pressable:'Seat',StyleSheet:{create:x=>x},useWindowDimensions:()=>({width,fontScale,height}),AccessibilityInfo:{isReduceMotionEnabled:async()=>false,addEventListener:()=>({remove(){}})},Animated:{Value,View:'AnimatedView',timing:()=>({start(){}})}};
- const modules={'react-native':rn,'expo-linear-gradient':{LinearGradient:'Gradient'},'lucide-react-native':new Proxy({},{get:(_,name)=>String(name)}),'../components/Avatar':{Avatar:'Avatar'},'../components/AvatarFrame':{AnimatedSeatFrame:'Frame',resolveFrameVariant:x=>x},'../services/supabase':{supabase:{from:()=>({select(){return this;},eq(){return this;},or(){return this;},in:async()=>({data:options.frames??[],error:null})}),channel:()=>({on(){return this;},subscribe(){return this;}}),removeChannel:async()=>{}}},'./LiveRoomProvider':{useRoomVoice:()=>({speakerVolumes:{}})},'./RoomSurface':{ink:{}},'./microphoneLabels':{microphoneLabel:(n,host=false)=>host||n===1?'Host microphone':`Mic ${n-1}`} };
+ const modules={'react-native':rn,'expo-linear-gradient':{LinearGradient:'Gradient'},'../components/VoiceIcons':new Proxy({},{get:(_,name)=>String(name)}),'../components/Avatar':{Avatar:'Avatar'},'../components/AvatarFrame':{AnimatedSeatFrame:'Frame',resolveFrameVariant:x=>x},'../services/supabase':{supabase:{from:()=>({select(){return this;},eq(){return this;},or(){return this;},in:async()=>({data:options.frames??[],error:null})}),channel:()=>({on(){return this;},subscribe(){return this;}}),removeChannel:async()=>{}}},'./LiveRoomProvider':{useRoomVoice:()=>options.voice??{joined:true,network:'good',activeSpeakerUids:[],speakerVolumes:{}}},'./RoomSurface':{ink:{}},'./microphoneLabels':{microphoneLabel:(n,host=false)=>host||n===1?'Host microphone':`Mic ${n-1}`} };
  const m={exports:{}};new Function('module','exports','require','setInterval','clearInterval',ts.transpileModule(fs.readFileSync('src/room/RoomStage.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,id=>modules[id]??require(id),()=>1,()=>{});
  return m.exports.MicSeatGrid;
 }
@@ -27,6 +27,36 @@ for(const [width,count,columns] of [[390,9,4],[320,9,4],[350,16,4],[260,7,3]])te
  await act(()=>seats[0].props.onPress());await act(()=>seats.at(-1).props.onPress());assert.deepEqual(selected,['host',count]);
  await act(()=>tree.unmount());
 });
+test('only active, connected and unmuted speakers have a waveform and spoken status', async () => {
+  const voice = { joined: true, network: 'good', activeSpeakerUids: [1, 2, 3], speakerVolumes: { 1: 0, 2: 96, 3: 50, 4: 95 } };
+  const MicSeatGrid = runtime(390, 1, 844, { voice });
+  const snapshot = {
+    room: { id: 'room', created_by: 'user1', seat_count: 5 }, settings: {}, requests: [], invites: [],
+    seats: [{ seat_number: 3, muted_by_host: true }],
+    members: [1, 2, 3, 4].map(n => ({
+      user_id: 'user' + n, seat_number: n, room_role: n === 1 ? 'host' : 'listener', mic_muted: n === 2,
+      profiles: { display_name: 'Member ' + n, public_id: n },
+    })),
+  };
+  let tree;
+  const render = async () => act(async () => {
+    const element = React.createElement(MicSeatGrid, { snapshot, onPerson() {}, onSeat() {} });
+    if (tree) tree.update(element);
+    else tree = create(element);
+  });
+  await render();
+  const host = tree.root.findByProps({ testID: 'room-mic-seat-1' });
+  assert.equal(tree.root.findAllByType('AudioLines').length, 1);
+  assert.equal(host.findAllByType('AudioLines').length, 1, 'a rounded audio level of zero can still have an active speaker ID');
+  assert.match(host.props.accessibilityLabel, /speaking/);
+  assert.equal(tree.root.findAllByType('MicOff').length, 2);
+  voice.network = 'connecting';
+  await render();
+  assert.equal(tree.root.findAllByType('AudioLines').length, 0, 'old volume readings are ignored during reconnection');
+  assert.doesNotMatch(host.props.accessibilityLabel, /speaking/);
+  await act(() => tree.unmount());
+});
+
 test('inviting seat labels retain seat numbers, moderation states and profile versus seat actions',async()=>{
  const MicSeatGrid=runtime(390),selected=[];
  const snapshot={room:{id:'room',created_by:'host',seat_count:6},members:[
@@ -122,7 +152,7 @@ for(const [width,fontScale,height,columns] of [[390,1,844,4],[320,1,800,4],[260,
  const host=tree.root.findByProps({testID:'room-mic-seat-1'}).findByType('Avatar');
  assert.equal(host.props.size,height<720?44:48,'host has the intended larger portrait');
  const empty=tree.root.findByProps({testID:'room-mic-seat-3'});
- assert.equal(empty.findAllByType('Plus').length,1,'empty microphones use the requested plus join action');
+ assert.equal(empty.findAllByType('JoinSeat').length,1,'empty microphones use the member and plus join action');
  assert.equal(empty.findAllByType('Armchair').length,0);
  assert.equal(empty.findAllByType('Gradient').length,1,'one quiet circular surface marks the empty microphone');
  const circle=flatten(empty.findByType('Gradient').props.style);

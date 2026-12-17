@@ -1,452 +1,502 @@
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  FlatList,
   Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
-  Image as ImageIcon,
-  Languages,
-  Mic2,
+  Bell,
+  FileAudio,
+  Gift,
+  Image as Photo,
+  MessageCircle,
+  Mic,
   Plus,
   Search,
-  Sparkles,
+  Shield,
   Video,
-} from "lucide-react-native";
-import { RootStackParamList } from "../navigation/RootNavigator";
+  X,
+} from "../components/VoiceIcons";
+import type { RootStackParamList } from "../navigation/RootNavigator";
 import { Avatar } from "../components/Avatar";
 import { useAuth } from "../context/AuthContext";
-import { InboxConversation, listInbox } from "../services/messaging";
-import { clean } from "../theme/clean";
-import { safeRNChild } from "../components/SafeRNChild";
+import { type InboxConversation, listInbox } from "../services/messaging";
 import { OnlineDot } from "../components/OnlineDot";
 import { OfficialTag, isOfficialIdentity } from "../components/OfficialTag";
 import { useOnlineUsers } from "../hooks/useOnlineUsers";
 import { supabase } from "../services/supabase";
+
+const filters = ["All", "Friends", "Other chats", "Unread"] as const;
+type Filter = (typeof filters)[number];
+type Team = { title: string; body: string; created_at: string; unread: number };
+const mediaIcons = { image: Photo, video: Video, voice: Mic, audio: FileAudio, gift: Gift };
+const accent = "#FF8066";
+const ivory = "#FFF9F2";
+
+function normalize(value: string) {
+  return value
+    .trim()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+function formatTime(value?: string | null) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "";
+  const today = new Date();
+  const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  const ago = Math.floor((day(today) - day(date)) / 86400000);
+  if (ago === 0) return date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  if (ago === 1) return "Yesterday";
+  if (ago > 1 && ago < 7) return date.toLocaleDateString(undefined, { weekday: "short" });
+  return date.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: date.getFullYear() === today.getFullYear() ? undefined : "2-digit",
+  });
+}
+
+function Count({ n }: { n: number }) {
+  return n > 0 ? (
+    <View style={s.badge}>
+      <Text style={s.badgeText}>{n > 99 ? "99+" : n}</Text>
+    </View>
+  ) : null;
+}
+
 export function MessagesScreen() {
+  const { session } = useAuth();
+  const user = session?.user.id;
+  // A changed identity gets a fresh list and search state, even during loading.
+  return user ? <Inbox key={user} user={user} /> : null;
+}
+
+function Inbox({ user }: { user: string }) {
   const insets = useSafeAreaInsets();
   const nav = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { session } = useAuth();
   const [items, setItems] = useState<InboxConversation[]>([]);
-  const [team, setTeam] = useState<{
-    title: string;
-    body: string;
-    created_at: string;
-    unread: number;
-  } | null>(null);
-  const [tab, setTab] = useState<"friends" | "other">("friends");
-  const shown = items.filter((item) =>
-    tab === "friends" ? item.isFriend : !item.isFriend,
-  );
-  const online = useOnlineUsers(items.map((x) => x.peer.id));
+  const [team, setTeam] = useState<Team | null>(null);
+  const [filter, setFilter] = useState<Filter>("All");
+  const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState("");
+  const [failed, setFailed] = useState(false);
+  const generation = useRef(0);
+  const list = useRef<FlatList<InboxConversation>>(null);
+  const online = useOnlineUsers(items.map((x) => x.peer.id));
+
   const load = useCallback(async () => {
-    if (!session?.user) return;
+    const seq = ++generation.current;
     try {
-      setError("");
       const [inbox, notices] = await Promise.all([
-        listInbox(session.user.id),
+        listInbox(user),
         supabase
           .from("notifications")
           .select("title,body,created_at,read_at")
-          .eq("user_id", session.user.id)
+          .eq("user_id", user)
           .neq("type", "direct_message")
           .order("created_at", { ascending: false })
           .limit(100),
       ]);
+      if (seq !== generation.current) return;
       setItems(inbox);
       if (!notices.error) {
         const rows = notices.data ?? [];
-        setTeam(
-          rows.length
-            ? {
-                title: rows[0].title,
-                body: rows[0].body,
-                created_at: rows[0].created_at,
-                unread: rows.filter((x) => !x.read_at).length,
-              }
-            : null,
-        );
+        setTeam(rows.length ? { ...rows[0], unread: rows.filter((row) => !row.read_at).length } : null);
       }
-    } catch (e: any) {
-      setError(e?.message ?? "Could not load messages.");
+      setFailed(!!notices.error);
+    } catch {
+      if (seq === generation.current) setFailed(true);
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (seq === generation.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
-  }, [session?.user?.id]);
+  }, [user]);
+
   useFocusEffect(
     useCallback(() => {
       void load();
-    }, [load]),
+      let pending: ReturnType<typeof setTimeout> | undefined;
+      let active = true;
+      const channel = supabase
+        .channel("inbox:" + user)
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "notifications",
+            filter: "user_id=eq." + user,
+          },
+          () => {
+            if (!active || pending) return;
+            pending = setTimeout(() => {
+              pending = undefined;
+              if (active) void load();
+            }, 500);
+          },
+        )
+        .subscribe();
+      return () => {
+        active = false;
+        generation.current++;
+        clearTimeout(pending);
+        void supabase.removeChannel(channel);
+      };
+    }, [user, load]),
   );
 
   const refresh = () => {
     setRefreshing(true);
     void load();
   };
-  return (
-    <ScrollView
-      style={s.root}
-      contentContainerStyle={[s.content, { paddingTop: insets.top + 16 }]}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={refresh}
-          tintColor={clean.purple}
-        />
-      }
-    >
-      <StatusBar style="dark" />
-      <View style={s.head}>
-        <View>
-          <Text style={s.title}>Messages</Text>
-          <Text style={s.sub}>Private conversations and media.</Text>
-        </View>
-        <View style={s.headActions}>
-          <Pressable onPress={() => nav.navigate("NewMessage")} style={s.icon}>
-            <Search size={19} color={clean.text} />
-          </Pressable>
-          <Pressable onPress={() => nav.navigate("NewMessage")} style={s.new}>
-            <Plus size={17} color="#fff" />
-          </Pressable>
-        </View>
-      </View>
-      <View style={s.smartStrip}>
-        <Capability
-          icon={<ImageIcon size={17} color={clean.purple} />}
-          title="Photos"
-        />
-        <Capability
-          icon={<Video size={17} color={clean.pink} />}
-          title="Video"
-        />
-        <Capability
-          icon={<Mic2 size={17} color={clean.green} />}
-          title="Audio"
-        />
-        <Capability
-          icon={<Languages size={17} color={clean.cyan} />}
-          title="Translate"
-        />
-        <Capability
-          icon={<Sparkles size={17} color={clean.gold} />}
-          title="AI assist"
-        />
-      </View>
-      <View style={s.tabs}>
-        <Pressable onPress={() => setTab("friends")}>
-          <Text style={tab === "friends" ? s.tabOn : s.tab}>Friends</Text>
-        </Pressable>
-        <Pressable onPress={() => setTab("other")}>
-          <Text style={tab === "other" ? s.tabOn : s.tab}>Other chats</Text>
-        </Pressable>
-      </View>
-      {tab === "friends" ? (
+  const compose = () => nav.navigate("NewMessage");
+  const top = () => list.current?.scrollToOffset({ offset: 0, animated: false });
+  const term = normalize(query).replace(/^[@#]/, "");
+  const matches = (...parts: string[]) => !term || parts.some((p) => normalize(p).includes(term));
+  const shown = items.filter((item) => {
+    if (filter === "Friends" && !item.isFriend) return false;
+    if (filter === "Other chats" && item.isFriend) return false;
+    if (filter === "Unread" && !item.unread) return false;
+    const { display_name, username, public_id } = item.peer;
+    return matches(display_name, username, String(public_id), item.lastMessage);
+  });
+  const showTeam =
+    filter !== "Other chats" &&
+    (filter !== "Unread" || !!team?.unread) &&
+    matches("Snugglee Team", team?.title || "", team?.body || "");
+  const teamPreview =
+    [team?.title, team?.body].filter(Boolean).join(" · ") || "Account updates and announcements";
+  const hasUnread = items.some((x) => x.unread) || !!team?.unread;
+  const empty = term
+    ? "No matching chats"
+    : filter === "Unread"
+      ? "You’re all caught up"
+      : filter === "Other chats"
+        ? "No other chats"
+        : filter === "Friends"
+          ? "No chats with friends yet"
+          : "Start a conversation";
+  const reset = () => {
+    setFilter("All");
+    setQuery("");
+    top();
+  };
+
+  function renderConversation({ item }: { item: InboxConversation }) {
+    const { peer, unread, unreadCount, lastMessage, lastMessageAt } = item;
+    const Attachment = item.lastMedia && mediaIcons[item.lastMedia];
+    const isOnline = online.has(peer.id);
+    const name = peer.display_name || peer.username;
+    return (
+      <View style={s.row}>
         <Pressable
-          onPress={() => nav.navigate("Notifications")}
-          style={[s.row, s.teamRow]}
+          accessibilityRole="button"
+          accessibilityLabel={"View " + name + "’s profile"}
+          style={({ pressed }) => [s.portrait, pressed && s.pressed]}
+          onPress={() => nav.navigate("MemberProfile", { userId: peer.id })}
         >
-          <LinearGradient colors={["#12B8FF", "#1769E0"]} style={s.teamAvatar}>
-            <Text style={s.teamMark}>S</Text>
-          </LinearGradient>
-          <View style={{ flex: 1 }}>
-            <View style={s.nameRow}>
-              <Text style={s.teamName}>Snugglee Team</Text>
-              <Text style={s.time}>{formatTime(team?.created_at ?? null)}</Text>
-            </View>
-            <Text
-              style={[s.preview, team?.unread ? s.previewUnread : null]}
-              numberOfLines={1}
-            >
-              {team
-                ? team.title
-                : "Official rewards, roles, safety and update messages"}
+          <Avatar name={name} uri={peer.avatar_url} size={49} verified={peer.verified} />
+          <OnlineDot online={isOnline} />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={[
+            name,
+            isOfficialIdentity(peer) ? "Official" : "",
+            isOnline ? "Online" : "",
+            unread ? unreadCount + " unread" : "",
+            lastMessage,
+            formatTime(lastMessageAt),
+          ]
+            .filter(Boolean)
+            .join(", ")}
+          style={({ pressed }) => [s.copy, pressed && s.pressed]}
+          onPress={() =>
+            nav.navigate("Conversation", {
+              conversationId: item.id,
+              title: name,
+              peerId: peer.id,
+            })
+          }
+        >
+          <View style={s.line}>
+            <Text style={s.name} numberOfLines={1}>
+              {name}
             </Text>
-            <Text style={s.idLine} numberOfLines={1}>
-              {team?.body ??
-                "This official system conversation is always available."}
-            </Text>
+            {isOfficialIdentity(peer) && <OfficialTag compact />}
+            <Text style={[s.time, unread && s.now]}>{formatTime(lastMessageAt)}</Text>
           </View>
-          {team?.unread ? (
-            <View style={s.unreadBadge}>
-              <Text style={s.unreadText}>
-                {team.unread > 99 ? "99+" : team.unread}
-              </Text>
-            </View>
+          <View style={s.line}>
+            {Attachment ? <Attachment color={unread ? accent : "#B3B3C0"} size={18} /> : null}
+            <Text style={[s.preview, unread && s.bold]} numberOfLines={1}>
+              {lastMessage}
+            </Text>
+            <Count n={unreadCount} />
+          </View>
+          {term ? (
+            <Text style={s.identity} numberOfLines={1}>
+              @{peer.username} · ID {peer.public_id}
+            </Text>
           ) : null}
         </Pressable>
-      ) : null}
-      {safeRNChild(
-        loading ? (
-          <View style={s.center}>
-            <ActivityIndicator color={clean.purple} />
-          </View>
-        ) : error ? (
-          <Empty
-            title="Inbox unavailable"
-            text={error}
-            action="Try again"
-            onPress={refresh}
-          />
-        ) : shown.length === 0 && tab === "other" ? (
-          <Empty
-            title="Your inbox is ready"
-            text="Start a conversation. Your friends appear here. Existing conversations with other people are under Other chats."
-            action="New message"
-            onPress={() => nav.navigate("NewMessage")}
-          />
-        ) : shown.length ? (
-          shown.map((item) => (
+      </View>
+    );
+  }
+
+  return (
+    <View style={[s.root, { paddingTop: insets.top + 10 }]}>
+      <StatusBar style="light" />
+      <View style={s.head}>
+        <Text style={s.title} accessibilityRole="header">
+          Messages
+        </Text>
+        <Pressable
+          accessibilityLabel="New message"
+          accessibilityRole="button"
+          onPress={compose}
+          style={({ pressed }) => [s.compose, pressed && s.pressed]}
+        >
+          <Plus size={19} color="#2A140F" strokeWidth={2.6} />
+          <Text style={s.composeText}>New</Text>
+        </Pressable>
+      </View>
+      <View style={s.search}>
+        <Search size={22} color="#BCBBC7" />
+        <TextInput
+          value={query}
+          onChangeText={(value) => {
+            setQuery(value);
+            top();
+          }}
+          style={s.input}
+          placeholder="Search chats, names or IDs"
+          placeholderTextColor="#ABAAB9"
+          accessibilityLabel="Search conversations"
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardAppearance="dark"
+          returnKeyType="search"
+          maxLength={100}
+        />
+        {query.length > 0 ? (
+          <Pressable
+            onPress={() => {
+              setQuery("");
+              top();
+            }}
+            style={s.clear}
+            accessibilityRole="button"
+            accessibilityLabel="Clear search"
+          >
+            <X size={19} color={ivory} />
+          </Pressable>
+        ) : null}
+      </View>
+      <View style={s.tabs}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={s.filters}
+        >
+          {filters.map((label) => (
             <Pressable
-              key={item.id}
-              onPress={() =>
-                nav.navigate("Conversation", {
-                  conversationId: item.id,
-                  title: item.peer.display_name,
-                  peerId: item.peer.id,
-                })
-              }
-              style={s.row}
+              key={label}
+              accessibilityRole="tab"
+              accessibilityLabel={label}
+              accessibilityState={{ selected: filter === label }}
+              style={[s.tab, label === filter && s.selected]}
+              onPress={() => {
+                setFilter(label);
+                top();
+              }}
             >
-              <Pressable
-                onPress={() =>
-                  nav.navigate("MemberProfile", { userId: item.peer.id })
-                }
-                accessibilityLabel="View profile"
-                style={{ position: "relative" }}
-              >
-                <Avatar
-                  name={item.peer.display_name}
-                  uri={item.peer.avatar_url}
-                  size={54}
-                  verified={item.peer.verified}
-                />
-                <OnlineDot online={online.has(item.peer.id)} />
-              </Pressable>
-              <View style={{ flex: 1 }}>
-                <View style={s.nameRow}>
-                  <Text style={s.name}>{item.peer.display_name}</Text>
-                  {isOfficialIdentity(item.peer) ? <OfficialTag compact /> : null}
-                  <Text style={s.time}>{formatTime(item.lastMessageAt)}</Text>
-                </View>
-                <Text
-                  style={[s.preview, item.unread && s.previewUnread]}
-                  numberOfLines={1}
-                >
-                  {item.lastMessage}
-                </Text>
-                <Text style={s.idLine}>
-                  @{item.peer.username} · ID {item.peer.public_id}
-                  {online.has(item.peer.id) ? " · Online" : ""}
-                </Text>
-              </View>
-              {safeRNChild(
-                item.unread ? (
-                  <View style={s.unreadBadge}>
-                    <Text style={s.unreadText}>
-                      {item.unreadCount > 99 ? "99+" : item.unreadCount}
-                    </Text>
-                  </View>
-                ) : null,
-              )}
+              <Text style={[s.tabText, label === filter && s.active]}>{label}</Text>
+              {label === "Unread" && hasUnread ? <View style={s.dot} /> : null}
             </Pressable>
-          ))
-        ) : null,
-      )}
-      <View style={{ height: 90 }} />
-    </ScrollView>
-  );
-}
-function Capability({ icon, title }: { icon: React.ReactNode; title: string }) {
-  return (
-    <View style={s.cap}>
-      <View style={s.capIcon}>{safeRNChild(icon)}</View>
-      <Text style={s.capText}>{title}</Text>
+          ))}
+        </ScrollView>
+      </View>
+      <FlatList
+        ref={list}
+        data={shown}
+        renderItem={renderConversation}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 92 + insets.bottom }}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={accent} colors={[accent]} />
+        }
+        ListHeaderComponent={
+          <>
+            {failed && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Retry inbox"
+                onPress={refresh}
+                style={s.retry}
+              >
+                <Text style={s.link}>Some updates couldn’t load. Tap to retry.</Text>
+              </Pressable>
+            )}
+            {showTeam && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => nav.navigate("Notifications")}
+                accessibilityLabel={"Snugglee Team, " + (team?.unread || 0) + " unread. " + teamPreview}
+                style={({ pressed }) => [s.row, pressed && s.pressed]}
+              >
+                <LinearGradient
+                  colors={["#FFD5AA", "#FF896E"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 0.9, y: 1 }}
+                  style={s.teamAvatar}
+                >
+                  <Bell size={29} color="#44241C" accent="#754332" />
+                </LinearGradient>
+                <View style={s.copy}>
+                  <View style={s.line}>
+                    <Text style={s.name} numberOfLines={1}>
+                      Snugglee Team
+                    </Text>
+                    <Shield size={17} color="#FFB69F" />
+                    <Text style={[s.time, !!team?.unread && s.now]}>{formatTime(team?.created_at)}</Text>
+                  </View>
+                  <View style={s.line}>
+                    <Text style={[s.preview, !!team?.unread && s.bold]} numberOfLines={1}>
+                      {teamPreview}
+                    </Text>
+                    <Count n={team?.unread ?? 0} />
+                  </View>
+                </View>
+              </Pressable>
+            )}
+          </>
+        }
+        ListEmptyComponent={
+          loading ? (
+            <ActivityIndicator style={s.spinner} color={accent} />
+          ) : failed || (showTeam && (!!term || filter === "Unread")) ? null : (
+            <View style={s.empty}>
+              <MessageCircle size={42} color="#FFC1B3" accent={accent} />
+              <Text style={s.emptyTitle}>{empty}</Text>
+              <Pressable
+                accessibilityRole="button"
+                style={s.retry}
+                onPress={term || filter === "Unread" ? reset : compose}
+              >
+                <Text style={s.link}>{term || filter === "Unread" ? "Show all chats" : "New message"}</Text>
+              </Pressable>
+            </View>
+          )
+        }
+      />
     </View>
   );
 }
-function Empty({
-  title,
-  text,
-  action,
-  onPress,
-}: {
-  title: string;
-  text: string;
-  action: string;
-  onPress: () => void;
-}) {
-  return (
-    <View style={s.empty}>
-      <Text style={s.emptyEmoji}>💬</Text>
-      <Text style={s.emptyTitle}>{title}</Text>
-      <Text style={s.emptyText}>{text}</Text>
-      <Pressable onPress={onPress} style={s.emptyAction}>
-        <Text style={s.emptyActionText}>{action}</Text>
-      </Pressable>
-    </View>
-  );
-}
-function formatTime(value: string | null) {
-  if (!value) return "";
-  return new Date(value).toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
+
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: clean.bg },
-  content: { paddingHorizontal: 17, paddingTop: 53, paddingBottom: 30 },
+  root: { flex: 1, backgroundColor: "#101117" },
   head: {
+    marginHorizontal: 18,
     flexDirection: "row",
+    alignItems: "center",
     justifyContent: "space-between",
+    gap: 12,
+  },
+  title: { flexShrink: 1, color: ivory, fontSize: 32, fontWeight: "800", letterSpacing: -1 },
+  compose: {
+    minHeight: 44,
+    paddingHorizontal: 15,
+    borderRadius: 22,
+    flexDirection: "row",
+    gap: 4,
     alignItems: "center",
+    backgroundColor: accent,
   },
-  title: {
-    color: clean.text,
-    fontSize: 30,
-    fontWeight: "900",
-    letterSpacing: -0.8,
-  },
-  sub: { color: clean.text3, fontSize: 11.5, marginTop: 4 },
-  headActions: { flexDirection: "row", gap: 8 },
-  icon: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: clean.card,
+  composeText: { color: "#2A140F", fontSize: 15, fontWeight: "800" },
+  search: {
+    marginHorizontal: 18,
+    marginTop: 16,
+    minHeight: 48,
+    borderRadius: 16,
+    borderColor: "#30313D",
     borderWidth: 1,
-    borderColor: clean.line,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  new: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: clean.purple,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  smartStrip: { flexDirection: "row", gap: 7, marginTop: 19, backgroundColor:clean.card, borderWidth:1, borderColor:clean.line, borderRadius:22, paddingHorizontal:9, paddingVertical:12, shadowColor:'#2B1D55', shadowOpacity:.04, shadowRadius:10, shadowOffset:{width:0,height:4}, elevation:1 },
-  cap: { flex: 1, alignItems: "center", gap: 6 },
-  capIcon: {
-    width: 39,
-    height: 39,
-    borderRadius: 13,
-    backgroundColor: clean.cardSoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  capText: { fontSize: 8.5, color: clean.text3, fontWeight: "800" },
-  tabs: {
-    height: 50,
+    backgroundColor: "#1C1D27",
+    paddingLeft: 14,
+    gap: 9,
     flexDirection: "row",
     alignItems: "center",
-    gap: 25,
-    marginTop: 16,
   },
-  tabOn: {
-    height: 50,
-    textAlignVertical: "center",
-    fontSize: 12,
-    fontWeight: "900",
-    color: clean.purple,
+  input: { flex: 1, minHeight: 46, paddingVertical: 8, paddingRight: 8, color: ivory, fontSize: 16 },
+  clear: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  tabs: { marginTop: 9, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#373844" },
+  filters: { flexGrow: 1, paddingHorizontal: 18, gap: 19, justifyContent: "space-between" },
+  tab: {
+    flexDirection: "row",
+    gap: 6,
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 47,
+    minWidth: 38,
     borderBottomWidth: 2,
-    borderBottomColor: clean.purple,
+    borderBottomColor: "transparent",
   },
-  tab: { fontSize: 12, fontWeight: "800", color: clean.text3 },
-  center: { height: 180, alignItems: "center", justifyContent: "center" },
-  row: {
-    minHeight: 78,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 11,
-    borderWidth: 1,
-    borderColor: clean.line,
-    borderRadius: 20,
-    backgroundColor: clean.card,
-    paddingHorizontal: 11,
-    marginTop: 8,
-  },
-  teamRow: {
-    backgroundColor: "#F7F3FF",
-    marginTop: 8,
-    borderRadius: 18,
-    paddingHorizontal: 10,
-  },
-  teamAvatar: {
-    width: 54,
-    height: 54,
-    borderRadius: 19,
-    backgroundColor: clean.purple,
-    alignItems: "center",
+  selected: { borderBottomColor: accent },
+  tabText: { fontWeight: "600", color: "#ADAEBF", fontSize: 15 },
+  active: { color: ivory, fontWeight: "800" },
+  dot: { height: 6, width: 6, borderRadius: 3, backgroundColor: accent },
+  row: { flexDirection: "row", alignItems: "center", gap: 13 },
+  portrait: { width: 55, position: "relative", alignItems: "center" },
+  pressed: { opacity: 0.65 },
+  teamAvatar: { width: 55, height: 55, borderRadius: 28, alignItems: "center", justifyContent: "center" },
+  copy: {
+    flex: 1,
+    minHeight: 84,
     justifyContent: "center",
-    borderWidth: 3,
-    borderColor: "#E9E0FF",
+    gap: 5,
+    paddingVertical: 14,
+    borderBottomColor: "#31313C",
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  teamMark: { color: "#fff", fontSize: 23, fontWeight: "900" },
-  teamName: { color: "#1769E0", fontSize: 13.5, fontWeight: "900" },
-  nameRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  name: { color: clean.text, fontSize: 13.5, fontWeight: "900" },
-  time: { color: clean.text3, fontSize: 9 },
-  preview: { color: clean.text3, fontSize: 11.5, marginTop: 4 },
-  previewUnread: { color: clean.text2, fontWeight: "800" },
-  idLine: { color: clean.text3, fontSize: 8.5, marginTop: 3 },
-  unreadBadge: {
-    minWidth: 22,
+  line: { flexDirection: "row", alignItems: "center", gap: 6 },
+  name: { color: ivory, fontWeight: "700", fontSize: 17, letterSpacing: -0.25, flexShrink: 1 },
+  time: { color: "#A4A6B7", fontSize: 12, marginLeft: "auto", fontVariant: ["tabular-nums"] },
+  now: { color: "#FFAA91", fontWeight: "600" },
+  preview: { color: "#A8ABBD", flex: 1, fontSize: 15, lineHeight: 21 },
+  bold: { color: "#EEEAF2", fontWeight: "600" },
+  identity: { color: "#AAAABD", fontSize: 13 },
+  badge: {
+    backgroundColor: accent,
     height: 22,
-    borderRadius: 11,
+    minWidth: 22,
     paddingHorizontal: 6,
-    backgroundColor: "#EF4444",
+    borderRadius: 11,
     alignItems: "center",
     justifyContent: "center",
   },
-  unreadText: { color: "#fff", fontSize: 10, fontWeight: "900" },
-  empty: {
-    minHeight: 280,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 30,
-  },
-  emptyEmoji: { fontSize: 44 },
-  emptyTitle: {
-    color: clean.text,
-    fontSize: 17,
-    fontWeight: "900",
-    marginTop: 10,
-  },
-  emptyText: {
-    color: clean.text3,
-    fontSize: 11,
-    lineHeight: 16,
-    textAlign: "center",
-    marginTop: 6,
-  },
-  emptyAction: {
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: clean.purple,
-    paddingHorizontal: 18,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 16,
-  },
-  emptyActionText: { color: "#fff", fontSize: 11, fontWeight: "900" },
+  badgeText: { color: "#2A140F", fontSize: 12, fontWeight: "800" },
+  spinner: { marginTop: 40 },
+  empty: { alignItems: "center", marginTop: 46, gap: 10 },
+  emptyTitle: { color: ivory, fontSize: 18, textAlign: "center", fontWeight: "700" },
+  retry: { minHeight: 48, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
+  link: { color: "#FFA68F", fontWeight: "700", fontSize: 15, textAlign: "center" },
 });

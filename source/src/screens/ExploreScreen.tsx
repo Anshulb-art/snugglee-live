@@ -3,7 +3,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { MessageCircle, Search, Users } from 'lucide-react-native';
+import { MessageCircle, Search, Users } from '../components/VoiceIcons';
 import { Avatar } from '../components/Avatar';
 import { OfficialTag, isOfficialIdentity } from '../components/OfficialTag';
 import { clean } from '../theme/clean';
@@ -56,7 +56,7 @@ export function ExploreScreen() {
    {safeRNChild(loading ? <View style={s.center}><ActivityIndicator color={clean.purple}/></View> : error ? <View style={s.center}><Text style={s.emptyTitle}>Discovery unavailable</Text><Text style={s.emptyText}>{error}</Text><Pressable onPress={() => { setLoading(true); void load(); }} style={s.retry}><Text style={s.retryText}>Try again</Text></Pressable></View> : <>
     <View style={s.sectionRow}><Text style={s.section}>People</Text><Text style={s.link}>{users.length} found</Text></View>{users.slice(0, 12).map(p => <Pressable key={p.id} onPress={() => void openPerson(p)} style={s.person}><Avatar name={p.display_name} uri={p.avatar_url} size={48} verified={p.verified}/><View style={{ flex: 1 }}><View style={{flexDirection:'row',alignItems:'center',gap:6}}><Text style={s.name}>{p.display_name}</Text>{isOfficialIdentity(p)?<OfficialTag compact/>:null}</View><Text style={s.handle}>@{p.username} · ID {p.public_id}</Text></View>{safeRNChild(opening === p.id ? <ActivityIndicator color={clean.purple}/> : <View style={s.add}><MessageCircle size={18} color={clean.purple}/></View>)}</Pressable>)}
     {users.length === 0 ? <View style={s.smallEmpty}><Text style={s.emptyText}>No real users match this search yet.</Text></View> : null}
-    <View style={s.sectionRow}><Text style={s.section}>Live rooms</Text><Text style={s.link}>{live.length} live</Text></View>{live.slice(0, 16).map(r => <Pressable key={r.id} onPress={() => nav.navigate('Room', { roomId: r.id })} style={s.room}><RoomPhoto uri={r.coverUrl} category={r.category} size={62}/><View style={{ flex: 1 }}><Text style={s.name}>{r.name}</Text><Text style={s.handle} numberOfLines={1}>{r.description}</Text><View style={s.count}><Users size={13} color={clean.text3}/><Text style={s.countText}>{r.listenerCount} listening · {r.activeSpeakers} speaking · ID {r.publicId}</Text></View></View></Pressable>)}
+    <View style={s.sectionRow}><Text style={s.section}>Live rooms</Text><Text style={s.link}>{live.length} live</Text></View>{live.slice(0, 16).map(r => <Pressable key={r.id} onPress={() => nav.navigate('Room', { roomId: r.id })} style={s.room}><RoomPhoto uri={r.coverUrl} category={r.category} size={62}/><View style={{ flex: 1 }}><Text style={s.name}>{r.name}</Text><Text style={s.handle} numberOfLines={1}>{r.description}</Text><View style={s.count}><Users size={13} color={clean.text3}/><Text style={s.countText}>{r.listenerCount} in room · {r.activeSpeakers} on stage · ID {r.publicId}</Text></View></View></Pressable>)}
     {live.length === 0 ? <View style={s.smallEmpty}><Text style={s.emptyText}>No live rooms match this language/search.</Text></View> : null}
    </>)}
    <View style={{ height: 90 }}/>

@@ -15,7 +15,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import { Heart } from "lucide-react-native";
+import { Heart } from "../components/VoiceIcons";
 
 export const MAX_ROOM_HEART_PARTICLES = 24;
 const HEARTS_PER_TAP = 7;

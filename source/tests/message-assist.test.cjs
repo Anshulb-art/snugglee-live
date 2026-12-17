@@ -42,6 +42,10 @@ function edge(options = {}) {
       };
     },
     rpc(...args) {
+      if (args[0]==="assist_chat") {
+        assert.deepEqual(args[1], {p_action:"use", p_conversation:conversationId,p_fingerprint:"a".repeat(64)});
+        return options.limited ? {error:{code:"PT429"}} : {data:options.chat};
+      }
       reservations.push(args);
       return {error: options.limited ? Error("blocked") : null};
     },
@@ -103,12 +107,13 @@ test("Gemini sees only the selected text and tone, never IDs or history", async 
     assert.deepEqual(t.reservations, [["reserve_provider_usage",{p_scope:"assist"}]]);
     assert.equal(t.calls.length, 1);
     const [{url, init}] = t.calls;
-    assert.equal(url, "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent");
+    assert.equal(url, "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent");
     assert.equal(init.headers["x-goog-api-key"], "unit-test");
     assert.ok(init.signal instanceof AbortSignal);
     assert.equal(init.body.includes(conversationId), false);
     const body = JSON.parse(init.body);
     assert.match(body.systemInstruction.parts[0].text, /Playful/);
+    assert.equal(body.generationConfig.thinkingConfig.thinkingLevel,"LOW");
     assert.deepEqual(JSON.parse(body.contents[0].parts[0].text),
       task === "reply" ? {notes:request.draft} : {draft:request.draft});
   }
@@ -126,14 +131,15 @@ test("Timeouts and provider errors are scrubbed, safety blocks never generate fa
 });
 
 const allow = "Allow once and ask Gemini";
+const summarize = "Allow once and summarize with Gemini";
 const basic = "Use basic tools on this device";
-async function panel(draft = "", response = () => ({data:{provider:"gemini", text:"Hey!"}})) {
+async function panel(draft = "", response = () => ({data:{provider:"gemini", text:"Hey!"}}), rpc = async()=>({error:true})) {
   const calls = [], applied = [];
   const {MessageAssist} = load("src/components/MessageAssist.tsx", {
     "react-native": {ActivityIndicator:"Spinner", Pressable:"Button", View:"View", Text:"Text",
       TextInput:"Input", StyleSheet:{create:x=>x}},
-    "lucide-react-native": {Sparkles:"Sparkles"},
-    "../services/supabase": {supabase:{functions:{invoke:(...args)=>{calls.push(args);return response();}}}},
+    "./VoiceIcons": {Sparkles:"Sparkles"},
+    "../services/supabase": {supabase:{rpc,functions:{invoke:(...args)=>{calls.push(args);return response();}}}},
     "../theme/tokens": {colors:{}},
   });
   const props = {uid:"me", conversationId, draft, onUse:value=>applied.push(value), messages:[
@@ -154,7 +160,7 @@ test("Local replies and highlights use only the open conversation and never invo
   assert.equal(p.button(allow), undefined);
   await p.press(basic);
   assert.match(p.visible(), /Which room should I join/);
-  await p.press("Highlights");
+  await p.press("Summarize");
   assert.match(p.visible(), /Join our private game/);
   assert.doesNotMatch(p.visible(), /Another chat/);
   assert.deepEqual([p.calls,p.applied], [[],[]]);
@@ -197,5 +203,95 @@ test("Double taps send once and changed selections invalidate pending responses"
   await act(async()=>{finish({data:{provider:"gemini", text:"stale"}});});
   assert.doesNotMatch(p.visible(), /stale/);
   assert.deepEqual(p.applied, []);
+  await p.close();
+});
+
+const shared = {task:"summarize",draft:"",tone:"Natural",consent:"google-gemini-excerpts-once-v2",fingerprint:"a".repeat(64)};
+const approved = {fingerprint:shared.fingerprint, quotaReserved:true, ready:true, approved:true, expiresAt:new Date(Date.now()+600000).toISOString(),
+  lines:[{speaker:"them",text:"How about 8?",sender_id:"must-not-send",id:"private id"},{speaker:"me",text:"Maybe 9"}]};
+
+test("A shared summary or reply uses only the approved text and speaker labels", async()=>{
+  for (const task of ["summarize","reply"]) {
+    const t=edge({chat:approved});
+    const response=await t.send({...shared,task});
+    assert.equal(response.status,200);
+    assert.equal(t.reservations.length,0); // Database handles quota within assist_chat.
+    assert.equal(t.calls.length,1);
+    const payload=JSON.parse(t.calls[0].init.body);
+    assert.equal(payload.generationConfig.thinkingConfig.thinkingLevel,task==="summarize"?"MEDIUM":"LOW");
+    assert.equal(payload.generationConfig.temperature,undefined);
+    assert.deepEqual(JSON.parse(payload.contents[0].parts[0].text),{excerpts:[{speaker:"them",text:"How about 8?"},{speaker:"me",text:"Maybe 9"}]});
+    assert.doesNotMatch(t.calls[0].init.body,/must-not-send|private id|01234567-89ab-cdef|a{64}/);
+    assert.match(payload.systemInstruction.parts[0].text, task==="summarize" ? /tentative/ : /my usual brevity/);
+  }
+});
+
+test("Changed, unapproved and injected context never reaches provider or spends quota", async()=>{
+  for(const chat of [null,{...approved,quotaReserved:undefined},{...approved,ready:false},{...approved,fingerprint:"b".repeat(64)},
+    {...approved,lines:[{speaker:"me",text:"x".repeat(401)}]}, {...approved,lines:[]}]) {
+    const t=edge({chat});
+    assert.equal((await t.send(shared)).status,409);
+    assert.equal(t.calls.length+t.reservations.length,0);
+  }
+  for(const changes of [{task:"rewrite"},{draft:"hidden extra text"},{lines:["private"]},{fingerprint:undefined}]) {
+    const t=edge({chat:approved});
+    assert.equal((await t.send({...shared,...changes})).status,400);
+    assert.equal(t.calls.length+t.reservations.length,0);
+  }
+});
+
+test("Preview and mutual permission never generate automatically. Summary cannot be sent as a reply", async()=>{
+  const actions=[];
+  const p=await panel("",undefined,async (method,params)=>{
+    assert.equal(method,"assist_chat");
+    actions.push(params.p_action);
+    return {data:params.p_action==="revoke"?{}:{...approved,approved:actions.length>=2,ready:actions.length>=3}};
+  });
+  await p.press("Summarize");
+  assert.equal(p.button(allow),undefined);
+  await p.press("Review chat for Gemini");
+  assert.match(p.visible(),/How about 8/);
+  await p.press("Allow these texts for 10 minutes");
+  assert.equal(p.button(allow),undefined);
+  await p.press("Check permission");
+  assert.deepEqual(actions,["preview","approve","preview"]);
+  assert.equal(p.calls.length,0);
+  assert.equal(p.button(allow),undefined);
+  await p.press(summarize);
+  assert.deepEqual(p.calls[0][1].body,{...shared,conversationId});
+  assert.match(p.visible(),/Gemini · Summary/);
+  assert.equal(p.button("Use as draft"),undefined);
+  await p.press("Reply");
+  await p.press(allow);
+  assert.deepEqual(p.calls[1][1].body,{...shared,conversationId,task:"reply"});
+  assert.ok(p.button("Use as draft"));
+  await p.press("Withdraw permission");
+  assert.equal(actions.at(-1),"revoke");
+  assert.equal(p.button("Withdraw permission"),undefined);
+  assert.equal(p.button(allow),undefined);
+  assert.deepEqual(p.applied,[]);
+  await p.close();
+});
+
+test("A shared quota rejection never retries or contacts Gemini",async()=>{
+  const t=edge({chat:approved,limited:true});
+  assert.equal((await t.send(shared)).status,429);
+  assert.equal(t.calls.length+t.reservations.length,0);
+});
+
+test("Withdrawal retry only appears if withdrawal failed, and clears on success",async()=>{
+  let failed=false;
+  const p=await panel("",undefined,async (_,params)=>{
+    if(params.p_action!=="revoke") return {data:approved};
+    if(failed) return {data:{approved:false,ready:false}};
+    failed=true;
+    return {error:true};
+  });
+  await p.press("Review chat for Gemini");
+  await p.press("Withdraw permission");
+  assert.match(p.visible(),/confirm withdrawal/);
+  await p.press("Withdraw permission");
+  assert.equal(p.button("Withdraw permission"),undefined);
+  assert.match(p.visible(),/Permission withdrawn/);
   await p.close();
 });

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { Heart } from "lucide-react-native";
+import { Heart } from "../components/VoiceIcons";
 import * as Crypto from "expo-crypto";
 import { supabase } from "../services/supabase";
 import { checkedRpc } from "./api";

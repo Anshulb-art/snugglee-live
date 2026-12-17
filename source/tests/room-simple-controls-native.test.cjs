@@ -8,7 +8,7 @@ global.IS_REACT_ACT_ENVIRONMENT = true;
 function load(file, mocks) {
   const mod = { exports: {} };
   const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true, target: ts.ScriptTarget.ES2022 } }).outputText;
-  new Function('module', 'exports', 'require', code)(mod, mod.exports, id => mocks[id] ?? require(id));
+  new Function('module', 'exports', 'require', code)(mod, mod.exports, id => mocks[id.endsWith('/VoiceIcons') ? 'lucide-react-native' : id] ?? require(id));
   return mod.exports;
 }
 function runtime() {

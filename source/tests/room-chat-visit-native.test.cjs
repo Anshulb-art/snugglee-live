@@ -4,7 +4,7 @@ global.IS_REACT_ACT_ENVIRONMENT = true;
 function load(file, mocks, timers = {}) {
   const mod = { exports: {} };
   const code = ts.transpileModule(fs.readFileSync(path.join(__dirname, "../", file), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
-  new Function("module", "exports", "require", "setInterval", "clearInterval", "setTimeout", "clearTimeout", code)(mod, mod.exports, (id) => mocks[id] ?? require(id), timers.setInterval ?? (() => 1), timers.clearInterval ?? (() => {}), timers.setTimeout ?? setTimeout, timers.clearTimeout ?? clearTimeout);
+  new Function("module", "exports", "require", "setInterval", "clearInterval", "setTimeout", "clearTimeout", code)(mod, mod.exports, (id) => mocks[id.endsWith('/VoiceIcons') ? 'lucide-react-native' : id] ?? require(id), timers.setInterval ?? (() => 1), timers.clearInterval ?? (() => {}), timers.setTimeout ?? setTimeout, timers.clearTimeout ?? clearTimeout);
   return mod.exports;
 }
 const stamp = "2026-10-17T11:00:00.000Z";

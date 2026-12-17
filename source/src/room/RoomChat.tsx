@@ -9,7 +9,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { Send, X } from "lucide-react-native";
+import { Send, X } from "../components/VoiceIcons";
 import { supabase } from "../services/supabase";
 import { useAuth } from "../context/AuthContext";
 import { useRoomTranslation } from "../hooks/useRoomTranslation";
@@ -55,15 +55,20 @@ export const ChatMessage = memo(function ChatMessage({
   return (
     <Pressable
       onLongPress={onActions}
-      accessibilityLabel={`Message by ${message.profiles.display_name}. Long press for reply and translation.`}
-      style={{ alignSelf: "flex-start", maxWidth: "92%", minHeight: 44, justifyContent: "center", paddingVertical: 3, paddingHorizontal: 8, marginHorizontal: 12, marginVertical: 0, borderRadius: 7, backgroundColor: "#12102080" }}
+      accessibilityLabel={`${message.profiles.display_name}. ${message.body}${translation ? `. Translation. ${translation}` : ""}`}
+      accessibilityHint="Long press for reply, translation and member options"
+      style={{
+        alignSelf: "flex-start", maxWidth: "92%", minHeight: 44, justifyContent: "center",
+        paddingVertical: 7, paddingHorizontal: 12, marginHorizontal: 12, marginVertical: 2,
+        borderRadius: 16, borderBottomLeftRadius: 5, backgroundColor: "#18132EDB",
+      }}
     >
       {reply ? (
         <Text
           numberOfLines={1}
           style={{
-            color: "#DCD4EC",
-            fontSize: 11,
+            color: "#E5DEF9",
+            fontSize: 12,
             borderLeftWidth: 2,
             borderLeftColor: "#C9B9FF",
             paddingLeft: 8,
@@ -73,16 +78,16 @@ export const ChatMessage = memo(function ChatMessage({
           ↳ {reply.profiles.display_name}: {reply.body}
         </Text>
       ) : null}
-      <Text style={{ color: "#FBF8FF", fontSize: 13, lineHeight: 19 }}>
+      <Text style={{ color: "#FFFFFF", fontSize: 14, lineHeight: 21 }}>
         {vip ? (
-          <Text style={{ fontSize: 9, fontWeight: "700", color: "#F8DEAF" }}>VIP {vip}{"  "}</Text>
+          <Text style={{ fontSize: 11, fontWeight: "700", color: "#FFE2A3" }}>VIP {vip}{"  "}</Text>
         ) : null}
         {level ? (
-          <Text style={{ fontSize: 9, fontWeight: "600", color: "#DCCAFF" }}>LV {level}{"  "}</Text>
+          <Text style={{ fontSize: 11, fontWeight: "600", color: "#DCCAFF" }}>LV {level}{"  "}</Text>
         ) : null}
         <Text
           onPress={onProfile}
-          style={{ color: "#D9C8FF", fontWeight: "600" }}
+          style={{ color: "#DCCFFF", fontWeight: "700" }}
         >
           {message.profiles.display_name}
         </Text>
@@ -92,7 +97,7 @@ export const ChatMessage = memo(function ChatMessage({
             <Text
               key={i}
               onPress={() => onMention(t.slice(1))}
-              style={{ color: "#D7C6FF", fontWeight: "600" }}
+              style={{ color: "#95F5DA", fontWeight: "600" }}
             >
               {t}
             </Text>
@@ -104,8 +109,8 @@ export const ChatMessage = memo(function ChatMessage({
       {translation ? (
         <Text
           style={{
-            fontSize: 12,
-            color: "#DAD1E9",
+            fontSize: 13,
+            color: "#E5DEF9",
             lineHeight: 19,
             marginTop: 3,
           }}
@@ -296,14 +301,17 @@ export function RoomChat({
   };
   const restricted =
     !visitId || !startedAt || snapshot?.me.chatRestricted || snapshot?.settings?.chat_enabled === false;
+  const emptyMessage = !visitId || !startedAt
+    ? "Connecting to room chat…"
+    : restricted ? "Chat is restricted in this room." : "Say hello when you’re ready.";
   // The same input can live in the integrated room dock without moving its
   // draft, reply or visit-scoped send state into another component.
   const composer = (
-    <View testID="room-message-composer" style={{ flexDirection: "row", minWidth: 0, alignItems: "flex-end", backgroundColor: "#181525B8", borderWidth: 1, borderColor: "#EDE3FF24", borderRadius: 23, paddingLeft: 12, paddingRight: 2 }}>
+    <View testID="room-message-composer" style={{ flexDirection: "row", minWidth: 0, alignItems: "flex-end", backgroundColor: "#201938E6", borderWidth: 1, borderColor: "#EDE3FF4D", borderRadius: 23, paddingLeft: 14, paddingRight: 2 }}>
       <TextInput
         accessibilityLabel="Room message"
         placeholder={!visitId || !startedAt ? "Connecting…" : restricted ? "Chat restricted" : "Say hello…"}
-        placeholderTextColor="#D6CEE3"
+        placeholderTextColor="#E0D9F5"
         value={body}
         onChangeText={setBody}
         onFocus={() => {
@@ -315,7 +323,7 @@ export function RoomChat({
         keyboardAppearance="dark"
         selectionColor="#D5BAFF"
         maxLength={1000}
-        style={{ flex: 1, minWidth: 0, color: "#FFF9FF", fontSize: 13, lineHeight: 19, minHeight: 44, maxHeight: 104, paddingVertical: 12, paddingRight: 3, textAlignVertical: "center", includeFontPadding: false }}
+        style={{ flex: 1, minWidth: 0, color: "#FFFFFF", fontSize: 14, lineHeight: 20, minHeight: 44, maxHeight: 104, paddingVertical: 12, paddingRight: 3, textAlignVertical: "center", includeFontPadding: false }}
       />
       {!renderComposer || body.trim() ? <IconButton icon={Send} label="Send message" disabled={restricted || busy || !body.trim()} color="#DFC6FF" onPress={() => void send()} /> : null}
     </View>
@@ -387,7 +395,7 @@ export function RoomChat({
           />
         )}
         ListEmptyComponent={
-          <Text style={[s.muted, { color: "#EEE7F7", fontSize: 12, lineHeight: 18, alignSelf: "flex-start", marginHorizontal: 12, marginVertical: 4, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 9, backgroundColor: "#100E1F80" }]}>{startedAt ? "Make yourself at home. Say hello when you’re ready." : "Connecting to room chat…"}</Text>
+          <Text style={[s.muted, { color: "#EEE9FF", alignSelf: "flex-start", marginHorizontal: 12, marginVertical: 4, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 14, backgroundColor: "#18132EDB" }]}>{emptyMessage}</Text>
         }
       />
       {error || visitError ? (

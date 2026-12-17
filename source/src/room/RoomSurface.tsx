@@ -8,7 +8,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { X } from "lucide-react-native";
+import { X } from "../components/VoiceIcons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 export const ink = {
   bg: "#130E1E",
@@ -92,7 +92,7 @@ export function IconButton({
         opacity: disabled ? 0.35 : pressed ? 0.6 : 1,
       })}
     >
-      <Icon size={20} color={color} strokeWidth={1.7} />
+      <Icon size={23} color={color} strokeWidth={1.7} />
     </Pressable>
   );
 }

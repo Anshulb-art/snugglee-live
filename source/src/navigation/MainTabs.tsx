@@ -7,15 +7,13 @@ import {
   Search,
   UserRound,
   Radio,
-} from "lucide-react-native";
+} from "../components/VoiceIcons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HomeScreen } from "../screens/HomeScreen";
 import { ExploreScreen } from "../screens/ExploreScreen";
 import { MessagesScreen } from "../screens/MessagesScreen";
 import { ProfileScreen } from "../screens/ProfileScreen";
 import { LiveScreen } from "../screens/LiveScreen";
-import { clean } from "../theme/clean";
-import { profilePalette } from "../components/ProfilePresentation";
 import { useUnreadSummary } from "../hooks/useUnreadSummary";
 export type MainTabParamList = {
   Home: undefined;
@@ -39,24 +37,24 @@ export function MainTabs() {
         tabBarItemStyle: { paddingVertical: 2 },
         tabBarStyle: [
           styles.bar,
-          route.name === "Profile" && { backgroundColor: profilePalette.bg, borderTopColor: profilePalette.border },
           { height: 64 + bottom, paddingBottom: bottom },
         ],
-        tabBarActiveTintColor: route.name === "Profile" ? profilePalette.teal : clean.purple,
-        tabBarInactiveTintColor: "#9B9DA5",
+        tabBarActiveTintColor: "#6543DE",
+        tabBarInactiveTintColor: "#6A6679",
         tabBarLabelStyle: styles.label,
         tabBarIcon: ({ color, size, focused }) => {
           const props = {
             color,
-            size: size ?? 21,
-            strokeWidth: focused ? 2.5 : 2,
+            size: Math.min(26, size || 24),
+            fill: focused ? color : "none",
+            strokeWidth: focused ? 2.35 : 2,
           };
           if (route.name === "Home") return <Home {...props} />;
           if (route.name === "Explore") return <Search {...props} />;
           if (route.name === "Live")
             return (
               <View style={styles.liveButton}>
-                <Radio color={color} size={22} strokeWidth={2.2} />
+                <Radio color="#FFB49C" size={26} strokeWidth={2.2} />
               </View>
             );
           if (route.name === "Messages")
@@ -127,12 +125,12 @@ const styles = StyleSheet.create({
     shadowRadius: 18,
     shadowOffset: { width: 0, height: -6 },
   },
-  label: { fontSize: 10, lineHeight: 13, marginTop: 0, fontWeight: "600" },
+  label: { fontSize: 11, lineHeight: 14, marginTop: 0, fontWeight: "600" },
   liveButton: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: "transparent",
+    backgroundColor: "#29213B",
     alignItems: "center",
     justifyContent: "center",
     marginTop: 0,
