@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  AppState,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -13,7 +14,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import { useFocusEffect } from "@react-navigation/native";
+import { useFocusEffect, useIsFocused } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RootStackParamList } from "../navigation/RootNavigator";
@@ -110,6 +111,14 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
     [gift, setGift] = useState(false),
     [recipient, setRecipient] = useState<string | null>(null);
   const keyboard = useKeyboardVisible();
+  // The provider stays alive for the mini player. Visual playback belongs
+  // only to the route actually on screen, even during a stack transition.
+  const focused = useIsFocused();
+  const [foreground, setForeground] = useState(AppState.currentState === "active");
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => setForeground(state === "active"));
+    return () => subscription.remove();
+  }, []);
   const hearts = useRef<RoomHeartOverlayHandle>(null);
   const onHeartBurst = useCallback((amount: number, origin?: RoomHeartOrigin) => {
     hearts.current?.burst(amount, origin);
@@ -296,6 +305,9 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
         m.seat_number <= (snapshot.room.seat_count ?? 9),
     );
   const invitation = snapshot.invites.find((i) => i.user_id === uid);
+  const roomInFront = focused && foreground && live.visible;
+  const covered = !!(invitation || panel || person || seat !== null || share || access || editor ||
+    ((games || activityOpen) && snapshot.room.games_enabled !== false) || gift || social.giftEvents[0]);
   const selectPanel = (p: Panel) => {
     setPanel(p);
     Keyboard.dismiss();
@@ -395,6 +407,7 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
             key={`arrival:${snapshot.room.id}:${uid}:${live.session.visitId ?? "joining"}`}
             visitKey={`${snapshot.room.id}:${uid}:${live.session.visitId ?? "joining"}`}
             quiet={quiet}
+            paused={!roomInFront || keyboard || covered}
             notices={social.notices}
             identities={social.identities}
             startedAt={visit.startedAt}
@@ -789,7 +802,7 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
           </>
         ) : null}
       </Sheet>
-      {person ? (
+      {person && roomInFront && !invitation ? (
         <UserQuickProfile
           identity={social.identities[person.user_id]}
           key={snapshot.room.id + ":" + uid + ":" + person.user_id}

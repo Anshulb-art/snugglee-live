@@ -10,7 +10,7 @@ import { resolveEntrance } from './entranceCatalog';
 import { RoomEntranceReplay } from '../room/RoomEntranceReplay';
 import { RoomMessageBubble } from './RoomMessageBubble';
 import { SovereignCrest,sovereign } from './SovereignArtwork';
-import { atlasFrameAspectRatio, entranceContentRect, entranceContentAspectRatio, atlasCropLayout } from './entrancePlayback';
+import { entranceDurationMs, atlasFrameAspectRatio, entranceContentRect, entranceContentAspectRatio, atlasCropLayout } from './entrancePlayback';
 
 export type CosmeticVisual = { sku: string; name: string; type: string };
 export function CosmeticPreview({ item, name = 'You', uri, thumbnail = false, artworkOnly = false }: {
@@ -23,7 +23,7 @@ export function CosmeticPreview({ item, name = 'You', uri, thumbnail = false, ar
     <View style={s.bubble}><RoomMessageBubble sku={item.sku} text="Make yourself at home ✨"/></View>;
   if (item.type === 'entrance') {
     const variant = resolveEntrance(item.sku, item.name);
-    if (thumbnail) return variant ? editionPoster(item, variant) : <DoorOpen size={30} color={sovereign.gold}/>;
+    if (thumbnail) return variant ? editionPoster(item, variant, true) : <DoorOpen size={30} color={sovereign.gold}/>;
     return variant ? <EntrancePreview key={item.sku} variant={variant} item={item} name={name}/> : <Text style={s.caption}>Animation unavailable</Text>;
   }
   if (item.type === 'mic_skin') return <View style={[s.mic, thumbnail && s.micSmall]}>
@@ -51,23 +51,25 @@ function EntranceThumbnail({variant,name}:{variant:SequenceEntranceVariant;name:
   if(asset.format==='frames') return <Image source={asset.frames[Math.floor(asset.frames.length/2)]} fadeDuration={0} resizeMode="contain" style={{width:size,height:size}} accessibilityLabel={name}/>;
   return <DoorOpen size={30} color={sovereign.gold}/>;
 }
-// Distinguish the three dual-subject editions in the grid, before tapping Play.
-// Use static artwork only. No off-screen players, clocks or ambient motion.
-function editionPoster(item: CosmeticVisual, variant: SequenceEntranceVariant) {
-  const pursuit = item.sku === 'entrance_phoenix_pursuit';
-  const flight = item.sku === 'entrance_eclipse_run';
-  const dragon = item.sku === 'entrance_dragon_crown';
-  const lead = <EntranceThumbnail variant={variant} name={item.name}/>;
-  if (!pursuit && !flight && !dragon) return lead;
+// Consistent stills with the lighting colour of the room effect. No tile
+// creates an animation, starts a clock or mounts a second subject.
+function editionPoster(item: CosmeticVisual, variant: SequenceEntranceVariant, tile = false) {
+  const tint = item.sku === 'entrance_dragon_crown' ? '#145352'
+    : item.sku === 'entrance_phoenix_pursuit' ? '#864319'
+    : item.sku === 'entrance_eclipse_run' ? '#47308F'
+    : item.sku === 'level_50_signature_entrance' || variant === 'blossom_love' ? '#6A3456'
+    : /blazing|dragon|infernal|phoenix|rosso|trike|red_/.test(variant) ? '#632824'
+    : /gold|gilded|kings|limo|celestial/.test(variant) ? '#604125'
+    : /galaxy|star|shadow|midnight/.test(variant) ? '#3A2960'
+    : '#164163';
   return <LinearGradient
     accessible accessibilityLabel={item.name}
-    colors={pursuit ? ['#191026','#AB3B26','#170E22'] : flight ? ['#171134','#583BAF','#0A1021'] : ['#0B172C','#20607D','#101427']}
+    colors={['#10141D',tint,'#0C1118']} locations={[0,.59,1]}
     style={{width:'100%',height:150,alignItems:'center',justifyContent:'center',overflow:'hidden'}}>
-    <View pointerEvents="none" style={{position:'absolute',top:dragon ? 12 : -13,transform:[{scale:dragon ? 1.17 : .62},{translateX:pursuit ? -32 : 0}]}}>
-      {flight ? <Image source={require('../../assets/entrances/classic/flight-formation.png')} resizeMode="contain" fadeDuration={0} style={{width:138,height:104}}/>
-        : <EntranceThumbnail variant={pursuit ? 'phoenix_rebirth' : 'galaxy_portal'} name={item.name}/>}
-    </View>
-    <View style={{marginTop:dragon ? 0 : 35,transform:[{scale:dragon ? .92 : 1.12}]}}>{lead}</View>
+    <EntranceThumbnail variant={variant} name={item.name}/>
+    {tile && <Text style={{position:'absolute',top:10,left:10,color:'#F8F3ED',fontSize:11,fontWeight:'600'}}>
+      {entranceDurationMs(variant)/1000}s
+    </Text>}
   </LinearGradient>;
 }
 function EntrancePreview({ variant, item, name }: {

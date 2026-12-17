@@ -214,14 +214,16 @@ const Ignition = memo(function Ignition({ phase, w, h }: RideProps) {
       >
         <Svg width={w * 0.39} height={h * 0.31} viewBox="0 0 300 128" preserveAspectRatio="none">
           <Defs>
-            <LinearGradient id={id + "Beam"} x1="0%" y1="0%" x2="88%" y2="0%">
-              <Stop offset="0" stopColor="#F4FFFF" stopOpacity=".86" />
-              <Stop offset=".22" stopColor="#A2D8FF" stopOpacity=".35" />
+            <RadialGradient id={id + "Beam"} cx="50%" cy="50%" rx="50%" ry="50%">
+              <Stop offset="0" stopColor="#F4FFFF" stopOpacity=".88" />
+              <Stop offset=".21" stopColor="#BBE8FF" stopOpacity=".51" />
+              <Stop offset=".58" stopColor="#A2D8FF" stopOpacity=".17" />
               <Stop offset="1" stopColor="#84BFFF" stopOpacity="0" />
-            </LinearGradient>
+            </RadialGradient>
           </Defs>
-          <Path d="M0 26L300 4L300 128L0 33Z" fill={`url(#${id}Beam)`} />
-          <Path d="M0 28L300 37L300 89L0 31Z" fill={`url(#${id}Beam)`} />
+          <Ellipse cx="70" cy="33" rx="190" ry="6" fill={`url(#${id}Beam)`} />
+          <Ellipse cx="115" cy="56" rx="173" ry="27" transform="rotate(12 115 56)"
+            opacity=".53" fill={`url(#${id}Beam)`} />
         </Svg>
       </Animated.View>
       {[true, false].map((front) => {

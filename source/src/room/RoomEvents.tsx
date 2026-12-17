@@ -1,6 +1,6 @@
 import { useRoomTone } from "./RoomTone";
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Animated, Pressable, Text, View } from "react-native";
 import type { RoomIdentity, RoomNotice } from "../hooks/useRoomSocial";
 import { supabase } from "../services/supabase";
 import { AnimatedEntranceSequence, SequenceEntranceVariant } from "../components/AnimatedEntranceSequence";
@@ -67,10 +67,34 @@ function equippedEntrance(rows: Lookup[], userId: string): Equipped | undefined 
   }
 }
 
+// Navigation transitions can briefly mount two stages. Only the front stage
+// owns playback. Keep no account, player or timer references between mounts.
+const stages = new Set<symbol>();
+const observers = new Set<() => void>();
+function observeStage(listener: () => void) {
+  observers.add(listener);
+  return () => { observers.delete(listener); };
+}
+function useFrontStage(hidden: boolean) {
+  const [id] = useState(() => Symbol());
+  const front = useSyncExternalStore(observeStage, () => [...stages].at(-1) === id, () => false);
+  useLayoutEffect(() => {
+    if (hidden) return;
+    stages.add(id);
+    observers.forEach((notify) => notify());
+    return () => {
+      stages.delete(id);
+      observers.forEach((notify) => notify());
+    };
+  }, [id, hidden]);
+  return front && !hidden;
+}
+
 /** Bounded, one-shot room events. New arrivals never restart the active entrance. */
 export function RoomJoinEvent({
   notices,
   quiet = false,
+  paused = false,
   onPerson,
   children,
   startedAt,
@@ -79,6 +103,7 @@ export function RoomJoinEvent({
 }: {
   notices: RoomNotice[];
   quiet?: boolean;
+  paused?: boolean;
   identities?: Record<string, RoomIdentity>;
   onPerson: (id: string) => void;
   children?: React.ReactNode;
@@ -88,11 +113,13 @@ export function RoomJoinEvent({
   const tone = useRoomTone();
   const motionPreference = useEntranceMotionPreference();
   const reduced = motionPreference !== false;
+  const hidden = quiet || paused || !children;
+  const front = useFrontStage(hidden);
   const [queue, setQueue] = useState<RoomNotice[]>([]);
   const [arrival, setArrival] = useState<Arrival | null>(null);
   const seen = useRef(noticeHistory(visitKey)),
     started = useRef(Date.now());
-  const current = quiet || motionPreference === null ? null : (queue[0] ?? null);
+  const current = !front || motionPreference === null ? null : (queue[0] ?? null);
   const identity = current?.kind === "joined" ? identities[current.user_id] : undefined;
   const tier = identity?.user_id === current?.user_id ? (identity?.aristocracy ?? 0) : 0;
   const rank = nobilityRank(tier);
@@ -104,6 +131,12 @@ export function RoomJoinEvent({
   const active = arrival?.id === current?.id ? arrival : null;
 
   useEffect(() => {
+    if (!front) {
+      setQueue((previous) => (previous.length ? [] : previous));
+      setArrival(null);
+      // Do not steal shared visit notices before the foreground stage claims them.
+      if (!hidden) return;
+    }
     // Wait for the server visit boundary. Loading mustn't discard the viewer's own arrival.
     if (startedAt === null) return;
     const boundary = startedAt === undefined ? started.current - 1000 : Date.parse(startedAt);
@@ -113,11 +146,7 @@ export function RoomJoinEvent({
       seen.current.add(n.id);
     }
     while (seen.current.size > 256) seen.current.delete(seen.current.values().next().value!);
-    if (quiet) {
-      setQueue((previous) => (previous.length ? [] : previous));
-      setArrival(null);
-      return;
-    }
+    if (hidden) return;
     if (fresh.length)
       setQueue((previous) => {
         // Discard queued joins for people who have left, including when both
@@ -134,7 +163,7 @@ export function RoomJoinEvent({
           .filter((n) => (n.kind !== "joined" && n.kind !== "left") || latestPresence.get(n.user_id) === n)
           .slice(0, 8);
       });
-  }, [notices, startedAt, quiet]);
+  }, [notices, startedAt, hidden, front]);
 
   const finish = useCallback(() => {
     const id = current?.id;
@@ -257,18 +286,27 @@ export function RoomJoinEvent({
 
   const item = active?.item;
   const playing = active?.phase === "playing";
+  // Share the banner's native clock. The seats stay mounted and retain their
+  // layout while their names and frames dissolve behind the arriving member.
+  const sceneId = playing && !reduced ? active.id : null;
+  const scene = React.useMemo(() => {
+    if (!sceneId) return null;
+    const phase = new Animated.Value(0);
+    const seats = phase.interpolate({inputRange:[0,.06,.92,1], outputRange:[1,0,0,1]});
+    return {phase,seats};
+  }, [sceneId]);
   const showArt = !reduced && (playing || active?.phase === "loading");
   return (
     <>
       <View testID="room-stage-surface" style={{ position: "relative", flexShrink: 1, width: "100%" }}>
-        <View
-          style={{ flexShrink: 1 }}
-          pointerEvents={playing && item ? "none" : "auto"}
-          accessibilityElementsHidden={!!(playing && item)}
-          importantForAccessibility={playing && item ? "no-hide-descendants" : "auto"}
+        <Animated.View
+          style={{ flexShrink: 1, opacity: scene?.seats ?? 1 }}
+          pointerEvents={scene ? "none" : "auto"}
+          accessibilityElementsHidden={!!scene}
+          importantForAccessibility={scene ? "no-hide-descendants" : "auto"}
         >
           {children}
-        </View>
+        </Animated.View>
         {current && active && children && item ? (
           <View
             testID="room-entrance-overlay"
@@ -290,6 +328,7 @@ export function RoomJoinEvent({
                 entranceName={item.name}
                 variant={item.variant}
                 sku={item.sku}
+                scenePhase={scene?.phase}
                 tier={tier}
                 durationMs={active.duration}
                 reducedMotion={reduced || active.phase === "still"}
@@ -331,10 +370,16 @@ export function RoomJoinEvent({
             onPress={() => onPerson(current.user_id)}
             hitSlop={{ top: 8, bottom: 8 }}
           >
-            <Text numberOfLines={1} style={{ color: tone.muted, fontSize: 11 }}>
+            {active && (item || rank) ? (
+              <View style={{ backgroundColor: tone.panel, borderRadius: 13, paddingHorizontal: 12, height: 26, justifyContent: "center" }}>
+                <Text numberOfLines={1} style={{ color: tone.accent, fontSize: 12, fontWeight: "600" }}>
+                  View profile
+                </Text>
+              </View>
+            ) : <Text numberOfLines={1} style={{ color: tone.muted, fontSize: 11 }}>
               <Text style={{ color: tone.accent }}>{current.display_name}</Text>{" "}
               {suffix[current.kind] ?? "updated their room status"}
-            </Text>
+            </Text>}
           </Pressable>
         ) : null}
         {current && item && showArt && children ? (

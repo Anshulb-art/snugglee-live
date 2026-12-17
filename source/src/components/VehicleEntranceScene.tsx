@@ -2,11 +2,11 @@ import React, { memo, useMemo } from 'react';
 import { Animated, Image, ImageSourcePropType, StyleSheet, View } from 'react-native';
 import { entrancePalette } from './entrancePlayback';
 import {
-  curvesFor, exhaustPaths, rotorCurves, stageBeats,
+  bodyShutter, curvesFor, exhaustPaths, rotorCurves, stageBeats,
   type CinematicEntranceVariant, type VehicleClip, type VehicleShot, type VehicleStage,
 } from './vehicleEntranceMotion';
 import { ROSSO_ART, ROTOR_ART, TRAIL_ART, VEHICLE_ART, type RotorTexture } from './vehicleEntranceTextures';
-import { VehicleGroundLight, VehicleLens, VehicleLightSweep } from './VehicleEntranceLighting';
+import { VehicleGroundLight, VehicleLens, VehicleLightSweep, VehicleRoadReflection } from './VehicleEntranceLighting';
 
 type ImageEvents = { onReady: (source: ImageSourcePropType) => void; onError: () => void };
 type Palette = ReturnType<typeof entrancePalette>;
@@ -41,7 +41,7 @@ export const VehicleEntranceScene = memo(function VehicleEntranceScene({
   const palette = useMemo(() => entrancePalette(variant), [variant]);
   const sweep = useMemo(() => {
     const keys = stageBeats(variant).flatMap(([s, e]) => [s, s + (e - s) * .41, e]);
-    const values = keys.map((_, i) => i % 3 === 1 ? (variant === 'flight_supercar' ? .84 : .52) : 0);
+    const values = keys.map((_, i) => i % 3 === 1 ? (variant === 'flight_supercar' ? .68 : .3) : 0);
     return {
       alpha: track(phase, keys, values),
       translateX: track(phase, [0, .5, 1], [-stage.width * .27, 0, stage.width * .29]),
@@ -60,11 +60,18 @@ const VehicleShotLayer = memo(function VehicleShotLayer({ phase, shot, stage, pa
   const { width, size, top } = stage, unit = size / 720;
   const drive = useMemo(() => {
     const [x, y, z, roll, opacity] = curvesFor(shot);
+    const lensTime = shotTime(shot, [0, .13, .29, .45, .61, .8, .94, 1]);
+    // Follow the changing viewpoint as the nose draws alongside the camera.
+    // Keep pitch restrained so the tyres remain planted through the turn.
+    const yaw = [-9, -6.5, -2.9, -.6, 1.6, 3.8, 8, 10].map(v => shot.facing * v);
     return {
       opacity: phase.interpolate(opacity),
       transform: [
         { translateX: track(phase, x.inputRange, x.outputRange.map(v => v * width)) },
         { translateY: track(phase, y.inputRange, y.outputRange.map(v => v * size)) },
+        { perspective: size * 2.85 },
+        { rotateY: angle(phase, lensTime, yaw) },
+        { rotateX: angle(phase, lensTime, [.4, .8, -.7, .15, .12, -.3, 1, .6]) },
         { rotateZ: angle(phase, roll.inputRange, roll.outputRange) },
         { scale: phase.interpolate(z) },
       ],
@@ -79,6 +86,7 @@ const VehicleShotLayer = memo(function VehicleShotLayer({ phase, shot, stage, pa
         top: floorY * unit - size * .07 }}>
         <VehicleGroundLight width={size * .98} height={size * .154} palette={palette}/>
       </View>}
+      <VehicleReflections {...{ phase, shot, unit, palette }}/>
       <VehicleTrail {...{ phase, shot, unit }}/>
       {shot.art === 'rosso-wings'
         ? <RossoBody {...{ phase, unit, onReady, onError }}/>
@@ -96,31 +104,29 @@ function VehicleTrail({ phase, shot, unit }: { phase: Animated.Value; shot: Vehi
   const width = (shot.ground ? 475 : 550) * unit;
   const height = width / (shot.trail === 'vapor' ? 5.1 : 5.8);
   const time = shotTime(shot, [0, .14, .28, .45, .63, .76, .9, 1]);
-  const stretch = [.33, .91, 1.06, .57, .71, 1, 1.2, .69];
+  const stretch = [.33, .94, .68, .28, .29, .46, 1.22, .89];
   const offset = stretch.map((s, i) => shot.facing * width * ((1 - s) * .5 - (i === 6 ? .05 : 0)));
-  const opacity = track(phase, time, [0, .97, .88, .58, .69, .84, 1, 0].map(v => v * strength));
-  const fly = shot.light === 'flyover';
-  const copies = fly ? [-1, 1] : [0];
-  return copies.map(side => <Animated.View key={side} testID={`vehicle-trail-${shot.trail}`} style={{
-    position: 'absolute', left: x * unit - (shot.facing === 1 ? width : 0) + side * unit * 140,
-    top: y * unit - height * .47 - (fly ? unit * 19 : 0), width, height,
+  const opacity = track(phase, time, [0, .82, .32, .03, .04, .18, .87, 0].map(v => v * strength));
+  return <Animated.View testID={`vehicle-trail-${shot.trail}`} style={{
+    position: 'absolute', left: x * unit - (shot.facing === 1 ? width : 0),
+    top: y * unit - height * .47, width, height,
     opacity, transform: [
       { translateX: track(phase, time, offset) },
       { translateY: track(phase, time, [0, -4, 2, 8, -3, 2, -7, -11].map(v => unit * v)) },
-      { rotateZ: fly ? (side === -1 ? '23deg' : '157deg') : shot.facing === 1 ? '-7deg' : '7deg' },
+      { rotateZ: shot.facing === 1 ? '-7deg' : '7deg' },
       { scaleX: track(phase, time, stretch) },
       { scaleY: track(phase, time, [.45, .86, 1.1, .68, .89, .81, 1.17, .72]) },
     ],
   }}>
     <Image {...optionalImage} source={TRAIL_ART[shot.trail]} style={[StyleSheet.absoluteFill,
       { transform: [{ scaleX: shot.facing }] }]}/>
-  </Animated.View>);
+  </Animated.View>;
 }
 
 function Rotor({ phase, shot, wheel, unit }: { phase: Animated.Value; shot: VehicleShot; wheel: RotorTexture; unit: number }) {
   const [source, x, y, rx, ry, tilt] = wheel;
   const diameter = 2 * ry * unit;
-  const { times, angles, opacity } = rotorCurves(shot);
+  const { times, angles, opacity } = useMemo(() => rotorCurves(shot, ry), [shot, ry]);
   return <View style={{
     position: 'absolute', left: x * unit - diameter / 2, top: y * unit - diameter / 2,
     width: diameter, height: diameter, transform: [{ rotateZ: `${tilt}deg` }, { scaleX: rx / ry }],
@@ -132,12 +138,33 @@ function Rotor({ phase, shot, wheel, unit }: { phase: Animated.Value; shot: Vehi
   </View>;
 }
 
+// A short pool of spill on the road, aligned to each actual lamp. This
+// is reflected light only, so no second copy of the vehicle is rendered.
+function VehicleReflections({ phase, shot, unit, palette }: {
+  phase: Animated.Value; shot: VehicleShot; unit: number; palette: Palette;
+}) {
+  const time = shotTime(shot, [0, .16, .33, .54, .74, .91, 1]);
+  const w = 145 * unit, h = 47 * unit;
+  const floor = shot.floor?.[1] ?? 334;
+  return shot.lamps.map(([x], i) => <Animated.View key={i} style={{
+    position: 'absolute', left: (x + 31 * shot.facing) * unit - w / 2,
+    top: floor * unit - h * .21, width: w, height: h,
+    opacity: track(phase, time, [.05, .72, .43, .58, .39, .74, .06]),
+    transform: [
+      { translateX: track(phase, time, [-21, -6, 9, 0, -8, 6, 20].map(v => v * unit * shot.facing)) },
+      { scaleX: track(phase, time, [.86, 1.43, 1.04, .87, 1, 1.8, 1]) },
+    ],
+  }}>
+    <VehicleRoadReflection width={w} height={h} color={shot.tailLights ? '#FD3F43' : palette.glow}/>
+  </Animated.View>);
+}
+
 function VehicleLamps({ phase, shot, unit, palette }: { phase: Animated.Value; shot: VehicleShot; unit: number; palette: Palette }) {
   const time = shotTime(shot, [0, .14, .27, .43, .58, .76, .88, 1]);
   const energy = shot.light === 'gold' ? [.02, .51, .96, .25, .59, .44, .96, 0]
     : shot.light === 'approach' || shot.light === 'retreat' ? [0, .37, .82, .54, .92, .58, .83, 0]
     : [0, .78, .34, .78, .38, .66, .97, 0];
-  const w = unit * 138, h = unit * 50;
+  const w = unit * 111, h = unit * 41;
   return shot.lamps.map(([x, y], i) => <Animated.View key={i} style={{
     position: 'absolute', left: x * unit - w / 2, top: y * unit - h / 2, width: w, height: h,
     opacity: track(phase, time, energy.map(v => i === 1 ? v * .72 : v)),
@@ -166,23 +193,30 @@ const ExhaustSparks = memo(function ExhaustSparks({ phase, shot, stage, palette 
 
 function RossoBody({ phase, unit, onReady, onError }: ImageEvents & { phase: Animated.Value; unit: number }) {
   const times = [0, .267, .31, .357, .433, .644, .703, .767, .819, 1];
-  const lift = [0, 0, .09, .56, 1, 1, .88, .33, 0, 0];
-  const body = [0, 0, .08, .47, 1, 1, .93, .36, 0, 0];
-  const baseOpacity = track(phase, [0, .419, .448, .653, .691, 1], [1, 1, 0, 0, 1, 1]);
+  const closed = phase.interpolate(bodyShutter(false));
+  const open = phase.interpolate(bodyShutter(true));
   const props = { onReady, onError };
   return <>
-    <Animated.View style={[StyleSheet.absoluteFill, { opacity: baseOpacity }]}>
+    <Animated.View testID="vehicle-body-closed" style={[StyleSheet.absoluteFill, { opacity: closed }]}>
       <BodyImage {...props} source={ROSSO_ART.closed}/>
     </Animated.View>
-    <Animated.View style={[StyleSheet.absoluteFill, { opacity: track(phase, times, body) }]}>
-      <BodyImage {...props} source={ROSSO_ART.cabin}/>
+    {/* Strip residual door highlights above the cabin's first row. The
+        separate hinged pieces supply the complete upper silhouette. */}
+    <Animated.View testID="vehicle-body-open" style={[StyleSheet.absoluteFill, {
+      top: 140 * unit, overflow: 'hidden', opacity: open,
+    }]}>
+      <BodyImage {...props} source={ROSSO_ART.cabin}
+        frame={{ left: 0, top: -140 * unit, width: 720 * unit, height: 360 * unit }}/>
     </Animated.View>
     {ROSSO_ART.doors.map(({ name, source, box, hinge, down }) => {
       const dx = (hinge[0] - 360) * unit, dy = (hinge[1] - 180) * unit;
+      const lift = name === 'far' ? [0, 0, .26, .79, 1, 1, .96, .46, 0, 0]
+        : [0, 0, .11, .65, 1, 1, .83, .25, 0, 0];
       return <Animated.View key={name} testID={`vehicle-door-${name}`} style={[StyleSheet.absoluteFill, {
-        opacity: track(phase, times, [0, 0, .32, 1, 1, 1, 1, .8, 0, 0]),
+        opacity: open,
         transform: [{ translateX: dx }, { translateY: dy },
           { rotateZ: angle(phase, times, lift.map(v => down * (1 - v))) },
+          { scaleY: track(phase, times, lift.map(v => .61 + .39 * v)) },
           { translateY: -dy }, { translateX: -dx }],
       }]}>
         <BodyImage {...props} source={source} frame={{ left: box[0] * unit, top: box[1] * unit,

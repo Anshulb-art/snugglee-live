@@ -152,10 +152,10 @@ function runtime({ reduced = false, preference } = {}) {
     return exports;
   }
   const { RoomJoinEvent } = load("RoomEvents");
-  const element = (notices, startedAt, visitKey, identities, quiet) =>
+  const element = (notices, startedAt, visitKey, identities, quiet, paused, key) =>
     React.createElement(
       RoomJoinEvent,
-      { notices, startedAt, visitKey, identities, quiet, onPerson: (id) => selected.push(id) },
+      { notices, startedAt, visitKey, identities, quiet, paused, key, onPerson: (id) => selected.push(id) },
       React.createElement("Stage"),
     );
   return {
@@ -163,6 +163,10 @@ function runtime({ reduced = false, preference } = {}) {
     timers,
     selected,
     motion,
+    setStages: async stages=>act(async()=>{
+      const next=React.createElement(React.Fragment,null,...stages.map(({id, notices,paused})=>element(notices,undefined,id,undefined,false,paused,id)));
+      if(renderer)renderer.update(next); else renderer=create(next);
+    }),
     get plaques() {
       return renderer.root.findAllByProps({ testID: "room-arrival-identity" });
     },
@@ -338,7 +342,7 @@ test("late-loaded artwork gets a full playback budget and repeated start cannot 
   assert.equal([...r.timers.values()][0].duration, 5000, "asset load has a separate bounded deadline");
   const oldStart = r.animation.props.onStart;
   await act(async () => oldStart());
-  assert.equal([...r.timers.values()][0].duration, 4750);
+  assert.equal([...r.timers.values()][0].duration, require("../src/components/entrancePlayback").entranceDurationMs("motorcycle") + 750);
   const ids = [...r.timers.keys()];
   await act(async () => oldStart());
   assert.deepEqual([...r.timers.keys()], ids, "duplicate start cannot prolong an entrance");
@@ -635,4 +639,57 @@ test("An unavailable motion setting keeps the queue usable and falls back withou
     await r.nextTimer();
     assert.equal(r.button,undefined);
   } finally {await r.unmount();}
+});
+
+test("Only the foreground stage plays, and stale callbacks cannot skip a second route's arrival",async()=>{
+ const r=runtime(),first={id:"visit-a",notices:[notice("a")]},second={id:"visit-b",notices:[notice("b")]};
+ try {
+   await r.setStages([first]);await r.resolve(0);const old=r.animation.props;
+   await act(async()=>old.onStart());
+   assert.equal(r.tree.root.findByType("Stage").parent.props.pointerEvents,"none");
+   assert.equal(r.tree.root.findByType("Stage").parent.props.accessibilityElementsHidden,true);
+   assert.equal(r.button.findByType("Text").children.join(""),"View profile");
+   await r.setStages([first,second]);
+   assert.equal(r.animation,undefined);
+   assert.equal(r.queries.length,2);
+   await r.resolve(1);
+   await act(async()=>{old.onComplete();old.onStart();old.onError();});
+   assert.equal(r.tree.root.findAllByType("Entrance").length,1);
+   assert.equal(r.button.props.accessibilityLabel,"View Member b");
+   await r.setStages([first]);
+   assert.equal(r.animation,undefined);
+   assert.equal(r.queries.length,2);
+   assert.equal(r.timers.size,0);
+ }finally{await r.unmount();}
+});
+test("Opening a profile clears a running or queued effect and consumes hidden joins without replay",async()=>{
+ const r=runtime(),a=notice("a"),b=notice("b"),c=notice("c"),d=notice("d");
+ const stage=(paused,notices)=>r.setStages([{id:"visit",paused,notices}]);
+ try{
+  await stage(false,[a,b]);await r.resolve(0);const stale=r.animation.props;
+  await act(async()=>stale.onStart());
+  await stage(true,[a,b,c]);
+  assert.equal(r.animation,undefined);assert.equal(r.plaques.length,0);assert.equal(r.timers.size,0);
+  await stage(false,[a,b,c]);assert.equal(r.queries.length,1);assert.equal(r.button,undefined);
+  await stage(false,[a,b,c,d]);await r.resolve(1);await act(async()=>stale.onComplete());
+  assert.equal(r.button.props.accessibilityLabel,"View Member d");
+  assert.equal(r.tree.root.findAllByType("Entrance").length,1);
+ }finally{await r.unmount();}
+});
+
+test("Reopening a visit ignores late artwork from its previously mounted stage", async () => {
+  const r = runtime(), a = notice("old"), b = notice("fresh");
+  const visit = notices => ({ id: "same-visit", notices });
+  try {
+    await r.setStages([visit([a])]);
+    await r.setStages([]);
+    await r.setStages([visit([a, b])]);
+    assert.equal(r.queries.length, 2);
+    assert.equal(r.queries[1].userId, b.user_id);
+    await r.resolve(1, "blazing_motorcycle");
+    await r.resolve(0, "motorcycle");
+    assert.equal(r.animation.props.variant, "blazing_motorcycle");
+    assert.equal(r.entranceMounts, 1);
+  } finally { await r.unmount(); }
+  assert.equal(r.timers.size, 0);
 });

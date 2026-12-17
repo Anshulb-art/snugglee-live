@@ -3,7 +3,7 @@ import { AccessibilityInfo, Animated, AppState, Easing, Image, ImageSourcePropTy
 import { SovereignEntrance } from './SovereignEntrance';
 import { entranceDurationMs, atlasPreviewDurationMs, cinematicFrameAt, cinematicMotion, entranceFrameAt, fitEntranceArtwork, atlasFrameAspectRatio, entranceTravel, entranceContentRect, entranceContentAspectRatio, atlasCropLayout } from './entrancePlayback';
 import { MotorcycleEntrance } from './MotorcycleEntrance';
-import { EntranceAtmosphere } from './EntranceAtmosphere';
+import { EntranceAtmosphere, PalaceVignette } from './EntranceAtmosphere';
 import { VehicleEntrance } from './VehicleEntrance';
 import { vehicleEntranceClip, type CinematicEntranceVariant } from './vehicleEntranceMotion';
 import { VEHICLE_ART } from './vehicleEntranceTextures';
@@ -258,6 +258,7 @@ function FramePlayer({ variant, asset, cinematic, airborne, centered, compact, l
             transform: [{ translateX: atlasLayout.left - leftInset }, { translateY: atlasLayout.top }],
           } : { position: 'absolute', ...atlasLayout }}/>
         </View> : asset.frames.map((source, i) => <Image key={i} source={source} fadeDuration={0} resizeMode="contain" onLoad={() => imageLoaded(i)} onError={artworkError} style={[StyleSheet.absoluteFill, { opacity: i === index ? 1 : 0 }]}/>)}
+        {cinematic && variant === 'celestial_sovereign' && <PalaceVignette/>}
       </Animated.View>
     </View>
   );

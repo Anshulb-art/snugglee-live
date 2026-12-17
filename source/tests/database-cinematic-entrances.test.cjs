@@ -98,6 +98,10 @@ test(
       "update public.cosmetics set coin_price=7234, vip_required=8, duration_days=60 where sku=$1",
       [motorcycle],
     );
+    const flight = async () =>
+      (await db.query("select * from public.cosmetics where sku='entrance_classic_flight_supercar'")).rows[0];
+    const car = await flight();
+    assert.match(car.description, /jet formation/);
     const [item] = await catalog();
     assert.match(item.description, /2\.1-second/);
     await db.query(
@@ -110,6 +114,11 @@ test(
     const updated = (await catalog()).find((row) => row.sku === motorcycle);
     assert.match(updated.description, /eight-second/);
     assert.deepEqual({ ...updated, description: item.description }, item);
+    const solo = await flight();
+    assert.match(solo.description, /cobalt coupe/);
+    assert.doesNotMatch(solo.description, /jets?|formation/);
+    assert.deepEqual({ ...solo, description: car.description }, car);
+    await db.query("update public.cosmetics set description='Studio coupe' where id=$1", [car.id]);
     const receipt = await asUser(
       db,
       user,
@@ -136,6 +145,7 @@ test(
     );
     const customized = await catalog();
     await db.exec(install);
+    assert.equal((await flight()).description, "Studio coupe");
     assert.deepEqual(await catalog(), customized);
     assert.deepEqual(await asUser(db, user, catalog), []);
     assert.deepEqual(await ownership(), before);

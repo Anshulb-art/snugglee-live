@@ -19,7 +19,7 @@ export const VehicleGroundLight = memo(function VehicleGroundLight({ palette, wi
         <Stop offset=".37" stopColor={palette.accent} stopOpacity=".32"/>
         <Stop offset="1" stopColor={palette.accent} stopOpacity="0"/>
       </RadialGradient>
-      <LinearGradient id={id + 'floor'} x1="0" y1="0" x2="1" y2="0">
+      <LinearGradient id={id + 'floor'} x1="0%" y1="0%" x2="100%" y2="0%">
         <Stop offset="0" stopColor={palette.accent} stopOpacity="0"/>
         <Stop offset=".52" stopColor={palette.glow} stopOpacity=".64"/>
         <Stop offset="1" stopColor={palette.accent} stopOpacity="0"/>
@@ -29,6 +29,29 @@ export const VehicleGroundLight = memo(function VehicleGroundLight({ palette, wi
     <Ellipse cx="170" cy="31" rx="150" ry="27" fill={`url(#${id}shadow)`}/>
     <Path d="M13 43 Q142 48 327 44 Q203 54 13 43 Z M66 53 Q165 56 299 51 Q190 61 66 53 Z"
       fill={`url(#${id}floor)`}/>
+  </Svg>;
+});
+
+export const VehicleRoadReflection = memo(function VehicleRoadReflection({ color, width, height }: {
+  color: string; width: number; height: number;
+}) {
+  const id = 'road' + useId().replace(/[^a-z0-9]/gi, '');
+  return <Svg width={width} height={height} viewBox="0 0 145 47" preserveAspectRatio="none">
+    <Defs>
+      <RadialGradient id={id + 'pool'}>
+        <Stop offset="0" stopColor={color} stopOpacity=".72"/>
+        <Stop offset=".39" stopColor={color} stopOpacity=".29"/>
+        <Stop offset="1" stopColor={color} stopOpacity="0"/>
+      </RadialGradient>
+      <LinearGradient id={id + 'strip'} x1="0%" y1="0%" x2="100%" y2="0%">
+        <Stop offset="0" stopColor={color} stopOpacity="0"/>
+        <Stop offset=".5" stopColor="#FFFFFF" stopOpacity=".79"/>
+        <Stop offset="1" stopColor={color} stopOpacity="0"/>
+      </LinearGradient>
+    </Defs>
+    <Ellipse cx="72" cy="21" rx="72" ry="21" fill={`url(#${id}pool)`}/>
+    <Path d="M4 17L136 15L88 18L4 17ZM32 24L117 22L83 25L32 24ZM58 29L96 28L79 30Z"
+      fill={`url(#${id}strip)`}/>
   </Svg>;
 });
 
@@ -43,7 +66,7 @@ export const VehicleLens = memo(function VehicleLens({ color, width, height }: {
         <Stop offset=".22" stopColor={color} stopOpacity=".62"/>
         <Stop offset="1" stopColor={color} stopOpacity="0"/>
       </RadialGradient>
-      <LinearGradient id={id + 'slit'} x1="0" y1="0" x2="1" y2="0">
+      <LinearGradient id={id + 'slit'} x1="0%" y1="0%" x2="100%" y2="0%">
         <Stop offset="0" stopColor={color} stopOpacity="0"/>
         <Stop offset=".5" stopColor="#FFFFFF" stopOpacity=".89"/>
         <Stop offset="1" stopColor={color} stopOpacity="0"/>
@@ -70,7 +93,7 @@ export const VehicleLightSweep = memo(function VehicleLightSweep({ palette, alph
           <Stop offset=".44" stopColor={palette.accent} stopOpacity=".31"/>
           <Stop offset="1" stopColor={palette.accent} stopOpacity="0"/>
         </RadialGradient>
-        <LinearGradient id={id + 'trace'} x1="0" y1="0" x2="1" y2="0">
+        <LinearGradient id={id + 'trace'} x1="0%" y1="0%" x2="100%" y2="0%">
           <Stop offset="0" stopColor={palette.accent} stopOpacity="0"/>
           <Stop offset=".55" stopColor={palette.glow} stopOpacity=".66"/>
           <Stop offset="1" stopColor={palette.accent} stopOpacity="0"/>

@@ -12,6 +12,7 @@ const { atlasDurationMs, cinematicFrameAt, cinematicMotion } = require('./cinema
 exports.cinematicFrameAt = cinematicFrameAt;
 exports.cinematicMotion = cinematicMotion;
 exports.entranceDurationMs = variant => variant === 'blazing_motorcycle' ? 8000
+  : variant === 'motorcycle' ? 6500
   : classicEntranceSpec(variant)?.durationMs ?? atlasDurationMs(variant) ?? exports.ENTRANCE_DURATION_MS;
 
 // Keep compact catalog loops at their original cadence.

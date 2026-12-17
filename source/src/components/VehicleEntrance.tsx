@@ -55,12 +55,12 @@ export const VehicleEntrance = memo(function VehicleEntrance({
   }, [poster, required]);
 
   useEffect(() => {
-    let mounted = true;
-    void AccessibilityInfo.isReduceMotionEnabled().then(value => { if (mounted) setReduced(value); })
-      .catch(() => { if (mounted) setReduced(true); });
-    const motion = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduced);
+    let mounted = true, changed = false;
+    void AccessibilityInfo.isReduceMotionEnabled().then(value => { if (mounted && !changed) setReduced(value); })
+      .catch(() => { if (mounted && !changed) setReduced(true); });
+    const motion = AccessibilityInfo.addEventListener('reduceMotionChanged', value => { changed = true; setReduced(value); });
     const app = AppState.addEventListener('change', state => setActive(state === 'active'));
-    return () => { mounted = false; motion.remove(); app.remove(); };
+    return () => { mounted = false; motion?.remove(); app?.remove(); };
   }, []);
   const ready = reduced !== null && (reduced ? posterReady : motionReady);
   useEffect(() => {

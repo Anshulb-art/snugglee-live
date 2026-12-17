@@ -8,7 +8,7 @@ function runtime(options={}){
  const ownership=options.ownership||[{cosmetic_id:'royal',equipped:true,expires_at:null,source:'purchase'}];
  const badgeOwnership=[{badge_id:'founder',equipped:true,source:'achievement',acquired_at:'2026-09-01T00:00:00Z'}];
  const badgeCatalog=[{id:'founder',name:'Founder',artwork_key:'founder',rarity:'royal',description:'A founding member'},{id:'champion',name:'Champion',artwork_key:'champion',rarity:'epic',description:'Win a tournament'}];
- const rn={useWindowDimensions:()=>({width:390,height:844}),View:'View',Text:'Text',Image:'Image',Pressable:'Button',ScrollView:'Scroll',ActivityIndicator:'Spinner',Modal:({visible,children})=>visible?children:null,StyleSheet:{create:x=>x,absoluteFill:{position:'absolute',inset:0}},Alert:{alert:(...args)=>alerts.push(args)},AccessibilityInfo:{isReduceMotionEnabled:async()=>Boolean(options.reducedMotion),addEventListener:(_,cb)=>{listeners.reduce=cb;return{remove:()=>delete listeners.reduce};}},Animated:{View:'AnimatedView',Value:class{constructor(v){this.v=v;}setValue(v){this.v=v;}stopAnimation(){}interpolate(v){return v;}},timing:(v,c)=>({v,c,start(){},stop(){}}),sequence:steps=>({steps}),loop:sequence=>{const a={sequence,started:false,stopped:false,start(){this.started=true;},stop(){this.stopped=true;}};animations.push(a);return a;}}};
+ const rn={AppState:{currentState:'active',addEventListener:(_,cb)=>{listeners.state=cb;return{remove:()=>delete listeners.state}}},useWindowDimensions:()=>({width:390,height:844}),View:'View',Text:'Text',Image:'Image',Pressable:'Button',ScrollView:'Scroll',ActivityIndicator:'Spinner',Modal:({visible,children})=>visible?children:null,StyleSheet:{create:x=>x,absoluteFill:{position:'absolute',inset:0}},Alert:{alert:(...args)=>alerts.push(args)},AccessibilityInfo:{isReduceMotionEnabled:async()=>Boolean(options.reducedMotion),addEventListener:(_,cb)=>{listeners.reduce=cb;return{remove:()=>delete listeners.reduce};}},Animated:{View:'AnimatedView',Value:class{constructor(v){this.v=v;}setValue(v){this.v=v;}stopAnimation(){}interpolate(v){return v;}},timing:(v,c)=>({v,c,start(){},stop(){}}),sequence:steps=>({steps}),loop:sequence=>{const a={sequence,started:false,stopped:false,start(){this.started=true;},stop(){this.stopped=true;}};animations.push(a);return a;}}};
  const icon=new Proxy({}, {get:(_,k)=>String(k)});
  const profile={id:'viewer',display_name:'Alex',role:'user',verified:false};
  const auth={profile,wallet:{coins:500,crystals:50},vip:null,aristocracy:null,refreshAccount:async()=>{calls.push(['refresh']);}};
@@ -16,10 +16,13 @@ function runtime(options={}){
  const customization={setEquippedStyle:async(kind,id,action)=>{calls.push(['equip',kind,id,action]);if(options.equipGate)await options.equipGate.promise;if(options.failEquip)throw new Error('Connection interrupted');const rows=kind==='badge'?badgeOwnership:ownership,key=kind==='badge'?'badge_id':'cosmetic_id';for(const row of rows)row.equipped=action==='equip'&&row[key]===id;},acquireCosmetic:async id=>{calls.push(['acquire',id]);if(!ownership.find(r=>r.cosmetic_id===id))ownership.push({cosmetic_id:id,equipped:false,expires_at:null,source:'purchase'});else ownership.find(r=>r.cosmetic_id===id).expires_at=null;return{ok:true};}};
  function load(file){file=path.resolve(file);if(cache.has(file))return cache.get(file).exports;const m={exports:{}};cache.set(file,m);let text=fs.readFileSync(file,'utf8');const code=ts.transpileModule(text,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true,target:ts.ScriptTarget.ES2022}}).outputText;const req=id=>{
   if(id==='react-native')return rn;if(id==='react-native-svg')return{...icon,default:'Svg'};if(id==='expo-linear-gradient')return{LinearGradient:'Gradient'};if(id==='lucide-react-native')return icon;
-  if(id==='@react-navigation/native')return{useFocusEffect:fn=>React.useEffect(fn,[fn])};if(id==='react-native-safe-area-context')return{useSafeAreaInsets:()=>({top:47,bottom:34,left:0,right:0})};
+  if(id==='@react-navigation/native')return{useIsFocused:()=>options.focused!==false,useFocusEffect:fn=>React.useEffect(fn,[fn])};if(id==='react-native-safe-area-context')return{useSafeAreaInsets:()=>({top:47,bottom:34,left:0,right:0})};
   if(id.endsWith('/AuthContext'))return{useAuth:()=>auth};if(id.endsWith('/supabase'))return{supabase};if(id.endsWith('/customization'))return customization;
-  if(id.endsWith('/RoomStyleCard'))return {RoomStyleCard:()=>null,useEquippedStyle:()=>({})};
-  if(id.endsWith('/MembershipDecorations'))return{MembershipDecorations:()=>null};if(id.endsWith('/CosmeticPreview'))return{CosmeticPreview:()=>null};if(id.endsWith('/PremiumArt'))return{BadgeArtwork:()=>null};
+  if(id==='./RoomTone')return require('./room-tone-harness.cjs');
+  if(id.endsWith('/VoiceIcons'))return icon;
+  if(id.endsWith('/RoomEntranceReplay'))return {RoomEntranceReplay:'PrivateReplay'};
+  if(id.endsWith('/RoomStyleCard')&&!options.realStyle)return {RoomStyleCard:()=>null,useEquippedStyle:()=>({})};
+  if(id.endsWith('/MembershipDecorations'))return{MembershipDecorations:()=>null};if(id.endsWith('/CosmeticPreview'))return{CosmeticPreview:p=>p.thumbnail?null:React.createElement('ModalPreview',p)};if(id.endsWith('/PremiumArt'))return{BadgeArtwork:()=>null};
   if(id==='./PhotoLightbox')return{PhotoLightbox:props=>React.createElement('Lightbox',props)};if(id==='./SovereignArtwork')return{SOVEREIGN_FRAME:'sovereign.png'};if(id==='./PremiumFrameArt')return{PremiumFrameArt:()=>null};if(id.endsWith('.png'))return id;
   if(id.startsWith('.')){let f=path.resolve(path.dirname(file),id);if(!path.extname(f))f=['.tsx','.ts','.js'].map(ext=>f+ext).find(fs.existsSync);if(!f)throw new Error(`Cannot resolve ${id} from ${file}`);return load(f);}return require(id);
  };new Function('require','module','exports',code)(req,m,m.exports);return m.exports;}
@@ -72,7 +75,7 @@ test('frame motion follows speaking and immediately honors reduced-motion change
 });
 
 test('room shortcut lists featured entrances immediately without granting, buying or equipping one', async () => {
- const cosmetics=['aurora','dragon_crown','blazing_motorcycle','phoenix_pursuit','eclipse_run']
+ const cosmetics=['aurora','dragon_crown','blazing_motorcycle','phoenix_pursuit','eclipse_run','classic_rosso_wings','phoenix_rebirth','classic_flight_supercar']
    .map(id=>frame(id,{type:'entrance',name:id,sku:'entrance_'+id}));
  const r=runtime({cosmetics,ownership:[]});
  const C=r.load(base+'/screens/CosmeticsScreen.tsx').CosmeticsScreen;
@@ -80,9 +83,36 @@ test('room shortcut lists featured entrances immediately without granting, buyin
  await act(async()=>{tree=create(React.createElement(C,{navigation:{},route:{params:{showEntrances:true}}}));});
  try {
    const previews=tree.root.findAllByType('Button').map(n=>n.props.accessibilityLabel).filter(s=>s?.startsWith('Preview '));
-   assert.deepEqual(previews,['Preview blazing_motorcycle','Preview phoenix_pursuit','Preview eclipse_run','Preview dragon_crown','Preview aurora']);
+   assert.deepEqual(previews,['Preview blazing_motorcycle','Preview classic_rosso_wings','Preview phoenix_rebirth',
+     'Preview classic_flight_supercar','Preview dragon_crown','Preview phoenix_pursuit','Preview eclipse_run','Preview aurora']);
    await act(()=>button(tree,previews[0]).props.onPress());
    assert.ok(button(tree,'Close preview'));
    assert.deepEqual(r.calls,[]);
  } finally {await act(()=>tree.unmount());}
+});
+
+test('A bag replay yields to the modal and never restarts after blur or background',async()=>{
+ const options={realStyle:true,focused:true,cosmetics:[frame('flight',{type:'entrance',name:'Flight',sku:'entrance_private_jet'})],
+  ownership:[{cosmetic_id:'flight',equipped:true,expires_at:null,source:'purchase'}]};
+ const r=runtime(options),C=r.load(base+'/screens/CosmeticsScreen.tsx').CosmeticsScreen;
+ const render=()=>React.createElement(C,{navigation:{}});
+ let tree;await act(async()=>{tree=create(render());});
+ const press=label=>act(async()=>{const btn=button(tree,label);assert.ok(btn,'missing '+label);btn.props.onPress();});
+ const count=()=>[tree.root.findAllByType('PrivateReplay').length,tree.root.findAllByType('ModalPreview').length];
+ try{
+  await press('Entrances');await press('Preview entrance');assert.deepEqual(count(),[1,0]);
+  const stale=tree.root.findByType('PrivateReplay').props;
+  await press('Preview Flight');assert.deepEqual(count(),[0,1]);
+  const oldClose=button(tree,'Close preview').props.onPress;
+  await press('Close preview');assert.deepEqual(count(),[0,0]);
+  await press('Preview entrance');await act(async()=>{stale.onComplete();stale.onError('old');});
+  assert.deepEqual(count(),[1,0]);assert.doesNotMatch(text(tree.root),/couldn’t load/);
+  await press('Preview Flight');await act(async()=>oldClose());
+  assert.deepEqual(count(),[0,1]);
+  options.focused=false;await act(async()=>tree.update(render()));assert.deepEqual(count(),[0,0]);
+  options.focused=true;await act(async()=>tree.update(render()));assert.deepEqual(count(),[0,0]);
+  await press('Preview entrance');await act(async()=>r.listeners.state('background'));
+  assert.deepEqual(count(),[0,0]);await act(async()=>r.listeners.state('active'));
+  assert.deepEqual(count(),[0,0]);
+ }finally{await act(()=>tree.unmount());}
 });

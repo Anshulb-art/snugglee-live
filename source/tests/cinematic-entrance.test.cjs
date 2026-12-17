@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { act } = require('react-test-renderer');
 const { runtime } = require('./support/vehicle-entrance-runtime.cjs');
-const { vehicleEntranceClip, curvesFor, sample } = require('../src/components/vehicleEntranceMotion');
+const { vehicleEntranceClip, curvesFor, sample, rotorCurves } = require('../src/components/vehicleEntranceMotion');
 const { entranceDurationMs } = require('../src/components/entrancePlayback');
 const { resolveEntrance } = require('../src/components/entranceCatalog');
 
@@ -49,7 +49,7 @@ for (const variant of newEntrances) test(`${variant} plays one full motion scene
   } finally { await h.close(); }
 });
 
-test('Flight has four visible camera passes; reduced motion loads only the side-view poster', async () => {
+test('Flight uses three camera angles of one car and loads only the side-view poster in reduced motion', async () => {
   const h = runtime({ reduced: true, width: 320 });
   try {
     await h.mount({ variant: 'flight_supercar', compact: true });
@@ -59,7 +59,8 @@ test('Flight has four visible camera passes; reduced motion loads only the side-
     await h.load();
     assert.equal(h.motions.length, 0);
     assert.equal(h.timers.size, 0);
-    const samples = [.18, .37, .65, .89];
+    const samples = [.18, .37, .89];
+    assert.deepEqual(vehicleEntranceClip('flight_supercar').shots.map(s => s.art), ['flight-front','flight-side','flight-rear']);
     vehicleEntranceClip('flight_supercar').shots.forEach((shot, i) => assert.equal(sample(curvesFor(shot)[4], samples[i]), 1));
   } finally { await h.close(); }
 });
@@ -109,4 +110,44 @@ test('backgrounding a room arrival completes it while Shop animation can resume'
     assert.equal(h.listeners.size, 0);
     assert.equal(h.timers.size, 0);
   }
+});
+
+test('each vehicle has its own full-length pass and only one visible body at every sampled instant', async () => {
+  const durations = [6500,7500,8000,7000,8000,7000,7000,7000,6500,6500];
+  for (const [index, variant] of newEntrances.entries()) {
+    const h = runtime({ width: 355 });
+    try {
+      await h.mount({ variant }, 164);
+      await h.load();
+      assert.equal(h.motions[0].config.duration, durations[index]);
+      assert.ok(h.images().every(image => !String(image.props.source).includes('flight-formation')));
+      const visibility = vehicleEntranceClip(variant).shots.map(shot =>
+        h.tree.root.findByProps({ testID: 'vehicle-shot-' + shot.art }).props.style[1].opacity.animationTrack);
+      const samples = Array.from({length: 999}, (_, i) => (i + 1) / 1000);
+      for (const cut of [.255, .724]) samples.push(cut - 1e-8, cut, cut + 1e-8);
+      for (const t of samples) {
+        const visible = visibility.filter(curve => sample(curve, t) > 0);
+        assert.equal(visible.length, 1, variant + ' at ' + t);
+      }
+    } finally { await h.close(); }
+  }
+});
+
+test('Rosso changes body once at each hinge transition and wheel rotation stops while doors are up', async () => {
+  const h = runtime();
+  try {
+    await h.mount({ variant: 'rosso_wings' });
+    await h.load();
+    const [closed, cabin] = ['closed','open'].map(name =>
+      h.tree.root.findByProps({ testID: 'vehicle-body-' + name }).props.style[1].opacity.animationTrack);
+    for (let i = 0; i <= 1000; i++) {
+      const t = i / 1000;
+      assert.deepEqual([sample(closed,t), sample(cabin,t)], t > .267 && t <= .819 ? [0,1] : [1,0]);
+    }
+    const { times, angles, opacity } = rotorCurves(vehicleEntranceClip('rosso_wings').shots[0]);
+    const parked = times.flatMap((time, i) => time >= .267 && time <= .819 ? [i] : []);
+    assert.ok(parked.length > 4);
+    assert.ok(parked.every(i => angles[i] === angles[parked[0]] && opacity[i] === 0));
+    assert.ok(angles.at(-1) > angles[parked[0]]);
+  } finally { await h.close(); }
 });

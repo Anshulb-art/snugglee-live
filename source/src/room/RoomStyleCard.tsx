@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Crown, Play, Sparkles, X } from "../components/VoiceIcons";
 import { RoomEntranceReplay } from "./RoomEntranceReplay";
@@ -93,20 +93,33 @@ export function RoomStyleCard({
   name,
   frame,
   entrance,
+  paused = false,
 }: {
   name: string;
   frame?: RoomCosmetic;
   entrance?: RoomCosmetic;
+  paused?: boolean;
 }) {
   const tone = useRoomTone();
-  const [playing, setPlaying] = useState<string | null>(null);
+  const [playing, setPlaying] = useState<{ run: number; subject: string } | null>(null);
+  const generation = useRef(0);
   const [error, setError] = useState(false);
   const variant = entrance && resolveEntrance(entrance.sku, entrance.name);
-  const active = !!entrance && playing === entrance.sku;
+  const subject = JSON.stringify([name, entrance?.sku, entrance?.name, entrance?.expires_at]);
+  const active = !paused && !!entrance && playing?.subject === subject;
   useEffect(() => {
     setError(false);
     setPlaying(null);
-  }, [entrance?.sku, name]);
+    return () => { generation.current++; };
+  }, [subject, paused]);
+  // A stopped player can still deliver a completion or an error. It cannot
+  // close a replay of the same item, or replace its status with an old error.
+  const finish = (failed: boolean) => {
+    if (!playing || generation.current !== playing.run) return;
+    generation.current++;
+    setPlaying(null);
+    setError(failed);
+  };
   if (!frame && !entrance) return null;
   return (
     <View
@@ -133,16 +146,13 @@ export function RoomStyleCard({
           style={{ borderRadius: 16, overflow: "hidden", backgroundColor: tone.base }}
         >
           <RoomEntranceReplay
-            key={entrance.sku}
+            key={playing.run}
             name={name}
             sku={entrance.sku}
             entranceName={entrance.name}
             variant={variant}
-            onComplete={() => setPlaying(null)}
-            onError={() => {
-              setPlaying(null);
-              setError(true);
-            }}
+            onComplete={() => finish(false)}
+            onError={() => finish(true)}
           />
         </View>
       )}
@@ -156,9 +166,12 @@ export function RoomStyleCard({
           accessibilityRole="button"
           accessibilityLabel={active ? "Stop entrance preview" : "Preview entrance"}
           accessibilityHint="Only you see this preview"
+          disabled={paused}
           onPress={() => {
+            if (paused) return;
             setError(false);
-            setPlaying(active ? null : entrance.sku);
+            const run = ++generation.current;
+            setPlaying(active ? null : { run, subject });
           }}
           style={({ pressed }) => ({
             gap: 7,

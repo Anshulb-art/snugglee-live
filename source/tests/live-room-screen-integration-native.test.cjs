@@ -16,6 +16,7 @@ function runtime({ role = 'listener', initialGame, resetBackground = false, dime
   const calls = [], alerts = [], heart = { mounts: 0, unmounts: 0 };
   const createdBackground = { preparing: false, error: '', retry: () => calls.push(['retry-background']) };
   let creationOptions;
+  const screen = {focused:true}, states = new Set();
   const room = 'room-a', uid = role === 'host' ? 'host' : 'viewer';
   const platformRole = ['owner', 'super_admin'].includes(role) ? role : 'user';
   const member = (id, roomRole, seat) => ({ user_id: id, room_role: roomRole, seat_number: seat, mic_muted: true, profiles: { display_name: id === 'host' ? 'Ayrin' : 'Member', public_id: id === 'host' ? 1001 : 10501 } });
@@ -36,11 +37,11 @@ function runtime({ role = 'listener', initialGame, resetBackground = false, dime
     channel() { const builder = { on() { return builder; }, subscribe() { return builder; } }; return builder; }, removeChannel: async () => {},
   };
   const FlatList = React.forwardRef((props, ref) => { React.useImperativeHandle(ref, () => ({ scrollToEnd() {} })); return React.createElement('List', props); });
-  const rn = { AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) }, ActivityIndicator: 'ActivityIndicator', Alert: { alert: (...args) => alerts.push(args) }, ImageBackground: 'Background', Keyboard: { dismiss: () => calls.push(['keyboard-dismiss']) }, KeyboardAvoidingView: 'KeyboardAvoidingView', Platform: { OS: 'android' }, Pressable: 'Button', ScrollView: 'Scroll', Text: 'Text', View: 'View', TextInput: 'Input', FlatList, useWindowDimensions: () => dimensions };
+  const rn = { AppState: { currentState: 'active', addEventListener: (_,fn) => {states.add(fn);return { remove() { states.delete(fn); } };} }, ActivityIndicator: 'ActivityIndicator', Alert: { alert: (...args) => alerts.push(args) }, ImageBackground: 'Background', Keyboard: { dismiss: () => calls.push(['keyboard-dismiss']) }, KeyboardAvoidingView: 'KeyboardAvoidingView', Platform: { OS: 'android' }, Pressable: 'Button', ScrollView: 'Scroll', Text: 'Text', View: 'View', TextInput: 'Input', FlatList, useWindowDimensions: () => dimensions };
   const mocks = {
     "../components/Avatar": {Avatar:"Avatar"},
     'react-native': rn, 'expo-status-bar': { StatusBar: 'StatusBar' },
-    '@react-navigation/native': { useFocusEffect: fn => React.useEffect(fn, [fn]) },
+    '@react-navigation/native': { useIsFocused: () => screen.focused, useFocusEffect: fn => React.useEffect(fn, [fn]) },
     'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) },
     'lucide-react-native': new Proxy({}, { get: (_, name) => name }),
     'expo-linear-gradient': { LinearGradient: 'LinearGradient' },
@@ -67,7 +68,7 @@ function runtime({ role = 'listener', initialGame, resetBackground = false, dime
     './RoomActionBar': { RoomActionBar: 'ActionBar', RoomConnectionIndicator: 'ConnectionIndicator' },
     './RoomReactionLayer': { RoomReactionLayer: function Reaction({ enabled, ...props }) { const [queued, setQueued] = React.useState(0); React.useEffect(() => { heart.mounts++; return () => { heart.unmounts++; }; }, []); return React.createElement('Hearts', { ...props, enabled, queued, onPress: origin => { if (enabled) { setQueued(value => value + 1); props.onBurst?.(1, origin); } } }); } },
     './RoomHeartOverlay': { RoomHeartOverlay: React.forwardRef((props, ref) => { React.useImperativeHandle(ref, () => ({ burst: (amount, origin) => calls.push(['heart-burst', amount, origin]), clear() {} }), []); return React.createElement('HeartOverlay', props); }) },
-    './RoomEvents': { RoomJoinEvent: ({ children }) => React.createElement('JoinEvent', {}, children) },
+    './RoomEvents': { RoomJoinEvent: props => React.createElement('JoinEvent', props) },
     './useRoomVisitStart': { useRoomVisitStart: () => ({ startedAt: '2026-10-18T00:00:00Z', error: '' }) },
     './useCreatedRoomBackground': { useCreatedRoomBackground: options => { creationOptions = options; return createdBackground; } },
     './UserQuickProfile': { UserQuickProfile: 'QuickProfile' },
@@ -83,7 +84,7 @@ function runtime({ role = 'listener', initialGame, resetBackground = false, dime
   const props = { route: { params: { roomId: room, ...(initialGame ? { game: initialGame } : {}), ...(resetBackground ? { resetBackground: true } : {}) } }, navigation: { canGoBack: () => true, goBack: () => calls.push(['back']), navigate: (...args) => calls.push(['navigate', ...args]), setParams: args => calls.push(['params', args]) } };
   let tree;
   return {
-    snapshot, calls, alerts, heart, createdBackground,
+    snapshot, calls, alerts, heart, createdBackground, screen, states,
     get creationOptions() { return creationOptions; },
     get tree() { return tree; },
     get actions() { return tree.root.findAllByType('Action').map(node => node.props.label); },
@@ -366,4 +367,29 @@ test('the entrance preview shortcut opens the entrance catalog directly', async 
     assert.deepEqual(r.calls.find(([op])=>op==='navigate'),['navigate','Cosmetics',{showEntrances:true}]);
     assert.ok(!r.calls.some(([op]) => op === 'leave'));
   } finally { await r.unmount(); }
+});
+
+test('Live arrivals yield to profile replays, overlays, background and route blur',async()=>{
+ const keyboardState={visible:false},r=runtime({keyboardState});await r.mount();
+ const events=()=>r.tree.root.findByType('JoinEvent').props;
+ try {
+  assert.equal(events().paused,false);
+  await act(async()=>events().onPerson('host'));
+  assert.equal(events().paused,true);
+  assert.equal(r.tree.root.findAllByType('QuickProfile').length,1);
+  r.screen.focused=false;await r.update();
+  assert.equal(r.tree.root.findAllByType('QuickProfile').length,0);
+  assert.equal(events().paused,true);
+  r.screen.focused=true;await r.update();
+  await act(async()=>r.tree.root.findByType('QuickProfile').props.onClose());
+  assert.equal(events().paused,false);
+  await r.more();assert.equal(events().paused,true);
+  await r.closeMenu();assert.equal(events().paused,false);
+  await act(async()=>r.bar.props.onGames());assert.equal(events().paused,true);
+  await act(async()=>r.game.props.onClose());assert.equal(events().paused,false);
+  keyboardState.visible=true;await r.update();assert.equal(events().paused,true);
+  keyboardState.visible=false;await r.update();
+  await act(async()=>r.states.forEach(cb=>cb('background')));assert.equal(events().paused,true);
+  await act(async()=>r.states.forEach(cb=>cb('active')));assert.equal(events().paused,false);
+ }finally{await r.unmount();}
 });

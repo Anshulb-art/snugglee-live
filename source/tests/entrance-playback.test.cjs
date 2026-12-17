@@ -20,7 +20,7 @@ test('untailored entrances retain the original four-second playback duration', (
   const { entranceDurationMs } = require('../src/components/entrancePlayback');
   assert.equal(ENTRANCE_DURATION_MS, 4000);
   assert.equal(entranceDurationMs('sovereign_gate'), ENTRANCE_DURATION_MS);
-  assert.equal(entranceDurationMs('motorcycle'), ENTRANCE_DURATION_MS);
+  assert.equal(entranceDurationMs('unknown'), ENTRANCE_DURATION_MS);
 });
 test('all seventeen variants point to distinct bundled 16-frame RGBA PNG atlases', () => {
   const player = readFileSync(path.join(__dirname, '../src/components/AnimatedEntranceSequence.tsx'), 'utf8');
@@ -70,7 +70,7 @@ test('standard passes visit each authored frame once, with a loop only at the pr
   assert.equal(entranceFrameAt(duration * 3, duration, 16, true), 0);
 });
 
-test('cinematic timing covers every bundled atlas and leaves dedicated vehicles and compact loops alone', () => {
+test('cinematic timing covers every bundled atlas and retains the original compact atlas cadence', () => {
   const { entranceDurationMs, atlasPreviewDurationMs } = require('../src/components/entrancePlayback');
   const player = readFileSync(path.join(__dirname, '../src/components/AnimatedEntranceSequence.tsx'), 'utf8');
   const entries = [...player.matchAll(/(\w+): \{ format: 'atlas',/g)].map(match => match[1]);
@@ -79,7 +79,7 @@ test('cinematic timing covers every bundled atlas and leaves dedicated vehicles 
   for (const variant of entries) {
     assert.equal(entranceDurationMs(variant), extended.includes(variant) ? 8000 : 6500, variant);
   }
-  assert.equal(entranceDurationMs('gilded_hypercar'), 4200);
+  assert.equal(entranceDurationMs('gilded_hypercar'), 7500);
   assert.equal(entranceDurationMs('blazing_motorcycle'), 8000);
   assert.equal(atlasPreviewDurationMs('phoenix_rebirth'), 4000);
   assert.equal(atlasPreviewDurationMs('private_jet'), 4900);
