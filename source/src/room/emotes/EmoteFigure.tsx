@@ -11,7 +11,8 @@ type Drive = (channel: Channel, track: Track, size: number) => unknown;
 // Tracks give distances in hundredths of the figure; the screen needs points.
 const points = (channel: Channel, value: number, size: number) => (channel === "translateX" || channel === "translateY" ? (value * size) / 100 : value);
 const stillDrive = (phase: number): Drive => (channel, track, size) => {
-  const value = points(channel, sample(track, phase), size);
+  // Rounded so a value such as 1e-15 never reaches the screen as text.
+  const value = Math.round(points(channel, sample(track, phase), size) * 1000) / 1000;
   return channel === "rotate" ? `${value}deg` : value;
 };
 const liveDrive = (clock: InstanceType<typeof Animated.Value>): Drive => (channel, track, size) => {
@@ -37,7 +38,7 @@ function Figure({ emote, size, drive, Box }: { emote: Emote; size: number; drive
   const piece = (key: string, place: Record<string, unknown> | null, tracks: Tracks | undefined, art: React.ReactNode) =>
     <Box key={key} pointerEvents="none" style={[styles.fill, place, motion(tracks, size, drive)]}>{art}</Box>;
   const layer = (item: Layer, index: number) =>
-    piece(`${item.part}-${index}`, { left: `${item.x}%`, top: `${item.y}%`, width: `${item.w}%`, height: `${item.w}%`, transformOrigin: item.origin }, item.tracks, <PartArt part={item.part} tint={item.tint} />);
+    piece(`${item.part}-${index}`, { left: `${item.x}%`, top: `${item.y}%`, width: `${item.w}%`, height: `${item.w}%`, transformOrigin: item.origin }, item.tracks, <PartArt part={item.part} tint={item.tint} flip={item.flip} />);
   return <View pointerEvents="none" style={{ width: size, height: size }}>
     <Box pointerEvents="none" style={[styles.fill, styles.body, motion(emote.body, size, drive)]}>
       {piece("ear-left", styles.earLeft, emote.ears[0], <EarArt />)}
@@ -117,8 +118,8 @@ export function EmotePicker({ onPick, disabled = false, size = 52, color = "#F5E
 
 const styles = StyleSheet.create({
   fill: { position: "absolute", left: 0, top: 0, width: "100%", height: "100%" },
-  body: { transformOrigin: "50% 78%" }, earLeft: { transformOrigin: "24% 36%" }, earRight: { transformOrigin: "76% 36%" },
-  eyes: { transformOrigin: "50% 54%" }, mouth: { transformOrigin: "50% 72%" },
+  body: { transformOrigin: "50% 82%" }, earLeft: { transformOrigin: "29% 33%" }, earRight: { transformOrigin: "71% 33%" },
+  eyes: { transformOrigin: "50% 48%" }, mouth: { transformOrigin: "50% 72%" },
   tray: { flexDirection: "row", flexWrap: "wrap" },
   choice: { width: "25%", minHeight: 84, alignItems: "center", justifyContent: "center", gap: 4, paddingVertical: 8, borderRadius: 14 },
   pressed: { transform: [{ scale: 0.92 }], backgroundColor: "rgba(255,255,255,0.08)" }, off: { opacity: 0.45 },
