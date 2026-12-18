@@ -297,7 +297,7 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
         <Action label="Minimize room" onPress={back} />
       </View>
     );
-  const tone = getRoomTone(snapshot.room.theme_key, snapshot.room.background_url, quiet);
+  const tone = getRoomTone(snapshot.room.theme_key, snapshot.room.background_url, quiet, snapshot.room.style_key);
   const announcement = String(snapshot.settings?.announcement ?? "").trim();
   // Fit a third row and a short welcome on a typical phone. On smaller
   // screens the stage scrolls independently so chat stays in reach.
@@ -506,7 +506,11 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
                     viewerId={uid}
                     quiet={quiet}
                     collection={
-                      quiet ? "Minimal" : getRoomStyle(snapshot.room.theme_key, snapshot.room.background_url)
+                      quiet ? "Minimal"
+                      : snapshot.room.style_key === "moon" ? "Palace"
+                      : snapshot.room.style_key === "radio" ? "Music"
+                      : snapshot.room.style_key === "drift" ? "Minimal"
+                      : getRoomStyle(snapshot.room.theme_key, snapshot.room.background_url)
                     }
                     snapshot={snapshot}
                     onPerson={openPerson}

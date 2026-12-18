@@ -14,7 +14,10 @@ import { IconButton } from "./RoomSurface";
 function RoomBadge({ room, large = false }: { room: RoomSnapshot["room"]; large?: boolean }) {
   const tone = useRoomTone();
   const Badge = room.is_private ? Lock : Home;
-  const size = large ? 60 : 34, radius = large ? 17 : 10, badge = large ? 24 : 16;
+  const size = large ? 60 : 34;
+  const radius = large ? 17 : tone.key === "slipstream" ? 5 :
+    tone.key === "pavilion" || tone.key === "peachfm" ? 17 : 10;
+  const badge = large ? 24 : 16;
   return (
     <View pointerEvents="none" accessible={false} style={{ marginRight: large ? 5 : 2, width: size + 2, flexShrink: 0 }}>
       <LinearGradient
@@ -53,6 +56,11 @@ export const RoomHeader = memo(function RoomHeader({
 }) {
   const tone = useRoomTone();
   const host = snapshot.members.find((member) => member.user_id === snapshot.room.created_by);
+  const jade = tone.key === "pavilion";
+  const peach = tone.key === "peachfm";
+  const race = tone.key === "slipstream";
+  const controls = peach ? "#50311C" : tone.light;
+  const ink = peach ? "#402411" : tone.text;
   // Show listeners only, speakers already have portraits on stage.
   const listeners = snapshot.members
     .filter((member) => member.seat_number == null && member.profiles?.avatar_url)
@@ -65,10 +73,10 @@ export const RoomHeader = memo(function RoomHeader({
     .join(" · ");
   return (
     <View testID="room-header" style={h.root}>
-      <View style={h.primary}>
+      <View style={[h.primary, peach ? h.radio : race ? h.race : jade ? h.jade : undefined]}>
         <IconButton
           icon={ChevronDown}
-          color={tone.light}
+          color={controls}
           label="Minimize room and keep listening"
           onPress={onBack}
         />
@@ -82,17 +90,24 @@ export const RoomHeader = memo(function RoomHeader({
           style={({ pressed }) => [
             h.identity,
             { backgroundColor: tone.base + "CC", borderColor: tone.edge, opacity: pressed ? 0.72 : 1 },
+            peach ? h.radioIdentity : race ? h.raceIdentity : jade ? h.jadeIdentity : undefined,
           ]}
         >
           <RoomBadge room={snapshot.room} />
           <View style={h.copy}>
-            <Text numberOfLines={2} style={[h.title, { color: tone.text }]}>
+            <Text numberOfLines={2} style={[
+              h.title, { color: ink }, race ? h.visor : peach ? h.dial : jade ? h.inscription : undefined,
+            ]}>
               {snapshot.room.name}
             </Text>
-            <Text numberOfLines={1} style={[h.metadataText, { color: tone.muted }]}>
-              {metadata}
-            </Text>
+            <View style={h.frequency}>
+              {peach && <View pointerEvents="none" style={h.radioDot} />}
+              <Text numberOfLines={1} style={[h.metadataText, { color: peach ? "#754124" : tone.muted }]}>
+                {metadata}
+              </Text>
+            </View>
           </View>
+          {race && <View pointerEvents="none" style={h.racingStripe} />}
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -118,16 +133,16 @@ export const RoomHeader = memo(function RoomHeader({
               ))}
             </View>
           ) : (
-            <Users size={19} color={tone.light} accent={tone.accent} />
+            <Users size={19} color={controls} accent={peach ? "#AB350F" : tone.accent} />
           )}
-          <Text numberOfLines={1} style={[h.audienceText, { color: tone.text }]}>
+          <Text numberOfLines={1} style={[h.audienceText, { color: ink }]}>
             {snapshot.members.length}
           </Text>
         </Pressable>
         {onShare ? (
-          <IconButton icon={Share2} color={tone.light} label="Share room" onPress={onShare} />
+          <IconButton icon={Share2} color={controls} label="Share room" onPress={onShare} />
         ) : null}
-        <IconButton icon={MoreHorizontal} color={tone.light} label="More room controls" onPress={onMore} />
+        <IconButton icon={MoreHorizontal} color={controls} label="More room controls" onPress={onMore} />
       </View>
     </View>
   );
@@ -136,6 +151,27 @@ export const RoomHeader = memo(function RoomHeader({
 const h = StyleSheet.create({
   root: { paddingHorizontal: 6, paddingTop: 2, paddingBottom: 2 },
   primary: { flexDirection: "row", alignItems: "center", gap: 1, minHeight: 46 },
+  jade: { backgroundColor: "#002530BF", borderRadius: 27 },
+  jadeIdentity: { backgroundColor: "#052D35DF", borderColor: "#E8C387B8", borderRadius: 24 },
+  inscription: { letterSpacing: 0.15, color: "#FFEDC3" },
+  radio: {
+    backgroundColor: "#FFF0D0", borderRadius: 16, borderWidth: 1,
+    borderColor: "#9E5731", borderBottomWidth: 3, borderTopColor: "#FFF8EE",
+  },
+  radioIdentity: { backgroundColor: "transparent", borderColor: "transparent" },
+  radioDot: { width: 5, height: 5, borderRadius: 3, marginRight: 4, marginTop: 2, backgroundColor: "#CE4A20" },
+  frequency: { flexDirection: "row", alignItems: "center" },
+  dial: { fontWeight: "800", letterSpacing: -0.3 },
+  race: {
+    backgroundColor: "#08142BEB", borderTopLeftRadius: 12, borderBottomRightRadius: 12,
+    borderTopWidth: 1, borderTopColor: "#678ACE",
+  },
+  raceIdentity: { backgroundColor: "#172951", borderRadius: 4, borderColor: "#425F96", paddingRight: 10 },
+  racingStripe: {
+    position: "absolute", right: 3, top: 2, bottom: 2, width: 4,
+    backgroundColor: "#C9FB43", transform: [{ skewX: "-9deg" }],
+  },
+  visor: { fontStyle: "italic", fontWeight: "900", letterSpacing: 0.25 },
   identity: {
     flex: 1,
     minWidth: 0,

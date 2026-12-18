@@ -1,5 +1,5 @@
 import React, { memo } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { LiveRoomBackdrop } from "./LiveRoomBackdrop";
 
 /** A miniature of the actual room background, never a palette-only swatch. */
@@ -30,12 +30,12 @@ export const RoomThemePreview = memo(function RoomThemePreview({
           <View style={styles.host} />
           <View style={styles.row}>
             {[0, 1, 2, 3].map((n) => (
-              <View key={n} style={styles.seat} />
+              <View key={n} style={styles.seat}><Text style={styles.plus}>+</Text></View>
             ))}
           </View>
           <View style={styles.row}>
             {[0, 1, 2, 3].map((n) => (
-              <View key={n} style={styles.seat} />
+              <View key={n} style={styles.seat}><Text style={styles.plus}>+</Text></View>
             ))}
           </View>
         </View>
@@ -57,11 +57,13 @@ const styles = StyleSheet.create({
     borderColor: "#F9F1DC8A",
     borderWidth: 1,
   },
+  plus: { color: "#FFFFFF", fontSize: 14, fontWeight: "700", lineHeight: 16, includeFontPadding: false },
   seat: {
+    alignItems: "center", justifyContent: "center",
     width: 18,
     height: 18,
     borderRadius: 9,
-    backgroundColor: "#FFFFFF18",
+    backgroundColor: "#23192DAD",
     borderColor: "#FFFFFF50",
     borderWidth: 1,
   },

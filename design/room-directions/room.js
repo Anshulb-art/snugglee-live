@@ -50,7 +50,7 @@ const roomData = {
 const roots = {},
   timers = {},
   reduce = matchMedia('(prefers-reduced-motion: reduce)');
-let selected = 'moon',
+let selected = 'radio',
   focusBefore = null;
 const el = (s, root = document) => root.querySelector(s);
 const each = (s, fn, root = document) => root.querySelectorAll(s).forEach(fn);
@@ -115,6 +115,163 @@ function ornament(t) {
     return `<svg aria-hidden="true" class="rails" viewBox="0 0 366 74" fill="none"><g id="wing"><path d="M2 12H100L141 57H51L24 40H5" stroke="#7ab4ff" stroke-width="1"/><path d="M9 17H98L111 31H24Z" fill="#5192ff" opacity=".29"/><path d="M63 51h24m4 0h8m5 0h4" stroke="#c6ff32" stroke-width="3"/></g><use href="#wing" transform="translate(366 0) scale(-1 1)"/></svg>`;
   return `<span class="dial"><i></i><i></i><i></i><i></i></span>`;
 }
+// Room owners can mix a theme, a backdrop and a cosmetic. These demo credits
+// live in this tab only. The real app checks each transaction on the server.
+const seatLooks = {
+  normal: { name: 'Normal', price: 0 },
+  moon: { name: 'Lotus', price: 500 },
+  radio: { name: 'Studio', price: 500 },
+  drift: { name: 'Race', price: 500 },
+};
+const walls = { auto: 'Match theme', moon: 'Moon lake', radio: 'Sunroom', drift: 'Night drive' };
+const styleState = {
+  seat: 'normal',
+  background: 'auto',
+  credits: 1500,
+  owned: new Set(['normal']),
+};
+let draft = null;
+
+function vacantArt(look, locked = false) {
+  if (look === 'normal')
+    return `<span class="classicSeat">${locked ? icon('lock') : line('plus', 28)}</span>`;
+  return `<span class="pad"></span>${icon('chair', 'skin-' + look)}<span class="flag">${locked ? icon('lock') : line('plus', 12)}</span>`;
+}
+function previewStyle(t, settings) {
+  const r = roots[t],
+    look = settings.seat;
+  el('.scene', r).dataset.wall = settings.background === 'auto' ? t : settings.background;
+  each(
+    '.vacant',
+    (item) => {
+      item.dataset.look = look;
+      el('.mount', item).innerHTML = vacantArt(look, item.disabled);
+    },
+    r,
+  );
+}
+function credit(n) {
+  return `<span class="credit">${icon('coin')}${n.toLocaleString('en-US')}</span>`;
+}
+function styleDetails() {
+  const seats = draft.tab === 'seat',
+    current = seats ? draft.seat : draft.background;
+  const names = seats ? seatLooks : walls;
+  const draw = (id) => {
+    const chosen = current === id,
+      name = seats ? (id === 'normal' ? 'Normal' : info[id].place) : names[id];
+    const art = seats
+      ? id === 'normal'
+        ? vacantArt('normal')
+        : icon('chair', 'skin-' + id)
+      : `<span class="wallThumb wall-${id}"></span>`;
+    const note =
+      !seats || id === 'normal' ? 'Free' : styleState.owned.has(id) ? 'Owned' : credit(names[id].price);
+    return btn(
+      (seats ? 'seatLook:' : 'wall:') + id,
+      `<span class="swatch">${art}</span><b>${name}</b><small>${note}</small>${chosen ? `<span class="chosenLook">${line('check', 15)}</span>` : ''}`,
+      'lookCard',
+      '',
+      `aria-pressed="${chosen}"`,
+    );
+  };
+  const tabs =
+    btn('styleTab:seat', 'Seats', 'styTab', '', `aria-pressed="${seats}"`) +
+    btn('styleTab:background', 'Background', 'styTab', '', `aria-pressed="${!seats}"`);
+  const buy = !styleState.owned.has(draft.seat),
+    price = seatLooks[draft.seat].price;
+  const insufficient = buy && price > styleState.credits,
+    unchanged = styleState.seat === draft.seat && styleState.background === draft.background;
+  const saveLabel = insufficient
+    ? 'Not enough demo coins'
+    : buy
+      ? `Buy ${info[draft.seat].place} · ${credit(price)}`
+      : unchanged
+        ? 'Done'
+        : 'Apply to room';
+  const note = buy
+    ? 'Buy once for all themes. Joining a mic stays free.'
+    : seats
+      ? 'Normal seats are free. Seat designs are optional.'
+      : 'Choose a background or let it follow the theme.';
+  return `<div class="styTabs">${tabs}</div>
+ <div class="looks ${seats ? 'seatLooks' : 'wallLooks'}">${Object.keys(names).map(draw).join('')}</div>
+ <p class="styNote">${note}</p>
+ ${btn(buy ? 'review' : 'saveStyle', saveLabel, 'styleSave', '', insufficient ? 'disabled' : '')}`;
+}
+function purchaseDetails() {
+  const chosen = draft.seat,
+    look = seatLooks[chosen];
+  return `<section class="confirmSeat"><div class="confirmItem">${icon('chair', 'skin-' + chosen)}<div><h3>${info[chosen].place}</h3><span>One-time purchase · All themes</span></div></div>
+ <div class="payLine">Seat price ${credit(look.price)}</div>
+ <div class="payLine">Remaining demo coins ${credit(styleState.credits - look.price)}</div>
+ <p class="styNote">Demo only. You won’t spend real money or coins.</p>
+ ${btn('confirmLook', 'Confirm demo purchase', 'styleSave')}
+ ${btn('editLook', 'Cancel', 'cancelLook')}</section>`;
+}
+function showStyle(t, refocus) {
+  const r = roots[t],
+    scrim = el('.scrim', r);
+  const open = scrim.classList.contains('customizing');
+  if (!open) {
+    sheet(t, 'Room style', '');
+    scrim.classList.add('customizing');
+    el('.sheetbar h2', scrim).insertAdjacentHTML(
+      'afterend',
+      `<span class="demoBalance">${credit(styleState.credits)} demo coins</span>`,
+    );
+  }
+  el('.sheetbar h2', scrim).textContent = draft.review ? 'Confirm' : 'Room style';
+  el('.inside', scrim).innerHTML = draft.review ? purchaseDetails() : styleDetails();
+  el('.inside', scrim).scrollTop = 0;
+  previewStyle(t, draft);
+  if (refocus) el(`button[data-act="${refocus}"]`, scrim)?.focus({ preventScroll: true });
+}
+function styleAction(t, k, v) {
+  if (k === 'style') {
+    draft = {
+      room: t,
+      tab: 'seat',
+      seat: styleState.seat,
+      background: styleState.background,
+      review: false,
+    };
+    return showStyle(t);
+  }
+  if (!draft || draft.room !== t) return;
+  const look = draft.seat,
+    item = seatLooks[look],
+    owned = styleState.owned.has(look);
+  if (k === 'review' && !draft.review && !owned && item.price <= styleState.credits) {
+    draft.review = true;
+    return showStyle(t, 'editLook');
+  }
+  if (k === 'editLook') {
+    draft.review = false;
+    return showStyle(t, 'review');
+  }
+  if (k === 'saveStyle' || k === 'confirmLook') {
+    if (k === 'confirmLook') {
+      if (!draft.review || owned || item.price > styleState.credits) return;
+      styleState.credits -= item.price;
+      styleState.owned.add(look);
+    } else if (!owned || draft.review) return;
+    const changed = styleState.background !== draft.background || styleState.seat !== look;
+    styleState.seat = look;
+    styleState.background = draft.background;
+    hide(t);
+    for (const key of Object.keys(roots)) previewStyle(key, styleState);
+    if (changed) toast(t, owned ? 'Room style applied' : info[look].place + ' unlocked and applied');
+    return;
+  }
+  if (draft.review) return;
+  if (k === 'seatLook' && Object.hasOwn(seatLooks, v)) draft.seat = v;
+  else if (k === 'wall' && Object.hasOwn(walls, v)) draft.background = v;
+  else if (k === 'styleTab' && ['seat', 'background'].includes(v)) draft.tab = v;
+  else return;
+  return showStyle(t, k + ':' + v);
+}
+
 function seat(t, index, id) {
   const host = index === 0,
     spk = id === 2 || (id === 8 && !roomData.muted);
@@ -122,7 +279,7 @@ function seat(t, index, id) {
     const locked = index === 8;
     return btn(
       'sit:' + index,
-      `<div class="mount"><span class="pad"></span>${icon('chair')}<span class="flag">${locked ? icon('lock') : line('plus', 12)}</span></div><b class="personName">${locked ? 'Locked · ' : ''}${index}</b>`,
+      `<div class="mount">${vacantArt(styleState.seat, locked)}</div><b class="personName">${locked ? 'Locked · ' : ''}${index}</b>`,
       'seat vacant ' + (locked ? 'locked' : ''),
       locked ? 'Mic 8 locked' : 'Try mic ' + index,
       locked ? 'disabled' : '',
@@ -183,6 +340,7 @@ function chat() {
 function rail(t) {
   return `<div class="sceneTools">
   ${btn('games', icon('games') + '<b>Games</b>' + line('right', 13), 'gameButton', 'Games')}
+  ${btn('style', icon('settings') + '<b>Room style</b>', 'gameButton styleButton', 'Room style')}
   ${btn('bag', icon('bag'), 'bagButton', 'My bag')}
  </div><div class="conversation" aria-live="polite">${chat()}</div>
  <footer class="toolbar">
@@ -197,6 +355,7 @@ function redraw() {
     const input = el('.word input', r)?.value || '';
     el('.scene', r).innerHTML = header(t) + stage(t) + rail(t);
     el('.word input', r).value = input;
+    previewStyle(t, styleState);
     const c = el('.conversation', r);
     c.scrollTop = c.scrollHeight;
   }
@@ -224,6 +383,11 @@ function hide(t) {
   const r = roots[t],
     sh = el('.scrim', r);
   if (sh.hidden) return;
+  if (sh.classList.contains('customizing')) {
+    sh.classList.remove('customizing');
+    draft = null;
+    previewStyle(t, styleState);
+  }
   sh.hidden = true;
   sh.replaceChildren();
   el('.scene', r).inert = false;
@@ -271,11 +435,21 @@ function handle(t, act) {
   switch (k) {
     case 'close':
       return hide(t);
+    case 'style':
+    case 'seatLook':
+    case 'styleTab':
+    case 'wall':
+    case 'review':
+    case 'editLook':
+    case 'confirmLook':
+    case 'saveStyle':
+      return styleAction(t, k, v);
     case 'menu':
       return sheet(
         t,
         'Room menu',
         row('profile', 'Lantern Room', 'Room profile', icon('compass')) +
+          row('style', 'Room style', 'Seats and background', icon('settings')) +
           row('people', 'People', 'Who’s here', icon('headphones')) +
           row('games', 'Games', 'Challenge the room', icon('games')) +
           row('bag', 'My bag', 'Frames and collectibles', icon('bag')) +
@@ -478,4 +652,4 @@ window.addEventListener('keydown', (e) => {
   }
 });
 redraw();
-selectTheme(Object.hasOwn(info, location.hash.slice(1)) ? location.hash.slice(1) : 'moon');
+selectTheme(Object.hasOwn(info, location.hash.slice(1)) ? location.hash.slice(1) : 'radio');

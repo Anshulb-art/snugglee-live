@@ -1,4 +1,12 @@
-export type LiveThemeKey = 'lantern'|'skyloft'|'library'|'coast'|'arcade'|'phoenix'|'midnight'|'aurora'|'velvet'|'royal'|'ocean'|'forest'|'nebula'|'sakura'|'cyber'|'ember'|'moon'|'ice'|'sunset'|'jade'|'rose'|'desert'|'neon'|'starlight'|'lavender'|'obsidian';
+// The design of the controls and the background image are independent.
+export const roomLooks = [
+  { key: 'radio', name: 'Peach FM', scene: 'peachfm' },
+  { key: 'moon', name: 'Jade Pavilion', scene: 'pavilion' },
+  { key: 'drift', name: 'Slipstream', scene: 'slipstream' },
+] as const;
+export type RoomLookKey = (typeof roomLooks)[number]['key'];
+export const roomLook = (key: unknown) => roomLooks.find(look => look.key === key);
+export type LiveThemeKey = (typeof roomLooks)[number]['scene']|'lantern'|'skyloft'|'library'|'coast'|'arcade'|'phoenix'|'midnight'|'aurora'|'velvet'|'royal'|'ocean'|'forest'|'nebula'|'sakura'|'cyber'|'ember'|'moon'|'ice'|'sunset'|'jade'|'rose'|'desert'|'neon'|'starlight'|'lavender'|'obsidian';
 
 type ThemeChoice = {key:LiveThemeKey;name:string;subtitle:string;swatches:[string,string,string]};
 // Only these keys are accepted by set_live_room_theme and the legacy room screen.
@@ -29,14 +37,20 @@ export const LIVE_THEMES: ThemeChoice[] = [
   {key:'nebula',name:'Nebula',subtitle:'Cosmic violet · starlight',swatches:['#09081D','#37246C','#B76CFF']},
 ];
 
-// The host picker can also share the bundled Sky Loft through room photo storage.
+// Include the signature artwork and the two earlier photo-based presets.
 export const ROOM_THEME_CHOICES: ThemeChoice[] = [
+  {key:'peachfm',name:'Peach FM',subtitle:'Sunlit record studio',swatches:['#492C20','#F77D40','#FFE2B8']},
+  {key:'pavilion',name:'Jade Pavilion',subtitle:'Moonrise on the lake',swatches:['#042634','#125A60','#F4D597']},
+  {key:'slipstream',name:'Slipstream',subtitle:'Night run by the bay',swatches:['#0B1935','#2B56D4','#C4FC4B']},
   {key:'lantern',name:'Lantern Room',subtitle:'Rooftop · paper lights',swatches:['#251633','#9C5267','#FFD289']},
   {key:'skyloft',name:'Sky Loft',subtitle:'Twilight · candlelight',swatches:['#1A0D26','#61304D','#FFD18B']},
   ...LIVE_THEMES,
 ];
 
 export const roomThemePalette:Record<LiveThemeKey,{colors:[string,string,string];glow1:string;glow2:string;line:string;accent:string}> = {
+  peachfm:{colors:['#391E19','#70402D','#452116'],glow1:'#FFB06D',glow2:'#7FD7B0',line:'#FFDFC0',accent:'#FFB886'},
+  pavilion:{colors:['#052331','#11484F','#082937'],glow1:'#F7D385',glow2:'#7FF9C9',line:'#FFE7B3',accent:'#F4D597'},
+  slipstream:{colors:['#080F2B','#122A61','#101831'],glow1:'#6596FF',glow2:'#CCFF4C',line:'#C6E8FF',accent:'#C4FC4B'},
   lantern:{colors:['#19152C','#493051','#341E2A'],glow1:'#FFB85E',glow2:'#E695B1',line:'#FACC9E',accent:'#FFE0AA'},
   skyloft:{colors:['#140D24','#4D284F','#230E1C'],glow1:'#FFC571',glow2:'#E78797',line:'#FACC9E',accent:'#FFE0AA'},
   library:{colors:['#391816','#662D13','#512212'],glow1:'#FFC763',glow2:'#FD9B51',line:'#FBC185',accent:'#FFF0CF'},
@@ -67,6 +81,9 @@ export const roomThemePalette:Record<LiveThemeKey,{colors:[string,string,string]
 
 
 const sceneAssets = {
+  peachfm: require('../../assets/room-scenes/peachfm.jpg'),
+  pavilion: require('../../assets/room-scenes/pavilion.jpg'),
+  slipstream: require('../../assets/room-scenes/slipstream.jpg'),
   lantern: require('../../assets/room-scenes/lantern.jpg'),
   skyloft: require('../../assets/room-scenes/skyloft.jpg'),
   library: require('../../assets/room-scenes/library.png'),
@@ -82,6 +99,7 @@ const sceneAssets = {
   gold: require('../../assets/room-scenes/golden-lounge.png'),
 } satisfies Record<string, number>;
 const sceneFamilies: Record<LiveThemeKey, keyof typeof sceneAssets> = {
+  peachfm: 'peachfm', pavilion: 'pavilion', slipstream: 'slipstream',
   lantern: 'lantern', skyloft: 'skyloft',
   library:'library',coast:'coast',arcade:'arcade',phoenix:'phoenix', midnight: 'midnight', aurora: 'night', velvet: 'velvet', royal: 'gilded',
   ocean: 'ocean', forest: 'garden', nebula: 'night', sakura: 'garden',
@@ -89,6 +107,9 @@ const sceneFamilies: Record<LiveThemeKey, keyof typeof sceneAssets> = {
   sunset: 'ocean', jade: 'gold', rose: 'velvet', desert: 'ocean',
   neon: 'night', starlight: 'night', lavender: 'garden', obsidian: 'gilded',
 };
+export function isJpegPreset(key: string) {
+  return key === 'lantern' || key === 'skyloft' || roomLooks.some(look => look.scene === key);
+}
 export function isLiveThemeKey(key: unknown): key is LiveThemeKey {
   return typeof key === 'string' && ROOM_THEME_CHOICES.some(theme => theme.key === key);
 }
@@ -96,10 +117,10 @@ export function isLiveThemeKey(key: unknown): key is LiveThemeKey {
 export function getBuiltinThemeFromUrl(url?: string | null): LiveThemeKey | null {
   if (!url) return null;
   const path = url.split(/[?#]/)[0];
-  const jpeg = path.match(/\/room-backgrounds\/[a-zA-Z0-9-]+\/[a-zA-Z0-9-]+\/builtin-v1-(skyloft|lantern)-[a-f0-9-]{36}\.jpg$/i);
-  if (jpeg) return jpeg[1].toLowerCase() as 'lantern' | 'skyloft';
+  const jpeg = path.match(/\/room-backgrounds\/[a-zA-Z0-9-]+\/[a-zA-Z0-9-]+\/builtin-v1-(skyloft|lantern|peachfm|pavilion|slipstream)-[a-f0-9-]{36}\.jpg$/i);
+  if (jpeg) return jpeg[1].toLowerCase() as LiveThemeKey;
   const match = path.match(/\/builtin-v1-([a-z]+)-[a-zA-Z0-9-]+\.png$/);
-  return match && match[1] !== 'skyloft' && match[1] !== 'lantern' && isLiveThemeKey(match[1]) ? match[1] : null;
+  return match && !isJpegPreset(match[1]) && isLiveThemeKey(match[1]) ? match[1] : null;
 }
 export function getRoomThemeKey(themeKey?: string, backgroundUrl?: string | null): LiveThemeKey {
   return getBuiltinThemeFromUrl(backgroundUrl) ?? (isLiveThemeKey(themeKey) ? themeKey : 'midnight');
@@ -110,7 +131,7 @@ export function getRoomSceneSource(key: LiveThemeKey): number {
 
 
 // Each collection also controls the host portrait, joining accents and mic placeholders.
-export const roomCollections = {"Storybook":["library","rose","velvet","desert"],"Nature":["coast","forest","ocean","sunset"],"Music":["arcade","cyber","neon","ember"],"Palace":["phoenix","royal","jade","obsidian"],"Dreams":["lantern","skyloft","sakura","moon","ice","lavender"],"Minimal":["midnight","aurora","nebula","starlight"]} as const satisfies Record<string, readonly LiveThemeKey[]>;
+export const roomCollections = {"Storybook":["library","rose","velvet","desert"],"Nature":["coast","forest","ocean","sunset"],"Music":["peachfm","arcade","cyber","neon","ember"],"Palace":["pavilion","phoenix","royal","jade","obsidian"],"Dreams":["lantern","skyloft","sakura","moon","ice","lavender"],"Minimal":["slipstream","midnight","aurora","nebula","starlight"]} as const satisfies Record<string, readonly LiveThemeKey[]>;
 export type RoomStyle=keyof typeof roomCollections;
 export const roomStyles = Object.keys(roomCollections) as RoomStyle[];
 export function getRoomStyle(key?:string, url?:string|null): RoomStyle {

@@ -78,7 +78,7 @@ test('every selectable room theme previews the same live backdrop component used
   const r = runtime(), tree = await mount(r);
   await open(tree);
   assert.equal(r.LIVE_THEMES.length, 24);
-  assert.equal(r.ROOM_THEME_CHOICES.length, 26);
+  assert.equal(r.ROOM_THEME_CHOICES.length, 29);
   for (const theme of r.ROOM_THEME_CHOICES) {
     const card = button(tree, theme.name);
     assert.ok(card, `${theme.name} is selectable by its accessible name`);
@@ -183,14 +183,14 @@ test('a disabled picker cannot open even if its stale native press handler is ca
   await act(() => tree.unmount());
 });
 
-test('All collections cover 26 unique choices. Filters cannot apply an invisible selection and preview is private.',async()=>{
+test('All collections cover 29 unique choices. Filters cannot apply an invisible selection and preview is private.',async()=>{
   const r=runtime(),changes=[],tree=await mount(r,{value:'phoenix',onChange:k=>changes.push(k)});
   await open(tree);
-  assert.equal(new Set(Object.values(r.roomCollections).flat()).size,26);
+  assert.equal(new Set(Object.values(r.roomCollections).flat()).size,29);
   for(const name of r.roomStyles){
     await act(()=>button(tree,name+' collection').props.onPress());
     const visible=tree.root.findAllByType('Pressable').filter(b=>b.props.accessibilityRole==='radio');
-    assert.equal(visible.length,name === 'Dreams' ? 6 : 4);
+    assert.equal(visible.length,name === 'Dreams' ? 6 : ['Music', 'Palace', 'Minimal'].includes(name) ? 5 : 4);
     for(const k of r.roomCollections[name]) assert.ok(button(tree,r.ROOM_THEME_CHOICES.find(t=>t.key===k).name));
   }
   assert.equal(button(tree,'Apply room background').props.disabled,true);
@@ -235,7 +235,7 @@ test('Every host choice has its own composition, and artwork never overlays an u
   assert.ok(image||gradient||motif);
   scenes.add([image?.props.source,motif?.props.testID,gradient?.props.testID].join('/'));
  }
- assert.equal(scenes.size,26);
+ assert.equal(scenes.size,29);
  const url='https://cdn.example.invalid/custom.jpeg';
  await act(()=>tree.update(React.createElement(r.LiveRoomBackdrop,{themeKey:'moon',backgroundUrl:url})));
  assert.deepEqual(tree.root.findByType('ImageBackground').props.source,{uri:url});

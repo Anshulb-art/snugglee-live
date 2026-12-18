@@ -99,7 +99,7 @@ export function RoomThemePicker({
   const activeLoft = isLoft && !custom && committed === draft;
   const sharesLoft = !!roomId && isLoft && !activeLoft;
   const locked = busy || disabled || !visible || activeLoft;
-  const applyTitle = !visible ? "Choose a theme"
+  const applyTitle = !visible ? "Choose a background"
     : activeLoft ? selected.name + " is active"
     : sharesLoft ? "Apply " + selected.name
     : "Use " + selected.name;
@@ -123,7 +123,7 @@ export function RoomThemePicker({
           {savedPhoto && <ImagePlus size={22} color="#FFCC9E" />}
           <View style={{ flex: 1 }}>
             <Text style={s.name}>{savedPhoto ? "Keep your saved room photo" : custom ? "Your room photo" : current.name}</Text>
-            <Text style={s.muted}>Browse {ROOM_THEME_CHOICES.length} room themes</Text>
+            <Text style={s.muted}>Browse {ROOM_THEME_CHOICES.length} backgrounds</Text>
           </View>
           <ChevronRight size={20} color="#FFCC9E" />
         </View>
@@ -159,13 +159,13 @@ export function RoomThemePicker({
             <View style={s.header}>
               <View style={{ flex: 1 }}>
                 <Text accessibilityRole="header" style={s.title}>
-                  {preview ? selected.name : "Room themes"}
+                  {preview ? selected.name : "Room backgrounds"}
                 </Text>
                 {!small && (
                   <Text style={s.muted}>
                     {preview
                       ? "Only you can see this preview."
-                      : ROOM_THEME_CHOICES.length + " themes · " + roomStyles.length + " collections"}
+                      : ROOM_THEME_CHOICES.length + " backgrounds · " + roomStyles.length + " collections"}
                   </Text>
                 )}
               </View>

@@ -58,7 +58,7 @@ test('room essentials stay compact, with safe areas and create action outside th
     assert.equal(tree.root.findAllByType('Input').length, 1);
     assert.equal(input(tree, 'Room name').props.editable, true);
     assert.equal(tree.root.findAllByType('ThemePicker').length, 1);
-    assert.equal(tree.root.findByType('ThemePicker').props.value, 'skyloft');
+    assert.equal(tree.root.findByType('ThemePicker').props.value, 'peachfm');
     assert.equal(button(tree, 'Room options').props.accessibilityState.expanded, false);
     for (const seats of [4, 6, 8, 12]) {
       const b = button(tree, `${seats} guest mic seats`);
@@ -122,7 +122,7 @@ test('collapsing options preserves edits; turning privacy and games off sends ne
     assert.equal(input(tree, 'Private room password'), undefined);
     await act(async () => button(tree, 'Create and enter room').props.onPress());
     assert.equal(requests[0][2].password, '');
-    assert.equal(requests[0][2].theme, 'skyloft');
+    assert.equal(requests[0][2].theme, 'peachfm');
     assert.equal(requests[0][2].private, false);
     assert.equal(requests[0][2].games, false);
     assert.equal(requests[0][2].gifts, false);
@@ -157,7 +157,7 @@ test('saved-theme replies from a previous account cannot change the active accou
   owner='second';
   await act(async()=>tree.update(React.createElement(Screen,{route:{},navigation:{}})));
   await act(async()=>finish({key:'royal',displayedKey:'royal',photo:true}));
-  assert.equal(tree.root.findByType('ThemePicker').props.value,'skyloft');
+  assert.equal(tree.root.findByType('ThemePicker').props.value,'peachfm');
   assert.ok(!tree.root.findByType('ThemePicker').props.savedPhoto);
   await act(()=>tree.unmount());
 });
@@ -172,9 +172,9 @@ test('a failed theme read offers retry or an explicit replacement without silent
     await act(() => input(tree,'Room name').props.onChangeText('Upstairs'));
     assert.ok(button(tree,'Create and enter room').props.disabled);
     failed=false;
-    await act(async () => button(tree,replace?'Replace saved background with Sky Loft':'Retry room theme').props.onPress());
+    await act(async () => button(tree,replace?'Replace saved background with Peach FM':'Retry room theme').props.onPress());
     const picker=tree.root.findByType('ThemePicker');
-    assert.equal(picker.props.value,replace?'skyloft':'jade');
+    assert.equal(picker.props.value,replace?'peachfm':'jade');
     assert.equal(!!picker.props.savedPhoto,!replace);
     assert.equal(button(tree,'Create and enter room').props.disabled,false);
     await act(()=>tree.unmount());

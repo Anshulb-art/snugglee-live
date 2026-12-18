@@ -9,7 +9,8 @@ function load(file, mocks) {
   mocks['./RoomTone'] = require('./room-tone-harness.cjs');
   const mod = { exports: {} };
   const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true, target: ts.ScriptTarget.ES2022 } }).outputText;
-  new Function('module', 'exports', 'require', code)(mod, mod.exports, id => mocks[id.endsWith('/VoiceIcons') ? 'lucide-react-native' : id] ?? require(id));
+  new Function('module', 'exports', 'require', code)(mod, mod.exports, id =>
+    id.startsWith('../../assets/room-controls/') ? id : mocks[id.endsWith('/VoiceIcons') ? 'lucide-react-native' : id] ?? require(id));
   return mod.exports;
 }
 function runtime() {
@@ -190,11 +191,11 @@ test('the minimized player keeps the same working microphone for speakers and hi
   await act(() => tree.unmount());
 });
 
-test('the toolbar changes with all 26 scenes but keeps one legible mic action', async () => {
+test('the toolbar changes with all 29 scenes but keeps one legible mic action', async () => {
   const r = runtime();
   const { getRoomTone, RoomToneProvider, themes } = require('./room-tone-harness.cjs');
   const palettes = themes.ROOM_THEME_CHOICES.map(({key}) => getRoomTone(key));
-  assert.equal(palettes.length, 26);
+  assert.equal(palettes.length, 29);
   assert.equal(new Set(palettes.map(p => p.panel + p.accent)).size, palettes.length);
   assert.equal(getRoomTone('lantern').key,'lantern');
   assert.equal(getRoomTone('skyloft', null, true).key,'quiet');
@@ -219,5 +220,92 @@ test('the toolbar changes with all 26 scenes but keeps one legible mic action', 
       assert.ok((luminance(light)+0.05)/(luminance(tone.onAccent)+0.05)>=4.5,tone.key);
     assert.ok((luminance(tone.muted)+0.05)/(luminance(tone.lift)+0.05)>=4.5,tone.key);
   }
+  await act(() => tree.unmount());
+});
+
+test('room controls follow the host style independently of the background and keep the room photo', async () => {
+  const { getRoomTone, RoomToneProvider, themes } = require('./room-tone-harness.cjs');
+  const r = runtime();
+  r.snap.room.cover_url = 'cover';
+  r.snap.members[0].seat_number = 1;
+  r.voice.muted = true;
+  const { RoomHeader } = load('src/room/RoomHeader.tsx', r.mocks);
+  const { ChatMessage } = load('src/room/RoomChat.tsx', {
+    ...r.mocks, './RoomReactions': { pipStickerFor: () => null },
+    '../services/supabase': {}, '../hooks/useRoomTranslation': {},
+  });
+  const panels = new Set(), bubbles = new Set();
+  let tree;
+  for (const { key, scene } of themes.roomLooks) {
+    for (const quiet of [false, true]) {
+      const tone = getRoomTone('library', 'a-custom-photo', quiet, key);
+      const screen = React.createElement(RoomToneProvider, {value: tone},
+        React.createElement(RoomHeader, { snapshot: r.snap }),
+        React.createElement(ChatMessage, {
+          host: true, message: { profiles: { display_name: 'Mira' }, body: 'Hello!' },
+          onActions: () => r.calls.push('actions'),
+        }),
+        React.createElement(r.RoomActionBar, { composer: React.createElement('TextInput') }));
+      await act(() => { if (tree) tree.update(screen); else tree = create(screen); });
+      const toolbar = tree.root.findByProps({testID:'room-primary-toolbar'});
+      const images = toolbar.findAllByType('Image').map(n => n.props.source);
+      assert.equal(tree.root.findByType('RoomPhoto').props.uri, 'cover');
+      assert.ok(find(tree, 'Unmute my microphone'));
+      if (quiet) {
+        assert.equal(tone.key, 'quiet');
+        assert.equal(images.length, 0);
+        continue;
+      }
+      assert.equal(tone.key, scene);
+      assert.deepEqual(images, ['mic', 'games', 'gift'].map(name =>
+        '../../assets/room-controls/' + scene + '-' + name + '.png'));
+      for (const asset of images) assert.ok(fs.existsSync('src/room/' + asset), asset);
+      assert.ok(toolbar.findByProps({testID: 'room-microphone-slash'}));
+      panels.add(Object.assign({}, ...toolbar.props.style).backgroundColor);
+      const bubble = find(tree, 'Mira. Hello!');
+      bubbles.add(bubble.props.style.backgroundColor);
+      bubble.props.onLongPress();
+    }
+  }
+  assert.equal(panels.size, 3);
+  assert.equal(bubbles.size, 3);
+  assert.deepEqual(r.calls, ['actions', 'actions', 'actions']);
+  await act(() => tree.unmount());
+});
+
+test('Peach FM microphone level follows the active local speaker and clears stale samples', async () => {
+  const { getRoomTone, RoomToneProvider } = require('./room-tone-harness.cjs');
+  const r = runtime();
+  Object.assign(r.snap.members[0], {seat_number: 1, profiles: { public_id: 47 }});
+  Object.assign(r.voice, {activeSpeakerUids: [47], speakerVolumes: {47: 125}});
+  let tree;
+  const draw = async () => {
+    const screen = React.createElement(RoomToneProvider, {value: getRoomTone('coast', null, false, 'radio')},
+      React.createElement(r.RoomMicrophone));
+    await act(() => { if (tree) tree.update(screen); else tree = create(screen); });
+  };
+  const meter = () => tree.root.findAllByProps({testID:'peach-mic-meter'});
+  await draw();
+  const bars = () => meter()[0].children.map(b => b.props.style.backgroundColor);
+  assert.equal(new Set(bars()).size, 2);
+  assert.equal(tree.root.findAllByProps({testID:'room-microphone-slash'}).length, 0);
+  r.voice.activeSpeakerUids = [133];
+  await draw();
+  assert.equal(new Set(bars()).size, 1);
+  r.voice.activeSpeakerUids = [47];
+  r.snap.seats = [{seat_number: 1, muted_by_host: true}];
+  await draw();
+  assert.equal(meter().length, 0);
+  r.snap.seats = [];
+  r.snap.settings.mute_all = true;
+  await draw();
+  assert.equal(meter().length, 0);
+  r.snap.settings.mute_all = false;
+  r.snap.members[0].mic_muted = true;
+  await draw();
+  assert.equal(meter().length, 0);
+  r.voice.muted = true;
+  await draw();
+  assert.ok(tree.root.findByProps({testID:'room-microphone-slash'}));
   await act(() => tree.unmount());
 });

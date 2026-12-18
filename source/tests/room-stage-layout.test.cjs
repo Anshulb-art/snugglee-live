@@ -1,10 +1,25 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript');
 const React=require('react'),{act,create}=require('react-test-renderer');global.IS_REACT_ACT_ENVIRONMENT=true;
 const flatten=style=>Array.isArray(style)?Object.assign({},...style.map(flatten)):(style??{});
+const seatModule = ts.transpileModule(fs.readFileSync("src/room/RoomSeat.tsx", "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true, target: ts.ScriptTarget.ES2022 }
+}).outputText;
+function plusMarks(node) {
+  return node.findAllByType("Path").filter(path => path.props.d === "M12 4v16M4 12h16");
+}
 function runtime(width,fontScale=1,height=800,options={}){
  class Value{interpolate(){return 0;}}
- const rn={View:'View',Text:'Text',Pressable:'Seat',StyleSheet:{create:x=>x},useWindowDimensions:()=>({width,fontScale,height}),AccessibilityInfo:{isReduceMotionEnabled:async()=>false,addEventListener:()=>({remove(){}})},Animated:{Value,View:'AnimatedView',timing:()=>({start(){},stop(){}})}};
- const modules={'./RoomReactions':{SeatReaction:()=>null},'./LoungeChair':{LoungeChair:'LoungeChair'},'./RoomTone':require('./room-tone-harness.cjs'),'react-native-svg':{__esModule:true,default:'Svg',Path:'Path'},'react-native':rn,'expo-linear-gradient':{LinearGradient:'Gradient'},'../components/VoiceIcons':new Proxy({},{get:(_,name)=>String(name)}),'../components/Avatar':{Avatar:'Avatar'},'../components/AvatarFrame':{AnimatedSeatFrame:'Frame',resolveFrameVariant:x=>x},'../services/supabase':{supabase:options.db??{from:()=>({select(){return this;},eq(){return this;},or(){return this;},in(){return this;},abortSignal:async()=>({data:(options.frames??[]).map(row=>({expires_at:null,...row})),error:null})}),channel:()=>({on(){return this;},subscribe(){return this;}}),removeChannel:async()=>{}}},'./LiveRoomProvider':{useRoomVoice:()=>options.voice??{joined:true,network:'good',activeSpeakerUids:[],speakerVolumes:{}}},'./RoomSurface':{ink:{}},'./microphoneLabels':{microphoneLabel:(n,host=false)=>host||n===1?'Host microphone':`Mic ${n-1}`} };
+ const rn={View:'View',Image:'SeatArt',Text:'Text',Pressable:'Seat',StyleSheet:{create:x=>x},useWindowDimensions:()=>({width,fontScale,height}),AccessibilityInfo:{isReduceMotionEnabled:async()=>false,addEventListener:()=>({remove(){}})},Animated:{Value,View:'AnimatedView',timing:()=>({start(){},stop(){}})}};
+ const modules={'./RoomReactions':{SeatReaction:()=>null},'./RoomTone':require('./room-tone-harness.cjs'),'react-native-svg':{__esModule:true,default:'Svg',Path:'Path'},'react-native':rn,'expo-linear-gradient':{LinearGradient:'Gradient'},'../components/VoiceIcons':new Proxy({},{get:(_,name)=>String(name)}),'../components/Avatar':{Avatar:'Avatar'},'../components/AvatarFrame':{AnimatedSeatFrame:'Frame',resolveFrameVariant:x=>x},'../services/supabase':{supabase:options.db??{from:()=>({select(){return this;},eq(){return this;},or(){return this;},in(){return this;},abortSignal:async()=>({data:(options.frames??[]).map(row=>({expires_at:null,...row})),error:null})}),channel:()=>({on(){return this;},subscribe(){return this;}}),removeChannel:async()=>{}}},'./LiveRoomProvider':{useRoomVoice:()=>options.voice??{joined:true,network:'good',activeSpeakerUids:[],speakerVolumes:{}}},'./RoomSurface':{ink:{}},'./microphoneLabels':{microphoneLabel:(n,host=false)=>host||n===1?'Host microphone':`Mic ${n-1}`} };
+ const seat = {exports:{}};
+ new Function("module", "exports", "require", seatModule)(seat, seat.exports, id => {
+   if (id.startsWith("../../assets/room-seats/")) {
+     assert.ok(fs.existsSync("src/room/" + id), "bundled seat artwork is present");
+     return id.split("/").pop();
+   }
+   return modules[id] ?? require(id);
+ });
+ modules["./RoomSeat"] = seat.exports;
  const m={exports:{}};new Function('module','exports','require','setInterval','clearInterval','Date','setTimeout','clearTimeout',ts.transpileModule(fs.readFileSync('src/room/RoomStage.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,id=>modules[id]??require(id),()=>1,()=>{},options.clock?.Date??Date,options.clock?.schedule??setTimeout,options.clock?.cancel??clearTimeout);
  return m.exports.MicSeatGrid;
 }
@@ -153,11 +168,10 @@ for(const [width,fontScale,height,columns] of [[390,1,844,4],[320,1,800,4],[260,
  const host=tree.root.findByProps({testID:'room-mic-seat-1'}).findByType('Avatar');
  assert.equal(host.props.size,height<720?50:64,'host has the intended larger portrait');
  const empty=tree.root.findByProps({testID:'room-mic-seat-3'});
- assert.equal(empty.findAllByType('JoinSeat').length,0,'the chair replaces the plus in standard view');
- const chair=empty.findByType('LoungeChair');
- assert.equal(chair.props.locked,false);
- assert.equal(empty.findAllByType('Gradient').length,0,'the chair sits on the room wallpaper without its own panel');
- assert.ok(chair.props.size<=(width-24)/columns-6,'the chair stays within the microphone hit target');
+ assert.equal(plusMarks(empty).length,1,'normal microphones always use a centered plus');
+ assert.equal(empty.findAllByType('SeatArt').length,0,'a theme never grants a paid chair');
+ const target=flatten(empty.findByType('Gradient').props.style);
+ assert.ok(target.width<=(width-24)/columns-6,'the plus stays within the microphone hit target');
  assert.ok(empty.findAllByType('Text').some(n=>n.props.children===2),'the guest number excludes the reserved host seat');
  await act(()=>tree.unmount());
 });
@@ -362,18 +376,17 @@ test("Every theme and custom photo keeps all occupied microphones visible and le
     assert.equal(flatten(byId("room-seat-mic-1-on").props.style).backgroundColor, tone.accent);
     assert.equal(flatten(byId("room-seat-mic-2-speaking").props.style).backgroundColor, tone.talk);
     const open = byId("room-mic-seat-5");
-    if (tone.key === "quiet") {
-      assert.equal(open.findByType("JoinSeat").props.accent, tone.accent);
-      const surface = open.findByType("Gradient");
-      assert.equal(surface.props.colors[0].slice(0, 7), tone.lift);
-      const circle = flatten(surface.props.style);
-      assert.equal(circle.width, circle.height);
-      assert.equal(circle.borderRadius, circle.width / 2);
-      assert.equal(open.findAllByType("LoungeChair").length, 0);
-    } else {
-      assert.equal(open.findByType("LoungeChair").props.accent, tone.accent);
-      assert.equal(open.findAllByType("JoinSeat").length, 0);
-    }
+    const surface = open.findByType("Gradient");
+    const upper = tone.key === "peachfm" ? "#FFF6D9" : tone.lift;
+    assert.equal(surface.props.colors[0].slice(0, 7), upper);
+    const circle = flatten(surface.props.style);
+    assert.equal(circle.width, circle.height);
+    assert.equal(circle.borderRadius, circle.width / 2);
+    assert.equal(open.findAllByType("SeatArt").length, 0);
+    const marks = plusMarks(open);
+    assert.equal(marks.length, 1);
+    assert.equal(marks[0].props.stroke, tone.key === "peachfm" ? "#A43715" : tone.light);
+    assert.ok(stageContrast(marks[0].props.stroke, upper) >= 3, tone.key + " plus contrast");
     assert.equal(open.findAllByType("Mic").length, 0);
     assert.equal(tree.root.findAllByType("AnimatedView").length, tone.key === "quiet" ? 0 : 1);
     assert.equal(byId("room-invite").findByType("Send").props.color, tone.accent);
@@ -593,19 +606,20 @@ test("Seat count, active speakers, pending and locked chairs track real state th
   await render(snapshot);
   const byId = (testID) => tree.root.findByProps({ testID });
   assert.equal(byId("room-occupied-mics").props.accessibilityLabel, "4 occupied microphones");
-  assert.equal(tree.root.findAllByType("LoungeChair").length, 2);
-  assert.equal(byId("room-mic-seat-5").findByType("LoungeChair").props.locked, true);
+  assert.equal(tree.root.findAllByType("Gradient").length, 2);
+  assert.equal(plusMarks(byId("room-mic-seat-5")).length, 0);
+  assert.equal(plusMarks(byId("room-mic-seat-6")).length, 1);
   assert.equal(byId("room-mic-seat-5").findAllByType("LockKeyhole").length, 1);
   assert.equal(byId("room-mic-seat-6").findAllByType("Hand").length, 1);
   assert.equal(flatten(byId("room-seat-identity-2").findByType("Text").props.style).color, getRoomTone().talk);
   const next = { ...snapshot, members: snapshot.members.filter(member => member.user_id !== "guest") };
   await render(next);
   assert.equal(byId("room-occupied-mics").props.accessibilityLabel, "3 occupied microphones");
-  assert.equal(tree.root.findAllByType("LoungeChair").length, 3);
+  assert.equal(tree.root.findAllByType("Gradient").length, 3);
   assert.equal(tree.root.findAllByType("AudioLines").length, 0);
   await render(next, true);
-  assert.equal(tree.root.findAllByType("LoungeChair").length, 0);
-  assert.equal(tree.root.findAllByType("JoinSeat").length, 2);
+  assert.equal(tree.root.findAllByType("SeatArt").length, 0);
+  assert.equal(plusMarks(tree.root).length, 2);
   assert.equal(tree.root.findAllByProps({ testID: "room-occupied-mics" }).length, 0);
   await act(() => tree.unmount());
 });
@@ -639,5 +653,59 @@ test("The illustrated chairs resolve all gradients locally and never intercept m
     }
   }
   assert.equal(seen.size, 6);
+  await act(() => tree.unmount());
+});
+
+test("Host seat cosmetics apply only to empty mics and keep all microphone actions free", async () => {
+  const snapshot = stageSample();
+  snapshot.room.seat_count = 8;
+  snapshot.seats = [{ seat_number: 5, locked: true }];
+  snapshot.invites = [{ seat_number: 6 }];
+  snapshot.requests = [{ preferred_seat: 7 }];
+  const frames = [{ user_id: "guest", cosmetics: { type: "frame", sku: "frame_amethyst" } }];
+  const Stage = runtime(320, 1, 640, { frames });
+  let tree;
+  const taps = [];
+  const render = async (seat_style, quiet = false) => act(async () => {
+    const next = React.createElement(Stage, {
+      snapshot: { ...snapshot, room: { ...snapshot.room, seat_style } },
+      quiet, onSeat: n => taps.push(n), onPerson: person => taps.push(person.user_id)
+    });
+    if (tree) tree.update(next);
+    else tree = create(next);
+  });
+  const mic = n => tree.root.findByProps({testID: "room-mic-seat-" + n});
+  for (const kind of ["lotus", "sofa", "race"]) {
+    await render(kind);
+    assert.equal(mic(2).findByType("Frame").props.variant, "frame_amethyst");
+    for (const n of [1, 2, 3, 4]) {
+      assert.equal(mic(n).findAllByType("SeatArt").length, 0);
+      assert.equal(plusMarks(mic(n)).length, 0);
+    }
+    for (const n of [5, 6, 7, 8]) {
+      const art = mic(n).findByType("SeatArt");
+      assert.equal(art.props.source, kind + ".png");
+      assert.equal(art.props.accessible, false);
+      assert.equal(art.parent.props.pointerEvents, "none");
+      assert.equal(plusMarks(mic(n)).length, n === 5 ? 0 : 1);
+      const slot = flatten(tree.root.findByProps({testID: "room-seat-art-" + n}).props.style);
+      assert.ok(flatten(art.props.style).width + 6 <= slot.width, "badge fits within seat");
+    }
+    assert.equal(mic(5).findAllByType("LockKeyhole").length, 1);
+    assert.equal(mic(6).findAllByType("Hourglass").length, 1);
+    assert.equal(mic(7).findAllByType("Hand").length, 1);
+    assert.equal(mic(8).props.accessibilityLabel, "Mic 7, empty");
+    await act(() => { mic(2).props.onPress(); mic(5).props.onLongPress(); mic(8).props.onPress(); });
+    assert.deepEqual(taps.splice(0), ["guest", 5, 8]);
+    await render(kind, true);
+    assert.equal(tree.root.findAllByType("SeatArt").length, 0);
+    assert.equal(plusMarks(tree.root).length, 3);
+  }
+  for (const kind of ["normal", undefined, null, "future", "__proto__", ["lotus"]]) {
+    await render(kind);
+    assert.equal(tree.root.findAllByType("SeatArt").length, 0);
+    assert.equal(plusMarks(tree.root).length, 3);
+    assert.equal(plusMarks(mic(5)).length, 0);
+  }
   await act(() => tree.unmount());
 });

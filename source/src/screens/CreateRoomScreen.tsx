@@ -63,7 +63,7 @@ function CreateRoomForm({ navigation, route, owner }: Props & { owner: string })
       .finally(() => clearTimeout(timer));
     return () => { active = false; present.current = false; clearTimeout(timer); request.abort(); };
   }, [owner, attempt]);
-  const theme = choice ?? previous?.key ?? "skyloft";
+  const theme = choice ?? previous?.key ?? "peachfm";
   const [seats, setSeats] = useState(8);
   const [privateRoom, setPrivateRoom] = useState(false);
   const [password, setPassword] = useState("");
@@ -129,7 +129,7 @@ function CreateRoomForm({ navigation, route, owner }: Props & { owner: string })
           placeholderTextColor={colors.text3} selectionColor={colors.goldSoft}
           returnKeyType="done" style={s.input} />
 
-        <Label text="Room atmosphere" />
+        <Label text="Room background" />
         {loadFailed ? (
           <View style={{gap: 8}}>
             <Text style={s.helper}>Couldn’t load your saved room background.</Text>
@@ -137,9 +137,9 @@ function CreateRoomForm({ navigation, route, owner }: Props & { owner: string })
               style={s.gameNote} onPress={() => { setLoadFailed(false); retry(n => n + 1); }}>
               <Text style={s.gameText}>Try again</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Replace saved background with Sky Loft"
+            <Pressable accessibilityRole="button" accessibilityLabel="Replace saved background with Peach FM"
               style={s.gameNote} onPress={() => { setLoadFailed(false); setPrevious(null); }}>
-              <Text style={s.gameText}>Replace saved background with Sky Loft</Text>
+              <Text style={s.gameText}>Replace saved background with Peach FM</Text>
             </Pressable>
           </View>
         ) : previous === undefined ? (
@@ -149,6 +149,7 @@ function CreateRoomForm({ navigation, route, owner }: Props & { owner: string })
             savedPhoto={!choice && previous?.photo} onChange={setChoice} disabled={saving} />
         )}
 
+        <Text style={s.helper}>Choose a free theme and seat look in room settings. Open seats start with a +.</Text>
         <View style={s.labelRow}>
           <Label text="Guest mic seats" />
           <Text style={s.hostNote}>+ your host seat</Text>

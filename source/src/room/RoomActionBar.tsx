@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Alert, Image, Pressable, Text, View } from "react-native";
 import { Gamepad2, Gift, Hand, Mic, MicOff, MoreHorizontal } from "../components/VoiceIcons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useAuth } from "../context/AuthContext";
@@ -7,6 +7,55 @@ import { controlRoomMic } from "../services/mic";
 import { useLiveRoom, useRoomVoice } from "./LiveRoomProvider";
 import { useRoomTone } from "./RoomTone";
 import { roomStyles as s } from "./RoomSurface";
+
+// Keep the assets local and static for Metro. Quiet view and older rooms retain
+// the original line icons, including when a theme has not arrived yet.
+function controllerArt(key: string) {
+  switch (key) {
+    case "pavilion":
+      return {
+        mic: require("../../assets/room-controls/pavilion-mic.png"),
+        games: require("../../assets/room-controls/pavilion-games.png"),
+        gift: require("../../assets/room-controls/pavilion-gift.png"),
+      };
+    case "peachfm":
+      return {
+        mic: require("../../assets/room-controls/peachfm-mic.png"),
+        games: require("../../assets/room-controls/peachfm-games.png"),
+        gift: require("../../assets/room-controls/peachfm-gift.png"),
+      };
+    case "slipstream":
+      return {
+        mic: require("../../assets/room-controls/slipstream-mic.png"),
+        games: require("../../assets/room-controls/slipstream-games.png"),
+        gift: require("../../assets/room-controls/slipstream-gift.png"),
+      };
+  }
+}
+
+// The meter uses levels already published by the local voice engine. It has
+// no timers, microphone permission requests or simulated speaking signal.
+function LocalLevel({ volume }: { volume: number }) {
+  const lit = Math.min(7, Math.ceil(volume / 25));
+  return (
+    <View
+      testID="peach-mic-meter"
+      accessible={false}
+      pointerEvents="none"
+      style={{ position: "absolute", bottom: 3, flexDirection: "row", gap: 1.5 }}
+    >
+      {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+        <View
+          key={i}
+          style={{
+            height: 3, width: 5, borderRadius: 1,
+            backgroundColor: i >= lit ? "#21473733" : i < 5 ? "#135446" : "#AD390C",
+          }}
+        />
+      ))}
+    </View>
+  );
+}
 
 export function RoomConnectionIndicator() {
   const tone = useRoomTone();
@@ -74,6 +123,9 @@ function RoomControl({
   compact?: boolean;
 }) {
   const tone = useRoomTone();
+  const art = controllerArt(tone.key);
+  const source = Icon === Gift ? art?.gift : Icon === Gamepad2 ? art?.games : undefined;
+  const paper = tone.key === "peachfm";
   return (
     <Pressable
       accessibilityRole="button"
@@ -91,6 +143,7 @@ function RoomControl({
         justifyContent: "center",
         gap: 2,
         opacity: disabled ? 0.45 : pressed ? 0.68 : 1,
+        transform: art && pressed && !disabled ? [{ translateY: 1.5 }] : undefined,
       })}
     >
       <View
@@ -100,20 +153,30 @@ function RoomControl({
           borderRadius: 20,
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: featured ? tone.lift : "transparent",
-          borderWidth: featured ? 1 : 0,
+          backgroundColor: featured && !source ? tone.lift : "transparent",
+          borderWidth: featured && !source ? 1 : 0,
           borderColor: tone.edge,
         }}
       >
-        <Icon
-          size={featured ? 25 : 26}
-          color={featured ? tone.accent : tone.light}
-          accent={featured ? tone.light : tone.accent}
-          strokeWidth={2}
-        />
+        {source ? (
+          <Image
+            accessible={false}
+            fadeDuration={0}
+            source={source}
+            style={{ width: featured ? 37 : 36, height: featured ? 37 : 36 }}
+            resizeMode="contain"
+          />
+        ) : (
+          <Icon
+            size={featured ? 25 : 26}
+            color={paper ? "#56311B" : featured ? tone.accent : tone.light}
+            accent={paper ? "#A53813" : featured ? tone.light : tone.accent}
+            strokeWidth={2}
+          />
+        )}
       </View>
       {!compact && (
-        <Text numberOfLines={1} style={{ color: tone.light, fontSize: 12, fontWeight: "600" }}>
+        <Text numberOfLines={1} style={{ color: paper ? "#56311B" : tone.light, fontSize: 12, fontWeight: "600" }}>
           {label}
         </Text>
       )}
@@ -212,6 +275,18 @@ export function RoomMicrophone({
   const inactive = waiting || (seated && !speaking && (!voice.joined || locked));
   const color = inactive ? tone.muted : tone.onAccent;
   const fill = speaking ? tone.talk : tone.accent;
+  const art = mini ? undefined : controllerArt(tone.key);
+  const peach = !!art && tone.key === "peachfm";
+  const race = !!art && tone.key === "slipstream";
+  const publicId = Number(own?.profiles?.public_id);
+  const showMeter = peach && speaking && !restricted && !snap.me.micMuted && snap.me.canPublish &&
+    !own?.mic_muted && !own?.moderation_muted && voice.isPublisher !== false &&
+    !snap.seats?.some((seat) => seat.seat_number === own?.seat_number && seat.muted_by_host) &&
+    (uid === snap.room.created_by || !snap.settings?.mute_all) &&
+    voice.network !== "connecting" && voice.network !== "offline";
+  const sample = showMeter && voice.activeSpeakerUids?.includes(publicId)
+    ? voice.speakerVolumes?.[publicId] : undefined;
+  const volume = sample != null && Number.isFinite(sample) ? sample : 0;
   return (
     <Pressable
       testID="room-microphone"
@@ -227,6 +302,7 @@ export function RoomMicrophone({
         alignItems: "center",
         justifyContent: "center",
         opacity: pressed && !disabled ? 0.76 : 1,
+        transform: art && pressed && !disabled ? [{ translateY: 1.5 }] : undefined,
         flexShrink: 0,
         gap: 2,
       })}
@@ -238,17 +314,42 @@ export function RoomMicrophone({
         style={{
           minHeight: 46,
           minWidth: mini ? 88 : 102,
-          borderRadius: 23,
-          paddingHorizontal: mini ? 9 : 12,
+          borderRadius: race ? 3 : art ? 12 : 23,
+          paddingHorizontal: mini || art ? 9 : 12,
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
           gap: 5,
           borderWidth: 1,
-          borderColor: inactive ? tone.edge : tone.light + "80",
+          borderColor: inactive ? tone.edge : peach ? (speaking ? "#1A705E" : "#9F481B") : tone.light + "80",
+          borderBottomWidth: art && !race ? 2 : 1,
+          borderBottomColor: art && !inactive && !race ? (speaking ? "#196755" : "#8B4824") : undefined,
+          transform: race ? [{ skewX: "-7deg" }] : undefined,
         }}
       >
-        <Icon size={mini ? 20 : 23} color={color} accent={color} strokeWidth={2.25} />
+        {art && seated ? (
+          <View pointerEvents="none" style={{ alignItems: "center", justifyContent: "center" }}>
+            <Image
+              accessible={false}
+              source={art.mic}
+              fadeDuration={0}
+              style={{ width: 28, height: 28 }}
+              resizeMode="contain"
+            />
+            {!speaking && (
+              <View
+                testID="room-microphone-slash"
+                style={{
+                  position: "absolute", width: 31, height: 4.5, borderRadius: 3,
+                  transform: [{ rotate: "-50deg" }], borderWidth: 1,
+                  borderColor: "#FFF7DF", backgroundColor: "#C92528",
+                }}
+              />
+            )}
+          </View>
+        ) : (
+          <Icon size={mini ? 20 : 23} color={color} accent={color} strokeWidth={2.25} />
+        )}
         <Text
           testID="room-microphone-action"
           numberOfLines={1}
@@ -257,13 +358,14 @@ export function RoomMicrophone({
             color,
             fontSize: requested && !seated ? 12 : mini ? 13 : 14,
             fontWeight: "800",
-            letterSpacing: -0.22,
+            letterSpacing: race ? 0.2 : -0.22,
           }}
         >
           {busy && !speaking && !inactive ? "Wait…" : label}
         </Text>
+        {showMeter && <LocalLevel volume={volume} />}
       </LinearGradient>
-      {standalone && <Text style={{ color: tone.muted, fontSize: 11 }}>{status}</Text>}
+      {standalone && <Text style={{ color: peach ? "#663C24" : tone.muted, fontSize: 11 }}>{status}</Text>}
     </Pressable>
   );
 }
@@ -287,6 +389,10 @@ export function RoomActionBar({
   const tone = useRoomTone();
   const snap = live.snapshot;
   if (!snap) return null;
+  const jade = tone.key === "pavilion";
+  const peach = tone.key === "peachfm";
+  const race = tone.key === "slipstream";
+  const trim = jade ? "#EBC888" : peach ? "#873D21" : race ? "#7B9ECE" : tone.edge;
   return (
     <View
       testID="room-primary-toolbar"
@@ -299,15 +405,37 @@ export function RoomActionBar({
           marginTop: 6,
           paddingHorizontal: 6,
           paddingVertical: 6,
-          borderRadius: expanded ? 24 : 32,
+          borderRadius: race ? 4 : jade ? 16 : peach ? 20 : expanded ? 24 : 32,
+          borderTopLeftRadius: race ? 14 : undefined,
+          borderBottomRightRadius: race ? 14 : undefined,
           borderWidth: 1,
-          borderColor: tone.edge,
-          backgroundColor: tone.base + "F2",
+          borderBottomWidth: peach || race ? 3 : 1,
+          borderBottomColor: peach ? "#BA7147" : race ? "#365684" : trim,
+          borderColor: trim,
+          backgroundColor: peach ? "#FFE7BB" : jade ? "#083337" : race ? "#0B1731" : tone.base + "F2",
           minHeight: 60,
           alignItems: composer && expanded ? "stretch" : "center",
         },
       ]}
     >
+      {jade && (["left", "right"] as const).map((edge) => (
+        <View
+          key={edge}
+          pointerEvents="none"
+          style={{
+            position: "absolute", [edge]: -5, top: "50%", marginTop: -4,
+            width: 8, height: 8, borderRadius: 1, borderWidth: 1,
+            borderColor: "#FFF3BA", backgroundColor: trim, transform: [{ rotate: "45deg" }],
+          }}
+        />
+      ))}
+      {peach && (
+        <View
+          pointerEvents="none"
+          style={{ position: "absolute", top: 1, left: 16, right: 16, height: 2,
+            borderRadius: 2, backgroundColor: "#FFFBED" }}
+        />
+      )}
       {composer ? (
         <View testID="room-dock-composer" style={{ flex: expanded ? undefined : 1, minWidth: 0 }}>
           {composer}
@@ -342,7 +470,9 @@ export function RoomActionBar({
           disabled={snap.room.games_enabled === false}
         />
         {composer ? (
-          reactionControl
+          <View style={peach ? { backgroundColor: "#4A3025", borderRadius: 16 } : undefined}>
+            {reactionControl}
+          </View>
         ) : (
           <RoomControl
             icon={MoreHorizontal}

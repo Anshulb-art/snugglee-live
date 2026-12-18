@@ -33,6 +33,12 @@
 }
 :root {
   --surface: #121215;
+  --moon-atlas: url('art/moon.webp');
+  --moon-wall: url('art/moon-scene.webp');
+  --radio-atlas: url('art/radio.webp');
+  --radio-wall: url('art/radio-scene.webp');
+  --drift-atlas: url('art/drift.webp');
+  --drift-wall: url('art/drift-scene.webp');
   --w: min(31.3vw, calc((100dvh - 106px) * 0.486), 490px);
   --gap: clamp(14px, 1.8vw, 40px);
   --games: url('art/games.webp');
@@ -117,23 +123,6 @@ strong {
   font-weight: bold;
   letter-spacing: -0.7px;
   line-height: 1.6;
-}
-.selector b {
-  display: grid;
-  place-items: center;
-  width: 1.7em;
-  height: 1.7em;
-  background: #baf1de;
-  color: #1c1c23;
-  border-radius: 100%;
-  font-size: 0.77em;
-  letter-spacing: 0;
-}
-.selector button:nth-child(2) b {
-  background: #ffbb83;
-}
-.selector button:nth-child(3) b {
-  background: #ccff49;
 }
 .room {
   position: relative;
@@ -240,8 +229,8 @@ strong {
   --accent: #f9d99a;
   --sub: #bcded5;
   --edge: #e6c27a50;
-  --sprite: url('art/moon.webp');
-  --back: url('art/moon-scene.webp');
+  --sprite: var(--moon-atlas);
+  --back: var(--moon-wall);
   --voice: #8df9d0;
   --type: Jade;
   --overlay: linear-gradient(
@@ -260,8 +249,8 @@ strong {
   --accent: #ad3b19;
   --sub: #80523a;
   --edge: #73301136;
-  --sprite: url('art/radio.webp');
-  --back: url('art/radio-scene.webp');
+  --sprite: var(--radio-atlas);
+  --back: var(--radio-wall);
   --voice: #0c685b;
   --type: Peach;
   --overlay: linear-gradient(
@@ -280,8 +269,8 @@ strong {
   --accent: #c2f741;
   --sub: #bacdf2;
   --edge: #8fb5ff44;
-  --sprite: url('art/drift.webp');
-  --back: url('art/drift-scene.webp');
+  --sprite: var(--drift-atlas);
+  --back: var(--drift-wall);
   --voice: #caff38;
   --type: Race;
   --overlay: linear-gradient(
@@ -1985,13 +1974,13 @@ strong {
 
 /* Accessory artwork uses its own palette, including when fitted in another room. */
 .skin-moon {
-  --sprite: url('art/moon.webp');
+  --sprite: var(--moon-atlas);
 }
 .skin-radio {
-  --sprite: url('art/radio.webp');
+  --sprite: var(--radio-atlas);
 }
 .skin-drift {
-  --sprite: url('art/drift.webp');
+  --sprite: var(--drift-atlas);
 }
 .profileHead > .medal {
   width: 24cqw;
@@ -2267,4 +2256,384 @@ strong {
     left: 37.5%;
     bottom: 25%;
   }
+}
+
+/* Free seat and host controls */
+.selector button:nth-child(1) {
+  --tone: #baf1de;
+  --thumb: var(--moon-wall);
+}
+.selector button:nth-child(2) {
+  --tone: #ffbb83;
+  --thumb: var(--radio-wall);
+}
+.selector button:nth-child(3) {
+  --tone: #ccff49;
+  --thumb: var(--drift-wall);
+}
+.selector button:before {
+  content: '';
+  background: var(--thumb) center 72% / cover;
+  border-radius: 32%;
+  width: 1.55em;
+  aspect-ratio: 1;
+  box-shadow: 0 0 0 1px var(--tone);
+  flex: none;
+}
+.selector button[aria-pressed='true'] {
+  color: var(--tone);
+}
+.scene[data-wall='moon'],
+.wall-moon {
+  --back: var(--moon-wall);
+}
+.scene[data-wall='radio'],
+.wall-radio {
+  --back: var(--radio-wall);
+}
+.scene[data-wall='drift'],
+.wall-drift {
+  --back: var(--drift-wall);
+}
+.room:not(.radio) .scene[data-wall='radio'] {
+  --overlay: linear-gradient(180deg, #07112da8, #0b172b7a 46%, #3111231c 68%, #180a139c);
+}
+.radio .scene:not([data-wall='radio']) {
+  --overlay: linear-gradient(180deg, #3021231a, transparent 65%, #20081459);
+}
+.classicSeat {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 81%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 72%, transparent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--paper) 76%, transparent);
+  box-shadow:
+    inset 0 0.45cqw 0.32cqw #fff2,
+    0 0.8cqw 1.6cqw #02141f30;
+}
+.classicSeat svg {
+  width: 63%;
+  height: 63%;
+  stroke-width: 2.6;
+}
+.radio .classicSeat {
+  background: #ffedc7ed;
+  border-color: #a6572a;
+  color: #a33e19;
+  box-shadow:
+    0 0.7cqw #9a4622,
+    0 1.3cqw 1.4cqw #80180047,
+    inset 0 0.75cqw #fff8df;
+}
+.locked .classicSeat {
+  border-color: var(--edge);
+  background: color-mix(in srgb, var(--paper) 61%, transparent);
+  box-shadow: inset 0 0.45cqw 0.34cqw #ffffff1a;
+}
+.locked .classicSeat .i-lock {
+  width: 57%;
+  filter: saturate(0.6);
+}
+.room .styleButton {
+  padding-left: 1.7cqw;
+  padding-right: 2.6cqw;
+  margin-left: auto;
+  margin-right: 2.3cqw;
+  rotate: 0deg;
+}
+.room .styleButton .art {
+  width: 7.6cqw;
+}
+.drift .styleButton {
+  padding-right: 4cqw;
+  margin-right: 2.85cqw;
+}
+.moon .scene:not([data-wall='moon']) .sceneTools {
+  margin-top: 2cqh;
+}
+/* Room style previews run in place, keeping the host and guest seats visible. */
+.scrim.customizing {
+  background: linear-gradient(180deg, transparent 42%, #100c1320 56%, #12091369);
+}
+.customizing .sheet {
+  box-shadow: 0 -1cqw 6cqw #0b182540;
+  padding: 2cqw 3.8cqw max(4cqw, env(safe-area-inset-bottom));
+}
+.customizing .sheetbar {
+  gap: 2cqw;
+  margin: 0 0 2cqw;
+}
+.customizing .close {
+  background: none;
+}
+.customizing .inside {
+  scrollbar-width: none;
+}
+.demoBalance,
+.credit,
+.styTabs,
+.styleSave,
+.cancelLook,
+.confirmItem,
+.payLine,
+.styTab,
+.chosenLook {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.demoBalance {
+  color: var(--sub);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  border-radius: 8cqw;
+  padding: 0.75cqw 2.45cqw 0.75cqw 1cqw;
+  margin-left: auto;
+  font-size: 3.2cqw;
+  gap: 1cqw;
+}
+.credit {
+  display: inline-flex;
+  font-weight: bold;
+  gap: 0.8cqw;
+  line-height: 1.15;
+}
+.demoBalance .credit {
+  font-size: 3.57cqw;
+  color: var(--ink);
+}
+.credit .art {
+  width: 4.7cqw;
+}
+.demoBalance .art {
+  width: 5.7cqw;
+}
+.styTabs {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  border-radius: 3cqw;
+  padding: 0.8cqw;
+  gap: 0.6cqw;
+}
+.styTab {
+  height: 9.6cqw;
+  flex: 1;
+  font-size: 3.65cqw;
+  font-weight: bold;
+  border-radius: 2.3cqw;
+  color: var(--sub);
+}
+.styTab[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 0.4cqw 0.7cqw #1c0d0a24;
+}
+.looks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.45cqw;
+  margin: 3.55cqw 0 0;
+}
+.lookCard {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  border: 1.5px solid var(--edge);
+  border-radius: 3.45cqw;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  padding: 0 0 2cqw;
+}
+.lookCard:focus-visible {
+  outline-offset: -1.35cqw;
+}
+.lookCard[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+}
+.chosenLook {
+  position: absolute;
+  top: -1.6cqw;
+  right: -0.14cqw;
+  z-index: 2;
+  background: var(--accent);
+  color: var(--on);
+  border: 1.25px solid var(--paper);
+  border-radius: 50%;
+  width: 5.75cqw;
+  height: 5.75cqw;
+}
+.chosenLook svg {
+  width: 80%;
+  height: 80%;
+  stroke-width: 3;
+}
+.swatch {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 100%;
+  height: 20.3cqw;
+  isolation: isolate;
+}
+.swatch .i-chair {
+  width: 16.5cqw;
+  filter: drop-shadow(0 0.75cqw 0.52cqw #16082147);
+}
+.swatch .classicSeat {
+  width: 13.6cqw;
+}
+.lookCard b {
+  font-size: 2.99cqw;
+  letter-spacing: -0.08cqw;
+}
+.lookCard small {
+  color: var(--sub);
+  font-weight: bold;
+  font-size: 3.27cqw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 5cqw;
+  margin-top: 0.85cqw;
+}
+.wallThumb {
+  position: absolute;
+  inset: 1cqw;
+  border-radius: 2.25cqw;
+  background: var(--back) center 70% / cover no-repeat;
+}
+.wall-auto {
+  background: var(--moon-wall) left 75%/100% no-repeat;
+  overflow: hidden;
+}
+.wall-auto:before,
+.wall-auto:after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 30%;
+  width: 41%;
+  background: var(--radio-wall) center 74% / auto 162% no-repeat;
+  transform: skew(-10deg);
+  border-left: 0.35cqw solid var(--paper);
+}
+.wall-auto:after {
+  background-image: var(--drift-wall);
+  left: 65%;
+  width: 50%;
+}
+.wallLooks b {
+  font-size: 2.98cqw;
+  letter-spacing: -0.07cqw;
+}
+.styNote {
+  color: var(--sub);
+  text-align: center;
+  font-size: 3.29cqw;
+  line-height: 1.35;
+  margin: 3.2cqw 0;
+}
+.styleSave {
+  width: 100%;
+  gap: 1.3cqw;
+  min-height: 12.45cqw;
+  font-size: 4cqw;
+  font-weight: bold;
+  background: var(--accent);
+  color: var(--on);
+  border-radius: 3.4cqw;
+}
+.cancelLook:focus-visible,
+.styleSave:focus-visible {
+  outline-offset: -1.6cqw;
+}
+.styleSave:disabled {
+  opacity: 0.64;
+}
+.styleSave .credit .art {
+  width: 5.75cqw;
+}
+.radio .styTab[aria-pressed='true'] {
+  color: #145853;
+  border: 1px solid #ca986a;
+  box-shadow: 0 0.5cqw #b176483b;
+}
+.radio .styleSave {
+  background: #17635d;
+  border: 1px solid #184333;
+  box-shadow:
+    inset 0 0.56cqw #66aa98,
+    inset 0 -0.5cqw #0b423e;
+}
+.radio .lookCard {
+  background: #fff7e6;
+}
+.radio .lookCard[aria-pressed='true'] {
+  background: #ffe0b6;
+}
+.radio .lookCard .credit {
+  color: #5d3620;
+}
+.moon .styleSave {
+  background: linear-gradient(#fbe7b4, #e8b56e);
+  border: 1px solid #ffebc1;
+  box-shadow: inset 0 -0.6cqw #bc863c;
+}
+.drift .styleSave,
+.drift .styTabs,
+.drift .styTab,
+.drift .lookCard,
+.drift .wallThumb {
+  border-radius: 1cqw;
+}
+.confirmItem {
+  justify-content: start;
+  padding: 2cqw 4cqw;
+  gap: 4cqw;
+  border-radius: 3.2cqw;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  margin-bottom: 2cqw;
+}
+.confirmItem .art {
+  width: 18cqw;
+}
+.confirmItem h3 {
+  margin: 0 0 1cqw;
+}
+.confirmItem span {
+  color: var(--sub);
+  font-size: 3.4cqw;
+}
+.payLine {
+  justify-content: space-between;
+  font-size: 3.65cqw;
+  padding: 2.2cqw 0;
+  border-bottom: 1px solid var(--edge);
+}
+.cancelLook {
+  width: 100%;
+  height: 10cqw;
+  margin-top: 1.7cqw;
+  font-size: 3.8cqw;
+  font-weight: bold;
+}
+@container (min-aspect-ratio:52/100) {
+  .swatch {
+    height: 16.5cqw;
+  }
+  .swatch .i-chair {
+    width: 13.85cqw;
+  }
+  .styNote {
+    margin: 2cqw 0;
+  }
+  .customizing .sheetbar {
+    margin-bottom: 1cqw;
+  }
+}
+
+.drift .styleButton {
+  padding-right: 5.8cqw;
 }

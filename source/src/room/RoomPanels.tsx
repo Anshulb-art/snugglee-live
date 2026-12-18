@@ -11,6 +11,7 @@ import {
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { Avatar } from "../components/Avatar";
+import { RoomStylePicker } from "./RoomStylePicker";
 import { RoomThemePicker } from "../components/RoomThemePicker";
 import { getRoomThemeKey } from "../components/LiveRoomBackdrop";
 import { saveBuiltInRoomBackground } from "../services/roomBackgrounds";
@@ -19,7 +20,7 @@ import { controlRoomMic, controlRoomSeat } from "../services/mic";
 import { supabase } from "../services/supabase";
 import { moderationRank } from "../services/roomModeration";
 import { useLiveRoom, useRoomVoice } from "./LiveRoomProvider";
-import { liveAction, RoomPerson } from "./api";
+import { checkedRpc, liveAction, RoomPerson } from "./api";
 import { Action, ink, roomStyles as s, Sheet } from "./RoomSurface";
 import { microphoneLabel } from "./microphoneLabels";
 export function AudiencePanel({
@@ -347,6 +348,15 @@ export function RoomSettingsSheet({
     await live.refresh();
   };
   const scene = async (themeKey: string) => {
+    // Use the canonical preset directly on an upgraded room. A background
+    // change must not equip another seat or charge the host.
+    if (snap.room.style_key && snap.room.seat_style && ["peachfm", "pavilion", "slipstream"].includes(themeKey)) {
+      await checkedRpc("set_live_room_style", {
+        p_room: snap.room.id, p_style: snap.room.style_key, p_seat: snap.room.seat_style, p_background: themeKey,
+      });
+      await live.refresh();
+      return;
+    }
     await saveBuiltInRoomBackground({
       roomId: snap.room.id,
       userId: profile!.id,
@@ -357,6 +367,7 @@ export function RoomSettingsSheet({
   };
   return (
     <View>
+      <RoomStylePicker room={snap.room} refresh={live.refresh} />
       <Text style={[s.section, { marginTop: 0 }]}>ROOM BACKGROUND</Text>
       <RoomThemePicker
         key={snap.room.id}

@@ -10,18 +10,15 @@ import {
 } from "react-native";
 import {
   AudioLines,
-  JoinSeat,
   Send,
   Crown,
   Hand,
-  LockKeyhole,
   Mic,
   MicOff,
   Shield,
   Hourglass,
 } from "../components/VoiceIcons";
 import Svg, { Path } from "react-native-svg";
-import { LinearGradient } from "expo-linear-gradient";
 import { Avatar } from "../components/Avatar";
 import { AnimatedSeatFrame, resolveFrameVariant } from "../components/AvatarFrame";
 import { supabase } from "../services/supabase";
@@ -31,7 +28,7 @@ import { useRoomVoice } from "./LiveRoomProvider";
 import { microphoneLabel } from "./microphoneLabels";
 import { useRoomTone } from "./RoomTone";
 import { SeatReaction } from "./RoomReactions";
-import { LoungeChair } from "./LoungeChair";
+import { RoomSeat, roomSeatKind, type RoomSeatKind } from "./RoomSeat";
 
 export function SpeakingIndicator({ volume, size }: { volume: number; size: number }) {
   const tone = useRoomTone();
@@ -223,45 +220,6 @@ const HostCrest = memo(function HostCrest({
     </View>
   );
 });
-/** Quiet view retains the simple join target, without the illustrated chair. */
-const QuietMicSlot = memo(function QuietMicSlot({
-  diameter,
-  waiting,
-  locked,
-}: {
-  diameter: number;
-  waiting: boolean;
-  locked: boolean;
-}) {
-  const tone = useRoomTone();
-  const circleSize = diameter - 18;
-  return (
-    <LinearGradient
-      pointerEvents="none"
-      accessible={false}
-      colors={
-        locked
-          ? [tone.panel + "DB", tone.base + "F2"]
-          : [tone.lift + "F5", tone.panel + "EB", tone.base + "F2"]
-      }
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={{
-        position: "absolute",
-        top: 9,
-        left: 9,
-        width: circleSize,
-        height: circleSize,
-        borderRadius: circleSize / 2,
-        borderWidth: 1,
-        borderStyle: "solid",
-        borderColor: waiting ? tone.accent : locked ? tone.edge : tone.accent + "92",
-        borderTopColor: locked ? tone.edge : tone.light + "D9",
-        borderBottomColor: waiting ? tone.accent : tone.edge,
-      }}
-    />
-  );
-});
 // Use a solid disc and a different silhouette for each state. Photos, busy
 // artwork and dark earned frames should never be the icon's background.
 const MicrophoneStatus = memo(function MicrophoneStatus({
@@ -315,6 +273,7 @@ const MicSeat = memo(function MicSeat({
   muted,
   restricted,
   quiet,
+  seatKind,
   onPerson,
   onSeat,
   columns,
@@ -337,6 +296,7 @@ const MicSeat = memo(function MicSeat({
   muted: boolean;
   restricted: boolean;
   quiet: boolean;
+  seatKind: RoomSeatKind;
   onPerson: (person: RoomPerson) => void;
   onSeat: (seat: number) => void;
 }) {
@@ -434,26 +394,12 @@ const MicSeat = memo(function MicSeat({
           </>
         ) : (
           <>
-            <View
-              pointerEvents="none"
-              accessible={false}
-              style={{ width: diameter, height: diameter, alignItems: "center", justifyContent: "center" }}
-            >
-              {quiet ? (
-                <QuietMicSlot diameter={diameter} waiting={!locked && !!(invited || requested)} locked={locked} />
-              ) : (
-                <LoungeChair size={size + 5} accent={locked ? "#CED0DC" : accent} locked={locked} />
-              )}
-              {locked ? (
-                <View
-                  style={quiet ? undefined : [s.lockBadge, { borderColor: tone.muted, backgroundColor: tone.base }]}
-                >
-                  <LockKeyhole color={tone.muted} size={quiet ? Math.max(18, size * 0.44) : 14} />
-                </View>
-              ) : quiet ? (
-                <JoinSeat color={tone.light} accent={accent} size={Math.max(22, size * 0.56)} strokeWidth={2.5} />
-              ) : null}
-            </View>
+            <RoomSeat
+              kind={seatKind}
+              size={size + 4}
+              locked={locked}
+              waiting={!!(invited || requested)}
+            />
             {!locked && (invited || requested) ? (
               <View
                 pointerEvents="none"
@@ -656,6 +602,7 @@ export const MicSeatGrid = memo(function MicSeatGrid({
   const tone = useRoomTone();
   const { accent } = tone;
   const minimal = quiet || tone.key === "quiet";
+  const seatKind = minimal ? "normal" : roomSeatKind(snapshot.room.seat_style);
   const requestedCount = Number(snapshot.room.seat_count ?? 9);
   const count = Number.isInteger(requestedCount) ? Math.max(1, Math.min(16, requestedCount)) : 9;
   // Three rows for larger rooms, if each member still has at least 67dp.
@@ -741,6 +688,7 @@ export const MicSeatGrid = memo(function MicSeatGrid({
         invited={snapshot.invites.some((i) => i.seat_number === n)}
         requested={snapshot.requests.some((r) => r.preferred_seat === n)}
         quiet={minimal}
+        seatKind={seatKind}
         frame={frame && frame.until > Date.now() ? frame.sku : undefined}
         volume={active ? Math.max(12, voice.speakerVolumes[publicId] ?? 0) : 0}
         muted={muted}
@@ -875,21 +823,10 @@ const s = StyleSheet.create({
   },
   emptyName: { fontSize: 12, fontWeight: "600" },
   featuredName: { fontSize: 16, lineHeight: 21, fontWeight: "700" },
-  lockBadge: {
-    position: "absolute",
-    right: 3,
-    bottom: 5,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   pendingMarker: {
     position: "absolute",
-    right: 4,
-    top: 6,
+    left: 1,
+    top: 2,
     width: 19,
     height: 19,
     borderRadius: 10,

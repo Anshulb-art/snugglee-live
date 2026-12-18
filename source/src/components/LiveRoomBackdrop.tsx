@@ -38,7 +38,7 @@ export const LiveRoomBackdrop = memo(function LiveRoomBackdrop({
     customUrl && failedUrl !== customUrl && (roomId === undefined || isRoomPhoto(customUrl, roomId, hostId))
       ? customUrl
       : null;
-  const illustrated = ["lantern", "skyloft", "phoenix", "library", "coast", "arcade"].includes(key);
+  const illustrated = ["pavilion", "peachfm", "slipstream", "lantern", "skyloft", "phoenix", "library", "coast", "arcade"].includes(key);
   const loft = !remote && (key === "skyloft" || key === "lantern");
   // Let hosts choose a completely unillustrated backdrop. Keep uploaded
   // photos intact, and use the exact same gradients in the preview.
@@ -113,7 +113,7 @@ export const LiveRoomBackdrop = memo(function LiveRoomBackdrop({
             style={StyleSheet.absoluteFill}
           />
         ) : null}
-        {!remote && <RoomMotif theme={key} />}
+        {!remote && !illustrated && <RoomMotif theme={key} />}
         {/* Uploaded photos can be pure white directly behind names and controls. */}
         <LinearGradient
           colors={

@@ -1,6 +1,6 @@
 import { Asset } from "expo-asset";
 import * as Crypto from "expo-crypto";
-import { getBuiltinThemeFromUrl, getRoomSceneSource, isLiveThemeKey, isRoomPhoto } from "../room/roomThemes";
+import { getBuiltinThemeFromUrl, getRoomSceneSource, isJpegPreset, isLiveThemeKey, isRoomPhoto } from "../room/roomThemes";
 import { supabase } from "./supabase";
 
 // room_session('create') reopens the host's primary room when one exists.
@@ -33,7 +33,7 @@ export async function saveBuiltInRoomBackground(
   const { roomId, userId, themeKey } = options;
   if (!isLiveThemeKey(themeKey)) throw new Error("Choose a room background.");
   if (!roomId || !userId) throw new Error("Room access is unavailable.");
-  if (themeKey === "skyloft" || themeKey === "lantern") {
+  if (isJpegPreset(themeKey)) {
     await uploadBuiltInRoomBackground(options);
     return;
   }
@@ -78,7 +78,7 @@ export async function uploadBuiltInRoomBackground({
   const bytes = await response.arrayBuffer();
   if (!bytes.byteLength || bytes.byteLength > 6 * 1024 * 1024)
     throw new Error("The room background must be under 6 MB.");
-  const jpg = themeKey === "skyloft" || themeKey === "lantern";
+  const jpg = isJpegPreset(themeKey);
   const path = `${userId}/${roomId}/builtin-v1-${themeKey}-${Crypto.randomUUID()}.${jpg ? "jpg" : "png"}`;
   const storage = supabase.storage.from("room-backgrounds");
   const { error } = await storage.upload(path, bytes, {

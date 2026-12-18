@@ -1,11 +1,14 @@
 import React, { createContext, useContext } from "react";
-import { getBuiltinThemeFromUrl, getRoomThemeKey, type LiveThemeKey } from "./roomThemes";
+import { getBuiltinThemeFromUrl, getRoomThemeKey, roomLook, type LiveThemeKey } from "./roomThemes";
 
 type ToneKey = LiveThemeKey | "quiet" | "photo";
 
 // Sample the shaded part of the scene for controls and its brightest detail for focus.
 // Avoid sampling remote photos. Legibility must not depend on network or image brightness.
 const materials = {
+  pavilion: ["#052331", "#11484F", "#F4D597"],
+  peachfm: ["#311C18", "#623623", "#FFBE89"],
+  slipstream: ["#080F2B", "#172E66", "#C4FC4B"],
   lantern: ["#1B1428", "#492B44", "#FFDC9D"],
   skyloft: ["#190D21", "#4A223C", "#FFD18B"],
   library: ["#25110A", "#57260F", "#FFCE76"],
@@ -71,7 +74,11 @@ function material(key: ToneKey) {
 type Tone = ReturnType<typeof material>;
 const tones = new Map((Object.keys(materials) as ToneKey[]).map((key) => [key, material(key)]));
 
-export function getRoomTone(themeKey?: string, url?: string | null, quiet = false): Tone {
+export function getRoomTone(themeKey?: string, url?: string | null, quiet = false, styleKey?: unknown): Tone {
+  // A stored host choice survives a background change. Older servers provide
+  // only the scene, so they keep their original, scene-derived colors.
+  const selected = roomLook(styleKey);
+  if (!quiet && selected) return tones.get(selected.scene)!;
   const key = quiet
     ? "quiet"
     : url && !getBuiltinThemeFromUrl(url)

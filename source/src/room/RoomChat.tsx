@@ -36,9 +36,11 @@ export const ChatMessage = memo(function ChatMessage({
   reply,
   level,
   vip,
+  host = false,
 }: {
   level?: number;
   vip?: number;
+  host?: boolean;
   message: Message;
   translation?: string;
   onProfile: () => void;
@@ -48,6 +50,16 @@ export const ChatMessage = memo(function ChatMessage({
 }) {
   const tone = useRoomTone();
   const sticker = pipStickerFor(message.body);
+  const jade = tone.key === "pavilion";
+  const peach = tone.key === "peachfm";
+  const race = tone.key === "slipstream";
+  const ink = peach ? "#3A261C" : tone.text;
+  const secondary = peach ? "#745039" : tone.muted;
+  const accent = peach ? "#A43414" : tone.accent;
+  const byline = peach ? (host ? accent : "#105F55")
+    : jade ? (host ? "#FFE0A2" : "#A7F9DF")
+    : race ? (host ? "#CEFF52" : "#8AD9FF")
+    : vip ? tone.accent : tone.light;
   return (
     <Pressable
       onLongPress={onActions}
@@ -63,15 +75,32 @@ export const ChatMessage = memo(function ChatMessage({
         paddingRight: 12,
         marginHorizontal: 12,
         marginVertical: 2,
-        borderRadius: 19,
-        backgroundColor: tone.base + "D9",
-        borderColor: vip ? tone.edge : tone.accent + "1F",
+        borderRadius: race ? 4 : 19,
+        borderTopRightRadius: jade ? 3 : race ? 4 : 19,
+        borderTopLeftRadius: peach ? 3 : race ? 4 : 19,
+        borderBottomRightRadius: race ? 15 : 19,
+        backgroundColor: peach ? "#FFF2D4" : race ? "#091333ED" : jade ? "#04282DEF" : tone.base + "D9",
+        borderColor: peach ? "#FFE6C0" : jade ? "#E3CC8977" : vip ? tone.edge : tone.accent + "1F",
         borderWidth: 1,
+        borderLeftWidth: race ? 3 : 1,
+        borderLeftColor: race ? byline : undefined,
+        borderBottomWidth: peach ? 2 : 1,
+        borderBottomColor: peach ? "#AA6435" : undefined,
         flexDirection: "row",
         gap: 7,
         alignItems: "center",
       }}
     >
+      {jade && (
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute", right: -2, top: -2, width: 7, height: 7,
+            backgroundColor: "#FFDD96", borderTopLeftRadius: 7, borderBottomRightRadius: 7,
+            transform: [{ rotate: "-12deg" }],
+          }}
+        />
+      )}
       <View pointerEvents="none" accessible={false}>
         <Avatar name={message.profiles.display_name} uri={message.profiles.avatar_url} size={22} />
       </View>
@@ -80,10 +109,10 @@ export const ChatMessage = memo(function ChatMessage({
           <Text
             numberOfLines={1}
             style={{
-              color: tone.muted,
+              color: secondary,
               fontSize: 12,
               borderLeftWidth: 2,
-              borderLeftColor: tone.accent,
+              borderLeftColor: accent,
               paddingLeft: 8,
               marginBottom: 4,
             }}
@@ -91,29 +120,31 @@ export const ChatMessage = memo(function ChatMessage({
             ↳ {reply.profiles.display_name}: {reply.body}
           </Text>
         ) : null}
-        <Text style={{ color: tone.text, fontSize: 14, lineHeight: 21 }}>
+        <Text style={{ color: ink, fontSize: 14, lineHeight: 21 }}>
           {vip ? (
-            <Text style={{ fontSize: 11, fontWeight: "700", color: tone.accent }}>
+            <Text style={{ fontSize: 11, fontWeight: "700", color: accent }}>
               VIP {vip}
               {"  "}
             </Text>
           ) : null}
           {level ? (
-            <Text style={{ fontSize: 11, fontWeight: "600", color: tone.muted }}>
+            <Text style={{ fontSize: 11, fontWeight: "600", color: secondary }}>
               LV {level}
               {"  "}
             </Text>
           ) : null}
-          <Text onPress={onProfile} style={{ color: vip ? tone.accent : tone.light, fontWeight: "700" }}>
+          <Text onPress={onProfile} style={{
+            color: byline, fontWeight: "700", fontStyle: race ? "italic" : "normal",
+          }}>
             {message.profiles.display_name}
           </Text>
-          {!sticker && <Text style={{ color: tone.muted }}>{" · "}</Text>}
+          {!sticker && <Text style={{ color: secondary }}>{" · "}</Text>}
           {!sticker && message.body.split(/(@[a-zA-Z0-9_.]+)/g).map((t, i) =>
             t.startsWith("@") ? (
               <Text
                 key={i}
                 onPress={() => onMention(t.slice(1))}
-                style={{ color: tone.talk, fontWeight: "600" }}
+                style={{ color: peach ? "#006555" : tone.talk, fontWeight: "600" }}
               >
                 {t}
               </Text>
@@ -127,7 +158,7 @@ export const ChatMessage = memo(function ChatMessage({
           <Text
             style={{
               fontSize: 13,
-              color: tone.muted,
+              color: secondary,
               lineHeight: 19,
               marginTop: 3,
             }}
@@ -346,6 +377,9 @@ export function RoomChat({
   };
   const restricted =
     !visitId || !startedAt || snapshot?.me.chatRestricted || snapshot?.settings?.chat_enabled === false;
+  const peach = tone.key === "peachfm";
+  const race = tone.key === "slipstream";
+  const jade = tone.key === "pavilion";
   const emptyMessage =
     !visitId || !startedAt
       ? "Connecting to room chat…"
@@ -361,10 +395,11 @@ export function RoomChat({
         flexDirection: "row",
         minWidth: 0,
         alignItems: "flex-end",
-        backgroundColor: tone.panel + "CE",
+        backgroundColor: peach ? "#F3D6AF" : race ? "#030B21" : jade ? "#06252E" : tone.panel + "CE",
         borderWidth: 1,
-        borderColor: tone.edge,
-        borderRadius: 23,
+        borderColor: peach ? "#BE8859" : tone.edge,
+        borderTopWidth: peach ? 2 : 1,
+        borderRadius: race ? 5 : jade || peach ? 12 : 23,
         paddingLeft: 11,
         paddingRight: 2,
       }}
@@ -373,7 +408,7 @@ export function RoomChat({
         accessibilityLabel="Room message"
         numberOfLines={1}
         placeholder={!visitId || !startedAt ? "Connecting…" : restricted ? "Chat restricted" : "Say hi…"}
-        placeholderTextColor={tone.muted}
+        placeholderTextColor={peach ? "#67432F" : tone.muted}
         value={body}
         onChangeText={setBody}
         onFocus={() => {
@@ -382,13 +417,13 @@ export function RoomChat({
         }}
         editable={!restricted && !busy}
         multiline
-        keyboardAppearance="dark"
-        selectionColor={tone.accent}
+        keyboardAppearance={peach ? "light" : "dark"}
+        selectionColor={peach ? "#8F301E" : tone.accent}
         maxLength={1000}
         style={{
           flex: 1,
           minWidth: 0,
-          color: tone.text,
+          color: peach ? "#40251A" : tone.text,
           fontSize: 14,
           lineHeight: 20,
           minHeight: 44,
@@ -407,7 +442,7 @@ export function RoomChat({
           icon={Send}
           label="Send message"
           disabled={restricted || busy || !body.trim()}
-          color={tone.accent}
+          color={peach ? "#883012" : tone.accent}
           onPress={() => void send()}
         />
       ) : null}
@@ -442,6 +477,7 @@ export function RoomChat({
         renderItem={({ item }) => (
           <ChatMessage
             vip={identities[item.user_id]?.vip}
+            host={snapshot?.room?.created_by === item.user_id}
             level={snapshot?.members.find((m) => m.user_id === item.user_id)?.profiles.level}
             message={item}
             reply={messages.find((m) => m.id === item.reply_to)}
