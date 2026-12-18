@@ -6,6 +6,10 @@ const React = require('react');
 const { act, create } = require('react-test-renderer');
 global.IS_REACT_ACT_ENVIRONMENT = true;
 function load(file, mocks) {
+  mocks['../components/PremiumArt'] = { BadgeArtwork: 'BadgeArtwork' };
+  mocks['./useRoomBubbles'] = { useRoomBubbles: () => new Map() };
+  mocks['../components/LevelBadge'] = { LevelBadge: 'LevelBadge' };
+  if (file === 'src/room/RoomChat.tsx') mocks['./useChatLevels'] = load('src/room/useChatLevels.ts', mocks);
   mocks['./RoomTone'] = require('./room-tone-harness.cjs');
   const module = { exports: {} };
   const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
@@ -50,16 +54,23 @@ test('the richer chat message keeps full body, badges, reply, translation and al
     }));
   });
   const rendered = content(tree.toJSON());
-  for (const value of [body, 'VIP 3', 'LV 24', 'Earlier question', 'Translated room conversation']) assert.ok(rendered.includes(value), value);
+  for (const value of [body, 'VIP 3', 'Earlier question', 'Translated room conversation']) assert.ok(rendered.includes(value), value);
+  assert.deepEqual(tree.root.findByType('LevelBadge').props, { track: 'USER', level: 24, compact: true });
   const longPress = tree.root.findByType('Pressable');
   assert.ok(longPress.props.accessibilityLabel.includes(body), 'the accessible message includes the conversation');
   assert.ok(longPress.props.accessibilityLabel.includes('Translated room conversation'));
   assert.match(longPress.props.accessibilityHint, /Long press/);
   assert.ok(longPress.props.style.minHeight >= 44);
+  assert.equal(longPress.props.accessibilityRole, 'button');
+  assert.match(longPress.props.accessibilityHint, /User level 24.*Open member profile/);
+  const portrait = tree.root.findByType('Avatar');
+  assert.equal(portrait.parent.parent, longPress);
+  await act(() => { longPress.props.onPress(); });
   await act(() => longPress.props.onLongPress());
+  await act(() => longPress.props.onAccessibilityAction({nativeEvent:{actionName:'messageOptions'}}));
   const links = tree.root.findAllByType('Text').filter(node => typeof node.props.onPress === 'function');
   await act(() => { for (const link of links) link.props.onPress(); });
-  assert.deepEqual(calls, ['actions', 'profile', ['mention', 'mika'], ['mention', 'nori']]);
+  assert.deepEqual(calls, ['profile', 'actions', 'actions', 'profile', ['mention', 'mika'], ['mention', 'nori']]);
   await act(() => tree.unmount());
 });
 
@@ -88,5 +99,33 @@ test('the premium microphone control distinguishes listening, requested, muted, 
     const style = control.props.style({ pressed: false });
     assert.ok(style.minWidth >= 44 && style.minHeight >= 44);
   }
+  await act(() => tree.unmount());
+});
+
+test('room authority and the Royal Glass style are independent of VIP and level', async () => {
+  const r = runtime();
+  let tree;
+  const show = async (props) => act(() => {
+    const message = { id: 'm', body: 'Hello @mira', profiles: { display_name: 'Nina' } };
+    const next = React.createElement(r.ChatMessage, { message, vip: 7, level: 29, hostLevel: 11, gifterLevel: 32, ...props });
+    if (tree) tree.update(next); else tree = create(next);
+  });
+  const button = () => tree.root.findByType('Pressable').props;
+  await show({roomAdmin: true, glass: true});
+  assert.match(content(tree.toJSON()), /Room adminVIP 7/);
+  const badges = () => tree.root.findAllByType('LevelBadge').map(node => node.props);
+  assert.deepEqual(badges(), [{track:'USER', level:29, compact:true}, {track:'GIFTER', level:32, compact:true}]);
+  assert.match(button().accessibilityHint, /Room admin/);
+  assert.equal(button().style.borderColor, '#D5A76F');
+  await show({host: true, roomAdmin: true});
+  assert.match(content(tree.toJSON()), /HostVIP 7/);
+  assert.deepEqual(badges(), [{track:'USER', level:29, compact:true}, {track:'HOST', level:11, compact:true}]);
+  assert.doesNotMatch(content(tree.toJSON()), /Room admin/);
+  assert.notEqual(button().style.borderColor, '#D5A76F');
+  await show({});
+  assert.doesNotMatch(content(tree.toJSON()), /Host|Room admin/);
+  assert.match(content(tree.toJSON()), /Hello @mira/);
+  await show({level: 0, gifterLevel: 400});
+  assert.deepEqual(badges(), []);
   await act(() => tree.unmount());
 });

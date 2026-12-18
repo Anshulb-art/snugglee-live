@@ -165,7 +165,7 @@ export const AnimatedSeatFrame = memo(function AnimatedSeatFrame({
         ? jewel.colors.time
         : 0
       : milestone
-        ? 3800
+        ? 2500
         : speaking
           ? 1900
           : 0;

@@ -6,6 +6,10 @@ const React = require('react');
 const { act, create } = require('react-test-renderer');
 global.IS_REACT_ACT_ENVIRONMENT = true;
 function load(file, mocks) {
+  mocks['../components/PremiumArt'] = { BadgeArtwork: 'BadgeArtwork' };
+  mocks['./useRoomBubbles'] = { useRoomBubbles: () => new Map() };
+  mocks['../components/LevelBadge'] = { LevelBadge: 'LevelBadge' };
+  if (file === 'src/room/RoomChat.tsx') mocks['./useChatLevels'] = load('src/room/useChatLevels.ts', mocks);
   mocks['./RoomTone'] = require('./room-tone-harness.cjs');
   const mod = { exports: {} };
   const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true, target: ts.ScriptTarget.ES2022 } }).outputText;
@@ -257,10 +261,10 @@ test('room controls follow the host style independently of the background and ke
         continue;
       }
       assert.equal(tone.key, scene);
-      assert.deepEqual(images, ['mic', 'games', 'gift'].map(name =>
-        '../../assets/room-controls/' + scene + '-' + name + '.png'));
-      for (const asset of images) assert.ok(fs.existsSync('src/room/' + asset), asset);
-      assert.ok(toolbar.findByProps({testID: 'room-microphone-slash'}));
+      assert.equal(images.length, 0, "avoid decorative bitmap controls on themed toolbars");
+      assert.ok(toolbar.findByType("MicOff"));
+      assert.ok(toolbar.findByType("Gamepad2"));
+      assert.equal(toolbar.findByType("Gift").props.color, "#FFFFFF");
       panels.add(Object.assign({}, ...toolbar.props.style).backgroundColor);
       const bubble = find(tree, 'Mira. Hello!');
       bubbles.add(bubble.props.style.backgroundColor);
@@ -288,7 +292,7 @@ test('Peach FM microphone level follows the active local speaker and clears stal
   await draw();
   const bars = () => meter()[0].children.map(b => b.props.style.backgroundColor);
   assert.equal(new Set(bars()).size, 2);
-  assert.equal(tree.root.findAllByProps({testID:'room-microphone-slash'}).length, 0);
+  assert.equal(tree.root.findAllByType('MicOff').length, 0);
   r.voice.activeSpeakerUids = [133];
   await draw();
   assert.equal(new Set(bars()).size, 1);
@@ -306,6 +310,6 @@ test('Peach FM microphone level follows the active local speaker and clears stal
   assert.equal(meter().length, 0);
   r.voice.muted = true;
   await draw();
-  assert.ok(tree.root.findByProps({testID:'room-microphone-slash'}));
+  assert.ok(tree.root.findByType('MicOff'));
   await act(() => tree.unmount());
 });

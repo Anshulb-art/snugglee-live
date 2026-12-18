@@ -26,10 +26,11 @@ type Props = {
   vip?: number;
   verified?: boolean;
   zoomable?: boolean;
+  onPhotoError?: () => void;
   role?: 'owner' | 'super_admin' | 'admin' | 'moderator' | 'official' | 'user';
 };
 
-export const Avatar = memo(function Avatar({ name, uri, size = 48, speaking = false, vip = 0, verified = false, role = 'user', zoomable = false }: Props) {
+export const Avatar = memo(function Avatar({ name, uri, size = 48, speaking = false, vip = 0, verified = false, role = 'user', zoomable = false, onPhotoError }: Props) {
   const decoratedSize = useContext(AvatarDecorationContext);
   const portrait = decoratedSize ?? Math.max(16, size);
   const inset = decoratedSize ? 0 : Math.max(3, Math.min(6, Math.round(size * .065)));
@@ -50,7 +51,7 @@ export const Avatar = memo(function Avatar({ name, uri, size = 48, speaking = fa
     {speaking ? <View pointerEvents="none" style={{position:'absolute',width:diameter+6,height:diameter+6,borderRadius:(diameter+6)/2,borderWidth:1.5,borderColor:'#8CCAB7'}}/> : null}
     {!decoratedSize ? <LinearGradient colors={metal} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: diameter / 2, opacity: gold || protectedRole ? 1 : .72 }]} /> : null}
     <View style={[s.portrait, { width: portrait, height: portrait, borderRadius: portrait / 2 }]}>
-      {photo ? <Image source={{ uri: uri! }} onError={() => setFailedUri(uri!)} fadeDuration={0} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <>
+      {photo ? <Image source={{ uri: uri! }} key={photoIdentity} onError={() => { setFailedUri(uri!); setOpenPhoto(null); onPhotoError?.(); }} fadeDuration={0} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <>
         <LinearGradient colors={monogramTint(name)} start={{x: .2,y: 0}} end={{x: .85,y: 1}} style={StyleSheet.absoluteFill} />
         <Text allowFontScaling={false} style={[s.initials, { fontSize: portrait * .36 }]}>{initials}</Text>
       </>}

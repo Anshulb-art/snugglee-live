@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Check, ChevronRight, Crown, Gem, Gift, Mic2, Sparkles, UserRound } from 'lucide-react-native';
+import { LevelEmblem } from '../components/LevelBadge';
 import { PremiumHeader } from '../components/PremiumHeader';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { supabase } from '../services/supabase';
@@ -21,7 +22,8 @@ type Rule = {
 const tracks = ['user', 'host', 'gifter'] as const;
 type Track = typeof tracks[number];
 type Threshold = { track: Track; level: number; required_points: number };
-const labels = { user: 'User', host: 'Host', gifter: 'Gifter' };
+const badgeTrack = { user: 'USER', host: 'HOST', gifter: 'GIFTER' } as const;
+const labels = { user: 'Listener', host: 'Host', gifter: 'Gifter' };
 
 // The catalogue can still contain the former gift and check-in rates. Keep
 // unrelated server guidance, including paid prestige, VIP and hosting rules.
@@ -88,6 +90,7 @@ export function ProgressionScreen({ navigation }: NativeStackScreenProps<RootSta
   const list = thresholds.filter(row => row.track === track);
   const points = Number(levels?.[`${track}_points`] ?? 0);
   const level = levels?.[`${track}_level`];
+  const milestones = list.filter(row => row.level === 1 || row.level % 10 === 0);
   const next = list.find(row => Number(row.required_points) > points);
   const floor = Number(list.find(row => row.level === level)?.required_points ?? 0);
   const remaining = next ? Number(next.required_points) - points : 0;
@@ -107,8 +110,13 @@ export function ProgressionScreen({ navigation }: NativeStackScreenProps<RootSta
         </View>
 
         <View style={s.current} accessible accessibilityLiveRegion="polite">
-          <Text style={s.trackTitle}>{labels[track]}{level != null ? ' · Level ' + level : ''}</Text>
-          <Text style={s.total}>{levels ? points.toLocaleString() + ' XP' : 'XP unavailable'}</Text>
+          <View style={s.row}>
+            {level != null && <LevelEmblem track={badgeTrack[track]} level={level} size={66} />}
+            <View style={{ flex: 1 }}>
+              <Text style={s.trackTitle}>{labels[track]}{level != null ? ' · Level ' + level : ''}</Text>
+              <Text style={s.total}>{levels ? points.toLocaleString() + ' XP' : 'XP unavailable'}</Text>
+            </View>
+          </View>
           {levels && list.length > 0 ? (
             <>
               <View style={s.bar}><View style={[s.fill, { width: `${fraction * 100}%` }]} /></View>
@@ -118,6 +126,27 @@ export function ProgressionScreen({ navigation }: NativeStackScreenProps<RootSta
             </>
           ) : null}
         </View>
+
+        {milestones.length > 0 && (
+          <>
+            <Text accessibilityRole="header" style={s.heading}>{labels[track]} badges</Text>
+            <View style={s.milestones}>
+              {milestones.map(row => {
+                const reached = levels != null && points >= Number(row.required_points);
+                return (
+                  <View key={row.level} style={s.milestone} accessible
+                    accessibilityLabel={`${labels[track]} level ${row.level}, ${Number(row.required_points).toLocaleString()} XP${reached ? ', reached' : ''}`}>
+                    <LevelEmblem track={badgeTrack[track]} level={row.level} size={44} />
+                    <View style={s.caption}>
+                      {reached && <Check size={14} color={colors.primary2} />}
+                      <Text style={s.body}>Lv. {row.level}</Text>
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+          </>
+        )}
 
         <Text accessibilityRole="header" style={s.heading}>How to earn XP</Text>
         <View style={s.card}>
@@ -136,7 +165,7 @@ export function ProgressionScreen({ navigation }: NativeStackScreenProps<RootSta
             {trackIcon(colors, 'crystal')}
             <Text style={s.title}>Daily check-in</Text>
           </View>
-          <Text style={s.aqua}>50 User XP and 50 free Crystals</Text>
+          <Text style={s.aqua}>50 Listener XP and 50 free Crystals</Text>
           <Text style={s.body}>Check in once a day. Then collect 50 Crystals for every 15 active room minutes and 50 for each qualified invitation.</Text>
           <Text style={s.body}>These rewards share a daily limit of 500 Crystals. It resets at midnight UTC.</Text>
           <Pressable accessibilityRole="button" onPress={() => navigation.navigate('CrystalCenter')} style={s.link}>
@@ -198,6 +227,9 @@ const buildStyles = ({ tokens: colors }: AppPalette) => StyleSheet.create({
   current: { marginTop: 12, borderRadius: 19, padding: 18, backgroundColor: colors.surface2 },
   trackTitle: { fontSize: 15, color: colors.text2, fontWeight: '600' },
   total: { fontSize: 30, color: colors.text, fontWeight: '800', marginTop: 5, fontVariant: ['tabular-nums'] },
+  milestones: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 16 },
+  milestone: { width: '25%', minWidth: 75, alignItems: 'center', gap: 4 },
+  caption: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   bar: { height: 7, borderRadius: 4, backgroundColor: colors.bg, overflow: 'hidden', marginVertical: 12 },
   fill: { height: '100%', backgroundColor: colors.primary2 },
   heading: { fontSize: 19, fontWeight: '800', color: colors.text, marginTop: 21, marginBottom: 12 },
@@ -206,7 +238,7 @@ const buildStyles = ({ tokens: colors }: AppPalette) => StyleSheet.create({
   title: { flex: 1, fontSize: 17, fontWeight: '700', color: colors.text },
   body: { fontSize: 14, lineHeight: 21, color: colors.text2 },
   gold: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: colors.goldSoft },
-  aqua: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: '#94E0DE' },
+  aqua: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: colors.primary2 },
   link: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 },
   linkText: { flex: 1, color: colors.primary2, fontSize: 15, fontWeight: '700' },
   level: { minHeight: 48, flexDirection: 'row', flexWrap: 'wrap', paddingVertical: 11, alignItems: 'center', gap: 9, borderBottomWidth: 1, borderBottomColor: colors.border },

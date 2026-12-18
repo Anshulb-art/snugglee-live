@@ -10,7 +10,7 @@ function plusMarks(node) {
 function runtime(width,fontScale=1,height=800,options={}){
  class Value{interpolate(){return 0;}}
  const rn={View:'View',Image:'SeatArt',Text:'Text',Pressable:'Seat',StyleSheet:{create:x=>x},useWindowDimensions:()=>({width,fontScale,height}),AccessibilityInfo:{isReduceMotionEnabled:async()=>false,addEventListener:()=>({remove(){}})},Animated:{Value,View:'AnimatedView',timing:()=>({start(){},stop(){}})}};
- const modules={'./RoomReactions':{SeatReaction:()=>null},'./RoomTone':require('./room-tone-harness.cjs'),'react-native-svg':{__esModule:true,default:'Svg',Path:'Path'},'react-native':rn,'expo-linear-gradient':{LinearGradient:'Gradient'},'../components/VoiceIcons':new Proxy({},{get:(_,name)=>String(name)}),'../components/Avatar':{Avatar:'Avatar'},'../components/AvatarFrame':{AnimatedSeatFrame:'Frame',resolveFrameVariant:x=>x},'../services/supabase':{supabase:options.db??{from:()=>({select(){return this;},eq(){return this;},or(){return this;},in(){return this;},abortSignal:async()=>({data:(options.frames??[]).map(row=>({expires_at:null,...row})),error:null})}),channel:()=>({on(){return this;},subscribe(){return this;}}),removeChannel:async()=>{}}},'./LiveRoomProvider':{useRoomVoice:()=>options.voice??{joined:true,network:'good',activeSpeakerUids:[],speakerVolumes:{}}},'./RoomSurface':{ink:{}},'./microphoneLabels':{microphoneLabel:(n,host=false)=>host||n===1?'Host microphone':`Mic ${n-1}`} };
+ const modules={'./RoomReactions':{SeatReaction:()=>null},'./RoomTone':require('./room-tone-harness.cjs'),'react-native-svg':{__esModule:true,default:'Svg',Path:'Path'},'react-native':rn,'expo-linear-gradient':{LinearGradient:'Gradient'},'../components/VoiceIcons':new Proxy({},{get:(_,name)=>String(name)}),'../components/Avatar':{Avatar:'Avatar'},'../components/AvatarFrame':{AnimatedSeatFrame:'Frame',resolveFrameVariant:x=>x},'../services/supabase':{supabase:options.db??{rpc:()=>({abortSignal:async()=>({data:(options.frames??[]).map(row=>({expires_at:null,equipped:true,...row,cosmetics:{active:true,...row.cosmetics}})),error:null})}),channel:()=>({on(){return this;},subscribe(){return this;}}),removeChannel:async()=>{}}},'./LiveRoomProvider':{useRoomVoice:()=>options.voice??{joined:true,network:'good',activeSpeakerUids:[],speakerVolumes:{}}},'./RoomSurface':{ink:{}},'./microphoneLabels':{microphoneLabel:(n,host=false)=>host||n===1?'Host microphone':`Mic ${n-1}`} };
  const seat = {exports:{}};
  new Function("module", "exports", "require", seatModule)(seat, seat.exports, id => {
    if (id.startsWith("../../assets/room-seats/")) {
@@ -479,25 +479,11 @@ test("Only current equipped frames are displayed, with one expiry deadline and n
     },
   };
   const db = {
-    from(table) {
-      assert.equal(table, "user_cosmetics");
+    rpc(name,args) {
+      assert.equal(name, "room_member_art");
+      assert.equal(args.p_room_id, "room");
+      assert.ok(args.p_members.includes("host"));
       return {
-        select(columns) {
-          assert.match(columns, /expires_at/);
-          return this;
-        },
-        eq(field, value) {
-          if (field === "equipped") assert.equal(value, true);
-          return this;
-        },
-        or() {
-          return this;
-        },
-        in(field, ids) {
-          assert.equal(field, "user_id");
-          assert.ok(ids.includes("host"));
-          return this;
-        },
         abortSignal(signal) {
           return new Promise((resolve) => reads.push({ resolve, signal }));
         },
@@ -531,7 +517,8 @@ test("Only current equipped frames are displayed, with one expiry deadline and n
   const item = (id, tier, expires_at = null) => ({
     user_id: id,
     expires_at,
-    cosmetics: { type: "frame", sku: "membership_vip_" + tier + "_frame" },
+    equipped: true,
+    cosmetics: { active: true, type: "frame", sku: "membership_vip_" + tier + "_frame" },
   });
   const equipped = () => tree.root.findAllByType("Frame").map((n) => n.props.variant);
   await act(async () => {

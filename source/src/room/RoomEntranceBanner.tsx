@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from "react-native";
+import { NobilityCrest } from "../components/NobilityArt";
 import { Avatar } from "../components/Avatar";
 import { AnimatedSeatFrame, resolveFrameVariant } from "../components/AvatarFrame";
 import { RoyalArrivalPoster } from "../components/AnimatedEntranceSequence";
@@ -224,6 +225,11 @@ export function RoomEntranceBanner({
           <Avatar name={name} uri={uri} size={avatarSize - 12} />
         </View>
       )}
+      {rank && (
+        <View pointerEvents="none" style={{ position: "absolute", bottom: -1, right: -2 }}>
+          <NobilityCrest tier={tier} size={Math.round(avatarSize * 0.44)} />
+        </View>
+      )}
     </View>
   );
   const person = (
@@ -386,6 +392,13 @@ export function RoomEntranceBanner({
             },
           ]}
         >
+          {(rank || royal) && !hideIdentity && (
+            <Animated.View pointerEvents="none" style={{
+              position: "absolute", top: 0, bottom: 0, left: 0, width: 30,
+              backgroundColor: finish.highlight, opacity: still ? 0 : tween([0, .15, .31, .62, 1], [0, 0, .22, 0, 0]),
+              transform: [{translateX: tween([0, .15, .62, 1], [-50, -50, size.width + 50, size.width + 50])}, {rotate: "-26deg"}],
+            }} />
+          )}
           {shot}
           {!hideIdentity && portrait}
           {!hideIdentity && person}

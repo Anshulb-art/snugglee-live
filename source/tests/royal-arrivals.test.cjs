@@ -54,6 +54,7 @@ const { RoomEntranceBanner } = load('room/RoomEntranceBanner.tsx', {
   '../components/entrancePlayback': playback,
   '../components/AnimatedEntranceSequence': sequence,
   '../components/classicEntranceSpecs': require('../src/components/classicEntranceSpecs'),
+  '../components/NobilityArt': { NobilityCrest: 'Crest' },
   '../components/nobilityRanks': { nobilityRank: () => undefined },
   '../components/Avatar': { Avatar: 'Avatar' },
   '../components/AvatarFrame': {}, './ArrivalAccents': {}, './EntranceLandscape': {},

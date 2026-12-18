@@ -2,6 +2,10 @@ const { test } = require("node:test"), assert = require("node:assert/strict"), f
 const React = require("react"), { act, create } = require("react-test-renderer");
 global.IS_REACT_ACT_ENVIRONMENT = true;
 function load(file, mocks, timers = {}) {
+  mocks['../components/PremiumArt'] = { BadgeArtwork: 'BadgeArtwork' };
+  mocks['./useRoomBubbles'] = { useRoomBubbles: () => new Map() };
+  mocks['../components/LevelBadge'] = { LevelBadge: 'LevelBadge' };
+  if (file === 'src/room/RoomChat.tsx') mocks['./useChatLevels'] = load('src/room/useChatLevels.ts', mocks, timers);
   mocks['./RoomTone'] = require('./room-tone-harness.cjs');
   const mod = { exports: {} };
   const code = ts.transpileModule(fs.readFileSync(path.join(__dirname, "../", file), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
@@ -15,7 +19,14 @@ function chatRuntime() {
   const appListeners = new Set();
   const AppState = { currentState: "active", addEventListener(_event, callback) { appListeners.add(callback); return { remove: () => appListeners.delete(callback) }; } };
   const auth = { session: { user: { id: "viewer" } } };
+  const levelCalls = [];
+  const snapshot = { room: { id: "room-a", created_by: "host" }, members: [], me: {}, settings: {} };
   const supabase = {
+    rpc(name, payload) {
+      return { abortSignal(signal) {
+        return new Promise((resolve, reject) => levelCalls.push({ name, payload, signal, resolve, reject }));
+      } };
+    },
     from(table) {
       const query = { table, filters: [] };
       const builder = new Proxy({}, { get(_, method) {
@@ -35,12 +46,17 @@ function chatRuntime() {
     "lucide-react-native": { Send: "Send", X: "X" },
     "../services/supabase": { supabase }, "../context/AuthContext": { useAuth: () => auth },
     "../hooks/useRoomTranslation": { useRoomTranslation: () => ({ text: () => "", translate: async () => {} }) },
-    "./LiveRoomProvider": { useLiveRoom: () => ({ snapshot: { members: [], me: {}, settings: {} } }) },
+    "./LiveRoomProvider": { useLiveRoom: () => ({ snapshot }) },
     "./RoomSurface": { IconButton: "IconButton", ink: {}, roomStyles: { row: {}, muted: {}, error: {} } },
   }, { setInterval: (fn) => { intervals.set(++tick, fn); return tick; }, clearInterval: (id) => intervals.delete(id) });
   const initial = { roomId: "room-a", visitId: "visit-a", startedAt: stamp, onPerson() {}, onReport() {} }; let props = initial;
   return {
-    queries, subscriptions, auth, intervals, appListeners,
+    queries, subscriptions, auth, intervals, appListeners, snapshot, levelCalls,
+    finishLevels: async (index, data, error = null) => act(async () => levelCalls[index].resolve({ data, error })),
+    row: id => {
+      const feed = tree.root.findByType("List").props;
+      return feed.renderItem({ item: feed.data.find(m => m.id === id) }).props;
+    },
     appState: async state => act(async () => { AppState.currentState = state; for (const callback of appListeners) callback(state); }),
     poll: async () => act(async () => { for (const callback of intervals.values()) callback(); }),
     get list() { return tree.root.findByType("List"); },
@@ -166,5 +182,92 @@ test("a backgrounded in-flight chat response is discarded and resume queues only
     await r.finish(1, [message("caught up")]);
     assert.deepEqual(r.list.props.data.map(x => x.id), ["caught up"]);
     assert.equal(r.queries.length, 2);
+  } finally { await r.unmount(); }
+});
+
+const member = (user_id, level = 35) => ({
+  user_id, room_role: user_id === "host" ? "host" : "listener",
+  profiles: { id: user_id, display_name: "Same name", level },
+});
+const post = (user_id, id = user_id) => ({ ...message(id), user_id });
+const badges = user_id => ({ user_id, user_level: 23, host_level: 14, gifter_level: 17 });
+
+test("only current authors get room badges, duplicate names never share a level and replies reuse the batch", async () => {
+  const r = chatRuntime(), opened = [];
+  r.snapshot.members = ["viewer", "host", "guest", "silent", "blocked"].map(id => member(id));
+  try {
+    await r.mount({ onPerson: profile => opened.push(profile) });
+    assert.equal(r.levelCalls.length, 0);
+    const feed = [post("guest"), post("host"), post("guest", "another"), post("blocked"), post("left")];
+    await r.finish(0, feed);
+    assert.deepEqual(r.levelCalls[0].payload, {
+      p_room_id: "room-a", p_members: ["blocked", "guest", "host"],
+    });
+    assert.equal(r.levelCalls[0].name, "room_member_levels");
+    assert.equal(r.row("guest").level, undefined, "wait for visibility before using any snapshot fallback");
+    await r.finishLevels(0, [badges("guest"), { ...badges("host"), user_level: null }, badges("left")]);
+    assert.equal(r.row("guest").level, 23);
+    assert.equal(r.row("guest").gifterLevel, 17);
+    assert.equal(r.row("another").level, 23);
+    assert.equal(r.row("host").level, 35, "authorized snapshot fallback");
+    assert.equal(r.row("host").hostLevel, 14);
+    assert.equal(r.row("blocked").level, undefined, "an omitted member stays undecorated");
+    assert.equal(r.row("left").level, undefined);
+    r.row("host").onProfile();
+    assert.equal(opened[0], r.snapshot.members[1]);
+    await r.type("room draft");
+    await act(async () => r.subscriptions[0].change());
+    await r.finish(1, [post("guest", "third"), ...feed]);
+    assert.equal(r.levelCalls.length, 1, "typing and messages from known authors reuse their levels");
+    await act(async () => r.subscriptions[0].change());
+    await r.finish(2, [post("silent"), ...feed]);
+    assert.deepEqual(r.levelCalls[1].payload.p_members, ["silent"]);
+    await r.finishLevels(1, [badges("silent")]);
+    r.snapshot.members = r.snapshot.members.filter(m => m.user_id !== "guest");
+    await r.update({});
+    assert.equal(r.row("guest").level, undefined);
+    await r.poll();
+    await r.finishLevels(2, [], { message: "no longer visible" });
+    assert.equal(r.row("host").level, undefined, "a refresh failure clears stale badges");
+    assert.equal(r.input.props.value, "room draft");
+  } finally { await r.unmount(); }
+  assert.equal(r.intervals.size, 0);
+});
+
+test("chat badge reads are bounded and stopped on minimize, quiet view, account, room and visit transitions", async () => {
+  const r = chatRuntime();
+  const users = Array.from({ length: 42 }, (_, i) => "person-" + i);
+  const feed = users.map(id => post(id));
+  r.snapshot.members = [...users, "viewer", "next"].map(id => member(id));
+  try {
+    await r.mount();
+    await r.finish(0, feed);
+    assert.equal(r.levelCalls[0].payload.p_members.length, 40);
+    await r.finishLevels(0, users.map(badges));
+    assert.equal(r.levelCalls[1].payload.p_members.length, 2);
+    await r.update({ visible: false });
+    assert.equal(r.levelCalls[1].signal.aborted, true);
+    assert.equal(r.row(users[0]).level, undefined);
+    await r.finishLevels(1, users.map(badges));
+    await r.update({ visible: true, quiet: true });
+    assert.equal(r.levelCalls.length, 2);
+    await r.update({ quiet: false });
+    assert.equal(r.levelCalls.length, 3);
+    await r.update({ visitId: "visit-b" });
+    assert.equal(r.levelCalls[2].signal.aborted, true);
+    await r.finishLevels(2, users.map(badges));
+    assert.equal(r.levelCalls.length, 3, "new visit must never request the previous transcript's authors");
+    await r.finish(2, [post(users[0])]);
+    assert.equal(r.row(users[0]).level, undefined);
+    r.auth.session.user.id = "next";
+    await r.update({});
+    assert.equal(r.levelCalls[3].signal.aborted, true);
+    await r.finishLevels(3, [badges(users[0])]);
+    await r.finish(3, [post(users[0])]);
+    assert.equal(r.row(users[0]).level, undefined);
+    await r.update({roomId:"room-b"});
+    assert.equal(r.levelCalls[4].signal.aborted, true);
+    await r.finish(4, [post(users[0])]);
+    assert.equal(r.levelCalls.length, 5, "a mismatched room snapshot cannot supply levels");
   } finally { await r.unmount(); }
 });

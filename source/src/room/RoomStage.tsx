@@ -517,13 +517,7 @@ function useEquippedFrames(room: string, ids: string) {
       deadline = setTimeout(() => request.abort(), 15000);
       try {
         const { data, error } = await supabase
-          .from("user_cosmetics")
-          .select("user_id,expires_at,cosmetics!inner(type,sku,active)")
-          .eq("equipped", true)
-          .eq("cosmetics.type", "frame")
-          .eq("cosmetics.active", true)
-          .or("expires_at.is.null,expires_at.gt." + new Date().toISOString())
-          .in("user_id", users)
+          .rpc("room_member_art", { p_room_id: room, p_members: users })
           .abortSignal(request.signal);
         if (!active || dirty) return;
         const next: SeatFrames = {};
@@ -531,9 +525,9 @@ function useEquippedFrames(room: string, ids: string) {
           for (const row of data ?? []) {
             const item = Array.isArray(row.cosmetics) ? row.cosmetics[0] : row.cosmetics;
             if (
-              !users.includes(row.user_id) ||
+              !users.includes(row.user_id) || row.equipped !== true ||
               item?.type !== "frame" ||
-              item.active === false ||
+              item.active !== true ||
               typeof item.sku !== "string" ||
               !item.sku.trim()
             )

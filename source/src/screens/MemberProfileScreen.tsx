@@ -2,6 +2,7 @@ import { useAuth } from "../context/AuthContext";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   RefreshControl,
   StatusBar,
   Alert,
@@ -23,20 +24,20 @@ import { Avatar } from "../components/Avatar";
 import { OfficialTag, isOfficialIdentity } from "../components/OfficialTag";
 import { LevelBadge } from "../components/LevelBadge";
 import { OnlineDot } from "../components/OnlineDot";
-import { ProfileCover } from "../components/ProfileCover";
+import { LinearGradient } from "expo-linear-gradient";
+import { useAppTheme, useThemeStyles, type AppPalette } from "../theme/appearance";
 import { PhotoLightbox } from "../components/PhotoLightbox";
 import { VerificationBadge } from "../components/VerificationBadge";
-import { SectionLink } from "../components/ProfileHighlights";
 import { useFriendship } from "../hooks/useFriendship";
 import { useOnlineUsers } from "../hooks/useOnlineUsers";
 import {
-  profilePalette as p,
+  profilePalette as sheet,
+  ProfileTheme,
   ProfileSection,
   ProfileStats,
   ProfileCollection,
   ProfileSheet,
   ProfileGiftWall,
-  ProfileSupporters,
 } from "../components/ProfilePresentation";
 import { MembershipBadge } from "../components/TierEmblem";
 import { MediaPlayer, PhotoViewer } from "../components/MediaPlayer";
@@ -45,6 +46,9 @@ import {
   Award,
   Check,
   Eye,
+  ImageOff,
+  Play,
+  Quote,
   Shield,
   UserMinus,
   ChevronRight,
@@ -57,6 +61,21 @@ import {
   AnimatedSeatFrame,
   resolveFrameVariant,
 } from "../components/AvatarFrame";
+type Moment = {
+  id: string;
+  body: string | null;
+  media_type: string | null;
+  media_url: string | null;
+  created_at: string;
+  url?: string;
+};
+const tracks = [
+  { key: "user_level", track: "USER" },
+  { key: "host_level", track: "HOST" },
+  { key: "gifter_level", track: "GIFTER" },
+] as const;
+type PublicLevels = Partial<Record<(typeof tracks)[number]["key"], number>>;
+type LevelResponse = PublicLevels & { user_id: string };
 type Member = {
   id: string;
   display_name: string;
@@ -76,6 +95,8 @@ export function MemberProfileScreen({
   route,
   navigation,
 }: NativeStackScreenProps<RootStackParamList, "MemberProfile">) {
+  const { profile: p } = useAppTheme();
+  const s = useThemeStyles(styles);
   const { profile } = useAuth(),
     userId = route.params?.userId ?? "",
     uid = profile?.id ?? "",
@@ -85,7 +106,9 @@ export function MemberProfileScreen({
     [error, setError] = useState(""),
     [attempt, setAttempt] = useState(0);
   const [stats, setStats] = useState<Record<string, number> | null>(null),
-    [levels, setLevels] = useState<Record<string, number> | null>(null),
+    [levels, setLevels] = useState<PublicLevels | null | undefined>(undefined),
+    [levelError, setLevelError] = useState(false),
+    [detailsLoading, setDetailsLoading] = useState(true),
     [following, setFollowing] = useState<boolean | null>(null),
     [busy, setBusy] = useState(false);
   const [gifts, setGifts] = useState<
@@ -115,16 +138,8 @@ export function MemberProfileScreen({
     title: string;
     body: React.ReactNode;
   } | null>(null);
-  const [moments, setMoments] = useState<
-    {
-      id: string;
-      body: string | null;
-      media_type: string | null;
-      media_url: string | null;
-      created_at: string;
-      url?: string;
-    }[]
-  >([]);
+  const [moments, setMoments] = useState<Moment[]>([]);
+  const [momentsLoading, setMomentsLoading] = useState(true);
   const [momentsError, setMomentsError] = useState(false);
   const [frameSku, setFrameSku] = useState<string | null>(null);
   const [topGifters, setTopGifters] = useState<
@@ -155,6 +170,13 @@ export function MemberProfileScreen({
   const friendship = useFriendship(uid, userId);
   const onlineUsers = useOnlineUsers([userId]);
   const isOnline = onlineUsers.has(userId);
+  const knownPresence = isOnline || onlineUsers.offline?.has(userId);
+  const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
+  const [failedCover, setFailedCover] = useState<string | null>(null);
+  const coverKey = JSON.stringify([uid, userId, member?.cover_url, attempt]);
+  const canOpenCover = !!member?.cover_url && failedCover !== coverKey;
+  const photoKey = JSON.stringify([uid, userId, member?.avatar_url, attempt]);
+  const canOpenAvatar = !!member?.avatar_url && failedPhoto !== photoKey;
   useEffect(() => {
     let active = true;
     if (!userId) {
@@ -163,6 +185,7 @@ export function MemberProfileScreen({
       return;
     }
     setLoading(true);
+    setDetailsLoading(true);
     setError("");
     const key = `${uid}:${userId}`;
     visitStats.current = null;
@@ -172,7 +195,6 @@ export function MemberProfileScreen({
       recordedVisit.current = "";
       setVisitError(false);
       setStats(null);
-      setLevels(null);
       setFollowing(null);
       setGifts([]);
       setTopGifters([]);
@@ -203,7 +225,6 @@ export function MemberProfileScreen({
         p,
         x,
         s,
-        l,
         f,
         g,
         c,
@@ -223,11 +244,6 @@ export function MemberProfileScreen({
           .select(
             "following_count,followers_count,friends_count,visitors_count,gifts_received_count",
           )
-          .eq("user_id", userId)
-          .maybeSingle(),
-        supabase
-          .from("profile_levels")
-          .select("user_level,host_level,gifter_level")
           .eq("user_id", userId)
           .maybeSingle(),
         supabase
@@ -339,11 +355,12 @@ export function MemberProfileScreen({
         ...(g.error ? { gifts: "Gifts could not load. Pull down to retry." } : {}),
         ...(supporters.error || supporterProfileError ? { supporters: "Top gifters could not load. Pull down to retry." } : {}),
         ...(publicShowcase.error ? { showcase: "Badges and style could not load. Pull down to retry." } : {}),
+        ...(f.error ? { follows: "Follow status could not load. Pull down to retry." } : {}),
         ...(s.error ? { stats: "Profile counts could not load. Pull down to retry." } : {}),
       });
       setMember(loadedMember);
       setStats(visitStats.current?.key === key ? visitStats.current.data : s.error ? null : s.data);
-      setLevels(l.error ? null : l.data);
+      setDetailsLoading(false);
       setFollowing(f.error ? null : !!f.data);
       setError(
         p.error
@@ -396,9 +413,29 @@ export function MemberProfileScreen({
     return () => { active = false; };
   }, [uid, userId, member?.id, visitAttempt]);
   useEffect(() => {
-    if (!userId) return;
+    // The points view is private. Peers expose only their approved level chips.
+    let active = true;
+    setLevels(undefined);
+    setLevelError(false);
+    if (!uid || !userId || member?.id !== userId) return;
+    const source = uid === userId
+      ? supabase.from("profile_levels")
+          .select("user_id,user_level,host_level,gifter_level")
+          .eq("user_id", uid)
+          .maybeSingle<LevelResponse>()
+      : supabase.rpc("member_badge_levels", { p_user: userId }).maybeSingle<LevelResponse>();
+    void captureProfileRequest<LevelResponse>(source).then(({ data, error }) => {
+      if (!active) return;
+      setLevelError(!!error);
+      setLevels(!error && data?.user_id === userId ? data : null);
+    });
+    return () => { active = false; };
+  }, [uid, userId, member?.id, attempt]);
+  useEffect(() => {
     let active = true;
     setMoments([]);
+    setMomentsLoading(true);
+    if (!uid || !userId || member?.id !== userId) return;
     setMomentsError(false);
     void (async () => {
       const { data, error } = await supabase
@@ -408,23 +445,26 @@ export function MemberProfileScreen({
         .order("created_at", { ascending: false })
         .limit(3);
       if (error) throw error;
+      if (!active) return;
       const rows = await Promise.all(
         (data ?? []).map(async (row) => {
           if (!row.media_url) return row;
-          const { data: media } = await captureProfileRequest(supabase.storage
+          const { data: media, error: signingError } = await captureProfileRequest(supabase.storage
             .from("moment-media")
             .createSignedUrl(row.media_url, 3600));
-          return { ...row, url: media?.signedUrl };
+          return { ...row, url: signingError ? undefined : media?.signedUrl };
         }),
       );
       if (active) setMoments(rows);
     })().catch(() => {
       if (active) setMomentsError(true);
+    }).finally(() => {
+      if (active) setMomentsLoading(false);
     });
     return () => {
       active = false;
     };
-  }, [uid, userId, attempt]);
+  }, [uid, userId, member?.id, attempt]);
   const connect = () =>
     Alert.alert(
       friendship.label,
@@ -520,7 +560,7 @@ export function MemberProfileScreen({
             item={item}
             artworkOnly
           />
-          <Text style={s.meta}>
+          <Text style={s.sheetMeta}>
             {item.rarity}
             {item.equipped ? " · Equipped" : ""}
           </Text>
@@ -561,10 +601,86 @@ export function MemberProfileScreen({
       : null;
   const photoIdentity = `${uid}:${userId}`;
   const visiblePhoto = photo?.identity === photoIdentity && member?.id === userId
-    ? photo.kind === "avatar" ? member.avatar_url : member.cover_url
+    ? photo.kind === "avatar" ? (canOpenAvatar ? member.avatar_url : null) : (canOpenCover ? member.cover_url : null)
     : null;
-  const publicBadges = showcase.badges.filter(b => member?.verified || b.artwork_key !== "verified" || b.name !== "Verified");
-  return (
+  const visibleTracks = tracks.flatMap(({ key, track }) => {
+    const level = levels?.[key];
+    return typeof level === "number" && Number.isInteger(level) && level >= 1 && level <= 100
+      ? [{ track, level }] : [];
+  });
+  const publicBadges = showcase.badges
+    .filter(b => member?.verified || b.artwork_key !== "verified" || b.name !== "Verified")
+    .sort((a, b) => Number(b.equipped) - Number(a.equipped));
+  type PublicBadge = (typeof publicBadges)[number];
+  const badgeLabel = (badge: PublicBadge) => {
+    const base = badge.artwork_key === "verified" && badge.name === "Verified" ? "Account verification" : badge.rarity;
+    return base + (badge.equipped ? " · Featured" : "");
+  };
+  const showBadge = (badge: PublicBadge) =>
+    setDetail({
+      title: badge.name,
+      body: (
+        <View style={s.detailArt}>
+          <BadgeCrest name={badge.name} artworkKey={badge.artwork_key} size={160} reveal />
+          <BadgeExplanation artworkKey={badge.artwork_key} name={badge.name} />
+          <Text style={s.sheetMeta}>{badgeLabel(badge)}</Text>
+        </View>
+      ),
+    });
+  const showBadges = () => setDetail({
+    title: "Achievements",
+    body: (
+      <ProfileCollection
+        title="Badges & medals"
+        empty="No public badges yet."
+        items={publicBadges.map((badge) => ({
+          id: badge.id,
+          name: badge.name,
+          meta: badgeLabel(badge),
+          art: <BadgeCrest name={badge.name} artworkKey={badge.artwork_key} size={72} />,
+          onPress: () => showBadge(badge),
+        }))}
+      />
+    ),
+  });
+  const retryMoments = () => {
+    setDetail(null);
+    setAttempt(value => value + 1);
+  };
+  const showMoments = (posts: Moment[]) => setDetail({
+    title: posts.length === 1 ? "Moment" : "Recent moments",
+    body: (
+      <>
+        {posts.map((moment) => (
+          <View key={moment.id} style={s.moment}>
+            <Text style={s.momentDate}>
+              {new Date(moment.created_at).toLocaleDateString(
+                undefined,
+                { day: "numeric", month: "short", year: "numeric" },
+              )}
+            </Text>
+            {moment.body ? (
+              <Text style={s.momentBody}>{moment.body}</Text>
+            ) : null}
+            {moment.media_url ? (
+              moment.url ? (
+                moment.media_type === "video" ? (
+                  <MediaPlayer uri={moment.url} onRetry={retryMoments} />
+                ) : (
+                  <PhotoViewer uri={moment.url} onRetry={retryMoments} />
+                )
+              ) : (
+                <Pressable accessibilityRole="button" onPress={retryMoments} style={s.retry}>
+                  <Text style={s.sheetError}>Media unavailable. Tap to retry.</Text>
+                </Pressable>
+              )
+            ) : null}
+          </View>
+        ))}
+      </>
+    ),
+  });
+  return <ProfileTheme.Provider value={p}>
     <View style={s.page}>
       <StatusBar barStyle="light-content" />
       <ScrollView
@@ -572,30 +688,44 @@ export function MemberProfileScreen({
         refreshControl={
           <RefreshControl
             refreshing={loading && !!member}
-            tintColor={p.teal}
+            tintColor={p.accent}
             onRefresh={() => { setAttempt((v) => v + 1); setVisitAttempt((v) => v + 1); }}
           />
         }
         contentContainerStyle={{ paddingBottom: 28 }}
       >
-        <View style={[s.cover, { height: 216 + insets.top }]}>
-          <ProfileCover uri={member?.cover_url} variant="premium" />
-          {member?.id === userId && member.cover_url ? <Pressable
+        <View style={[s.cover, { height: 236 + insets.top }]}>
+          <Image
+            key={coverKey}
+            source={canOpenCover && member?.cover_url
+              ? { uri: member.cover_url }
+              : require("../../assets/room-scenes/moon-garden.png")}
+            accessible={false}
+            resizeMode="cover"
+            style={s.coverImage}
+            onError={canOpenCover ? () => setFailedCover(coverKey) : undefined}
+          />
+          <LinearGradient
+            pointerEvents="none"
+            colors={["rgba(17,11,35,.54)", "transparent", "rgba(17,11,35,.16)"]}
+            locations={[0, 0.48, 1]}
+            style={StyleSheet.absoluteFill}
+          />
+          {canOpenCover ? <Pressable
             accessibilityRole="button"
             accessibilityLabel="View cover photo"
             style={StyleSheet.absoluteFill}
             onPress={() => setPhoto({ identity: photoIdentity, kind: "cover" })}
           /> : null}
-          <View style={[s.topBar, { paddingTop: insets.top + 8 }]}>
+          <View pointerEvents="box-none" style={[s.topBar, { paddingTop: insets.top + 8 }]}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Go back"
               onPress={() => navigation.goBack()}
               style={s.iconButton}
             >
-              <ArrowLeft size={22} color={p.text} />
+              <ArrowLeft size={22} color="white" />
             </Pressable>
-            <Text style={s.topLabel}>MEMBER PROFILE</Text>
             {member && uid !== userId ? (
               <Pressable
                 accessibilityRole="button"
@@ -603,16 +733,14 @@ export function MemberProfileScreen({
                 onPress={() => setMenuOpen(true)}
                 style={s.iconButton}
               >
-                <MoreHorizontal size={23} color={p.text} />
+                <MoreHorizontal size={23} color="white" />
               </Pressable>
-            ) : (
-              <View style={s.iconButton} />
-            )}
+            ) : null}
           </View>
         </View>
         {loading && !member ? (
           <View style={s.loading}>
-            <ActivityIndicator color={p.teal} />
+            <ActivityIndicator color={p.accent} />
             <Text style={s.meta}>Loading profile</Text>
           </View>
         ) : error ? (
@@ -628,63 +756,65 @@ export function MemberProfileScreen({
           </View>
         ) : member ? (
           <>
-            <View style={s.identity}>
-              <View style={s.portraitLine}>
+            <View pointerEvents="box-none" style={s.identity}>
+              <View pointerEvents="box-none" style={s.portraitLine}>
                 <Pressable
-                  accessibilityRole={member.avatar_url ? "button" : undefined}
-                  accessibilityLabel={member.avatar_url ? "View profile photo" : undefined}
-                  disabled={!member.avatar_url}
+                  accessibilityRole={canOpenAvatar ? "button" : undefined}
+                  accessibilityLabel={canOpenAvatar ? "View profile photo" : undefined}
+                  disabled={!canOpenAvatar}
                   onPress={() => setPhoto({ identity: photoIdentity, kind: "avatar" })}
                   style={s.avatarWrap}
                 >
                   {frameSku ? (
                     <AnimatedSeatFrame
                       variant={resolveFrameVariant(frameSku)}
-                      size={104}
+                      size={118}
                     >
                       <Avatar
                         name={member.display_name}
-                        uri={member.avatar_url}
+                        key={photoKey} onPhotoError={() => setFailedPhoto(photoKey)} uri={member.avatar_url}
                         verified={member.verified}
                         role={member.role as any}
-                        size={82}
+                        size={91}
                       />
                     </AnimatedSeatFrame>
                   ) : (
                     <Avatar
                       name={member.display_name}
-                      uri={member.avatar_url}
+                      key={photoKey} onPhotoError={() => setFailedPhoto(photoKey)} uri={member.avatar_url}
                       verified={member.verified}
                       role={member.role as any}
                       size={96}
                     />
                   )}
-                  <OnlineDot online={isOnline} size={15} />
+                  {knownPresence && <OnlineDot online={isOnline} size={15} />}
                 </Pressable>
-                <View style={s.identityStatus}>
-                  <View style={s.presence}>
-                    <View
-                      style={[
-                        s.presenceDot,
-                        !isOnline && { backgroundColor: p.subtle },
-                      ]}
-                    />
-                    <Text
-                      style={[s.presenceText, isOnline && { color: p.teal }]}
-                    >
-                      {isOnline ? "Online now" : "Offline"}
-                    </Text>
+                {knownPresence || friendship.accepted ? (
+                  <View style={s.identityStatus}>
+                    {knownPresence && <View style={s.presence}>
+                      <View
+                        style={[
+                          s.presenceDot,
+                          !isOnline && { backgroundColor: p.subtle },
+                        ]}
+                      />
+                      <Text
+                        style={[s.presenceText, isOnline && { color: p.accent }]}
+                      >
+                        {isOnline ? "Online now" : "Offline"}
+                      </Text>
+                    </View>}
+                    {friendship.accepted ? (
+                      <View style={s.friendStatus}>
+                        <Check size={13} color={p.accent} />
+                        <Text style={s.meta}>Friends</Text>
+                      </View>
+                    ) : null}
                   </View>
-                  {friendship.accepted ? (
-                    <View style={s.friendStatus}>
-                      <Check size={13} color={p.teal} />
-                      <Text style={s.meta}>Friends</Text>
-                    </View>
-                  ) : null}
-                </View>
+                ) : null}
               </View>
               <View style={s.nameLine}>
-                <Text style={s.name}>{member.display_name}</Text>
+                <Text accessibilityRole="header" style={s.name}>{member.display_name}</Text>
                 {isOfficialIdentity(member) ? <OfficialTag /> : null}
               </View>
               <View style={s.idLine}>
@@ -696,19 +826,21 @@ export function MemberProfileScreen({
                   <VerificationBadge size={16} />
                 ) : null}
               </View>
-              <View style={s.levels}>
-                {levels ? (
-                  <>
-                    <LevelBadge track="USER" level={levels.user_level ?? 1} />
-                    <LevelBadge track="HOST" level={levels.host_level ?? 1} />
-                    <LevelBadge
-                      track="GIFTER"
-                      level={levels.gifter_level ?? 1}
-                    />
-                  </>
-                ) : null}
-                {role ? <Text style={s.role}>{role}</Text> : null}
-              </View>
+              {levels === undefined || visibleTracks.length || role ? (
+                <View style={s.levels}>
+                  {levels === undefined ? (
+                    <ActivityIndicator size="small" accessibilityLabel="Loading member levels" color={p.accent} />
+                  ) : null}
+                  {visibleTracks.map(({ track, level }) => (
+                    <LevelBadge key={track} track={track} level={level} />
+                  ))}
+                  {role ? <Text style={s.role}>{role}</Text> : null}
+                </View>
+              ) : null}
+              {levelError ? <Text style={s.fieldError}>Levels could not load. Pull down to retry.</Text> : null}
+              {(member.avatar_url && !canOpenAvatar) || (member.cover_url && !canOpenCover) ? (
+                <Text style={s.fieldError}>Photo unavailable. Pull down to retry.</Text>
+              ) : null}
               {memberships.vip || memberships.aristocracy ? (
                 <View style={s.memberships}>
                   {memberships.vip ? (
@@ -722,46 +854,16 @@ export function MemberProfileScreen({
                   ) : null}
                 </View>
               ) : null}
-              {member.bio ? <Text style={s.bio}>{member.bio}</Text> : null}
-              {member.country_code || member.languages?.length || gender ? (
-                <View style={s.tags}>
-                  {member.country_code ? (
-                    <Text style={s.tag}>{member.country_code}</Text>
-                  ) : null}
-                  {gender ? (
-                    <Text
-                      style={[
-                        s.tag,
-                        {
-                          color:
-                            member.gender === "female"
-                              ? "#DCA5BB"
-                              : member.gender === "male"
-                                ? "#9CBDE1"
-                                : "#C4B3DB",
-                        },
-                      ]}
-                    >
-                      {gender}
-                    </Text>
-                  ) : null}
-                  {(member.languages ?? []).map((language) => (
-                    <Text key={language} style={s.tag}>
-                      {language}
-                    </Text>
-                  ))}
-                </View>
-              ) : null}
             </View>
             {stats ? (
               <ProfileStats
                 items={[
-                  { label: "Following", value: stats.following_count ?? 0 },
-                  { label: "Fans", value: stats.followers_count ?? 0 },
-                  { label: "Friends", value: stats.friends_count ?? 0 },
+                  { label: "Fans", value: stats.followers_count ?? "—" },
+                  { label: "Following", value: stats.following_count ?? "—" },
+                  { label: "Friends", value: stats.friends_count ?? "—" },
                   {
                     label: "Visitors",
-                    value: stats.visitors_count ?? 0,
+                    value: stats.visitors_count ?? "—",
                     onPress: () => uid === userId
                       ? navigation.navigate("SocialList", { kind: "visitors" })
                       : Alert.alert("Private visitor list", "Only this member can open their visitor list. Open Visitors on your own profile to see who visited you."),
@@ -771,43 +873,97 @@ export function MemberProfileScreen({
             ) : null}
             {sectionErrors.stats ? <Text style={s.inlineError}>{sectionErrors.stats}</Text> : null}
             {visitError ? <Pressable accessibilityRole="button" accessibilityLabel="Retry recording profile visit" onPress={() => setVisitAttempt((v) => v + 1)}><Text style={s.inlineError}>Your visit could not be recorded. Tap to retry.</Text></Pressable> : null}
-            <ProfileSection
-              title="Top gifters"
-              subtitle="The people behind the appreciation"
-              accessory={<SectionLink label="See all" onPress={() => navigation.navigate("TopGifters", { userId })} />}
-            >
-              {sectionErrors.supporters ? <Text style={s.inlineError}>{sectionErrors.supporters}</Text> : topGifters.length ? (
-                <ProfileSupporters
-                  people={topGifters.slice(0, 3).map((row) => ({
-                    id: row.sender_id,
-                    name: row.profile?.display_name ?? "Member",
-                    avatar: row.profile?.avatar_url,
-                    verified: row.profile?.verified,
-                    value: `${Number(row.total_coin_value).toLocaleString()} coins`,
-                  }))}
-                  onPerson={(id) =>
-                    navigation.push("MemberProfile", { userId: id })
-                  }
-                />
-              ) : (
-                <Text style={s.empty}>
-                  Their first supporter will appear here.
-                </Text>
-              )}
-            </ProfileSection>
+            {sectionErrors.follows ? <Text style={s.inlineError}>{sectionErrors.follows}</Text> : null}
+            <View style={s.highlights}>
+              <Highlight
+                title="Moments"
+                label="View recent moments"
+                action={moments.length ? () => showMoments(moments) : undefined}
+                loading={momentsLoading}
+                error={momentsError ? "Moments could not load. Pull down to retry." : undefined}
+                empty="No public moments yet."
+              >
+                {moments.map((moment, index) => (
+                  <Pressable
+                    key={moment.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Open moment ${index + 1}${moment.body ? ", " + moment.body.slice(0, 70) : ""}`}
+                    onPress={() => showMoments([moment])}
+                    style={s.previewTarget}
+                  >
+                    <MomentPreview moment={moment} />
+                  </Pressable>
+                ))}
+              </Highlight>
+              <Highlight
+                title="Top fans"
+                label="See all top fans"
+                action={() => navigation.navigate("TopGifters", { userId })}
+                loading={detailsLoading}
+                error={sectionErrors.supporters}
+                empty="No public supporters yet."
+              >
+                {topGifters.map(({ sender_id, profile: fan, total_coin_value }, index) => (
+                  <Pressable
+                    key={sender_id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`View ${fan.display_name || "Member"}'s profile`}
+                    accessibilityHint={`Rank ${index + 1}, ${Number(total_coin_value).toLocaleString()} coins`}
+                    onPress={() => navigation.push("MemberProfile", { userId: sender_id })}
+                    style={s.previewTarget}
+                  >
+                    <Avatar name={fan.display_name || "Member"} uri={fan.avatar_url} size={30} verified={fan.verified} role={fan.role} />
+                    <View style={[s.rank, { backgroundColor: ["#FFD66D", "#D0D9E7", "#F5B189"][index] }]}>
+                      <Text style={s.rankNumber}>{index + 1}</Text>
+                    </View>
+                  </Pressable>
+                ))}
+              </Highlight>
+              <Highlight
+                title="Achievements"
+                label="View all achievements"
+                action={publicBadges.length ? showBadges : undefined}
+                loading={detailsLoading}
+                error={sectionErrors.showcase}
+                empty="No public badges yet."
+              >
+                {publicBadges.slice(0, 3).map((badge) => (
+                  <Pressable key={badge.id} accessibilityRole="button" accessibilityLabel={`View ${badge.name}`}
+                    onPress={() => showBadge(badge)} style={s.previewTarget}>
+                    <BadgeCrest name={badge.name} artworkKey={badge.artwork_key} size={38} />
+                  </Pressable>
+                ))}
+              </Highlight>
+            </View>
+            {member.bio || member.country_code || member.languages?.length || gender ? (
+              <View style={s.about}>
+                <Text accessibilityRole="header" style={s.aboutTitle}>About me</Text>
+                {member.bio ? <Text style={s.bio}>{member.bio}</Text> : null}
+                {member.country_code || member.languages?.length || gender ? (
+                  <View style={s.tags}>
+                    {member.country_code ? (
+                      <Text style={s.tag}>{member.country_code}</Text>
+                    ) : null}
+                    {gender ? <Text style={s.tag}>{gender}</Text> : null}
+                    {(member.languages ?? []).map((language) => (
+                      <Text key={language} style={s.tag}>
+                        {language}
+                      </Text>
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
             <ProfileSection
               title="Gifts received"
               subtitle="Recent gifts from the community"
               accessory={
-                <Text style={s.total}>
-                  {Number(
-                    stats?.gifts_received_count ??
-                      gifts.reduce((n, g) => n + g.quantity, 0),
-                  ).toLocaleString()}
-                </Text>
+                stats?.gifts_received_count != null ? (
+                  <Text style={s.total}>{Number(stats.gifts_received_count).toLocaleString()}</Text>
+                ) : null
               }
             >
-              {sectionErrors.gifts ? <Text style={s.inlineError}>{sectionErrors.gifts}</Text> : gifts.length ? (
+              {detailsLoading ? <ActivityIndicator accessibilityLabel="Loading gifts" color={p.accent} /> : sectionErrors.gifts ? <Text style={s.inlineError}>{sectionErrors.gifts}</Text> : gifts.length ? (
                 <ProfileGiftWall
                   gifts={gifts.map((g) => ({
                     id: g.id,
@@ -821,138 +977,56 @@ export function MemberProfileScreen({
                 <Text style={s.empty}>No gifts received yet.</Text>
               )}
             </ProfileSection>
-            <ProfileSection
-              title="Collections"
-              subtitle="Collected, earned and equipped"
-              accessory={
-                <Text style={s.meta}>
-                  {publicBadges.length + showcase.cosmetics.length}
-                </Text>
-              }
-            >
-              {sectionErrors.showcase ? <Text style={s.inlineError}>{sectionErrors.showcase}</Text> : <>
-              <ProfileCollection
-                title="Badges & medals"
-                empty="No public badges yet."
-                items={publicBadges.map((badge) => ({
-                  id: badge.id,
-                  name: badge.name,
-                  meta: `${badge.artwork_key === "verified" && badge.name === "Verified" ? "Account verification" : badge.rarity}${badge.equipped ? " · Featured" : ""}`,
-                  art: (
-                    <BadgeCrest
-                      name={badge.name}
-                      artworkKey={badge.artwork_key}
-                      size={72}
-                    />
-                  ),
-                  onPress: () =>
-                    setDetail({
-                      title: badge.name,
-                      body: (
-                        <View style={s.detailArt}>
-                          <BadgeCrest
-                            name={badge.name}
-                            artworkKey={badge.artwork_key}
-                            size={160}
-                            reveal
-                          />
-                          <BadgeExplanation artworkKey={badge.artwork_key} name={badge.name} />
-                          <Text style={s.meta}>
-                            {badge.artwork_key === "verified" && badge.name === "Verified" ? "Account verification" : badge.rarity}
-                            {badge.equipped ? " · Featured" : ""}
-                          </Text>
-                        </View>
+            {showcase.cosmetics.length ? (
+              <ProfileSection title="Collections" accessory={<Text style={s.meta}>{showcase.cosmetics.length}</Text>}>
+                <ProfileCollection
+                  title="Frames"
+                  empty="No public frames yet."
+                  items={showcase.cosmetics
+                    .filter((item) => item.type === "frame")
+                    .map((item) => ({
+                      id: item.id,
+                      name: item.name,
+                      meta: `${item.rarity}${item.equipped ? " · Equipped" : ""}`,
+                      art: (
+                        <CosmeticPreview
+                          item={item}
+                          artworkOnly
+                          thumbnail
+                        />
                       ),
-                    }),
-                }))}
-              />
-              <ProfileCollection
-                title="Frames"
-                empty="No public frames yet."
-                items={showcase.cosmetics
-                  .filter((item) => item.type === "frame")
-                  .map((item) => ({
-                    id: item.id,
-                    name: item.name,
-                    meta: `${item.rarity}${item.equipped ? " · Equipped" : ""}`,
-                    art: (
-                      <CosmeticPreview
-                        item={item}
-                        artworkOnly
-                        thumbnail
-                      />
-                    ),
-                    onPress: () => openCosmetic(item),
-                  }))}
-              />
-              <ProfileCollection
-                wide
-                title="Entrances & mounts"
-                empty="No public entrances yet."
-                items={showcase.cosmetics
-                  .filter((item) => item.type === "entrance")
-                  .map((item) => ({
-                    id: item.id,
-                    name: item.name,
-                    meta: `${item.rarity}${item.equipped ? " · Equipped" : ""}`,
-                    art: <CosmeticPreview item={item} artworkOnly thumbnail />,
-                    onPress: () => openCosmetic(item),
-                  }))}
-              />
-              </>}
-            </ProfileSection>
-            <ProfileSection
-              title="Moments"
-              subtitle="A little more behind the voice"
-            >
-              {momentsError ? (
-                <Text style={s.error}>
-                  Moments could not load. Pull down to retry.
-                </Text>
-              ) : moments.length ? (
-                moments.map((moment) => (
-                  <View key={moment.id} style={s.moment}>
-                    <Text style={s.momentDate}>
-                      {new Date(moment.created_at).toLocaleDateString(
-                        undefined,
-                        { day: "numeric", month: "short", year: "numeric" },
-                      )}
-                    </Text>
-                    {moment.body ? (
-                      <Text style={s.momentBody}>{moment.body}</Text>
-                    ) : null}
-                    {moment.media_url ? (
-                      moment.url ? (
-                        moment.media_type === "video" ? (
-                          <MediaPlayer uri={moment.url} />
-                        ) : (
-                          <PhotoViewer uri={moment.url} />
-                        )
-                      ) : (
-                        <Text style={s.error}>
-                          Media could not load. Pull down to refresh.
-                        </Text>
-                      )
-                    ) : null}
-                  </View>
-                ))
-              ) : (
-                <Text style={s.empty}>No public moments yet.</Text>
-              )}
-            </ProfileSection>
+                      onPress: () => openCosmetic(item),
+                    }))}
+                />
+                <ProfileCollection
+                  wide
+                  title="Entrances & mounts"
+                  empty="No public entrances yet."
+                  items={showcase.cosmetics
+                    .filter((item) => item.type === "entrance")
+                    .map((item) => ({
+                      id: item.id,
+                      name: item.name,
+                      meta: `${item.rarity}${item.equipped ? " · Equipped" : ""}`,
+                      art: <CosmeticPreview item={item} artworkOnly thumbnail />,
+                      onPress: () => openCosmetic(item),
+                    }))}
+                />
+              </ProfileSection>
+            ) : null}
             {uid !== userId && !friendship.accepted ? (
               <View style={s.connect}>
                 {friendship.loading ? (
-                  <ActivityIndicator color={p.teal} />
+                  <ActivityIndicator color={p.accent} />
                 ) : friendship.error ? (
                   <ControlRow
-                    icon={<UserPlus size={19} color={p.teal} />}
+                    icon={<UserPlus size={19} color={p.accent} />}
                     title="Retry friendship check"
                     onPress={() => void friendship.reload()}
                   />
                 ) : (
                   <ControlRow
-                    icon={<UserPlus size={19} color={p.teal} />}
+                    icon={<UserPlus size={19} color={p.accent} />}
                     title={friendship.label}
                     disabled={
                       friendship.row?.status === "pending" &&
@@ -973,7 +1047,7 @@ export function MemberProfileScreen({
                   onPress={() => navigation.navigate("StaffAward", { userId })}
                 />
                 <ControlRow
-                  icon={<WandSparkles size={19} color={p.teal} />}
+                  icon={<WandSparkles size={19} color={p.accent} />}
                   title="Support tools"
                   subtitle="Account and member assistance"
                   onPress={() => navigation.navigate("StaffHelp", { userId })}
@@ -996,9 +1070,9 @@ export function MemberProfileScreen({
             style={[s.primaryAction, busy && s.disabled]}
           >
             {busy ? (
-              <ActivityIndicator color="#19221E" />
+              <ActivityIndicator color="#fff" />
             ) : (
-              <MessageCircle size={19} color="#19221E" />
+              <MessageCircle size={19} color="#fff" />
             )}
             <Text style={s.primaryText}>Message</Text>
           </Pressable>
@@ -1017,7 +1091,7 @@ export function MemberProfileScreen({
             ]}
           >
             {following ? (
-              <Check size={17} color={p.teal} />
+              <Check size={17} color={p.accent} />
             ) : (
               <UserPlus size={17} color={p.text} />
             )}
@@ -1034,7 +1108,8 @@ export function MemberProfileScreen({
       >
         {friendship.accepted ? (
           <ControlRow
-            icon={<UserMinus size={20} color={p.danger} />}
+            inSheet
+            icon={<UserMinus size={20} color={sheet.danger} />}
             title="Remove friend"
             onPress={() => {
               setMenuOpen(false);
@@ -1043,7 +1118,8 @@ export function MemberProfileScreen({
           />
         ) : null}
         <ControlRow
-          icon={<Shield size={20} color={p.danger} />}
+          inSheet
+          icon={<Shield size={20} color={sheet.danger} />}
           title="Block or report"
           subtitle="Manage your safety and privacy"
           onPress={() => {
@@ -1052,7 +1128,7 @@ export function MemberProfileScreen({
           }}
         />
         <View style={s.privacyNote}>
-          <Eye size={16} color={p.subtle} />
+          <Eye size={16} color={sheet.subtle} />
           <Text style={s.privacyText}>
             Profile visits may appear in this member’s visitor list.
           </Text>
@@ -1063,7 +1139,7 @@ export function MemberProfileScreen({
         title={detail?.title ?? "Collection"}
         onClose={() => setDetail(null)}
       >
-        {detail?.body}
+        {member ? detail?.body : null}
       </ProfileSheet>
       <PhotoLightbox
         uri={visiblePhoto}
@@ -1073,21 +1149,101 @@ export function MemberProfileScreen({
         onClose={() => setPhoto(null)}
       />
     </View>
+  </ProfileTheme.Provider>;
+}
+function Highlight({
+  title,
+  label,
+  children,
+  action,
+  loading,
+  empty,
+  error,
+}: {
+  title: string;
+  label: string;
+  children: React.ReactNode;
+  action?: () => void;
+  loading: boolean;
+  empty: string;
+  error?: string;
+}) {
+  const { profile: p } = useAppTheme();
+  const s = useThemeStyles(styles);
+  const hasContent = React.Children.count(children) > 0;
+  return (
+    <View style={s.highlight}>
+      {action ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          onPress={action}
+          style={({ pressed }) => [StyleSheet.absoluteFill, pressed && s.highlightPressed]}
+        />
+      ) : null}
+      <View pointerEvents="none" style={s.highlightHeading}>
+        <Text accessible={!action} style={s.highlightTitle}>{title}</Text>
+        {!loading && (error || !hasContent) ? (
+          <Text style={error ? s.fieldError : s.highlightEmpty}>{error || empty}</Text>
+        ) : null}
+      </View>
+      {loading ? (
+        <ActivityIndicator size="small" accessibilityLabel={`Loading ${title}`} color={p.accent} />
+      ) : !error && hasContent ? (
+        <View pointerEvents="box-none" style={s.previews}>{children}</View>
+      ) : null}
+      {action ? (
+        <View pointerEvents="none"><ChevronRight size={17} color={p.muted} /></View>
+      ) : null}
+    </View>
   );
 }
+
+function MomentPreview({ moment }: { moment: Moment }) {
+  const { profile: p } = useAppTheme();
+  const s = useThemeStyles(styles);
+  const [failed, setFailed] = useState(false);
+  return (
+    <View style={s.momentTile}>
+      {!moment.media_url ? (
+        moment.body?.trim() ? (
+          <Text style={s.momentExcerpt} numberOfLines={2}>{moment.body.trim()}</Text>
+        ) : <Quote size={18} color={p.accent} />
+      ) : !moment.url || failed ? (
+        <ImageOff size={17} color={p.muted} />
+      ) : moment.media_type === "video" ? (
+        <Play size={16} color={p.accent} fill={p.accent} />
+      ) : (
+        <Image
+          source={{ uri: moment.url }}
+          style={StyleSheet.absoluteFill}
+          resizeMode="cover"
+          accessible={false}
+          onError={() => setFailed(true)}
+        />
+      )}
+    </View>
+  );
+}
+
 function ControlRow({
   icon,
   title,
   subtitle,
   onPress,
   disabled = false,
+  inSheet = false,
 }: {
+  inSheet?: boolean;
   icon: React.ReactNode;
   title: string;
   subtitle?: string;
   onPress: () => void;
   disabled?: boolean;
 }) {
+  const s = useThemeStyles(styles);
+  const { profile } = useAppTheme();
+  const p = inSheet ? sheet : profile;
   return (
     <Pressable
       accessibilityRole="button"
@@ -1098,27 +1254,22 @@ function ControlRow({
     >
       <View style={s.controlIcon}>{icon}</View>
       <View style={{ flex: 1 }}>
-        <Text style={s.controlTitle}>{title}</Text>
-        {subtitle ? <Text style={s.controlSub}>{subtitle}</Text> : null}
+        <Text style={[s.controlTitle, { color: p.text }]}>{title}</Text>
+        {subtitle ? <Text style={[s.controlSub, { color: p.subtle }]}>{subtitle}</Text> : null}
       </View>
       <ChevronRight size={18} color={p.subtle} />
     </Pressable>
   );
 }
-const s = StyleSheet.create({
+const styles = ({ dark, profile: p, tokens }: AppPalette) => StyleSheet.create({
   page: { flex: 1, backgroundColor: p.bg },
-  cover: { overflow: "hidden" },
+  cover: { overflow: "hidden", backgroundColor: "#25213B" },
+  coverImage: { position: "absolute", width: "100%", height: "100%" },
   topBar: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 12,
-  },
-  topLabel: {
-    color: "#CBD8D5",
-    fontSize: 10,
-    fontWeight: "600",
-    letterSpacing: 1.7,
   },
   iconButton: {
     width: 44,
@@ -1130,30 +1281,41 @@ const s = StyleSheet.create({
   },
   loading: { padding: 30, minHeight: 220, alignItems: "center", gap: 16 },
   retry: { minHeight: 44, justifyContent: "center", paddingHorizontal: 20 },
-  link: { color: p.teal, fontSize: 14, fontWeight: "600" },
-  error: { color: p.danger, fontSize: 13, lineHeight: 20 },
+  link: { color: p.accent, fontSize: 14, fontWeight: "600" },
+  error: { color: tokens.red, fontSize: 13, lineHeight: 20 },
   inlineError: {
-    color: p.danger,
+    color: tokens.red,
     fontSize: 12,
     lineHeight: 18,
     marginHorizontal: 22,
     marginTop: 14,
   },
-  identity: { marginTop: -84, paddingHorizontal: 24 },
+  identity: { marginTop: -68, paddingHorizontal: 18 },
   portraitLine: {
     flexDirection: "row",
     alignItems: "flex-end",
     justifyContent: "space-between",
-    marginBottom: 18,
+    marginBottom: 9,
   },
   avatarWrap: { position: "relative", alignSelf: "flex-start" },
-  identityStatus: { gap: 8, paddingBottom: 8, alignItems: "flex-end" },
-  presence: { flexDirection: "row", alignItems: "center", gap: 6 },
+  identityStatus: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    flexWrap: "wrap",
+    flexShrink: 1,
+    gap: 9,
+    paddingHorizontal: 6,
+    paddingVertical: 6,
+    borderRadius: 16,
+    backgroundColor: p.bg,
+  },
+  presence: { minHeight: 21, flexDirection: "row", alignItems: "center", gap: 6 },
   presenceDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: p.teal,
+    backgroundColor: p.accent,
   },
   presenceText: { color: p.subtle, fontSize: 12 },
   friendStatus: { flexDirection: "row", alignItems: "center", gap: 4 },
@@ -1177,7 +1339,7 @@ const s = StyleSheet.create({
     flexWrap: "wrap",
     alignItems: "center",
     gap: 8,
-    marginTop: 8,
+    marginTop: 4,
   },
   handle: { color: p.muted, fontSize: 12, lineHeight: 18 },
   id: { color: p.subtle, fontSize: 12 },
@@ -1186,7 +1348,7 @@ const s = StyleSheet.create({
     flexWrap: "wrap",
     alignItems: "center",
     gap: 7,
-    marginTop: 14,
+    marginTop: 9,
   },
   role: {
     color: p.gold,
@@ -1194,13 +1356,46 @@ const s = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 4,
   },
-  bio: { color: p.secondary, fontSize: 14, lineHeight: 22, marginTop: 14 },
+  highlights: { gap: 9, marginTop: 16, marginHorizontal: 16 },
+  highlight: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 60,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    backgroundColor: p.surface,
+    overflow: "hidden",
+  },
+  highlightPressed: { backgroundColor: p.soft },
+  highlightHeading: { flex: 1, paddingVertical: 5 },
+  highlightTitle: { fontSize: 15, fontWeight: "600", color: p.text },
+  highlightEmpty: { color: p.muted, fontSize: 12, marginTop: 3 },
+  fieldError: { color: tokens.red, fontSize: 12, lineHeight: 18, marginTop: 4 },
+  previews: { flexDirection: "row", alignItems: "center" },
+  previewTarget: { width: 44, height: 46, justifyContent: "center", alignItems: "center" },
+  momentExcerpt: { fontSize: 10, lineHeight: 12, paddingHorizontal: 3, fontWeight: "600", color: p.accent },
+  momentTile: {
+    height: 38, width: 38, borderRadius: 11,
+    overflow: "hidden", alignItems: "center", justifyContent: "center",
+    backgroundColor: dark ? "#32294C" : "#EDE7FF",
+  },
+  rank: {
+    position: "absolute", bottom: 1, right: 0,
+    width: 18, height: 18, borderRadius: 9,
+    alignItems: "center", justifyContent: "center",
+    borderWidth: 1.5, borderColor: p.surface,
+  },
+  rankNumber: { color: "#3D2519", fontSize: 10, fontWeight: "800" },
+  about: { marginHorizontal: 20, marginTop: 24, marginBottom: 6 },
+  aboutTitle: { color: p.text, fontSize: 18, fontWeight: "700" },
+  bio: { color: p.muted, fontSize: 15, lineHeight: 23, marginTop: 8 },
   tags: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 12 },
   tag: {
     color: p.muted,
     fontSize: 11,
     textTransform: "capitalize",
-    backgroundColor: "#202B31",
+    backgroundColor: p.surface,
     borderRadius: 8,
     paddingHorizontal: 9,
     paddingVertical: 5,
@@ -1221,10 +1416,12 @@ const s = StyleSheet.create({
   empty: { color: p.subtle, fontSize: 13, lineHeight: 20, paddingVertical: 6 },
   total: { color: p.gold, fontSize: 20, fontWeight: "600" },
   detailArt: { alignItems: "center", paddingVertical: 16, gap: 20 },
-  detailTitle: { color: p.text, fontSize: 20, fontWeight: "600" },
-  moment: { gap: 9, paddingBottom: 8 },
-  momentDate: { color: p.subtle, fontSize: 11 },
-  momentBody: { color: p.text, fontSize: 14, lineHeight: 22 },
+  sheetMeta: { color: sheet.secondary, fontSize: 13, lineHeight: 19 },
+  sheetError: { color: sheet.danger, fontSize: 13, lineHeight: 19 },
+  detailTitle: { color: sheet.text, fontSize: 20, fontWeight: "600" },
+  moment: { gap: 9, paddingVertical: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: sheet.line },
+  momentDate: { color: sheet.muted, fontSize: 11 },
+  momentBody: { color: sheet.text, fontSize: 14, lineHeight: 22 },
   connect: { marginHorizontal: 18, marginTop: 16 },
   controlRow: {
     flexDirection: "row",
@@ -1246,10 +1443,10 @@ const s = StyleSheet.create({
     gap: 10,
     paddingVertical: 16,
     borderTopWidth: 1,
-    borderColor: p.line,
+    borderColor: sheet.line,
     marginTop: 12,
   },
-  privacyText: { flex: 1, color: p.subtle, fontSize: 12, lineHeight: 18 },
+  privacyText: { flex: 1, color: sheet.subtle, fontSize: 12, lineHeight: 18 },
   actions: {
     flexDirection: "row",
     gap: 10,
@@ -1262,18 +1459,18 @@ const s = StyleSheet.create({
   primaryAction: {
     flex: 1.1,
     minHeight: 48,
-    borderRadius: 14,
-    backgroundColor: p.teal,
+    borderRadius: 26,
+    backgroundColor: "#6A44C7",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
   },
-  primaryText: { color: "#19221E", fontSize: 14, fontWeight: "700" },
+  primaryText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
   secondaryAction: {
     flex: 1,
     minHeight: 48,
-    borderRadius: 14,
+    borderRadius: 26,
     backgroundColor: p.surface,
     borderWidth: 1,
     borderColor: p.line,

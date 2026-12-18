@@ -54,31 +54,15 @@ function runtime({ reduced = false, preference, style, rpcError } = {}) {
     return React.createElement("Entrance", props);
   }
   const supabase = {
-    rpc:style===undefined?undefined:async (name,args)=>{
-      assert.equal(name,"get_room_entrance_style");
-      assert.ok(args.p_user_id);
-      return {data:style,error:rpcError};
-    },
-    from: (table) => {
-      assert.equal(table, "user_cosmetics");
-      const query = { userId: null };
-      const builder = {
-        select: (fields) => {
-          assert.match(fields, /expires_at/);
-          assert.match(fields, /active/);
-          return builder;
-        },
-        eq: (field, value) => {
-          if (field === "user_id") query.userId = value;
-          if (field === "equipped") assert.equal(value, true);
-          return builder;
-        },
-        or: (filter) => {
-          assert.match(filter, /expires_at/);
-          return new Promise((resolve, reject) => queries.push({ ...query, resolve, reject }));
-        },
-      };
-      return builder;
+    rpc: (name, args) => {
+      if (name === "get_room_entrance_style") {
+        assert.ok(args.p_user_id);
+        return Promise.resolve({ data: style, error: rpcError });
+      }
+      assert.equal(name, "room_member_art");
+      assert.equal(args.p_room_id, "room");
+      assert.equal(args.p_members.length, 1);
+      return new Promise((resolve, reject) => queries.push({ userId: args.p_members[0], resolve, reject }));
     },
   };
   const native = {
@@ -142,6 +126,7 @@ function runtime({ reduced = false, preference, style, rpcError } = {}) {
         if (id.endsWith("AnimatedEntranceSequence")) return { AnimatedEntranceSequence: Entrance, RoyalArrivalPoster: "RoyalPoster" };
         if (id.endsWith("entranceCatalog")) return require("../src/components/entranceCatalog");
         if (id.endsWith("entrancePlayback")) return require("../src/components/entrancePlayback");
+        if (id.endsWith("/NobilityArt")) return { NobilityCrest: "Crest" };
         if (id.endsWith("nobilityRanks")) return require("../src/components/nobilityRanks");
         if (id.endsWith("/Avatar")) return {Avatar:"Avatar"};
         if (id.endsWith("/AvatarFrame")) return {AnimatedSeatFrame:"Frame",resolveFrameVariant:s=>s};
@@ -165,7 +150,7 @@ function runtime({ reduced = false, preference, style, rpcError } = {}) {
   const element = (notices, startedAt, visitKey, identities, quiet, paused, key) =>
     React.createElement(
       RoomJoinEvent,
-      { notices, startedAt, visitKey, identities, quiet, paused, key, avatarFor:id=>"portrait-"+id, onPerson: (id) => selected.push(id) },
+      { roomId: "room", notices, startedAt, visitKey, identities, quiet, paused, key, avatarFor:id=>"portrait-"+id, onPerson: (id) => selected.push(id) },
       React.createElement("Stage"),
     );
   return {

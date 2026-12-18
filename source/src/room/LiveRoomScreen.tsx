@@ -433,6 +433,7 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
             enabled={!quiet && roomInFront && !modalOpen && snapshot.settings?.allow_reactions !== false}
           >
             <RoomJoinEvent
+              roomId={snapshot.room.id}
               key={`arrival:${snapshot.room.id}:${uid}:${live.session.visitId ?? "joining"}`}
               visitKey={`${snapshot.room.id}:${uid}:${live.session.visitId ?? "joining"}`}
               quiet={quiet}
@@ -576,7 +577,8 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
             ) : null}
             <RoomChat
               key={`chat:${snapshot.room.id}:${uid}:${live.session.visitId ?? "joining"}`}
-              visible={live.visible}
+              visible={roomInFront}
+              quiet={quiet}
               identities={social.identities}
               roomId={snapshot.room.id}
               visitId={live.session.visitId}

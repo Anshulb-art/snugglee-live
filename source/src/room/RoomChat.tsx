@@ -1,6 +1,9 @@
+import { LevelBadge } from "../components/LevelBadge";
+import { confirmedLevel, useChatLevels } from "./useChatLevels";
+import { useRoomBubbles } from "./useRoomBubbles";
 import { ListenerReactions, ReactionPicker, pipStickerFor } from "./RoomReactions";
 import { useRoomTone } from "./RoomTone";
-import React, { memo, useCallback, useEffect, useRef, useState } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, AppState, FlatList, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { Avatar } from "../components/Avatar";
 import { Send, X } from "../components/VoiceIcons";
@@ -35,12 +38,20 @@ export const ChatMessage = memo(function ChatMessage({
   onMention,
   reply,
   level,
+  hostLevel,
+  gifterLevel,
   vip,
   host = false,
+  roomAdmin = false,
+  glass = false,
 }: {
   level?: number;
+  hostLevel?: number;
+  gifterLevel?: number;
   vip?: number;
   host?: boolean;
+  roomAdmin?: boolean;
+  glass?: boolean;
   message: Message;
   translation?: string;
   onProfile: () => void;
@@ -53,18 +64,35 @@ export const ChatMessage = memo(function ChatMessage({
   const jade = tone.key === "pavilion";
   const peach = tone.key === "peachfm";
   const race = tone.key === "slipstream";
-  const ink = peach ? "#3A261C" : tone.text;
-  const secondary = peach ? "#745039" : tone.muted;
-  const accent = peach ? "#A43414" : tone.accent;
-  const byline = peach ? (host ? accent : "#105F55")
+  const roomLabel = host ? "Host" : roomAdmin ? "Room admin" : "";
+  const user = confirmedLevel(level);
+  const specialty = confirmedLevel(host ? hostLevel : gifterLevel);
+  const specialtyTrack = host ? "HOST" : "GIFTER";
+  const identity = [
+    roomLabel,
+    vip ? `VIP ${vip}` : "",
+    user ? `User level ${user}` : "",
+    specialty ? `${host ? "Host" : "Gifter"} level ${specialty}` : "",
+  ].filter(Boolean).join(". ");
+  const ink = glass ? "#FFF8FC" : peach ? "#3A261C" : tone.text;
+  const secondary = glass ? "#E3D4EF" : peach ? "#745039" : tone.muted;
+  const accent = glass ? "#FFDE96" : peach ? "#A43414" : tone.accent;
+  const byline = glass ? "#FFD699" : peach ? (host ? accent : "#105F55")
     : jade ? (host ? "#FFE0A2" : "#A7F9DF")
     : race ? (host ? "#CEFF52" : "#8AD9FF")
     : vip ? tone.accent : tone.light;
   return (
     <Pressable
+      accessible
+      accessibilityRole="button"
+      onPress={onProfile}
       onLongPress={onActions}
+      accessibilityActions={[{ name: "messageOptions", label: "Message options" }]}
+      onAccessibilityAction={({ nativeEvent }) => {
+        if (nativeEvent.actionName === "messageOptions") onActions();
+      }}
       accessibilityLabel={`${message.profiles.display_name}. ${message.body}${translation ? `. Translation. ${translation}` : ""}`}
-      accessibilityHint="Long press for reply, translation and member options"
+      accessibilityHint={`${identity ? identity + ". " : ""}Open member profile. Long press for reply, translation and member options`}
       style={{
         alignSelf: "flex-start",
         maxWidth: "92%",
@@ -79,19 +107,26 @@ export const ChatMessage = memo(function ChatMessage({
         borderTopRightRadius: jade ? 3 : race ? 4 : 19,
         borderTopLeftRadius: peach ? 3 : race ? 4 : 19,
         borderBottomRightRadius: race ? 15 : 19,
-        backgroundColor: peach ? "#FFF2D4" : race ? "#091333ED" : jade ? "#04282DEF" : tone.base + "D9",
-        borderColor: peach ? "#FFE6C0" : jade ? "#E3CC8977" : vip ? tone.edge : tone.accent + "1F",
+        backgroundColor: glass ? "#371F49F2" : peach ? "#FFF2D4" : race ? "#091333ED" : jade ? "#04282DEF" : tone.base + "D9",
+        borderColor: glass ? "#D5A76F" : peach ? "#FFE6C0" : jade ? "#E3CC8977" : vip ? tone.edge : tone.accent + "1F",
         borderWidth: 1,
         borderLeftWidth: race ? 3 : 1,
-        borderLeftColor: race ? byline : undefined,
+        borderLeftColor: glass ? "#D5A76F" : race ? byline : undefined,
         borderBottomWidth: peach ? 2 : 1,
-        borderBottomColor: peach ? "#AA6435" : undefined,
+        borderBottomColor: glass ? "#A87455" : peach ? "#AA6435" : undefined,
         flexDirection: "row",
         gap: 7,
         alignItems: "center",
       }}
     >
-      {jade && (
+      {glass && (
+        <View pointerEvents="none" accessible={false} style={{ position: "absolute", top: -1, right: 16,
+          left: 18, height: 1, backgroundColor: "#FFE5B8" }}>
+          <View style={{ position: "absolute", width: 7, height: 7, right: 8, top: -3, borderRadius: 1,
+            transform: [{rotate: "45deg"}], backgroundColor: "#D2A9FF", borderWidth: 1, borderColor: "#FFF0CB" }} />
+        </View>
+      )}
+      {!glass && jade && (
         <View
           pointerEvents="none"
           style={{
@@ -102,7 +137,7 @@ export const ChatMessage = memo(function ChatMessage({
         />
       )}
       <View pointerEvents="none" accessible={false}>
-        <Avatar name={message.profiles.display_name} uri={message.profiles.avatar_url} size={22} />
+        <Avatar name={message.profiles.display_name} uri={message.profiles.avatar_url} size={28} />
       </View>
       <View style={{ flexShrink: 1, minWidth: 0 }}>
         {reply ? (
@@ -120,19 +155,18 @@ export const ChatMessage = memo(function ChatMessage({
             ↳ {reply.profiles.display_name}: {reply.body}
           </Text>
         ) : null}
+        {!!(roomLabel || vip || user || specialty) && (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4, marginBottom: 3 }}>
+            {!!roomLabel && <Text style={{ backgroundColor: host ? "#016251" : "#244A91", color: "#FFFFFF",
+              borderRadius: 6, overflow: "hidden", fontSize: 11, fontWeight: "700",
+              paddingHorizontal: 6, paddingVertical: 2 }}>{roomLabel}</Text>}
+            {!!vip && <Text style={{ backgroundColor: "#5A2F58", color: "#FFE4A9", borderRadius: 6, overflow: "hidden",
+              paddingHorizontal: 5, paddingVertical: 2, fontSize: 11, fontWeight: "700" }}>VIP {vip}</Text>}
+            {user && <LevelBadge track="USER" level={user} compact />}
+            {specialty && <LevelBadge track={specialtyTrack} level={specialty} compact />}
+          </View>
+        )}
         <Text style={{ color: ink, fontSize: 14, lineHeight: 21 }}>
-          {vip ? (
-            <Text style={{ fontSize: 11, fontWeight: "700", color: accent }}>
-              VIP {vip}
-              {"  "}
-            </Text>
-          ) : null}
-          {level ? (
-            <Text style={{ fontSize: 11, fontWeight: "600", color: secondary }}>
-              LV {level}
-              {"  "}
-            </Text>
-          ) : null}
           <Text onPress={onProfile} style={{
             color: byline, fontWeight: "700", fontStyle: race ? "italic" : "normal",
           }}>
@@ -144,7 +178,7 @@ export const ChatMessage = memo(function ChatMessage({
               <Text
                 key={i}
                 onPress={() => onMention(t.slice(1))}
-                style={{ color: peach ? "#006555" : tone.talk, fontWeight: "600" }}
+                style={{ color: glass ? "#B1EFF9" : peach ? "#006555" : tone.talk, fontWeight: "600" }}
               >
                 {t}
               </Text>
@@ -181,8 +215,10 @@ export function RoomChat({
   trailingControl,
   renderComposer,
   visible = true,
+  quiet = false,
 }: {
   visible?: boolean;
+  quiet?: boolean;
   trailingControl?: React.ReactNode;
   renderComposer?: (composer: React.ReactNode, hasDraft: boolean) => React.ReactNode;
   identities?: Record<string, { vip?: number }>;
@@ -197,11 +233,25 @@ export function RoomChat({
   const { session } = useAuth(),
     uid = session?.user.id ?? "",
     { snapshot } = useLiveRoom();
-  const [messages, setMessages] = useState<Message[]>([]),
+  const visitScope = uid && visitId && startedAt ? JSON.stringify([uid, roomId, visitId, startedAt]) : "";
+  const [transcript, setTranscript] = useState<{ scope: string; messages: Message[] }>(),
     [body, setBody] = useState(""),
     [reply, setReply] = useState<Message | null>(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  // Key the transcript before effects run. A prior visit must never supply
+  // an author ID for a new account's badge or bubble request.
+  const messages = transcript?.scope === visitScope ? transcript.messages : [];
+  const members = useMemo(() => new Map(
+    snapshot?.room?.id === roomId
+      ? snapshot.members.filter(member => !member.profiles.id || member.profiles.id === member.user_id)
+          .map(member => [member.user_id, member] as const)
+      : [],
+  ), [roomId, snapshot?.room?.id, snapshot?.members]);
+  const artScope = visible && !quiet && members.has(uid) ? visitScope : "";
+  const authors = messages.map(item => item.user_id).filter(id => members.has(id));
+  const levels = useChatLevels(roomId, artScope, authors);
+  const bubbleOwners = useRoomBubbles(roomId, artScope, authors);
   const list = useRef<FlatList>(null),
     pending = useRef(false),
     nearBottom = useRef(true),
@@ -227,7 +277,7 @@ export function RoomChat({
     let generation = 0;
     let abort: AbortController | undefined;
     let requestDeadline: ReturnType<typeof setTimeout> | undefined;
-    setMessages([]);
+    setTranscript(undefined);
     setBody("");
     setReply(null);
     setError("");
@@ -266,9 +316,10 @@ export function RoomChat({
             setError("");
             // Keep this local check as well as the database predicate so an
             // older response can never reintroduce a previous visit's chat.
-            setMessages(
-              (data ?? []).filter((m) => Date.parse(m.created_at) >= Date.parse(startedAt)).reverse() as any,
-            );
+            setTranscript({
+              scope: visitScope,
+              messages: (data ?? []).filter((m) => Date.parse(m.created_at) >= Date.parse(startedAt)).reverse() as any,
+            });
           }
         }
       } catch (e: any) {
@@ -331,11 +382,11 @@ export function RoomChat({
       if (readControl.current === controls) readControl.current = { pause() {}, resume() {} };
       void supabase.removeChannel(ch);
     };
-  }, [roomId, uid, visitId, startedAt]);
+  }, [roomId, uid, visitId, startedAt, visitScope]);
   const open = useCallback(
     (m: Message) =>
       onPerson(
-        snapshot?.members.find((p) => p.user_id === m.user_id) ?? {
+        members.get(m.user_id) ?? {
           user_id: m.user_id,
           room_role: "listener",
           seat_number: null,
@@ -343,7 +394,7 @@ export function RoomChat({
           profiles: m.profiles,
         },
       ),
-    [snapshot?.members, onPerson],
+    [members, onPerson],
   );
   const send = async (text = body.trim()) => {
     if (pending.current || !text || !uid || !visitId || !startedAt ||
@@ -474,11 +525,17 @@ export function RoomChat({
         onContentSizeChange={() => {
           if (nearBottom.current) list.current?.scrollToEnd({ animated: true });
         }}
-        renderItem={({ item }) => (
-          <ChatMessage
+        renderItem={({ item }) => {
+          const member = members.get(item.user_id);
+          const badges = member && levels.get(item.user_id);
+          return <ChatMessage
+            glass={!!member && (bubbleOwners.get(item.user_id) ?? 0) > Date.now()}
+            roomAdmin={!!member && ["moderator", "cohost"].includes(member.room_role)}
             vip={identities[item.user_id]?.vip}
             host={snapshot?.room?.created_by === item.user_id}
-            level={snapshot?.members.find((m) => m.user_id === item.user_id)?.profiles.level}
+            level={badges && (badges.user ?? confirmedLevel(member?.profiles.level))}
+            hostLevel={badges?.host}
+            gifterLevel={badges?.gifter}
             message={item}
             reply={messages.find((m) => m.id === item.reply_to)}
             translation={translation.text(item.id)}
@@ -501,8 +558,8 @@ export function RoomChat({
                 { text: "Cancel", style: "cancel" },
               ])
             }
-          />
-        )}
+          />;
+        }}
         ListEmptyComponent={
           <Text
             style={[

@@ -124,7 +124,7 @@ export function RootNavigator() {
   const { loading, session, profile, signOut, refreshAccount } = useAuth();
   const accountState=useAccountStatus(session?.user.id);
   const refreshDeviceProfile=useCallback(()=>refreshAccount({requireProfile:true,expectedUserId:session?.user.id}),[refreshAccount,session?.user.id]);
-  if (loading) return <View style={styles.loading}><BrandLogo height={168} style={{marginBottom:28}}/><ActivityIndicator color={colors.primary2} size="large" /></View>;
+  if (loading || accountState.status === "checking") return <View style={styles.loading}><BrandLogo height={168} style={{marginBottom:28}}/><ActivityIndicator color={colors.primary2} size="large" /></View>;
 
   if (!session) {
     return <Stack.Navigator screenOptions={{ headerShown:false, animation:'fade_from_bottom' }}>
@@ -139,8 +139,10 @@ export function RootNavigator() {
   }
 
   if(session&&accountState.status!=='active'){
-    return <Stack.Navigator screenOptions={{headerShown:false}}>
-      <Stack.Screen name="RestrictedAccount" component={RestrictedAccountScreen}/>
+    return <Stack.Navigator key={session.user.id} screenOptions={{headerShown:false}}>
+      <Stack.Screen name="RestrictedAccount">
+        {() => <RestrictedAccountScreen account={accountState} />}
+      </Stack.Screen>
       <Stack.Screen name="Support" component={SupportScreen}/>
       <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen}/>
     </Stack.Navigator>;

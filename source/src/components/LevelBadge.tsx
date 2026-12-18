@@ -1,20 +1,89 @@
-import React,{memo} from 'react';
-import {StyleSheet,Text,View} from 'react-native';
-import {LinearGradient} from 'expo-linear-gradient';
-type Track='USER'|'HOST'|'GIFTER';
-type Band={colors:[string,string];border:string;text:string;dot:string};
-const bands:Band[]=[
- {colors:['#252832','#1B1D24'],border:'#4B5160',text:'#E7EAF1',dot:'#91A7C7'},
- {colors:['#31251F','#211A17'],border:'#74513B',text:'#F0D4BE',dot:'#C48155'},
- {colors:['#292D33','#1D2025'],border:'#65707C',text:'#EDF2F7',dot:'#B9C7D4'},
- {colors:['#332B1A','#211C12'],border:'#80682F',text:'#F5E2A6',dot:'#D4B258'},
- {colors:['#2C2436','#1D1924'],border:'#6B527F',text:'#E7D7F1',dot:'#A884C1'},
- {colors:['#35202A','#22171C'],border:'#7F455C',text:'#F3D2DF',dot:'#C66A8D'},
- {colors:['#17302A','#111F1C'],border:'#3D7464',text:'#D2EEE6',dot:'#5FB499'},
- {colors:['#19283B','#111B28'],border:'#42698E',text:'#D7E8F7',dot:'#659ED0'},
- {colors:['#29203A','#1B1725'],border:'#644C84',text:'#E9DCF8',dot:'#9B78C4'},
- {colors:['#20243A','#151827'],border:'#5F6794',text:'#EEE9C8',dot:'#D2BD70'},
-];
-const prefix:Record<Track,string>={USER:'LV.',HOST:'HLV.',GIFTER:'GLV.'};
-export const LevelBadge=memo(function LevelBadge({track,level,compact=false}:{track:Track;level:number;compact?:boolean}){const safe=Math.max(1,Math.min(100,Math.floor(Number(level)||1))),band=bands[safe===100?9:Math.floor(safe/10)];return <LinearGradient accessible accessibilityLabel={`${track.toLowerCase()} level ${safe}`} colors={band.colors} start={{x:0,y:0}} end={{x:1,y:1}} style={[s.pill,compact&&s.compact,{borderColor:band.border}]}><View style={[s.dot,{backgroundColor:band.dot}]}/><Text numberOfLines={1} style={[s.label,compact&&s.compactLabel,{color:band.text}]}>{prefix[track]}{safe}</Text></LinearGradient>});
-const s=StyleSheet.create({pill:{minHeight:23,minWidth:52,paddingHorizontal:8,borderRadius:7,borderWidth:1,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:5},compact:{minHeight:21,minWidth:44,paddingHorizontal:6,borderRadius:6},dot:{width:3,height:3,borderRadius:2},label:{fontSize:11,fontWeight:'700',fontVariant:['tabular-nums'],letterSpacing:.1},compactLabel:{fontSize:10}});
+import React, { memo } from "react";
+import { StyleSheet, Text } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import Svg, { Circle, Path } from "react-native-svg";
+
+type Track = "USER" | "HOST" | "GIFTER";
+type Level = { track: Track; level: number };
+const prefix = { USER: "LV.", HOST: "HLV.", GIFTER: "GLV." };
+const name = { USER: "Listener", HOST: "Host", GIFTER: "Gifter" };
+
+// Both the room-size chip and the full progress artwork use the same tier.
+const palettes: Record<Track, [string, string][]> = {
+  USER: [
+    ["#437CE0", "#3B53B4"], ["#C446AB", "#A32187"], ["#D03691", "#AC217C"],
+    ["#BD38BC", "#8B229E"], ["#9639C3", "#7324AC"], ["#753DD6", "#4435BC"],
+    ["#DA536F", "#B22A65"], ["#CC3951", "#AB235C"], ["#CA3177", "#7C26BC"],
+    ["#A337CB", "#4830A9"], ["#DC446B", "#83209F"],
+  ],
+  HOST: [
+    ["#049F86", "#007669"], ["#00A8AA", "#007989"], ["#168FD1", "#0869BA"],
+    ["#367CEA", "#3156CA"], ["#5260E2", "#2D43BE"], ["#7150D9", "#4236B4"],
+    ["#9540C1", "#6334BE"], ["#AC328E", "#7636BB"], ["#DC4C68", "#982C90"],
+    ["#317ED6", "#56258F"], ["#187FCD", "#3932BD"],
+  ],
+  GIFTER: [
+    ["#C87420", "#9E4B14"], ["#D97218", "#BC4511"], ["#D45D25", "#BC3918"],
+    ["#E26021", "#B63011"], ["#DC483A", "#AB2A2F"], ["#DB3860", "#AF174C"],
+    ["#D73374", "#A92A69"], ["#B33283", "#832488"], ["#CF4265", "#9C2948"],
+    ["#DF5934", "#A31E43"], ["#D86819", "#9B1A34"],
+  ],
+};
+
+function valid(level: number) {
+  return Number.isInteger(level) && level >= 1 && level <= 100;
+}
+
+export const LevelEmblem = memo(function LevelEmblem({
+  track, level, size = 56, inline = false,
+}: Level & { size?: number; inline?: boolean }) {
+  if (!valid(level)) return null;
+  const [light, dark] = palettes[track][Math.floor(level / 10)];
+  const edge = level >= 80 ? "#FFDB7B" : level >= 50 ? "#C8ECFF" : light;
+  const ink = inline ? "#FFFFFF" : dark;
+  const mark = track === "USER" ? (
+    <>
+      <Circle cx={24} cy={24} r={17.4} fill="none" stroke={ink} strokeWidth={3.5} />
+      <Path fill={ink} d="M24 10.8l4.3 8.6 9.5 1.4-6.9 6.7 1.6 9.4-8.5-4.5-8.5 4.5 1.6-9.4-6.9-6.7 9.5-1.4Z" />
+    </>
+  ) : track === "HOST" ? (
+    <Path fill={ink} d="M24 2l2 5 5 2-5 2-2 5-2-5-5-2 5-2ZM5 16q8-2 12 9l7-7 7 7q4-11 12-9l-5 16H10Zm6 19h26v5H11Z" />
+  ) : (
+    <Path fill={ink} d="M24 42 7 25Q-1 14 9 8q8-5 15 4 7-9 15-4 10 6 2 17ZM24 16l-6 7 6 9 6-9Z" fillRule="evenodd" />
+  );
+  if (inline) return <Svg width={size} height={size} viewBox="0 0 48 48">{mark}</Svg>;
+  return (
+    <Svg width={size * 1.25} height={size} viewBox="-16 -8 80 64">
+      {level >= 10 && <Path fill={light} d="M-14 15H62q-1 8-11 9H-3q-10-1-11-9Z" />}
+      {level >= 25 && <Path fill={dark} d="M-10 26h68q-2 7-10 7H0q-8 0-10-7Z" />}
+      {level >= 50 && <Path fill={edge} d="M-4 35h56q-2 7-12 7H8q-10 0-12-7Z" />}
+      <Path fill={dark} stroke={edge} strokeWidth={2} d="M24-6 49 2l-3 36-22 15L2 38-1 2Z" />
+      <Path fill={light} d="M24-3 46 4l-1 12L4 29 2 4Z" />
+      <Circle cx={24} cy={24} r={21.5} fill="#FFFFFF" />
+      {mark}
+    </Svg>
+  );
+});
+
+export const LevelBadge = memo(function LevelBadge({ track, level, compact = false }: Level & { compact?: boolean }) {
+  if (!valid(level)) return null;
+  return (
+    <LinearGradient
+      accessible accessibilityLabel={`${name[track]} level ${level}`}
+      colors={palettes[track][Math.floor(level / 10)]}
+      start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.6 }}
+      style={[styles.pill, compact && styles.compact]}
+    >
+      <LevelEmblem track={track} level={level} size={compact ? 15 : 18} inline />
+      <Text numberOfLines={1} style={[styles.label, compact && styles.compactLabel]}>{prefix[track]}{level}</Text>
+    </LinearGradient>
+  );
+});
+
+const styles = StyleSheet.create({
+  pill: { minHeight: 24, paddingLeft: 4, paddingRight: 8, paddingVertical: 2, borderRadius: 18,
+    flexDirection: "row", alignItems: "center", gap: 3 },
+  compact: { minHeight: 20, paddingLeft: 3, paddingRight: 6, gap: 2 },
+  label: { color: "white", fontSize: 12, fontWeight: "700", fontVariant: ["tabular-nums"], includeFontPadding: false },
+  compactLabel: { fontSize: 10.5 },
+});

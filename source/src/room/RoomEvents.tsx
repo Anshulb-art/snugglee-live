@@ -129,6 +129,7 @@ function useFrontStage(hidden: boolean) {
 
 /** Bounded, one-shot room events. New arrivals never restart the active entrance. */
 export function RoomJoinEvent({
+  roomId,
   notices,
   quiet = false,
   paused = false,
@@ -139,6 +140,7 @@ export function RoomJoinEvent({
   visitKey,
   identities = noIdentities,
 }: {
+  roomId: string;
   notices: RoomNotice[];
   quiet?: boolean;
   paused?: boolean;
@@ -301,12 +303,9 @@ export function RoomJoinEvent({
       void (async () => {
         try {
           const preference = latest.current.reduced ? null : readEntranceStyle(current.user_id);
-          const { data, error } = await supabase
-            .from("user_cosmetics")
-            .select("user_id,equipped,expires_at,cosmetics(type,sku,name,active)")
-            .eq("user_id", current.user_id)
-            .eq("equipped", true)
-            .or("expires_at.is.null,expires_at.gt." + new Date().toISOString());
+          const { data, error } = await supabase.rpc("room_member_art", {
+            p_room_id: roomId, p_members: [current.user_id],
+          });
           if (!valid()) return;
           const style = !error && data?.length ? await preference : null;
           if (valid())
@@ -321,7 +320,7 @@ export function RoomJoinEvent({
       clearTimeout(deadline);
       if (playback.current?.id === id) playback.current = null;
     };
-  }, [current, finish]);
+  }, [current, finish, roomId]);
 
   useEffect(() => {
     if (reduced) artFailed();

@@ -1,12 +1,16 @@
 import { readEntranceStyle, type EntranceStyle } from "./entranceStyle";
-import { RoomStyleCard, useEquippedStyle } from "./RoomStyleCard";
-import React, { useEffect, useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { RoomStyleCard, useEquippedStyle, type RoomCosmetic } from "./RoomStyleCard";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { MembershipBadge } from "../components/TierEmblem";
 import { Avatar } from "../components/Avatar";
 import { AnimatedSeatFrame, resolveFrameVariant } from "../components/AvatarFrame";
-import { useAuth } from "../context/AuthContext";
+import { BadgeCrest } from "../components/BadgeCrest";
+import { LevelBadge } from "../components/LevelBadge";
+import { ChevronRight, Gift } from "../components/VoiceIcons";
+import { captureProfileRequest } from "../services/profileRequests";
+import { useAuth, type Levels, type Profile, type SocialStats } from "../context/AuthContext";
 import { useFriendship } from "../hooks/useFriendship";
 import { memberPermissions } from "../services/roomModeration";
 import { microphoneLabel } from "./microphoneLabels";
@@ -14,47 +18,150 @@ import { controlRoomMic, setRoomAdmin } from "../services/mic";
 import { supabase } from "../services/supabase";
 import { usePersonalBlock } from "../hooks/usePersonalBlock";
 import { MemberSafety } from "./MemberSafety";
-import { RoomPerson, checkedRpc, liveAction, moderationAction } from "./api";
+import { type RoomPerson, type RoomSnapshot, checkedRpc, liveAction, moderationAction } from "./api";
 import { useLiveRoom } from "./LiveRoomProvider";
 import { Action, roomStyles as s, Sheet } from "./RoomSurface";
 import { GuestMicControls, ModerationDurationSheet } from "./ModerationSheet";
 import { useRoomTone } from "./RoomTone";
-export function UserQuickProfile({
-  person,
-  onClose,
-  onGift,
-  identity,
-}: {
+type ProfileProps = {
   identity?: { vip: number; aristocracy: number; aristocracyName?: string };
   person: RoomPerson;
   onClose: () => void;
   onGift: (id: string) => void;
+};
+type Tracks = Pick<Levels, "user_level" | "host_level" | "gifter_level">;
+type Counts = Pick<SocialStats, "followers_count" | "following_count">;
+type Award = { id: string; artwork_key: string; name: string; equipped: boolean };
+type Showcase = { badges?: Award[]; cosmetics?: RoomCosmetic[] };
+
+function hasLevel(level?: number): level is number {
+  return typeof level === "number" && Number.isInteger(level) && level > 0 && level <= 100;
+}
+
+function Count({ label, value }: { label: string; value?: number | null }) {
+  const tone = useRoomTone();
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) return null;
+  return (
+    <View accessible accessibilityLabel={`${value} ${label}`} style={styles.count}>
+      <Text style={[styles.number, { color: tone.text }]}>{value.toLocaleString()}</Text>
+      <Text style={[styles.caption, { color: tone.muted }]}>{label}</Text>
+    </View>
+  );
+}
+
+export function UserQuickProfile(props: ProfileProps) {
+  const { session, profile } = useAuth();
+  const live = useLiveRoom();
+  const nav = useNavigation<any>();
+  const uid = session?.user.id;
+  const snap = live.snapshot;
+  const id = props.person.user_id;
+  if (!snap || !uid || (profile?.id && profile.id !== uid)) return null;
+
+  // A chat message can outlive its sender's visit. Never keep an old seat, gift
+  // target, open confirmation or animation alive from the original tap.
+  const target = snap.members.find((member) => member.user_id === id);
+  const own = snap.members.find((member) => member.user_id === uid);
+  if (!target || !own) {
+    return (
+      <Sheet title={own ? "Left this room" : "Room unavailable"} visible onClose={props.onClose}>
+        {own && (
+          <>
+            <Action
+              label="View full profile"
+              onPress={() => {
+                props.onClose();
+                nav.navigate("MemberProfile", { userId: id });
+              }}
+            />
+            <Action
+              label="Report"
+              onPress={() => {
+                props.onClose();
+                nav.navigate("Safety", { userId: id, roomId: snap.room.id });
+              }}
+            />
+          </>
+        )}
+      </Sheet>
+    );
+  }
+  return (
+    <PresentMember
+      key={[snap.room.id, uid, id].join(":")}
+      {...props}
+      person={target}
+      own={own}
+      profile={profile}
+      snap={snap}
+      refresh={live.refresh}
+    />
+  );
+}
+
+function PresentMember({
+  person: target,
+  own,
+  profile,
+  snap,
+  refresh,
+  onClose,
+  onGift,
+  identity,
+}: ProfileProps & {
+  own: RoomPerson;
+  profile: Profile | null;
+  snap: RoomSnapshot;
+  refresh: () => Promise<void>;
 }) {
-  const { session, profile } = useAuth(),
-    uid = session?.user.id ?? "",
-    nav = useNavigation<any>(),
+  const nav = useNavigation<any>(),
     tone = useRoomTone(),
-    live = useLiveRoom(),
-    snap = live.snapshot!;
-  const target = snap.members.find((p) => p.user_id === person.user_id) ?? person,
-    own = snap.members.find((p) => p.user_id === uid),
+    uid = own.user_id,
     id = target.user_id,
     name = target.profiles.display_name;
   const permissions = memberPermissions(
-    { id: uid, platformRole: profile?.role, roomRole: own?.room_role },
+    { id: uid, platformRole: profile?.role, roomRole: own.room_role },
     { id, platformRole: target.profiles.role, roomRole: target.room_role },
     snap.room.created_by,
   );
   const [scope, setScope] = useState<string | null>(null),
     [following, setFollowing] = useState<boolean | null>(null),
-    [levels, setLevels] = useState<any>(null),
-    [showcase, setShowcase] = useState<any>(null),
+    [levels, setLevels] = useState<Tracks | null>(null),
+    [stats, setStats] = useState<Counts | null>(null),
+    [refreshStats, setRefreshStats] = useState(0),
+    [bio, setBio] = useState<string | null>(null),
+    [moments, setMoments] = useState<number | null>(null),
+    [showcase, setShowcase] = useState<Showcase | null>(null),
     [error, setError] = useState(""),
     [move, setMove] = useState(false);
-  const friendship = useFriendship(uid, id);
   const block = usePersonalBlock(uid, id);
-  const { frame, entrance } = useEquippedStyle(
-    uid === id || (block.blocked === false && !block.loading) ? showcase?.cosmetics : null,
+  const readable = uid === id || (block.blocked === false && !block.loading);
+  const canContact = readable && uid !== id && !block.saving;
+  const friendship = useFriendship(uid, canContact ? id : undefined);
+  const { frame, entrance } = useEquippedStyle(readable ? showcase?.cosmetics : null);
+  // A native confirmation or conversation request can resolve after the
+  // room changed underneath the sheet. Invalidate those handlers on cleanup.
+  const contactVersion = useRef(0);
+  const permissionVersion = useRef(0);
+  useLayoutEffect(
+    () => () => {
+      contactVersion.current++;
+    },
+    [canContact],
+  );
+  useLayoutEffect(
+    () => () => {
+      permissionVersion.current++;
+    },
+    [
+      canContact,
+      own.room_role,
+      profile?.role,
+      target.room_role,
+      target.profiles.role,
+      target.seat_number,
+      snap.room.created_by,
+    ],
   );
   const [replayStyle, setReplayStyle] = useState<{ id: string; mode: EntranceStyle } | null>(null);
   useEffect(() => {
@@ -67,8 +174,7 @@ export function UserQuickProfile({
       mounted = false;
     };
   }, [id, entrance?.sku]);
-  const present = snap.members.some((m) => m.user_id === id);
-  const canModerate = permissions.moderate && present && !!own;
+  const canModerate = permissions.moderate;
   const permanent = snap.room.created_by === uid || ["owner", "super_admin"].includes(profile?.role ?? "");
   const seat = snap.seats.find((row) => row.seat_number === target.seat_number);
   const roomMuted = !!snap.settings?.mute_all && id !== snap.room.created_by;
@@ -78,45 +184,144 @@ export function UserQuickProfile({
       setMove(false);
     }
   }, [canModerate]);
+  // Render the live identity immediately. Each optional section resolves on its
+  // own so a slow showcase never delays a follow button or the safety tools.
   useEffect(() => {
+    setFollowing(null);
+    setLevels(null);
+    setShowcase(null);
+    setBio(null);
+    setMoments(null);
+    setError("");
+    if (!readable) return;
     let active = true;
-    void Promise.all([
-      supabase
-        .from("follows")
-        .select("follower_id")
-        .eq("follower_id", uid)
-        .eq("following_id", id)
-        .maybeSingle(),
-      supabase
-        .from("profile_levels")
-        .select("user_level,host_level,gifter_level")
-        .eq("user_id", id)
-        .maybeSingle(),
-      supabase.rpc("public_profile_showcase", { p_user: id }),
-    ])
-      .then(([f, l, a]) => {
+    function load<T>(
+      request: PromiseLike<{ data: T | null; error: unknown }>,
+      save: (value: T | null) => void,
+    ) {
+      void captureProfileRequest(request).then(({ data, error }) => {
         if (!active) return;
-        if (!f.error) setFollowing(!!f.data);
-        if (!l.error) setLevels(l.data);
-        if (!a.error) {
-          setShowcase(a.data);
-        }
-        if (f.error || l.error || a.error)
-          setError("Some profile details could not load. Open the full profile to retry.");
+        if (error) setError("Some details couldn’t load. Open the full profile to retry.");
+        else save(data);
+      });
+    }
+    if (uid !== id) {
+      load(
+        supabase
+          .from("follows")
+          .select("follower_id")
+          .eq("follower_id", uid)
+          .eq("following_id", id)
+          .maybeSingle(),
+        (row) => setFollowing(!!row),
+      );
+    }
+    load<Tracks & { user_id: string }>(
+      uid === id
+        ? supabase
+            .from("profile_levels")
+            .select("user_id,user_level,host_level,gifter_level")
+            .eq("user_id", id)
+            .maybeSingle()
+        : supabase.rpc("member_badge_levels", { p_user: id }).maybeSingle(),
+      (row) => {
+        if (row?.user_id === id) setLevels(row);
+      },
+    );
+    load<Showcase>(supabase.rpc("public_profile_showcase", { p_user: id }), setShowcase);
+    load<{ bio: string | null }>(supabase.from("profiles").select("bio").eq("id", id).maybeSingle(), (row) =>
+      setBio(typeof row?.bio === "string" ? row.bio.trim() : null),
+    );
+    // The aggregate moments_count includes private posts. Count public rows
+    // through RLS without downloading any text or media into the room.
+    void Promise.resolve(
+      supabase
+        .from("moments")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", id)
+        .eq("visibility", "public"),
+    )
+      .then(({ count, error }) => {
+        if (active && !error) setMoments(count);
       })
       .catch(() => {
-        if (active) setError("Some profile details could not load. Open the full profile to retry.");
+        /* This optional counter stays hidden when unavailable. */
       });
     return () => {
       active = false;
     };
-  }, [uid, id]);
+  }, [uid, id, readable]);
+  useEffect(() => {
+    setStats(null);
+    if (!readable) return;
+    let active = true;
+    void captureProfileRequest<Counts>(
+      supabase
+        .from("profile_social_stats")
+        .select("followers_count,following_count")
+        .eq("user_id", id)
+        .maybeSingle(),
+    ).then(({ data, error }) => {
+      if (active && !error) setStats(data);
+    });
+    return () => {
+      active = false;
+    };
+  }, [id, readable, refreshStats]);
+
+  const featured =
+    readable && Array.isArray(showcase?.badges)
+      ? showcase.badges
+          .filter(
+            (badge) =>
+              badge?.equipped === true &&
+              badge.id &&
+              typeof badge.name === "string" &&
+              badge.name.trim() &&
+              typeof badge.artwork_key === "string" &&
+              badge.artwork_key.trim() &&
+              (badge.artwork_key !== "verified" ||
+                badge.name !== "Verified" ||
+                target.profiles.verified === true),
+          )
+          .slice(0, 3)
+      : [];
+
+  const portrait = (
+    <Avatar
+      size={64}
+      name={name}
+      uri={target.profiles.avatar_url}
+      role={target.profiles.role}
+      verified={target.profiles.verified === true}
+    />
+  );
+  const roomRole =
+    id === snap.room.created_by
+      ? "Room host"
+      : ["cohost", "moderator"].includes(target.room_role)
+        ? "Room admin"
+        : target.seat_number
+          ? microphoneLabel(target.seat_number)
+          : "Listening";
+  const genderLabels: Record<string, string> = {
+    woman: "Woman",
+    man: "Man",
+    non_binary: "Non-binary",
+    self_described: "Other",
+  };
+  const gender = genderLabels[target.profiles.gender ?? ""];
+  const openProfile = () => {
+    onClose();
+    nav.navigate("MemberProfile", { userId: id });
+  };
   const after = async (work: Promise<unknown>) => {
     await work;
-    await live.refresh();
+    await refresh();
   };
   const confirm = (title: string, body: string, act: () => Promise<void>) =>
-    new Promise<void>((resolve) =>
+    new Promise<void>((resolve) => {
+      const current = permissionVersion.current;
       Alert.alert(
         title,
         body,
@@ -126,17 +331,20 @@ export function UserQuickProfile({
             text: "Confirm",
             style: "destructive",
             onPress: () => {
+              if (current !== permissionVersion.current) return resolve();
               void act()
-                .catch((e) => Alert.alert("Action failed", e.message))
+                .catch((e) => {
+                  if (current === permissionVersion.current) Alert.alert("Action failed", e.message);
+                })
                 .finally(resolve);
             },
           },
         ],
         { cancelable: true, onDismiss: resolve },
-      ),
-    );
+      );
+    });
   return (
-    <Sheet title={scope && canModerate ? "Moderation" : "Member"} visible onClose={onClose}>
+    <Sheet title={scope && canModerate ? "Moderation" : roomRole} visible onClose={onClose}>
       {scope && canModerate ? (
         <>
           <ModerationDurationSheet
@@ -147,65 +355,186 @@ export function UserQuickProfile({
             permanent={permanent}
             onSaved={() => {
               setScope(null);
-              void live.refresh();
+              void refresh();
             }}
           />
           <Action label="Back to member" onPress={() => setScope(null)} />
         </>
       ) : (
         <>
-          <View style={[s.row, { paddingVertical: 12 }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="View full profile"
+            accessibilityHint={`Open ${name}’s profile${target.profiles.public_id != null ? ", ID " + target.profiles.public_id : ""}`}
+            onPress={openProfile}
+            style={({ pressed }) => [s.row, { opacity: pressed ? 0.75 : 1 }]}
+          >
             {frame && tone.key !== "quiet" ? (
               <AnimatedSeatFrame variant={resolveFrameVariant(frame.sku, frame.name)} size={80}>
-                <Avatar
-                  size={64}
-                  name={name}
-                  uri={target.profiles.avatar_url}
-                  role={target.profiles.role}
-                  verified={target.profiles.verified === true}
-                />
+                {portrait}
               </AnimatedSeatFrame>
             ) : (
-              <Avatar
-                size={64}
-                name={name}
-                uri={target.profiles.avatar_url}
-                role={target.profiles.role}
-                verified={target.profiles.verified === true}
-              />
+              portrait
             )}
-            <View style={{ flex: 1 }}>
-              <Text style={s.title} numberOfLines={2}>
+            <View style={styles.identity}>
+              <Text style={[s.title, { color: tone.text }]} numberOfLines={2}>
                 {name}
               </Text>
               {!!target.profiles.username && (
-                <Text style={s.muted} numberOfLines={1}>
+                <Text style={{ color: tone.muted, fontSize: 13 }} numberOfLines={1}>
                   @{target.profiles.username}
                 </Text>
               )}
-              <Text style={s.muted}>
-                ID {target.profiles.public_id ?? "—"}
-                {target.profiles.country_code ? " · " + target.profiles.country_code : ""}
-              </Text>
-              <Text style={{ color: tone.accent, fontSize: 12, marginTop: 5 }}>
-                {present ? "In this room" : "Left this room"}
-                {present && target.seat_number
-                  ? ` · ${microphoneLabel(target.seat_number, target.user_id === snap.room.created_by)}`
-                  : ""}
-                {target.profiles.gender
-                  ? " · " +
-                    (
-                      {
-                        woman: "Woman",
-                        man: "Man",
-                        non_binary: "Non-binary",
-                        self_described: "Other",
-                      } as Record<string, string>
-                    )[target.profiles.gender]
-                  : ""}
-              </Text>
+              {(target.profiles.public_id != null || target.profiles.country_code || gender) && (
+                <Text style={[styles.caption, { color: tone.muted }]}>
+                  {[
+                    target.profiles.public_id != null && `ID ${target.profiles.public_id}`,
+                    target.profiles.country_code,
+                    gender,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </Text>
+              )}
+              <View style={[s.row, { gap: 2 }]}>
+                <Text style={[styles.link, { color: tone.accent, flexShrink: 1 }]}>Full profile</Text>
+                <ChevronRight size={15} color={tone.accent} />
+              </View>
             </View>
+          </Pressable>
+          <View style={styles.badges}>
+            {readable && hasLevel(levels?.user_level) && (
+              <LevelBadge compact track="USER" level={levels.user_level} />
+            )}
+            {readable && hasLevel(levels?.host_level) && (
+              <LevelBadge compact track="HOST" level={levels.host_level} />
+            )}
+            {readable && hasLevel(levels?.gifter_level) && (
+              <LevelBadge compact track="GIFTER" level={levels.gifter_level} />
+            )}
+            {target.profiles.verified === true && (
+              <Text style={[styles.caption, { color: tone.light }]}>
+                {["official", "owner", "super_admin"].includes(target.profiles.role)
+                  ? "Official account"
+                  : "Verified profile"}
+              </Text>
+            )}
+            {readable && !!identity?.vip && <MembershipBadge kind="vip" tier={identity.vip} />}
+            {readable && !!identity?.aristocracy && (
+              <MembershipBadge
+                kind="aristocracy"
+                tier={identity.aristocracy}
+                name={identity.aristocracyName}
+              />
+            )}
           </View>
+          {readable && !!bio && (
+            <Text numberOfLines={2} style={[s.text, { color: tone.light, marginBottom: 8 }]}>
+              {bio}
+            </Text>
+          )}
+          {readable && (stats || moments != null) && (
+            <View style={[styles.stats, { borderColor: tone.edge }]}>
+              <Count value={stats?.followers_count} label="Fans" />
+              <Count value={stats?.following_count} label="Following" />
+              <Count value={moments} label="Public moments" />
+            </View>
+          )}
+          {featured.length > 0 && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Featured achievements, ${featured.map((item) => item.name).join(", ")}`}
+              accessibilityHint="Open the full profile"
+              style={({ pressed }) => [
+                styles.awards,
+                { backgroundColor: tone.panel, opacity: pressed ? 0.7 : 1 },
+              ]}
+              onPress={openProfile}
+            >
+              <View style={[styles.identity, { flexBasis: 105 }]}>
+                <Text style={[styles.link, { color: tone.text }]}>Achievements</Text>
+                <Text numberOfLines={2} style={[styles.caption, { color: tone.muted }]}>
+                  {featured.map((award) => award.name).join(" · ")}
+                </Text>
+              </View>
+              <View style={styles.crests}>
+                {featured.map((award) => (
+                  <BadgeCrest key={award.id} artworkKey={award.artwork_key} name={award.name} size={36} />
+                ))}
+                <ChevronRight color={tone.muted} size={16} />
+              </View>
+            </Pressable>
+          )}
+          {canContact && (
+            <View style={styles.contact}>
+              <View style={styles.slot}>
+                <Action
+                  label={following ? "Following" : "Follow"}
+                  disabled={following === null}
+                  onPress={async () => {
+                    const current = contactVersion.current;
+                    const result = following
+                      ? await supabase.from("follows").delete().eq("follower_id", uid).eq("following_id", id)
+                      : await supabase.from("follows").insert({ follower_id: uid, following_id: id });
+                    if (result.error) throw result.error;
+                    if (current !== contactVersion.current) return;
+                    setFollowing(!following);
+                    setRefreshStats((version) => version + 1);
+                  }}
+                />
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Send gift"
+                accessibilityState={{ disabled: snap.room.gifts_enabled === false }}
+                disabled={snap.room.gifts_enabled === false}
+                style={({ pressed }) => [
+                  styles.slot,
+                  styles.gift,
+                  {
+                    backgroundColor: tone.accent,
+                    opacity: snap.room.gifts_enabled === false ? 0.5 : pressed ? 0.8 : 1,
+                  },
+                ]}
+                onPress={() => {
+                  onClose();
+                  onGift(id);
+                }}
+              >
+                <Gift size={20} color={tone.onAccent} accent={tone.onAccent} />
+                <Text style={[s.buttonText, { flexShrink: 1, color: tone.onAccent }]}>Send gift</Text>
+              </Pressable>
+              <View style={styles.slot}>
+                <Action
+                  label={friendship.accepted ? "Remove friend" : friendship.label}
+                  disabled={friendship.loading || friendship.busy}
+                  onPress={() =>
+                    friendship.accepted
+                      ? confirm("Remove friend?", `Remove ${name} from your friends?`, friendship.remove)
+                      : friendship.error
+                        ? friendship.reload()
+                        : friendship.act()
+                  }
+                />
+              </View>
+              <View style={styles.slot}>
+                <Action
+                  label="Message"
+                  onPress={async () => {
+                    const current = contactVersion.current;
+                    const conversationId = await checkedRpc("get_or_create_direct_conversation", {
+                      p_peer_id: id,
+                    });
+                    if (current !== contactVersion.current) return;
+                    if (typeof conversationId !== "string" || !conversationId.trim())
+                      throw new Error("Couldn’t open this conversation. Please try again.");
+                    onClose();
+                    nav.navigate("Conversation", { conversationId, title: name, peerId: id });
+                  }}
+                />
+              </View>
+            </View>
+          )}
           {canModerate && target.seat_number ? (
             <GuestMicControls
               key={[
@@ -228,7 +557,7 @@ export function UserQuickProfile({
               seatMuted={!!seat?.muted_by_host}
               roomMuted={roomMuted}
               permanent={permanent}
-              refresh={live.refresh}
+              refresh={refresh}
             />
           ) : null}
           {block.available && (
@@ -243,37 +572,9 @@ export function UserQuickProfile({
               }}
             />
           )}
-          <View style={[s.row, { flexWrap: "wrap", gap: 6, marginBottom: 10 }]}>
-            {levels ? (
-              <>
-                <Text style={s.chip}>Member {levels.user_level}</Text>
-                <Text style={s.chip}>Host level {levels.host_level}</Text>
-                <Text style={s.chip}>Gift level {levels.gifter_level}</Text>
-              </>
-            ) : null}
-            {target.profiles.verified === true &&
-            ["official", "owner", "super_admin"].includes(target.profiles.role) ? (
-              <Text style={[s.chip, { color: "#B7D9FF" }]}>Official account</Text>
-            ) : target.profiles.verified === true ? (
-              <Text style={[s.chip, { color: "#B7D9FF" }]}>Verified profile</Text>
-            ) : null}
-            {identity?.vip ? <Text style={s.chip}>VIP {identity.vip}</Text> : null}
-            {identity?.aristocracy ? (
-              <MembershipBadge
-                kind="aristocracy"
-                tier={identity.aristocracy}
-                name={identity.aristocracyName}
-              />
-            ) : null}
-            {showcase?.badges
-              ?.filter((b: any) => b.equipped)
-              .map((b: any) => (
-                <Text key={b.id} style={s.chip}>
-                  {b.name}
-                </Text>
-              ))}
-          </View>
-          {id !== uid && (target.profiles.verified || identity?.vip || identity?.aristocracy) ? (
+          {readable && error ? <Text style={s.muted}>{error}</Text> : null}
+          {id !== uid &&
+          (target.profiles.verified || (readable && (identity?.vip || identity?.aristocracy))) ? (
             <Text style={[s.muted, { marginBottom: 12 }]}>
               Badges and levels don’t guarantee trust. Never share login codes or pay someone to verify your
               account.
@@ -285,72 +586,6 @@ export function UserQuickProfile({
             name={name}
             frame={frame}
             entrance={entrance}
-          />
-          {error ? <Text style={s.muted}>{error}</Text> : null}
-          {id !== uid && !block.blocked && !block.loading ? (
-            <>
-              <View style={[s.row, { gap: 8 }]}>
-                <View style={{ flex: 1 }}>
-                  <Action
-                    label={following ? "Following" : "Follow"}
-                    disabled={following === null}
-                    onPress={async () => {
-                      const result = following
-                        ? await supabase
-                            .from("follows")
-                            .delete()
-                            .eq("follower_id", uid)
-                            .eq("following_id", id)
-                        : await supabase.from("follows").insert({ follower_id: uid, following_id: id });
-                      if (result.error) throw result.error;
-                      setFollowing(!following);
-                    }}
-                  />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Action
-                    label="Send gift"
-                    disabled={snap.room.gifts_enabled === false}
-                    onPress={() => {
-                      onClose();
-                      onGift(id);
-                    }}
-                  />
-                </View>
-              </View>
-              <Action
-                label={friendship.accepted ? "Remove friend" : friendship.label}
-                disabled={friendship.loading || friendship.busy}
-                onPress={() =>
-                  friendship.accepted
-                    ? confirm("Remove friend?", `Remove ${name} from your friends?`, friendship.remove)
-                    : friendship.error
-                      ? friendship.reload()
-                      : friendship.act()
-                }
-              />
-              <Action
-                label="Message"
-                onPress={async () => {
-                  const conversationId = await checkedRpc("get_or_create_direct_conversation", {
-                    p_peer_id: id,
-                  });
-                  onClose();
-                  nav.navigate("Conversation", {
-                    conversationId,
-                    title: name,
-                    peerId: id,
-                  });
-                }}
-              />
-            </>
-          ) : null}
-          <Action
-            label="View full profile"
-            onPress={() => {
-              onClose();
-              nav.navigate("MemberProfile", { userId: id });
-            }}
           />
           {canModerate ? (
             <>
@@ -399,12 +634,12 @@ export function UserQuickProfile({
                     }
                   />
                 </>
-              ) : (
+              ) : canContact ? (
                 <Action
                   label="Invite to microphone"
                   onPress={() => after(liveAction(snap.room.id, "invite_mic", { userId: id }))}
                 />
-              )}
+              ) : null}
               {["ROOM_CHAT", "ROOM_MIC", "ROOM_CHAT_MIC", "ROOM_ACCESS"].map((scope, i) => (
                 <Action
                   key={scope}
@@ -461,3 +696,42 @@ export function UserQuickProfile({
     </Sheet>
   );
 }
+
+const styles = StyleSheet.create({
+  identity: { flex: 1, minWidth: 0, gap: 3 },
+  link: { fontSize: 14, fontWeight: "700" },
+  caption: { fontSize: 12, lineHeight: 17 },
+  badges: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, marginVertical: 9 },
+  stats: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+    borderTopWidth: 1,
+    paddingVertical: 11,
+  },
+  count: { flexGrow: 1, flexBasis: 70, gap: 2 },
+  number: { fontSize: 18, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  awards: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+    alignItems: "center",
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    marginBottom: 6,
+  },
+  crests: { flexDirection: "row", alignItems: "center", gap: 2 },
+  contact: { flexDirection: "row", flexWrap: "wrap", columnGap: 8, marginBottom: 8 },
+  slot: { flexBasis: "45%", minWidth: 115, flexGrow: 1 },
+  gift: {
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    minHeight: 46,
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    gap: 6,
+    marginVertical: 4,
+  },
+});
