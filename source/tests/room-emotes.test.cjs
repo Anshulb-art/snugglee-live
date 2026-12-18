@@ -21,7 +21,7 @@ function runtime() {
   };
   const shape = () => (props) => { seen.shapes++; return React.createElement("g", null, props.children); };
   const svg = { __esModule: true, default: shape() };
-  for (const name of ["Circle", "Defs", "Ellipse", "G", "Path", "RadialGradient", "Rect", "Stop"]) svg[name] = shape();
+  for (const name of ["Circle", "Defs", "Ellipse", "G", "LinearGradient", "Path", "RadialGradient", "Rect", "Stop"]) svg[name] = shape();
   function load(file) {
     if (cache.has(file)) return cache.get(file).exports;
     const m = { exports: {} };
