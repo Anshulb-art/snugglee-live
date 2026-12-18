@@ -1,4 +1,7 @@
-export function hasArrivalFilm(variant: string): variant is 'blazing_motorcycle';
+export type RoyalArrival = 'kings_arrival' | 'queens_arrival';
+export type ArrivalFilmVariant = 'blazing_motorcycle' | 'red_sports_car' | RoyalArrival;
+export function isRoyalArrival(variant?: string): variant is RoyalArrival;
+export function hasArrivalFilm(variant: string): variant is ArrivalFilmVariant;
 export const ENTRANCE_DURATION_MS: 4000;
 export function entranceDurationMs(variant?: string): number;
 export function entranceFrameAt(elapsedMs: number, durationMs: number, count: number, loop?: boolean): number;
@@ -15,6 +18,7 @@ export function entrancePalette(variant: string): { glow: string; accent: string
 export { classicEntranceSpec } from './classicEntranceSpecs';
 export function cinematicFrameAt(variant: string, elapsed: number, duration: number, count: number, loop?: boolean): number;
 export function atlasPreviewDurationMs(variant: string): number;
-export function cinematicMotion(variant: string, width: number, height: number, ratio: number): {
+export function cinematicMotion(variant: string, width: number, height: number, ratio: number, count?: number): {
+  sheet: { inputRange: number[]; frames: number[] };
   frameWidth: number; frameHeight: number; inputRange: number[]; x: number[]; y: number[]; scale: number[]; roll: string[];
 };

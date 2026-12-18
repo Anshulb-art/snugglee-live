@@ -1,14 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, AppState, Easing, Image, ImageSourcePropType, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SovereignEntrance } from './SovereignEntrance';
-import { hasArrivalFilm, entranceDurationMs, atlasPreviewDurationMs, cinematicFrameAt, cinematicMotion, entranceFrameAt, fitEntranceArtwork, atlasFrameAspectRatio, entranceTravel, entranceContentRect, entranceContentAspectRatio, atlasCropLayout } from './entrancePlayback';
+import { type RoyalArrival, isRoyalArrival, hasArrivalFilm, entranceDurationMs, atlasPreviewDurationMs, cinematicFrameAt, cinematicMotion, entranceFrameAt, fitEntranceArtwork, atlasFrameAspectRatio, entranceTravel, entranceContentRect, entranceContentAspectRatio, atlasCropLayout } from './entrancePlayback';
 import { MotorcycleEntrance } from './MotorcycleEntrance';
-import { EntranceAtmosphere, PalaceVignette } from './EntranceAtmosphere';
+import { EntranceAtmosphere } from './EntranceAtmosphere';
 import { VehicleEntrance } from './VehicleEntrance';
 import { vehicleEntranceClip, type CinematicEntranceVariant } from './vehicleEntranceMotion';
 import { VEHICLE_ART } from './vehicleEntranceTextures';
 
-export type SequenceEntranceVariant = CinematicEntranceVariant | 'blazing_motorcycle' | 'celestial_sovereign' | 'sovereign_gate' | 'infernal_rider' | 'thunder_hypercar' | 'dragon_rider' | 'private_jet' | 'hypercar' | 'royal_limo' | 'star_cruiser' | 'blossom_love' | 'storm_titan' | 'shadow_reaper' | 'heavenly_pegasus' | 'galaxy_portal' | 'angelic_ascension' | 'kings_arrival' | 'phoenix_rebirth' | 'royal_yacht';
+export type SequenceEntranceVariant = CinematicEntranceVariant | 'blazing_motorcycle' | 'celestial_sovereign' | 'sovereign_gate' | 'infernal_rider' | 'thunder_hypercar' | 'dragon_rider' | 'private_jet' | 'hypercar' | 'royal_limo' | 'star_cruiser' | 'blossom_love' | 'storm_titan' | 'shadow_reaper' | 'heavenly_pegasus' | 'galaxy_portal' | 'angelic_ascension' | RoyalArrival | 'phoenix_rebirth' | 'royal_yacht';
 
 export type EntranceAsset =
   | { format: 'motorcycle'; variant: 'motorcycle' | 'blazing_motorcycle' }
@@ -37,7 +37,10 @@ export const ENTRANCE_ASSETS: Record<SequenceEntranceVariant, EntranceAsset> = {
   heavenly_pegasus: { format: 'atlas', source: require('../../assets/entrances/atlases/heavenly_pegasus-v6.png'), columns: 4, rows: 4, frameCount: 16, fps: 24 },
   galaxy_portal: { format: 'atlas', source: require('../../assets/entrances/atlases/galaxy_portal-v6.png'), columns: 4, rows: 4, frameCount: 16, fps: 24 },
   angelic_ascension: { format: 'atlas', source: require('../../assets/entrances/atlases/angelic_ascension-v6.png'), columns: 4, rows: 4, frameCount: 16, fps: 24 },
-  kings_arrival: { format: 'atlas', source: require('../../assets/entrances/atlases/kings_arrival-v6.png'), columns: 4, rows: 4, frameCount: 16, fps: 24 },
+  // The compact atlases contain only the seated reveal. Cell 8 is the
+  // poster at eight seconds, without decoding a full film sheet in the shop.
+  kings_arrival: { format: 'atlas', get source() { return require('../../assets/entrances/atlases/king-preview.jpg'); }, columns: 4, rows: 4, frameCount: 16, fps: 4 },
+  queens_arrival: { format: 'atlas', get source() { return require('../../assets/entrances/atlases/queen-preview.jpg'); }, columns: 4, rows: 4, frameCount: 16, fps: 4 },
   phoenix_rebirth: { format: 'atlas', source: require('../../assets/entrances/atlases/phoenix_rebirth-v6.png'), columns: 4, rows: 4, frameCount: 16, fps: 24 },
   infernal_rider: { format: 'atlas', source: require('../../assets/entrances/atlases/infernal-v2.png'), columns: 4, rows: 4, frameCount: 16, fps: 24 },
   private_jet: { format: 'atlas', source: require('../../assets/entrances/atlases/jet-v2.png'), columns: 4, rows: 4, frameCount: 16, fps: 24 },
@@ -56,6 +59,24 @@ export const ENTRANCE_ASSETS: Record<SequenceEntranceVariant, EntranceAsset> = {
   gold_convertible: cinematicVehicle('gold_convertible'),
   midnight_motorcycle: cinematicVehicle('midnight_motorcycle'),
 };
+
+// The still uses a small atlas and never creates a timer or loads film sheets.
+export function RoyalArrivalPoster({ variant, width, name }: {
+  variant: RoyalArrival;
+  width: number;
+  name?: string;
+}) {
+  const asset = ENTRANCE_ASSETS[variant];
+  if (asset.format !== 'atlas') return null;
+  const height = width * 4 / 7;
+  const cell = Math.floor(asset.frameCount / 2);
+  return (
+    <View testID="royal-arrival-poster" style={{ width, height, overflow: 'hidden', borderRadius: 12 }}>
+      <Image source={asset.source} accessible={!!name} accessibilityLabel={name} fadeDuration={0} resizeMode="stretch" resizeMethod="scale"
+        style={{ position: 'absolute', ...atlasCropLayout(width, height, asset.columns, asset.rows, cell) }}/>
+    </View>
+  );
+}
 
 export type NativeEntrancePlayerProps = {
   uri: string;
@@ -89,7 +110,7 @@ export function AnimatedEntranceSequence({ variant, cinematic = false, compact =
   if (cinematic && !compact && !loop && hasArrivalFilm(variant)) {
     const { ArrivalFilm } = require('./ArrivalFilm') as typeof import('./ArrivalFilm');
     const { films } = require('./arrivalFilmAssets') as typeof import('./arrivalFilmAssets');
-    return <ArrivalFilm key={variant} sheets={films[variant]} durationMs={entranceDurationMs(variant)}
+    return <ArrivalFilm key={variant} sheets={films[variant]} frames={isRoyalArrival(variant) ? 270 : 192} durationMs={entranceDurationMs(variant)}
       onStart={onStart} onComplete={onComplete} onError={onError} />;
   }
   const asset = ENTRANCE_ASSETS[variant];
@@ -102,7 +123,7 @@ export function AnimatedEntranceSequence({ variant, cinematic = false, compact =
     return <MissingPlayer onComplete={onComplete} onError={onError}/>;
   }
   const airborne = ['private_jet', 'dragon_rider', 'star_cruiser', 'heavenly_pegasus', 'angelic_ascension', 'phoenix_rebirth'].includes(variant);
-  const centered = ['celestial_sovereign', 'blossom_love', 'storm_titan', 'shadow_reaper', 'galaxy_portal', 'angelic_ascension', 'kings_arrival'].includes(variant);
+  const centered = ['celestial_sovereign', 'blossom_love', 'storm_titan', 'shadow_reaper', 'galaxy_portal', 'angelic_ascension', 'kings_arrival', 'queens_arrival'].includes(variant);
   return <FramePlayer key={`${variant}-${asset.format}`} variant={variant} asset={asset} cinematic={cinematic} airborne={airborne} centered={centered} compact={compact} loop={loop} onStart={onStart} onComplete={onComplete} onError={onError}/>;
 }
 
@@ -117,6 +138,66 @@ function MissingPlayer({ onComplete, onError }: { onComplete?: () => void; onErr
   }, []);
   return null;
 }
+
+// A few original illustrations cross their nominal 313.5-pixel grid.
+// x lists the three vertical seams for each row, y the horizontal ones
+// for each column. Offsets in source pixels sit in the transparent gaps.
+const atlasSeams: Partial<Record<SequenceEntranceVariant, { x?: number[][]; y?: number[][] }>> = {
+  private_jet: { x: Array.from({length: 4}, () => [313.5 * .022]) },
+  phoenix_rebirth: { y: [[], [3, 6, 8, 11]] },
+  shadow_reaper: {
+    x: [[], [0, 0, 6], [28, 20, 15], [19, 6]],
+    y: [[], [], [0, -10]],
+  },
+  angelic_ascension: { y: [[], [-7, -7, -7, -7]] },
+  heavenly_pegasus: { x: [[], [], [], [8, 8]], y: [[2, 2, 2, 8]] },
+  storm_titan: { y: [[], [-5, -6, -6, -6], [-6, -6, -6, -6]] },
+  dragon_rider: { y: [[], [], [0, -2, -11, -2]] },
+  infernal_rider: { x: [[8, 3], [10, 6], [10, 6], [10, 6]] },
+};
+
+// On some of the original 1254 px sheets the subject shifts at the end of
+// each row. Pin the wheel hubs, face or fuselage to the same point on the
+// moving camera. Each step is local to the clipped cell so neighbouring
+// drawings can never slide into view. Values are in source pixels.
+const registration: Partial<Record<SequenceEntranceVariant, { x: number[]; y: number[] }>> = {
+  infernal_rider: {
+    x: [-7, -1.5, 4, 11.5, -9, -4.5, 1, 9.5, -8, -3.5, 3, 8.5, -8, -3.5, 4, 8.5],
+    y: [-18, -18, -18, -18, -11.5, -12.5, -12.5, -11.5, -10, -10, -10, -11, 7.5, 6.5, 6.5, 6.5],
+  },
+  private_jet: {
+    x: [-9, -0.5, 5, 9.5, -8, -1.5, 4, 8.5, -8, -1.5, 3, 7.5, -8, -1.5, 1, 8.5],
+    y: [-9, -9, -9, -9, -0.5, -0.5, -0.5, -0.5, 5, 5, 5, 5, 10.5, 9.5, 9.5, 9.5],
+  },
+  dragon_rider: {
+    x: [-7.5, -6, -6.5, -4, -8.5, -6, -6.5, -3, -6.5, -7, -6.5, -3, -8.5, -6, -6.5, -4],
+    y: [-25.5, -26.5, -29.5, -29.5, 6, 11, 8, 8, 20.5, 19.5, 20.5, 20.5, -2, -8, -7, -9],
+  },
+  phoenix_rebirth: {
+    x: [-4, -1.5, 2, 4.5, -6, -2.5, 1, 3.5, -5, -2.5, 2, 3.5, -5, -2.5, 1, 2.5],
+    y: [-13.5, -13.5, -15.5, -14.5, -11, -12, -12, -11, 4.5, 5.5, 5.5, 8.5, 5, 5, 5, 5],
+  },
+  heavenly_pegasus: {
+    x: [-2.5, 6, 11.5, 11, -3.5, -11, -8.5, 3, -0.5, 4, 7.5, 14, 4.5, -9, -13.5, -3],
+    y: [-8, -10, -15, -14, 5.5, 5.5, 2.5, -4.5, 14, 16, 15, 12, 50.5, 44.5, 35.5, 25.5],
+  },
+  storm_titan: {
+    x: [-0.5, 0, 0.5, 1, -0.5, 0, -0.5, 1, -0.5, 0, -0.5, 0, -0.5, 0, 0.5, 1],
+    y: [2, 2, 2, 2, 4.5, 5.5, 5.5, 4.5, 10, 11, 10, 10, 8.5, 8.5, 8.5, 8.5],
+  },
+  thunder_hypercar: {
+    x: [2, 1.5, 0, -1.5, 2, 1.5, 0, -1.5, 2, 1.5, 0, -1.5, 2, 1.5, 0, -1.5],
+    y: [1.5, 1.5, 1.5, 1.5, 1, 1, 1, 1, -1.5, -1.5, -1.5, -1.5, -2, -2, -2, -2],
+  },
+  star_cruiser: {
+    x: [-4, -3.5, -4, -1.5, -4, -2.5, -4, -2.5, -3, -2.5, -3, -1.5, -4, -1.5, -2, -0.5],
+    y: [0, 0, 0, 0, 0.5, 0.5, 2.5, 1.5, 1, 0, 0, 0, 0.5, 0.5, 0.5, 0.5],
+  },
+  hypercar: {
+    x: [0.5, 0, 0.5, 1, -0.5, 0, -0.5, 0, -0.5, 0, -0.5, 0, 0.5, 0, -0.5, 0],
+    y: [1, 1, 1, 1, -0.5, -0.5, -0.5, -0.5, 0, 0, 0, 0, 1.5, 0.5, 0.5, 1.5],
+  },
+};
 
 function FramePlayer({ variant, asset, cinematic, airborne, centered, compact, loop, onStart, onComplete, onError }: {
   variant: SequenceEntranceVariant;
@@ -166,6 +247,9 @@ function FramePlayer({ variant, asset, cinematic, airborne, centered, compact, l
     return () => clearTimeout(timer);
   }, [ready, complete]);
   const count = asset.format === 'atlas' ? asset.frameCount : asset.format === 'frames' ? asset.frames.length : 1;
+  // Animate the sheet on the same clock as its camera. Older hosts without
+  // Animated.Image and the legacy frame-list adapter keep the JS fallback.
+  const sheetClock = cinematic && asset.format === 'atlas' && !!Animated.Image;
   const expectedLoads = asset.format === 'atlas' ? 1 : count;
   const imageLoaded = (i: number) => {
     if (ended.current) return;
@@ -209,10 +293,10 @@ function FramePlayer({ variant, asset, cinematic, airborne, centered, compact, l
     // RAF can be suspended or native completion can be dropped. The queue still
     // receives one terminal event, and an image error cannot emit a second one.
     const watchdog = loop ? undefined : setTimeout(finish, remaining + 250);
-    motion.start();
-    raf = requestAnimationFrame(tick);
+    motion.start(({ finished }) => { if (finished && !loop) finish(); });
+    if (!sheetClock) raf = requestAnimationFrame(tick);
     return () => { alive = false; cancelAnimationFrame(raf); motion.stop(); if (watchdog) clearTimeout(watchdog); };
-  }, [cinematic, compact, count, loop, phase, ready, width, reducedMotion, active, complete, variant]);
+  }, [cinematic, compact, count, loop, phase, ready, width, reducedMotion, active, complete, variant, sheetClock]);
 
   // Move only the sprite. No transform, padding or layout animation reaches RoomScreen.
   const crop = entranceContentRect(asset.format === 'atlas' ? variant : '');
@@ -220,13 +304,13 @@ function FramePlayer({ variant, asset, cinematic, airborne, centered, compact, l
   const fitted = fitEntranceArtwork(width, bounds.height, aspect, compact);
   // Build camera tracks once per layout. The internal wing / wheel action
   // updates locally without restarting any native motion or room animation.
-  const scene = useMemo(() => cinematic ? cinematicMotion(variant, width, bounds.height, aspect) : null,
-    [cinematic, variant, width, bounds.height, aspect]);
+  const scene = useMemo(() => cinematic ? cinematicMotion(variant, width, bounds.height, aspect, count) : null,
+    [cinematic, variant, width, bounds.height, aspect, count]);
   const motion = useMemo(() => {
     if (scene) {
       const { inputRange } = scene;
       return {
-        opacity: phase.interpolate({ inputRange: [0, .08, .86, .98, 1], outputRange: [0, 1, 1, 0, 0] }),
+        opacity: phase.interpolate({ inputRange: [0, .02, .04, .06, .08, .86, .89, .92, .95, .98, 1], outputRange: [0, .15625, .5, .84375, 1, 1, .84375, .5, .15625, 0, 0] }),
         transform: [
           { translateX: phase.interpolate({ inputRange, outputRange: scene.x }) },
           { translateY: phase.interpolate({ inputRange, outputRange: scene.y }) },
@@ -248,25 +332,90 @@ function FramePlayer({ variant, asset, cinematic, airborne, centered, compact, l
   const artworkError = () => complete('Entrance artwork could not be opened. Please retry the preview.');
   const frameWidth = scene?.frameWidth ?? fitted.width, frameHeight = scene?.frameHeight ?? fitted.height;
   const atlasLayout = asset.format === 'atlas' ? atlasCropLayout(frameWidth, frameHeight, asset.columns, asset.rows, index, crop) : null;
-  // In jet-v2 the first nose extends six pixels into the next 313.5 px
-  // cell on each row. Shift only the clipping seam, not the artwork.
+  const track = useMemo(() => {
+    if (!sheetClock || !scene || asset.format !== 'atlas') return null;
+    const { inputRange, frames } = scene.sheet;
+    const seams = atlasSeams[variant];
+    const pin = registration[variant];
+    const px = frameWidth / crop.width / 313.5, py = frameHeight / crop.height / 313.5;
+    const cells = Array.from({ length: count }, (_, i) => {
+      const row = Math.floor(i / asset.columns), col = i % asset.columns;
+      return {
+        frame: i,
+        sprite: atlasCropLayout(frameWidth, frameHeight, asset.columns, asset.rows, i, crop),
+        x1: px * (seams?.x?.[row]?.[col - 1] ?? 0), x2: px * (seams?.x?.[row]?.[col] ?? 0),
+        y1: py * (seams?.y?.[row - 1]?.[col] ?? 0), y2: py * (seams?.y?.[row]?.[col] ?? 0),
+      };
+    });
+    const hold = (offset: (cell: typeof cells[number]) => number) => {
+      const positions = cells.map(offset);
+      if (reducedMotion) return positions[Math.floor(count / 2)];
+      if (positions.every(value => value === positions[0])) return positions[0];
+      return phase.interpolate({ inputRange, outputRange: frames.map(i => positions[i]) });
+    };
+    // Two fixed-size masks intersect at the true seams. Their movement is
+    // cancelled on the sheet so the artwork never jumps and no layout changes.
+    const extraX = Math.max(0, ...cells.map(c => c.x2 - c.x1));
+    const extraY = Math.max(0, ...cells.map(c => c.y2 - c.y1));
+    return {
+      pin: pin ? [
+        { translateX: hold(c => px * pin.x[c.frame]) },
+        { translateY: hold(c => py * pin.y[c.frame]) },
+      ] : [],
+      x: hold(c => c.sprite.left - c.x2 + extraX),
+      y: hold(c => c.sprite.top - c.y2 + extraY),
+      mask: seams ? {
+        box: {width: frameWidth + extraX, height: frameHeight + extraY, overflow: 'hidden' as const},
+        start: [{ translateX: hold(c => c.x1) }, { translateY: hold(c => c.y1) }],
+        end: [{ translateX: hold(c => c.x2 - c.x1 - extraX) }, { translateY: hold(c => c.y2 - c.y1 - extraY) }],
+      } : null,
+    };
+  }, [asset, count, crop, frameHeight, frameWidth, phase, reducedMotion, scene, sheetClock, variant]);
+  const camera = useMemo(() => track?.pin.length ? [...motion.transform, ...track.pin] : motion.transform,
+    [motion, track]);
+  // The legacy renderer can change the width of the jet crop in JS.
   const jetSeam = cinematic && variant === 'private_jet' ? frameWidth * .022 : 0;
   const leftInset = index % 4 === 1 ? jetSeam : 0;
   const rightExtension = index % 4 === 0 ? jetSeam : 0;
+  const AtlasImage = sheetClock ? Animated.Image : Image;
+  const picture = asset.format === 'atlas' && atlasLayout ? (
+    <AtlasImage source={asset.source} fadeDuration={0} resizeMode="stretch" resizeMethod="scale"
+      onLoad={event => {
+        const source = event?.nativeEvent?.source;
+        if (source?.width && source?.height)
+          setFrameAspect(atlasFrameAspectRatio(source.width, source.height, asset.columns, asset.rows));
+        imageLoaded(0);
+      }}
+      onError={artworkError}
+      style={cinematic ? {
+        position: 'absolute', left: 0, top: 0, width: atlasLayout.width, height: atlasLayout.height,
+        transform: [{ translateX: track?.x ?? atlasLayout.left - leftInset }, { translateY: track?.y ?? atlasLayout.top }],
+      } : { position: 'absolute', ...atlasLayout }}
+    />
+  ) : null;
   return (
-    <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" onLayout={e => { const next = e.nativeEvent.layout; if (next.width > 0) setBounds(previous => ({ width: next.width, height: next.height > 0 ? next.height : previous.height })); }} style={compact ? styles.compact : styles.root}>
+    <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" onLayout={e => {
+      const next = e.nativeEvent.layout;
+      if (next.width > 0) setBounds(previous => {
+        const height = next.height > 0 ? next.height : previous.height;
+        return previous.width === next.width && previous.height === height ? previous : { width: next.width, height };
+      });
+    }} style={compact ? styles.compact : styles.root}>
       {!cinematic && <EntranceAtmosphere phase={phase} variant={variant} visible={ready && active} reducedMotion={reducedMotion !== false}/>}
-      <Animated.View style={{ width: frameWidth, height: frameHeight, opacity: ready ? motion.opacity : 0, transform: reducedMotion ? [] : motion.transform }}>
-        {asset.format === 'atlas' ? <View style={{
-          left: leftInset, width: frameWidth - leftInset + rightExtension, height: frameHeight, overflow: 'hidden',
-        }}>
-          <Image source={asset.source} fadeDuration={0} resizeMode="stretch" resizeMethod="scale" onLoad={event => { const source = event?.nativeEvent?.source; if (source?.width && source?.height) setFrameAspect(atlasFrameAspectRatio(source.width, source.height, asset.columns, asset.rows)); imageLoaded(0); }} onError={artworkError} style={cinematic && atlasLayout ? {
-            position: 'absolute', left: 0, top: 0, width: atlasLayout.width, height: atlasLayout.height,
-            // Transform the loaded sheet instead of relaying out a large image on every wingbeat.
-            transform: [{ translateX: atlasLayout.left - leftInset }, { translateY: atlasLayout.top }],
-          } : { position: 'absolute', ...atlasLayout }}/>
-        </View> : asset.frames.map((source, i) => <Image key={i} source={source} fadeDuration={0} resizeMode="contain" onLoad={() => imageLoaded(i)} onError={artworkError} style={[StyleSheet.absoluteFill, { opacity: i === index ? 1 : 0 }]}/>)}
-        {cinematic && variant === 'celestial_sovereign' && <PalaceVignette/>}
+      <Animated.View style={{ width: frameWidth, height: frameHeight, opacity: ready ? motion.opacity : 0, transform: reducedMotion ? [] : camera }}>
+        {asset.format === 'atlas' ? (
+          track?.mask ? (
+            <Animated.View style={{ ...track.mask.box, transform: track.mask.start }}>
+              <Animated.View style={{ ...track.mask.box, transform: track.mask.end }}>
+                {picture}
+              </Animated.View>
+            </Animated.View>
+          ) : (
+            <View style={{
+              left: leftInset, width: frameWidth - leftInset + rightExtension, height: frameHeight, overflow: 'hidden',
+            }}>{picture}</View>
+          )
+        ) : asset.frames.map((source, i) => <Image key={i} source={source} fadeDuration={0} resizeMode="contain" onLoad={() => imageLoaded(i)} onError={artworkError} style={[StyleSheet.absoluteFill, { opacity: i === index ? 1 : 0 }]}/>)}
       </Animated.View>
     </View>
   );

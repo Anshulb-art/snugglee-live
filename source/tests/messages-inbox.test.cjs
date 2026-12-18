@@ -37,6 +37,8 @@ async function mount(t, options = {}) {
       data.length?data.map(item=>React.createElement(React.Fragment,{key:item.id},renderItem({item}))):ListEmptyComponent));
   const module={exports:{}};
   const mocks=id=>{
+    if(id==="../components/stickerText")return require("./direct-sticker-fixture.cjs").direct(mocks,"stickerText.ts");
+    if(id==="../components/PipSticker")return require("./direct-sticker-fixture.cjs").pip;
     if(id==="../theme/appearance") return require("./appearance-fixture.cjs");
     if(id==="react" || id==="react/jsx-runtime") return require(id);
     if(id==="react-native")return new Proxy({ FlatList,StyleSheet:{create:x=>x} },{get:(o,k)=>o[k]||k});
@@ -141,4 +143,17 @@ test("Inbox failures hide internals and allow retry without losing the account",
   await ui.press("Retry inbox");
   assert.ok(ui.find("José"));
   assert.deepEqual(ui.calls,["me","me"]);
+});
+
+test("Inbox resolves exact Pip tokens to searchable, still previews while preserving plain text", async t => {
+  const ui = await mount(t, { list: async () => [
+    { ...friend, lastMedia: undefined, lastMessage: "[Pip sticker · love]" },
+    { ...other, lastMessage: "[Pip sticker · unknown]" },
+  ] });
+  assert.equal(ui.count("PipSticker"), 1);
+  assert.match(ui.text(), /Love · Pip sticker/);
+  assert.match(ui.text(), /unknown/);
+  await ui.query("love");
+  assert.ok(ui.find("José, Online"));
+  assert.ok(!ui.find("Maya"));
 });

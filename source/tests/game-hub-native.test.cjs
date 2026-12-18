@@ -113,6 +113,7 @@ function runtime(options = {}) {
         };
       if (id.endsWith("/services/roomSession") && options.roomAction)
         return { roomAction: options.roomAction };
+      if (id.endsWith("/services/roomBackgrounds")) return { savedRoomScene: async () => null };
       if (id.endsWith("/services/discovery"))
         return { listLiveRooms: async () => [], roomKind: () => "" };
       if (

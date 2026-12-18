@@ -58,6 +58,9 @@ async function mount(t, config = {}) {
     attachmentErrorMessage:()=>"Try the upload again.",
   };
   const req=id=>{
+    if(id==="../components/stickerText")return require("./direct-sticker-fixture.cjs").direct(req,"stickerText.ts");
+    if(id==="../components/PipSticker")return require("./direct-sticker-fixture.cjs").pip;
+    if(id==="../components/DirectSticker")return require("./direct-sticker-fixture.cjs").direct(req);
     if(id==="react" || id==="react/jsx-runtime")return require(id);
     if(id==="react-native")return new Proxy(native,{get:(o,k)=>o[k]||k});
     if(id==="react-native-safe-area-context")return {useSafeAreaInsets:()=>({top:12,bottom:9})};
@@ -273,4 +276,69 @@ test("Translation is requested from a held text message and room links retain th
   assert.match(ui.text(),/Hallo!/);
   await ui.press("Join shared room");
   assert.deepEqual(ui.calls.routes,[["SharedRoom",{code:"abc"}]]);
+});
+
+test("Pip previews never send or erase a draft. Confirmation sends once through the existing text gate", async t => {
+  const ui = await mount(t, { width: 320 });
+  await ui.type("My unfinished thought");
+  await ui.press("Choose a sticker");
+  await ui.press("Preview Laugh");
+  assert.deepEqual(ui.calls.texts, []);
+  assert.equal(ui.all("PipSticker").filter(n => n.props.animate).length, 1);
+  await ui.press("Close stickers");
+  assert.equal(ui.one("TextInput").props.value, "My unfinished thought");
+  await ui.press("Choose a sticker");
+  await ui.press("Preview Love");
+  await ui.press("Send Love sticker", true);
+  assert.deepEqual(ui.calls.texts, [["chat", "me", "[Pip sticker · love]"]]);
+  assert.equal(ui.one("TextInput").props.value, "My unfinished thought");
+  assert.equal(ui.all("Modal").length, 0);
+  assert.deepEqual(ui.calls.uploads, []);
+});
+
+test("Sticker sending remains gated, closes on revoked access and retains a failed preview for retry", async t => {
+  const ui = await mount(t, { accepted: false, send: async () => { throw Error("internal"); } });
+  assert.equal(ui.button("Choose a sticker"), undefined);
+  await ui.update({ accepted: true });
+  await ui.press("Choose a sticker");
+  await ui.press("Preview Clap");
+  await ui.press("Send Clap sticker");
+  assert.match(ui.text(), /Message unsent/);
+  assert.doesNotMatch(ui.text(), /internal/);
+  assert.ok(ui.button("Send Clap sticker"));
+  await ui.update({ accepted: false });
+  await ui.update({ accepted: true });
+  assert.equal(ui.all("Modal").length, 0);
+  assert.equal(ui.calls.texts.length, 1);
+});
+
+test("Pip accepts only complete known text messages and replay stays local", async t => {
+  const msg = { ...attachment, message_type: "text", media_url: null, body: "[Pip sticker · laugh]" };
+  const ui = await mount(t, { rows: [
+    msg,
+    { ...msg, id: "trailing", body: msg.body + " hello" },
+    { ...msg, id: "unknown", body: "[Pip sticker · fire]" },
+    { ...msg, id: "system", message_type: "system" },
+  ] });
+  assert.match(ui.text(), /fire/);
+  assert.match(ui.text(), /hello/);
+  assert.equal(ui.all("PipSticker").filter(n => n.props.mood === "laugh").length, 1);
+  assert.equal(ui.all("PipSticker").filter(n => n.props.animate).length, 0);
+  await ui.press("Replay Laugh sticker");
+  assert.equal(ui.all("PipSticker").filter(n => n.props.animate).length, 1);
+  await ui.app("background");
+  assert.equal(ui.all("PipSticker").filter(n => n.props.animate).length, 0);
+  assert.deepEqual(ui.calls.texts, []);
+});
+
+test("A new sticker plays once on arrival and remains still after a repeated event or resumed session", async t => {
+  const ui = await mount(t);
+  const msg = { ...attachment, message_type: "text", media_url: null, body: "[Pip sticker · hello]", created_at: new Date().toISOString() };
+  ui.env.rows = [msg];
+  await act(async () => ui.calls.channels[0].notify());
+  assert.equal(ui.all("PipSticker").filter(n => n.props.animate).length, 1);
+  await ui.app("background");
+  await ui.app("active");
+  await act(async () => ui.calls.channels[0].notify());
+  assert.equal(ui.all("PipSticker").filter(n => n.props.animate).length, 0);
 });

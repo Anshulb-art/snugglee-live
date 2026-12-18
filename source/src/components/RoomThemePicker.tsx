@@ -12,8 +12,7 @@ import {
 } from "react-native";
 import { Check, ChevronRight, ImagePlus, X, Eye, LayoutGrid } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { LIVE_THEMES, getRoomThemeKey } from "./LiveRoomBackdrop";
-import { getBuiltinThemeFromUrl, getRoomStyle, roomStyles, type RoomStyle } from "../room/roomThemes";
+import { ROOM_THEME_CHOICES, getBuiltinThemeFromUrl, getRoomThemeKey, getRoomStyle, roomStyles, type RoomStyle } from "../room/roomThemes";
 import { RoomThemePreview } from "./RoomThemePreview";
 
 const categories = ["All", ...roomStyles] as const;
@@ -22,6 +21,7 @@ export function RoomThemePicker({
   onChange,
   backgroundUrl,
   disabled = false,
+  savedPhoto = false,
   onCustom,
   roomId,
   hostId,
@@ -32,6 +32,7 @@ export function RoomThemePicker({
   onChange: (key: string) => void | Promise<void>;
   backgroundUrl?: string | null;
   disabled?: boolean;
+  savedPhoto?: boolean;
   onCustom?: () => void | boolean | Promise<void | boolean>;
 }) {
   const insets = useSafeAreaInsets(),
@@ -39,6 +40,7 @@ export function RoomThemePicker({
   const committed = getRoomThemeKey(value, backgroundUrl);
   const [open, setOpen] = useState(false),
     [draft, setDraft] = useState(committed);
+  const [picked, setPicked] = useState(false);
   const [filter, setFilter] = useState<RoomStyle | "All">("All"),
     [preview, setPreview] = useState(false);
   const [busy, setBusy] = useState(false),
@@ -51,10 +53,10 @@ export function RoomThemePicker({
       mounted.current = false;
     };
   }, []);
-  const current = LIVE_THEMES.find((t) => t.key === committed)!;
-  const selected = LIVE_THEMES.find((t) => t.key === draft)!;
-  const custom = !!backgroundUrl && !getBuiltinThemeFromUrl(backgroundUrl);
-  const themes = filter === "All" ? LIVE_THEMES : LIVE_THEMES.filter((t) => getRoomStyle(t.key) === filter);
+  const current = ROOM_THEME_CHOICES.find((t) => t.key === committed)!;
+  const selected = ROOM_THEME_CHOICES.find((t) => t.key === draft)!;
+  const custom = savedPhoto || (!!backgroundUrl && !getBuiltinThemeFromUrl(backgroundUrl));
+  const themes = filter === "All" ? ROOM_THEME_CHOICES : ROOM_THEME_CHOICES.filter((t) => getRoomStyle(t.key) === filter);
   const columns = width >= 640 && fontScale < 1.4 ? 3 : fontScale >= 1.55 || width < 310 ? 1 : 2;
   const small = height < 580 || fontScale >= 1.5;
   const close = () => {
@@ -67,6 +69,7 @@ export function RoomThemePicker({
     if (!disabled && !pending.current) {
       setFilter("All");
       setDraft(committed);
+      setPicked(false);
       setPreview(false);
       setError("");
       setOpen(true);
@@ -89,8 +92,17 @@ export function RoomThemePicker({
       if (mounted.current) setBusy(false);
     }
   };
-  const visible = themes.some((t) => t.key === draft);
-  const locked = busy || disabled || !visible;
+  // The key underneath a custom photo is not an active theme. Require a
+  // deliberate selection before replacing that photo, even if the key matches.
+  const visible = (!custom || picked) && themes.some((t) => t.key === draft);
+  const isLoft = visible && (draft === "skyloft" || draft === "lantern");
+  const activeLoft = isLoft && !custom && committed === draft;
+  const sharesLoft = !!roomId && isLoft && !activeLoft;
+  const locked = busy || disabled || !visible || activeLoft;
+  const applyTitle = !visible ? "Choose a theme"
+    : activeLoft ? selected.name + " is active"
+    : sharesLoft ? "Apply " + selected.name
+    : "Use " + selected.name;
   return (
     <View>
       <Pressable
@@ -101,16 +113,17 @@ export function RoomThemePicker({
         onPress={show}
         style={({ pressed }) => [s.preview, { opacity: disabled ? 0.5 : pressed ? 0.82 : 1 }]}
       >
-        <RoomThemePreview
+        {!savedPhoto && <RoomThemePreview
           themeKey={committed}
           backgroundUrl={backgroundUrl}
           roomId={roomId}
           hostId={hostId}
-        />
+        />}
         <View style={s.selection}>
+          {savedPhoto && <ImagePlus size={22} color="#FFCC9E" />}
           <View style={{ flex: 1 }}>
-            <Text style={s.name}>{custom ? "Your room photo" : current.name}</Text>
-            <Text style={s.muted}>Browse {LIVE_THEMES.length} room themes</Text>
+            <Text style={s.name}>{savedPhoto ? "Keep your saved room photo" : custom ? "Your room photo" : current.name}</Text>
+            <Text style={s.muted}>Browse {ROOM_THEME_CHOICES.length} room themes</Text>
           </View>
           <ChevronRight size={20} color="#FFCC9E" />
         </View>
@@ -152,7 +165,7 @@ export function RoomThemePicker({
                   <Text style={s.muted}>
                     {preview
                       ? "Only you can see this preview."
-                      : LIVE_THEMES.length + " themes · " + roomStyles.length + " collections"}
+                      : ROOM_THEME_CHOICES.length + " themes · " + roomStyles.length + " collections"}
                   </Text>
                 )}
               </View>
@@ -229,7 +242,7 @@ export function RoomThemePicker({
                   data={open ? themes : []}
                   numColumns={columns}
                   keyExtractor={(item) => item.key}
-                  extraData={draft + ":" + busy}
+                  extraData={draft + ":" + busy + ":" + visible}
                   style={{ flex: 1 }}
                   initialNumToRender={6}
                   maxToRenderPerBatch={4}
@@ -241,18 +254,19 @@ export function RoomThemePicker({
                     <Pressable
                       accessibilityRole="radio"
                       accessibilityLabel={item.name}
-                      accessibilityState={{ checked: item.key === draft, disabled: busy }}
+                      accessibilityState={{ checked: visible && item.key === draft, disabled: busy }}
                       disabled={busy}
                       onPress={() => {
                         if (!pending.current) {
                           setDraft(item.key);
+                          setPicked(true);
                           setError("");
                         }
                       }}
-                      style={[s.card, draft === item.key && s.selected]}
+                      style={[s.card, visible && draft === item.key && s.selected]}
                     >
                       <RoomThemePreview themeKey={item.key} compact />
-                      {draft === item.key ? (
+                      {visible && draft === item.key ? (
                         <View style={s.check}>
                           <Check size={16} color="#321F1B" strokeWidth={3} />
                         </View>
@@ -285,6 +299,13 @@ export function RoomThemePicker({
                 {error}
               </Text>
             )}
+            {sharesLoft && (
+              <Text style={s.notice}>
+                {custom
+                  ? "Applying " + selected.name + " uploads the artwork and replaces the room photo for everyone."
+                  : "Applying " + selected.name + " uploads the artwork so everyone in the room can see it."}
+              </Text>
+            )}
             <View style={s.footer}>
               <Pressable
                 accessibilityRole="button"
@@ -299,6 +320,7 @@ export function RoomThemePicker({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Apply room background"
+                accessibilityHint={sharesLoft ? "Uploads " + selected.name + " and changes the background for everyone." : undefined}
                 accessibilityState={{ disabled: locked }}
                 disabled={locked}
                 onPress={() => {
@@ -309,7 +331,7 @@ export function RoomThemePicker({
                 {busy ? (
                   <ActivityIndicator color="#201718" />
                 ) : (
-                  <Text style={s.applyText}>{visible ? "Use " + selected.name : "Choose a theme"}</Text>
+                  <Text style={s.applyText}>{applyTitle}</Text>
                 )}
               </Pressable>
             </View>
@@ -439,4 +461,5 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   error: { color: "#FFC4BA", fontSize: 13, lineHeight: 19, marginTop: 10 },
+  notice: { color: "#EFDBC9", fontSize: 13, lineHeight: 18, marginVertical: 8 },
 });

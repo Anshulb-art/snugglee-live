@@ -18,7 +18,7 @@ import { supabase } from "../services/supabase";
 import { captureProfileRequest } from "../services/profileRequests";
 import { GiftArtwork, resolveGiftArt } from "../components/GiftArtwork";
 import { CosmeticPreview } from "../components/CosmeticPreview";
-import { BadgeArtwork, BadgeArtKind } from "../components/PremiumArt";
+import { BadgeCrest, BadgeExplanation } from "../components/BadgeCrest";
 import { Avatar } from "../components/Avatar";
 import { OfficialTag, isOfficialIdentity } from "../components/OfficialTag";
 import { LevelBadge } from "../components/LevelBadge";
@@ -563,6 +563,7 @@ export function MemberProfileScreen({
   const visiblePhoto = photo?.identity === photoIdentity && member?.id === userId
     ? photo.kind === "avatar" ? member.avatar_url : member.cover_url
     : null;
+  const publicBadges = showcase.badges.filter(b => member?.verified || b.artwork_key !== "verified" || b.name !== "Verified");
   return (
     <View style={s.page}>
       <StatusBar barStyle="light-content" />
@@ -825,7 +826,7 @@ export function MemberProfileScreen({
               subtitle="Collected, earned and equipped"
               accessory={
                 <Text style={s.meta}>
-                  {showcase.badges.length + showcase.cosmetics.length}
+                  {publicBadges.length + showcase.cosmetics.length}
                 </Text>
               }
             >
@@ -833,13 +834,13 @@ export function MemberProfileScreen({
               <ProfileCollection
                 title="Badges & medals"
                 empty="No public badges yet."
-                items={showcase.badges.map((badge) => ({
+                items={publicBadges.map((badge) => ({
                   id: badge.id,
                   name: badge.name,
-                  meta: `${badge.artwork_key === "verified" ? "Account verification" : badge.rarity}${badge.equipped ? " · Featured" : ""}`,
+                  meta: `${badge.artwork_key === "verified" && badge.name === "Verified" ? "Account verification" : badge.rarity}${badge.equipped ? " · Featured" : ""}`,
                   art: (
-                    <BadgeArtwork
-                      kind={badgeKind(badge.artwork_key)}
+                    <BadgeCrest
+                      name={badge.name}
                       artworkKey={badge.artwork_key}
                       size={72}
                     />
@@ -849,13 +850,15 @@ export function MemberProfileScreen({
                       title: badge.name,
                       body: (
                         <View style={s.detailArt}>
-                          <BadgeArtwork
-                            kind={badgeKind(badge.artwork_key)}
+                          <BadgeCrest
+                            name={badge.name}
                             artworkKey={badge.artwork_key}
                             size={160}
+                            reveal
                           />
+                          <BadgeExplanation artworkKey={badge.artwork_key} name={badge.name} />
                           <Text style={s.meta}>
-                            {badge.artwork_key === "verified" ? "Account verification" : badge.rarity}
+                            {badge.artwork_key === "verified" && badge.name === "Verified" ? "Account verification" : badge.rarity}
                             {badge.equipped ? " · Featured" : ""}
                           </Text>
                         </View>
@@ -1101,12 +1104,6 @@ function ControlRow({
       <ChevronRight size={18} color={p.subtle} />
     </Pressable>
   );
-}
-function badgeKind(key: string): BadgeArtKind {
-  if (key === "verified") return "verified";
-  if (key === "champion" || key === "spark") return "champion";
-  if (key === "gifter") return "gifter";
-  return "vip";
 }
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: p.bg },

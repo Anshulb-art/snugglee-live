@@ -135,7 +135,7 @@ function harness(options = {}) {
       if (id === "lucide-react-native" || id.endsWith("/VoiceIcons"))
         return new Proxy({}, { get: (_, key) => String(key) });
       if (id.endsWith("/AnimatedEntranceSequence")) return { AnimatedEntranceSequence: "EntranceSequence" };
-      if (id.endsWith("/RoomEntranceBanner")) return { RoomEntranceBanner: "EntranceBanner" };
+      if (id.endsWith("/RoomEntranceBanner")) return { RoomEntranceBanner: "EntranceBanner", useEntranceMotionPreference: () => false };
       if (id.endsWith("/AvatarFrame")) return { AnimatedSeatFrame: "Frame", resolveFrameVariant: sku => sku };
       if (id === "./RoomTone") return require("./room-tone-harness.cjs");
       if (id.endsWith("/LiveRoomProvider"))
@@ -553,6 +553,7 @@ test("Equipped style is visible on demand and privately replays a single entranc
     const sequence = h.root.findByType("EntranceSequence").props;
     assert.equal(sequence.variant, "thunder_hypercar");
     assert.equal(sequence.loop, false);
+    assert.equal(sequence.cinematic, true);
     assert.equal(h.root.findByType("EntranceBanner").props.entranceName, "Thunder Hypercar");
     await h.press("Stop entrance preview");
     assert.equal(h.root.findAllByType("EntranceSequence").length, 0);
@@ -583,4 +584,16 @@ test("Blocked members and unconfirmed block status do not expose a room style pr
       assert.equal(h.root.findAllByType("Frame").length, 0);
     } finally { await h.close(); }
   }
+});
+
+
+test("Retired Sovereign Crown cannot replay or displace the current limousine", async () => {
+  const legacy = { ...roomStyles[1], sku: "entrance_sovereign_gate", name: "Sovereign Crown" };
+  const h = harness({ showcase: { cosmetics: [legacy, {...legacy, name: "Sovereign Limousine"}] } });
+  try {
+    await h.quick();
+    assert.doesNotMatch(h.text(), /Sovereign Crown/);
+    await h.press("Preview entrance");
+    assert.equal(h.root.findByType("EntranceSequence").props.variant, "royal_limo");
+  } finally { await h.close(); }
 });

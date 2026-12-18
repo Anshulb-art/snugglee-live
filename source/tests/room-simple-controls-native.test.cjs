@@ -190,11 +190,15 @@ test('the minimized player keeps the same working microphone for speakers and hi
   await act(() => tree.unmount());
 });
 
-test('the toolbar changes with all 24 scenes but keeps one legible mic action', async () => {
+test('the toolbar changes with all 26 scenes but keeps one legible mic action', async () => {
   const r = runtime();
   const { getRoomTone, RoomToneProvider, themes } = require('./room-tone-harness.cjs');
-  const palettes = themes.LIVE_THEMES.map(({key}) => getRoomTone(key));
-  assert.equal(new Set(palettes.map(p => p.panel + p.accent)).size, 24);
+  const palettes = themes.ROOM_THEME_CHOICES.map(({key}) => getRoomTone(key));
+  assert.equal(palettes.length, 26);
+  assert.equal(new Set(palettes.map(p => p.panel + p.accent)).size, palettes.length);
+  assert.equal(getRoomTone('lantern').key,'lantern');
+  assert.equal(getRoomTone('skyloft', null, true).key,'quiet');
+  assert.equal(getRoomTone('skyloft', 'https://photos.invalid/p.png').key,'photo');
   assert.equal(getRoomTone('library', 'https://photos.invalid/p.png').key,'photo');
   assert.equal(getRoomTone('coast', '/builtin-v1-library-1.png').key,'library');
   assert.equal(getRoomTone('arcade', null, true).key,'quiet');

@@ -30,6 +30,7 @@ function chatRuntime() {
   const FlatList = React.forwardRef((props, ref) => { React.useImperativeHandle(ref, () => ({ scrollToEnd() {} })); return React.createElement("List", props); });
   const mod = load("src/room/RoomChat.tsx", {
     "../components/Avatar": {Avatar:"Avatar"},
+    "./RoomReactions": { ListenerReactions: () => null, ReactionPicker: () => null, pipStickerFor: () => null, RoomReactionsProvider: ({ children }) => children },
     "react-native": { AppState, Alert: { alert() {} }, View: "View", FlatList, Pressable: "Button", Text: "Text", TextInput: "Input", Platform: { OS: "android" } },
     "lucide-react-native": { Send: "Send", X: "X" },
     "../services/supabase": { supabase }, "../context/AuthContext": { useAuth: () => auth },

@@ -1,3 +1,4 @@
+import { isRetiredEntrance } from '../components/entranceCatalog';
 import { EntranceStylePicker, usePresentation } from "../room/EntranceStylePicker";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -8,6 +9,7 @@ import { ArrowLeft, Check, ChevronRight, Coins, Gem, Play, ShieldCheck, X } from
 import { MembershipDecorations } from '../components/MembershipDecorations';
 import { RoomStyleCard, useEquippedStyle } from '../room/RoomStyleCard';
 import { CosmeticPreview } from '../components/CosmeticPreview';
+import { FrameStudio } from '../components/FrameStudio';
 import { useAuth } from '../context/AuthContext';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { acquireCosmetic, setEquippedStyle } from '../services/customization';
@@ -32,7 +34,7 @@ function listingName(item: CatalogItem) {
   return item.sku === 'level_50_signature_entrance' ? item.name + ' · Level 50'
     : item.sku === 'level_100_signature_entrance' ? item.name + ' · Level 100' : item.name;
 }
-const pairedFrame = /^frame_(luna_moth|pearl_tide|solar_regalia|ember_plume)_(motion|still)$/;
+const pairedFrame = /^frame_(luna_moth|pearl_tide|solar_regalia|ember_plume|victory_laurel|frost_regalia|sakura_blush|jade_guardian|amethyst_orbit|ruby_phoenix)_(motion|still)$/;
 function frameVersions(catalog:CatalogItem[],preview:CatalogItem|null) {
   if(preview?.type!=="frame")return [];
   const design=pairedFrame.exec(preview.sku)?.[1];
@@ -97,7 +99,8 @@ export function CosmeticsScreen({ navigation, route }: Props) {
       ]);
       if (ticket !== request.current) return;
       if (a.error || b.error) throw a.error || b.error;
-      setCatalog((a.data || []) as CatalogItem[]);
+      setCatalog(((a.data || []) as CatalogItem[]).filter(item =>
+        !(item.type === 'entrance' && isRetiredEntrance(item.sku, item.name))));
       setOwned(Object.fromEntries(((b.data || []) as Ownership[]).map(row => [row.cosmetic_id, row])));
       setNow(Date.now()); setError('');
     } catch (e: any) {
@@ -167,6 +170,8 @@ export function CosmeticsScreen({ navigation, route }: Props) {
       <View style={s.segments}>{(['owned', 'shop'] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: collection === value }} onPress={() => setCollection(value)} style={[s.segment, collection === value && s.segmentOn]}><Text style={[s.segmentText, collection === value && s.segmentTextOn]}>{value === 'owned' ? 'My collection' : 'Style shop'}</Text></Pressable>)}</View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabs}>{tabs.map(value => <Pressable key={value.key} accessibilityRole="tab" accessibilityState={{ selected: tab === value.key }} onPress={() => setTab(value.key)} style={[s.tab, tab === value.key && s.tabOn]}><Text style={[s.tabText, tab === value.key && s.tabTextOn]}>{value.label}</Text></Pressable>)}</ScrollView>
       {collection === 'owned' ? <View style={s.equippedSummary}><View style={s.equippedDot} /><Text style={s.equippedCopy}>{equipped ? `${equipped.name} equipped` : `No ${friendlyType(tab).toLowerCase()} equipped`}</Text></View> : <View style={s.filters}>{(['all', 'coins', 'crystals'] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: currency === value }} onPress={() => setCurrency(value)} style={[s.filter, currency === value && s.filterOn]}><Text style={[s.filterText, currency === value && { color: t.text }]}>{value === 'all' ? 'All items' : value === 'coins' ? 'Coins' : 'Crystals'}</Text></Pressable>)}</View>}
+      {tab === 'frame' && profile?.id && inFront && !preview
+        ? <FrameStudio key={profile.id} name={profile.display_name || 'You'} uri={profile.avatar_url} disabled={busyId !== null} /> : null}
       {tab === 'entrance' ? <EntranceStylePicker choice={presentation} /> : null}
       {collection === 'shop' && tab === 'entrance' && !loading && !error && visible.length > 0
         ? <Text style={{ color: t.muted, fontSize: 13, marginTop: 16 }}>

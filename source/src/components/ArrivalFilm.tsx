@@ -4,6 +4,7 @@ import { AppState, Image, type ImageSourcePropType, StyleSheet, View } from "rea
 type Props = {
   sheets: readonly ImageSourcePropType[];
   durationMs?: number;
+  frames?: number;
   onStart?: () => void;
   onError?: (message: string) => void;
   onComplete?: () => void;
@@ -12,8 +13,7 @@ type Props = {
 const columns = 3,
   rows = 4,
   perSheet = columns * rows;
-const sheetCount = 16,
-  frameCount = sheetCount * perSheet;
+
 const aspect = 672 / 384;
 const failed = "Couldn’t load the entrance. Try again.";
 type Buffer = { frame: number; next: number };
@@ -63,9 +63,12 @@ const Sheet = memo(function Sheet({
   );
 });
 
-/** Silent, one-shot JPEG playback. No audio session, media controls or video
+/** Silent, one-shot sheet playback. No audio session, media controls or video
  * decoder. Supply a stable sheet list and key each new arrival by its visit. */
-export function ArrivalFilm({ sheets, durationMs = 8000, onStart, onComplete, onError }: Props) {
+export function ArrivalFilm({ sheets, frames = 192, durationMs = 8000, onStart, onComplete, onError }: Props) {
+  // The nine-second 2D portrait has six blank cells at the end of its final sheet.
+  const frameCount = frames;
+  const sheetCount = Math.ceil(frameCount / perSheet);
   const duration = Number.isFinite(durationMs) ? Math.min(12000, Math.max(4000, durationMs)) : 8000;
   const [width, setWidth] = useState(0);
   const [buffer, setBuffer] = useState<Buffer | null>({ frame: 0, next: 1 });
@@ -115,7 +118,7 @@ export function ArrivalFilm({ sheets, durationMs = 8000, onStart, onComplete, on
         ready = false;
       }
       // Hold the final valid cell through a slow decode. Never expose a
-      // partially loaded JPEG or wrap the old sheet back to its first tile.
+      // partially loaded image or wrap the old sheet back to its first tile.
       const visible = Math.min(target, (page + 1) * perSheet - 1);
       if (visible > frame) {
         frame = visible;
@@ -135,10 +138,10 @@ export function ArrivalFilm({ sheets, durationMs = 8000, onStart, onComplete, on
       callbacks.current.onStart?.();
     };
     if (AppState.currentState !== "active") finish();
-    else if (sheets.length !== sheetCount || sheets.some((sheet) => sheet == null)) finish(failed);
+    else if (!Number.isInteger(frames) || frames < 1 || sheets.length !== sheetCount || sheets.some((sheet) => sheet == null)) finish(failed);
     else timer = setTimeout(() => finish(failed), 4500);
     return dispose;
-  }, [sheets, duration, report]);
+  }, [sheets, duration, report, frames, frameCount, sheetCount]);
 
   if (!buffer) return null;
   const page = Math.floor(buffer.frame / perSheet);

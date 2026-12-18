@@ -5,6 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { AudioLines, ChevronRight, Headphones, Plus, Users } from "./VoiceIcons";
 import type { DiscoverRoom } from "../services/discovery";
 import { LiveRoomBackdrop } from "./LiveRoomBackdrop";
+import { DiscoveryPortrait } from "./DiscoveryPortrait";
 import { RoomPhoto } from "./RoomPhoto";
 import { Avatar } from "./Avatar";
 
@@ -66,7 +67,7 @@ export function HomeRooms({ rooms, loading, failed, onJoin, onStart, onRetry }: 
     const waiting = loading && !failed;
     return (
       <View style={[s.spotlight, s.empty]} accessibilityLiveRegion="polite">
-        <Scene themeKey="moon" />
+        <Scene themeKey="skyloft" />
         <Text style={s.title}>
           {failed ? "Couldn’t load rooms" : waiting ? "Finding live rooms…" : "Be the first host"}
         </Text>
@@ -89,7 +90,7 @@ export function HomeRooms({ rooms, loading, failed, onJoin, onStart, onRetry }: 
           {filters.map(f => (
             <Pressable key={f.key} accessibilityRole="button" accessibilityLabel={f.label + " room filter"}
               accessibilityState={{ selected: active.key === f.key }} onPress={() => setFilterKey(f.key)}
-              style={s.hitArea}>
+              style={({ pressed }) => [s.hitArea, pressed && s.pressed]}>
               <View style={[s.chip, active.key === f.key && s.selected]}>
                 <Text numberOfLines={1} style={[s.chipText, active.key === f.key && s.selectedText]}>{f.label}</Text>
               </View>
@@ -112,8 +113,8 @@ function Scene({ themeKey }: { themeKey: string }) {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <LiveRoomBackdrop themeKey={themeKey} preview />
-      <LinearGradient colors={["#160E37EB", "#1D124DAD", "#21134214"]}
-        locations={[0, 0.55, 1]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }}
+      <LinearGradient colors={["#100C26DC", "#11092396", "#11092308"]}
+        locations={[0, 0.52, 1]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }}
         style={StyleSheet.absoluteFill} />
     </View>
   );
@@ -128,7 +129,7 @@ function RoomCard({ room, onJoin, spotlight }: Pick<Props, "onJoin"> & { room: D
   const details = [language(room), room.category].filter(Boolean).join("  ·  ");
   const people = room.listenerCount + (room.listenerCount === 1 ? " person" : " people");
   const stage = room.activeSpeakers + " on stage";
-  const label = ["Join " + room.name, byline, details, people, stage].join(", ");
+  const label = ["Join " + room.name, byline, details, people, stage, room.themeName].filter(Boolean).join(", ");
   if (spotlight) {
     return (
       <Pressable accessibilityRole="button" accessibilityLabel={label}
@@ -140,6 +141,11 @@ function RoomCard({ room, onJoin, spotlight }: Pick<Props, "onJoin"> & { room: D
             <Text style={s.liveText}>LIVE</Text>
           </View>
           <Text numberOfLines={1} style={s.details}>{details}</Text>
+          {room.themeName && (
+            <View style={s.sceneLabel}>
+              <Text numberOfLines={1} style={s.sceneName}>{room.themeName}</Text>
+            </View>
+          )}
         </View>
         <View style={s.featureInfo}>
           <View style={s.flex}>
@@ -151,9 +157,11 @@ function RoomCard({ room, onJoin, spotlight }: Pick<Props, "onJoin"> & { room: D
               <Text style={s.subtitle} numberOfLines={1}>{byline}</Text>
             </View>
           </View>
-          <View style={s.photoFrame}>
-            <RoomPhoto uri={room.coverUrl} category={room.category} size={62} />
-          </View>
+          {room.coverUrl ? (
+            <View style={s.photoFrame}>
+              <RoomPhoto uri={room.coverUrl} category={room.category} size={62} />
+            </View>
+          ) : null}
         </View>
         <View style={s.bottom}>
           <View style={s.join}>
@@ -171,7 +179,7 @@ function RoomCard({ room, onJoin, spotlight }: Pick<Props, "onJoin"> & { room: D
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label}
       onPress={() => onJoin(room.id)} style={({ pressed }) => [s.row, pressed && s.pressed]}>
-      <RoomPhoto uri={room.coverUrl} category={room.category} size={64} />
+      <DiscoveryPortrait room={room} size={64} />
       <View style={s.flex}>
         <Text style={s.rowTitle} numberOfLines={2}>{room.name}</Text>
         <Text style={s.byline} numberOfLines={1}>{byline}</Text>
@@ -190,7 +198,7 @@ function RoomCard({ room, onJoin, spotlight }: Pick<Props, "onJoin"> & { room: D
 
 const buildStyles = ({ colors: palette }: AppPalette) => StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  pressed: { opacity: 0.82 },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.985 }] },
   filters: { paddingHorizontal: 18, gap: 8, paddingTop: 6 },
   hitArea: { minHeight: 44, justifyContent: "center" },
   chip: { minHeight: 35, maxWidth: 200, paddingHorizontal: 15, paddingVertical: 6, borderRadius: 22,
@@ -201,13 +209,16 @@ const buildStyles = ({ colors: palette }: AppPalette) => StyleSheet.create({
   spotlight: { borderRadius: 24, overflow: "hidden", backgroundColor: "#201938", padding: 18,
     marginHorizontal: 16, marginTop: 10 },
   empty: { alignItems: "flex-start", justifyContent: "center", minHeight: 176, gap: 10, paddingRight: 48 },
-  top: { flexDirection: "row", alignItems: "center", gap: 10 },
+  top: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
+  sceneLabel: { marginLeft: "auto", maxWidth: "100%", backgroundColor: "#100B25C4", borderRadius: 15,
+    paddingHorizontal: 10, paddingVertical: 5, borderColor: "#FFDBAD70", borderWidth: 1 },
+  sceneName: { color: "#FFE6C8", fontSize: 12, fontWeight: "700" },
   live: { flexDirection: "row", gap: 5, alignItems: "center", borderRadius: 8, paddingHorizontal: 8,
     paddingVertical: 5, backgroundColor: "#103D3A" },
   liveText: { color: "#95FFD9", fontSize: 11, letterSpacing: 0.8, fontWeight: "800" },
   details: { flexShrink: 1, fontSize: 13, fontWeight: "600", color: "#F6F2FF" },
-  featureInfo: { flexDirection: "row", alignItems: "center", gap: 10, marginVertical: 16 },
-  title: { color: "white", fontSize: 25, letterSpacing: -0.65, fontWeight: "700" },
+  featureInfo: { flexDirection: "row", alignItems: "center", gap: 10, marginVertical: 23 },
+  title: { color: "white", fontSize: 26, letterSpacing: -0.65, fontWeight: "800", textShadowColor: "#100923AA", textShadowOffset: {width: 0, height: 1}, textShadowRadius: 6 },
   host: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: 6 },
   subtitle: { color: "#F8F5FF", fontSize: 14, flexShrink: 1, fontWeight: "500" },
   photoFrame: { padding: 3, borderRadius: 18, backgroundColor: "#FFFFFF42", borderWidth: 1, borderColor: "#FFFFFF80" },

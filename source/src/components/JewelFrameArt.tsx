@@ -5,6 +5,12 @@ import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Stop } from
 // Local coordinates use a 224-unit square. Each SVG owns its paints so that
 // multiple copies of the same jewelry can appear in the same room.
 const jewels = {
+  victory_laurel: { metal: "#ffb336", shadow: "#1E102D", tint: "#fff19d", gem: "#ffb336", time: 4200, opening: 0.60526 },
+  frost_regalia: { metal: "#4395ff", shadow: "#1E102D", tint: "#b8fdff", gem: "#4395ff", time: 4800, opening: 0.57519 },
+  sakura_blush: { metal: "#ff6092", shadow: "#1E102D", tint: "#ffe1ec", gem: "#ff6092", time: 5200, opening: 0.61423 },
+  jade_guardian: { metal: "#12c885", shadow: "#1E102D", tint: "#b2ffbc", gem: "#12c885", time: 4600, opening: 0.56071 },
+  amethyst_orbit: { metal: "#9b4afa", shadow: "#1E102D", tint: "#f4acff", gem: "#9b4afa", time: 6000, opening: 0.48387 },
+  ruby_phoenix: { metal: "#fc2f55", shadow: "#1E102D", tint: "#ffdc7f", gem: "#fc2f55", time: 3900, opening: 0.57143 },
   luna_moth: { metal: "#9A7DFF", shadow: "#27134F", tint: "#A5FCFF", gem: "#CF5EFF", time: 4150 },
   pearl_tide: { metal: "#27E8CD", shadow: "#053C59", tint: "#E9FFF7", gem: "#0DA9C8", time: 6900 },
   solar_regalia: { metal: "#FFB735", shadow: "#56200B", tint: "#FFF5AF", gem: "#FF144B", time: 4680 },
@@ -584,6 +590,10 @@ function Embers({ size, phase }: { size: number; phase: Animated.Value }) {
 export const JewelFrameArt = memo(function JewelFrameArt({ size, phase, style }: Paper) {
   const u = size / 224,
     c = jewels[style];
+  if ("opening" in c) {
+    const { SignatureFrame } = require("./SignatureFrame") as typeof import("./SignatureFrame");
+    return <SignatureFrame art={style} size={size} phase={phase} />;
+  }
   return (
     <View style={{ width: size, height: size }} pointerEvents="none" accessible={false}>
       <MountedJewels style={style} size={size} />

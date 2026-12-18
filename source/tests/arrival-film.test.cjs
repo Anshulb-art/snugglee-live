@@ -16,7 +16,7 @@ const { outputText } = ts.transpileModule(source, {
   },
 });
 
-async function player(t, { state = "active", count = 16, durationMs } = {}) {
+async function player(t, { state = "active", count = 16, frames, durationMs } = {}) {
   let now = 0,
     id = 0,
     app,
@@ -73,7 +73,7 @@ async function player(t, { state = "active", count = 16, durationMs } = {}) {
   const sheets = Array.from({ length: count }, (_, n) => ({ uri: "film-" + n + ".jpg" }));
   const view = (tag = "") =>
     React.createElement(exports.ArrivalFilm, {
-      sheets,
+      sheets, frames,
       durationMs,
       onStart: () => events.push("start" + tag),
       onComplete: () => events.push("complete" + tag),
@@ -279,7 +279,7 @@ for (const mode of ["background", "unmount"]) {
   });
 }
 
-test("The film manifest resolves to complete, distinct, correctly sized JPEG sheets", () => {
+test("The film manifest resolves to complete, distinct, correctly sized royal JPEG and transparent vehicle PNG sheets", () => {
   const { hasArrivalFilm, entranceDurationMs } = require("../src/components/entrancePlayback");
   const path = require("node:path");
   const manifest = require.resolve("../src/components/arrivalFilmAssets.ts");
@@ -288,15 +288,28 @@ test("The film manifest resolves to complete, distinct, correctly sized JPEG she
   const exports = {};
   new Function("require", "exports", js)((id) => path.resolve(path.dirname(manifest), id), exports);
   const { films } = exports;
-  assert.ok(films.blazing_motorcycle);
+  assert.deepEqual(Object.keys(films).sort(), ["blazing_motorcycle", "kings_arrival", "queens_arrival", "red_sports_car"]);
+  assert.equal(new Set(Object.values(films).flat()).size, 78);
+  const royal = { kings_arrival: "king", queens_arrival: "queen" };
   assert.equal(hasArrivalFilm("not_an_entrance"), false);
   for (const [variant, pages] of Object.entries(films)) {
     assert.equal(hasArrivalFilm(variant), true);
-    assert.equal(entranceDurationMs(variant), variant === "blazing_motorcycle" ? 8000 : 7000);
-    assert.equal(pages.length, 16);
-    assert.equal(new Set(pages).size, 16);
+    assert.equal(entranceDurationMs(variant), variant === "blazing_motorcycle" ? 8000 : royal[variant] ? 9000 : 7000);
+    assert.equal(pages.length, royal[variant] ? 23 : 16);
+    assert.equal(new Set(pages).size, pages.length);
     pages.forEach((file, i) => {
+      if (!royal[variant]) {
+        const prefix = variant === "red_sports_car" ? "car" : "bike";
+        assert.equal(path.basename(file), prefix + "-" + String(i).padStart(2, "0") + ".png");
+        const png = fs.readFileSync(file);
+        assert.equal(png.readUInt32BE(0), 0x89504e47);
+        assert.equal(png.readUInt32BE(16), 672 * 3);
+        assert.equal(png.readUInt32BE(20), 384 * 4);
+        assert.ok(png[25] === 6 || (png[25] === 3 && png.includes(Buffer.from("tRNS"))));
+        return;
+      }
       assert.ok(file.endsWith("-" + String(i).padStart(2, "0") + ".jpg"));
+      if (royal[variant]) assert.ok(path.basename(file).startsWith(royal[variant] + "-"));
       const jpeg = fs.readFileSync(file);
       assert.equal(jpeg.readUInt16BE(0), 0xffd8);
       assert.equal(jpeg.readUInt16BE(jpeg.length - 2), 0xffd9);
@@ -309,4 +322,23 @@ test("The film manifest resolves to complete, distinct, correctly sized JPEG she
       assert.equal(jpeg.readUInt16BE(offset + 7), 672 * 3);
     });
   }
+});
+
+test("Both coronations use 270 frames without a blank tail or replay", async (t) => {
+  const p = await player(t, { durationMs: 9000, count: 23, frames: 270 });
+  await p.load(0);
+  for (let frame=0; frame<270; frame++) {
+    if (frame && frame % 12 === 0) await p.load(1);
+    await p.jump(Math.ceil(frame*1000/30));
+    const image=p.visible(), cell=frame%12;
+    assert.equal(image.props.source.uri, "film-" + Math.floor(frame/12) + ".jpg");
+    assert.deepEqual(image.props.style.transform, [
+      {translateX: -(cell % 3)*350}, {translateY: -Math.floor(cell/3)*200},
+    ]);
+  }
+  await p.jump(8999);
+  assert.deepEqual(p.visible().props.style.transform,[{translateX:-700},{translateY:-200}]);
+  await p.jump(9000);
+  assert.deepEqual(p.events, ["start","complete"]);
+  p.stopped();
 });

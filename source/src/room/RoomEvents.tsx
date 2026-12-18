@@ -12,7 +12,7 @@ import { Animated, Pressable, Text, View } from "react-native";
 import type { RoomIdentity, RoomNotice } from "../hooks/useRoomSocial";
 import { supabase } from "../services/supabase";
 import { AnimatedEntranceSequence, SequenceEntranceVariant } from "../components/AnimatedEntranceSequence";
-import { resolveEntrance } from "../components/entranceCatalog";
+import { resolveEntrance, isRetiredEntrance } from "../components/entranceCatalog";
 import { entranceDurationMs } from "../components/entrancePlayback";
 import { nobilityRank } from "../components/nobilityRanks";
 import { NobilityArrival } from "./NobilityArrival";
@@ -73,6 +73,7 @@ function equippedEntrance(rows: Lookup[], userId: string, style: EntranceStyle):
     const entry = Array.isArray(row.cosmetics) ? row.cosmetics[0] : row.cosmetics;
     if (entry?.type !== "entrance" || entry.active !== true || !entry.name?.trim() || !entry.sku?.trim())
       continue;
+    if (isRetiredEntrance(entry.sku, entry.name)) continue;
     const variant = resolveEntrance(entry.sku, entry.name);
     const safeUntil = Date.now() + 5000 + entranceDurationMs(variant);
     const border = rows.find((record) => {

@@ -13,6 +13,7 @@ const variants = Object.freeze({
   entrance_heavenly_pegasus: 'heavenly_pegasus',
   entrance_infernal_rider: 'infernal_rider',
   entrance_kings_arrival: 'kings_arrival',
+  entrance_queens_arrival: 'queens_arrival',
   entrance_motorcycle: 'motorcycle',
   entrance_phoenix_rebirth: 'phoenix_rebirth',
   entrance_royal_yacht: 'royal_yacht',
@@ -29,8 +30,15 @@ const variants = Object.freeze({
   entrance_dragon_crown: 'dragon_rider',
 });
 
+function isRetiredEntrance(sku, name) {
+  // Keep the legacy Gate player separate from the retired crown and the limousine.
+  return sku === 'entrance_crest' || sku === 'entrance_sovereign_crown' ||
+    /^sovereign crown$/i.test(name?.trim() || '');
+}
+exports.isRetiredEntrance = isRetiredEntrance;
+
 function resolveEntrance(sku, name) {
-  // The original crest shared its SKU with the later limousine listing.
+  if (isRetiredEntrance(sku, name)) return undefined;
   if (sku === 'entrance_sovereign_gate' && /^sovereign gate$/i.test(name?.trim() || '')) return 'sovereign_gate';
   if (Object.hasOwn(variants, sku)) return variants[sku];
   const classic = resolveClassicEntrance(sku, name);
@@ -41,6 +49,7 @@ function resolveEntrance(sku, name) {
     [/motorcycle/, 'motorcycle'],
     [/celestial sovereign|level 100 signature/, 'celestial_sovereign'],
     [/sovereign gate/, 'sovereign_gate'],
+    [/sovereign crown/, undefined],
     [/blossom|cherry|love/, 'blossom_love'],
     [/storm|titan/, 'storm_titan'],
     [/shadow|reaper/, 'shadow_reaper'],
@@ -48,6 +57,7 @@ function resolveEntrance(sku, name) {
     [/galaxy|portal/, 'galaxy_portal'],
     [/angel|ascension/, 'angelic_ascension'],
     [/king.*arrival/, 'kings_arrival'],
+    [/\bqueen(?: ?s)? arrival\b/, 'queens_arrival'],
     [/phoenix|rebirth/, 'phoenix_rebirth'],
     [/infernal|ghost|bike/, 'infernal_rider'],
     [/thunder|electric/, 'thunder_hypercar'],

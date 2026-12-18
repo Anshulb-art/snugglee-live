@@ -23,7 +23,7 @@ function runtime(options = {}) {
     },
     getPublicUrl(objectPath) {
       events.push('public-url');
-      return { data: { publicUrl: `https://cdn.example.invalid/storage/v1/object/public/room-backgrounds/${objectPath}` } };
+      return { data: { publicUrl: options.badURL || `https://cdn.example.invalid/storage/v1/object/public/room-backgrounds/${objectPath}` } };
     },
     async remove() { events.push('remove'); return { error: null }; },
   };
@@ -37,7 +37,18 @@ function runtime(options = {}) {
     './supabase': { supabase: {
       rpc(name,payload){ assert.equal(name,'set_live_room_theme'); events.push('theme-rpc');state.params=payload;
         return {abortSignal:async()=>({data:payload.p_theme,error:options.rpcError})}; },
-      from() { throw Error('A room background must use the existing host RPC callback, not a direct table write'); },
+      from(table) {
+        if (!Object.hasOwn(options,'prior')) throw Error('A room background must use the existing host RPC callback, not a direct table write');
+        assert.equal(table,'rooms');
+        return {
+          select(fields){ assert.equal(fields,'theme_key,background_url');return this; },
+          eq(key,value){events.push([key,value]);return this;},
+          order(key,arg){assert.equal(key,'created_at');assert.equal(arg.ascending,true);return this;},
+          limit(count){assert.equal(count,1);return this;},
+          abortSignal(signal){assert.ok(signal);return this;},
+          async maybeSingle(){return {data:options.prior,error:null};},
+        };
+      },
       storage: { from(bucket) { events.push(`bucket:${bucket}`); assert.equal(bucket, 'room-backgrounds'); return storage; } },
     } },
   };
@@ -56,17 +67,17 @@ function runtime(options = {}) {
     const code = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
     }).outputText;
-    new Function('module', 'exports', 'require', 'fetch', code)(module, module.exports, id => {
+    new Function('module', 'exports', 'require', 'fetch', 'process', code)(module, module.exports, id => {
       if (Object.hasOwn(mocks, id)) return mocks[id];
       if (id.startsWith('.')) {
         const candidate = path.resolve(path.dirname(filename), id);
-        if (/\.png$/.test(candidate)) { assert.ok(fs.existsSync(candidate)); return `asset:${candidate}`; }
+        if (/\.(png|jpe?g)$/.test(candidate)) { assert.ok(fs.existsSync(candidate)); return `asset:${candidate}`; }
         for (const suffix of ['', '.ts', '.tsx', '.js']) {
           if (fs.existsSync(candidate + suffix) && fs.statSync(candidate + suffix).isFile()) return load(candidate + suffix);
         }
       }
       return require(id);
-    }, fetchScene);
+    }, fetchScene, {env: {EXPO_PUBLIC_SUPABASE_URL:'https://cdn.example.invalid'}});
     return module.exports;
   }
   const service = load('src/services/roomBackgrounds.ts');
@@ -78,9 +89,18 @@ function runtime(options = {}) {
     state.savedUrl = url;
   }
   const run = (args = {}) => service.uploadBuiltInRoomBackground({ roomId: 'room-1', userId: 'host-1', themeKey: 'aurora', persist, ...args });
-  const save=()=>service.saveBuiltInRoomBackground({ roomId:'room-1',userId:'host-1',themeKey:'library',persist });
-  return { run,save, events, state, themes };
+  const save=(themeKey='library')=>service.saveBuiltInRoomBackground({ roomId:'room-1',userId:'host-1',themeKey,persist });
+  return { run,save, events, state, themes, saved:() => service.savedRoomScene('owner',new AbortController().signal) };
 }
+
+test('creation checks the signed-in host’s primary theme without exposing earlier room media', async () => {
+  const r=runtime({prior:{theme_key:'library',background_url:'https://example.invalid/old.jpg'}});
+  assert.deepEqual(await r.saved(),{key:'library',displayedKey:'library',photo:true});
+  assert.deepEqual(r.events,[['created_by','owner'],['is_primary',true]]);
+  const app=runtime({prior:{theme_key:'library',background_url:'https://cdn.example.invalid/storage/v1/object/public/room-backgrounds/h/a/builtin-v1-skyloft-550e8400-e29b-41d4-a716-446655440000.jpg'}});
+  assert.deepEqual(await app.saved(),{key:'library',displayedKey:'skyloft',photo:false});
+  assert.equal(await runtime({prior:null}).saved(),null);
+});
 
 test('built-in scene upload preserves bytes and awaits the host setting commit before reporting success', async () => {
   const uploadHeld = deferred(), persistHeld = deferred();
@@ -111,6 +131,32 @@ test('all 24 background uploads round-trip their selected mood through the share
     assert.equal(r.state.savedUrl, url);
   }
   assert.equal(sources.size, 11, 'all eleven authored scene families are reachable');
+});
+
+test('Sky Loft uses the host photo path and reopens from the saved JPEG without a new server preset', async () => {
+  const jpeg = fs.readFileSync('assets/room-scenes/skyloft.jpg');
+  assert.equal(jpeg.readUInt16BE(0),0xffd8);
+  const r = runtime({bytes: Uint8Array.from(jpeg).buffer});
+  await r.save('skyloft');
+  assert.ok(!r.events.includes('theme-rpc'));
+  assert.match(r.state.asset, /skyloft\.jpg$/);
+  assert.equal(r.state.upload.configuration.contentType,'image/jpeg');
+  assert.deepEqual(Buffer.from(r.state.upload.bytes),jpeg);
+  assert.equal(r.state.upload.configuration.upsert,false);
+  assert.match(r.state.upload.objectPath,/^host-1\/room-1\/builtin-v1-skyloft-[a-f0-9-]+\.jpg$/);
+  assert.equal(r.themes.getRoomThemeKey('midnight',r.state.savedUrl+'?revision=7'),'skyloft');
+  assert.equal(r.themes.getBuiltinThemeFromUrl(r.state.savedUrl.replace('.jpg','.png')),null);
+  for (const badURL of [
+    r.state.savedUrl.replace('https:', 'http:'),
+    r.state.savedUrl.replace('cdn.example.invalid','other.invalid'),
+    r.state.savedUrl.replace('host-1','host-2'),
+    r.state.savedUrl.replace('room-1','room-2'),
+    r.state.savedUrl.replace('skyloft','other'),
+  ]) {
+    const bad=runtime({badURL});
+    await assert.rejects(bad.save('skyloft'),/verify/);
+    assert.ok(!bad.events.includes('persist'));
+  }
 });
 
 test('invalid room access, unknown moods, missing files and unreadable or oversized scenes never upload or mutate the room', async () => {
@@ -153,4 +199,14 @@ test('Presets need just one RPC. Only a missing endpoint on old servers falls ba
  for(const code of ['42501','PGRST301','57014']){
    const denied=runtime({rpcError:{code}});await assert.rejects(denied.save);assert.deepEqual(denied.events,['theme-rpc']);
  }
+});
+
+test('Lantern Room reopens in the host photo slot without extending the server enum', async () => {
+  const jpeg = fs.readFileSync('assets/room-scenes/lantern.jpg');
+  assert.equal(jpeg.readUInt16BE(0),0xffd8);
+  const r = runtime({bytes:jpeg});
+  await r.save('lantern');
+  assert.match(r.state.upload.objectPath,/builtin-v1-lantern-[a-f0-9-]+\.jpg$/);
+  assert.equal(r.themes.getRoomThemeKey('midnight',r.state.savedUrl),'lantern');
+  assert.equal(r.themes.getBuiltinThemeFromUrl(r.state.savedUrl.replace('.jpg','.png')),null);
 });

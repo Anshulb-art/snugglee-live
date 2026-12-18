@@ -139,7 +139,7 @@ function runtime({ reduced = false, preference, style, rpcError } = {}) {
             G: "Group",
           };
         if (id.endsWith("/services/supabase")) return { supabase };
-        if (id.endsWith("AnimatedEntranceSequence")) return { AnimatedEntranceSequence: Entrance };
+        if (id.endsWith("AnimatedEntranceSequence")) return { AnimatedEntranceSequence: Entrance, RoyalArrivalPoster: "RoyalPoster" };
         if (id.endsWith("entranceCatalog")) return require("../src/components/entranceCatalog");
         if (id.endsWith("entrancePlayback")) return require("../src/components/entrancePlayback");
         if (id.endsWith("nobilityRanks")) return require("../src/components/nobilityRanks");
@@ -597,13 +597,10 @@ test("New editions share the real lead player, preserve their SKU, and skip only
       assert.equal(clip.cinematic,true);
       assert.equal(clip.loop,false);
       await act(async () => clip.onStart());
-      if (variant === "blazing_motorcycle") {
-        assert.equal(r.tree.root.findAllByType("Landscape").length,0);
-        assert.equal(r.tree.root.findAllByProps({testID:"arrival-movie-window"}).length,1);
-        assert.equal(r.tree.root.findByType("Surround").props.accent,"#FFBA2E");
-      } else {
-        assert.equal(r.tree.root.findByType("Landscape").props.sku,"entrance_"+edition);
-      }
+      assert.equal(r.tree.root.findByType("Landscape").props.sku,"entrance_"+edition);
+      assert.equal(r.tree.root.findAllByProps({testID:"arrival-movie-window"}).length,1);
+      assert.equal(r.tree.root.findAllByType("Surround").length,0,"no film bed under a special edition");
+      assert.equal(r.tree.root.findAllByType("Matte").length,0,"no dark edge");
       assert.equal(r.motion.at(-1).duration,8000);
       assert.equal(r.tree.root.findByType("Stage").parent.props.pointerEvents,"none");
       await act(async () => r.tree.root.findByProps({testID:"dismiss-entrance"}).props.onPress());
@@ -724,7 +721,14 @@ for (const style of ["ride","cinematic","banner"]) {
       const root=r.tree.root;
       assert.equal(root.findByType("Avatar").props.uri,"portrait-user-a");
       assert.equal(root.findAllByProps({testID:"arrival-movie-window"}).length,1);
-      assert.equal(root.findAllByType("Landscape").length,0,"the film already contains its own scene");
+      assert.equal(root.findByType("Landscape").props.variant,"blazing_motorcycle");
+      assert.equal(root.findAllByType("Surround").length,0);
+      assert.equal(root.findAllByType("Matte").length,0);
+      if (style==="banner") {
+        const ribbon=root.findByProps({testID:"arrival-banner"}).props.style[1];
+        assert.equal(ribbon.backgroundColor,"transparent");
+        assert.equal(ribbon.borderWidth,0);
+      }
       assert.equal(root.findByType("Frame").props.variant,"frame_luna_moth_motion");
       assert.equal(root.findAllByProps({testID:"room-banner-lane"}).length,Number(style==="banner"));
       assert.equal(root.findAllByProps({testID:"room-cinematic-surface"}).length,Number(style==="cinematic"));
@@ -750,4 +754,42 @@ test("Malformed or failed preferences default to ride and expired decorations ne
       assert.equal(r.tree.root.findAllByProps({testID:"arrival-travel-tag"}).length,1);
     }finally{await r.unmount()}
   }
+});
+
+test("A queen joining during the king’s entrance waits for the full single-subject sequence", async t => {
+  const r = runtime({ style: "cinematic" });
+  t.after(() => r.unmount());
+  const first = notice("one"), second = notice("two");
+  await r.mount([first]);
+  await r.rows(0, [row("user-one", "entrance_kings_arrival", "King’s Arrival")]);
+  await act(() => r.animation.props.onStart());
+  const oldComplete = r.animation.props.onComplete;
+  await r.update([first, second]);
+  assert.equal(r.animation.props.variant, "kings_arrival");
+  assert.equal(r.tree.root.findAllByType("Landscape").length,0);
+  assert.equal(r.tree.root.findAllByType("Surround").length,1);
+  assert.equal(r.tree.root.findAllByType("Matte").length,1);
+  assert.equal(r.queries.length, 1);
+  assert.equal(r.tree.root.findAllByType("Entrance").length, 1);
+  assert.equal([...r.timers.values()][0].duration, 9750);
+  await r.complete();
+  await r.rows(1, [row("user-two", "entrance_queens_arrival", "Queen’s Arrival")]);
+  await act(() => r.animation.props.onStart());
+  await act(() => oldComplete());
+  assert.equal(r.animation.props.variant, "queens_arrival");
+  assert.equal(r.tree.root.findAllByType("Landscape").length,0);
+  assert.equal(r.tree.root.findAllByType("Surround").length,1);
+  assert.equal(r.tree.root.findAllByType("Matte").length,1);
+  assert.equal(r.animation.props.loop, false);
+  assert.equal(r.animation.props.cinematic, true);
+  assert.equal(r.plaques[0].props.accessibilityLabel, "Member two arrived · Queen’s Arrival");
+  assert.equal([...r.timers.values()][0].duration, 9750);
+  assert.equal(r.tree.root.findAllByType("Entrance").length, 1);
+  assert.equal(r.tree.root.findAllByProps({ testID: "arrival-movie-window" }).length, 1);
+  await r.setMotion(true);
+  assert.equal(r.animation, undefined);
+  assert.equal(r.tree.root.findByType("RoyalPoster").props.variant, "queens_arrival");
+  await r.nextTimer();
+  assert.equal(r.tree.root.findAllByType("RoyalPoster").length, 0);
+  assert.equal(r.entranceMounts, 2);
 });

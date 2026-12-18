@@ -259,7 +259,7 @@ export function MomentsScreen({
         .order("coin_price")
         .limit(200);
       if (error) throw error;
-      setGifts(data || []);
+      setGifts((data || []) as CatalogGift[]);
       giftKey.current = Crypto.randomUUID();
       setGifting(m);
     });

@@ -37,6 +37,9 @@ import {
   X,
 } from "../components/VoiceIcons";
 import { roomLinkInText } from "../services/roomLinks";
+import { PipSticker, type PipMood } from "../components/PipSticker";
+import { stickerText, readSticker } from "../components/stickerText";
+import { StickerSheet } from "../components/DirectSticker";
 import { MessageAssist } from "../components/MessageAssist";
 import { Avatar } from "../components/Avatar";
 import { ChatAttachment, mediaSize } from "../components/ChatAttachment";
@@ -134,6 +137,14 @@ function ConversationPanel({ navigation, route }: Props) {
   const [picking, setPicking] = useState(false);
   const [attachOpen, setAttachOpen] = useState(false);
   const [assistOpen, setAssistOpen] = useState(false);
+  const [sticker, setSticker] = useState<PipMood | null>(null);
+  const [replay, setReplay] = useState<{ id: string; key: number } | null>(null);
+  const lastMessage = useRef<string | null>(null);
+  useEffect(() => {
+    if (!replay) return;
+    const timer = setTimeout(() => setReplay(null), 2200);
+    return () => clearTimeout(timer);
+  }, [replay]);
   const [recording, setRecording] = useState(false);
   const [draft, setDraft] = useState<Upload | null>(null);
   const [preview, setPreview] = useState(false);
@@ -154,6 +165,8 @@ function ConversationPanel({ navigation, route }: Props) {
   const stop = () => {
     setPlaying("");
     setPreview(false);
+    setReplay(null);
+    setSticker(null);
   };
   useEffect(() => {
     if (friendship.accepted) return;
@@ -171,6 +184,13 @@ function ConversationPanel({ navigation, route }: Props) {
     try {
       const rows = await listMessages(conversationId);
       if (!alive.current || !active.current || seq !== version.current) return;
+      const latest = rows[rows.length - 1];
+      // Never replay the history on initial load, background resume or an echoed update.
+      if (latest?.message_type === "text" && latest.id !== lastMessage.current && lastMessage.current !== null
+        && nearBottom.current && readSticker(latest.body) && Date.now() - Date.parse(latest.created_at) < 15_000) {
+        setReplay({ id: latest.id, key: 0 });
+      }
+      lastMessage.current = latest?.id ?? "";
       setMessages(rows);
       setLoadError("");
       setLoading(false);
@@ -211,6 +231,7 @@ function ConversationPanel({ navigation, route }: Props) {
   useEffect(() => {
     active.current = focused;
     if (!focused || !uid) {
+      lastMessage.current = null;
       stop();
       setAssistOpen(false);
       setAttachOpen(false);
@@ -234,7 +255,7 @@ function ConversationPanel({ navigation, route }: Props) {
     const sub = AppState.addEventListener("change", (state) => {
       active.current = state === "active";
       if (active.current) void load();
-      else stop();
+      else { lastMessage.current = null; stop(); }
     });
     const timer = setInterval(
       () => {
@@ -270,8 +291,8 @@ function ConversationPanel({ navigation, route }: Props) {
     }
   }
 
-  async function send(attachment?: Upload) {
-    const body = text.trim();
+  async function send(attachment?: Upload, mood?: PipMood) {
+    const body = mood ? stickerText(mood) : text.trim();
     if (sendingRef.current || !uid || !friendship.accepted || (!attachment && !body)) return false;
     sendingRef.current = true;
     setSending(true);
@@ -283,7 +304,8 @@ function ConversationPanel({ navigation, route }: Props) {
       if (attachment) {
         setDraft(null);
         setPreview(false);
-      } else setText((value) => (value.trim() === body ? "" : value));
+      } else if (mood) setSticker(null);
+      else setText((value) => (value.trim() === body ? "" : value));
       nearBottom.current = true;
       void load();
       return true;
@@ -470,6 +492,8 @@ function ConversationPanel({ navigation, route }: Props) {
           const translated = translations[language + "/" + m.id];
           const path = m.media_url;
           const kind = m.message_type;
+          const pip = kind === "text" && !path ? readSticker(m.body) : undefined;
+          const play = replay?.id === m.id && focused && !sticker && !recording && !assistOpen && !attachOpen;
           const showMedia = path && (kind === "image" || kind === "video" || kind === "audio");
           const grouped =
             !day && prev?.sender_id === m.sender_id && stamp.getTime() - Date.parse(prev.created_at) < 180000;
@@ -508,7 +532,17 @@ function ConversationPanel({ navigation, route }: Props) {
                       />
                     </View>
                   )}
-                  {m.body ? (
+                  {pip ? (
+                    <Pressable accessibilityRole="button" accessibilityLabel={"Replay " + pip.label + " sticker"}
+                      onPress={() => setReplay(prev => ({ id: m.id, key: (prev?.key ?? 0) + 1 }))}>
+                      {/* Bound SVG cost in old histories. A tap still opens any earlier sticker. */}
+                      {play || i >= messages.length - 16 ? (
+                        <PipSticker key={play ? replay?.key : "still"} mood={pip.id} size={96} animate={play} />
+                      ) : (
+                        <Text style={s.body}>{pip.label} · Pip sticker</Text>
+                      )}
+                    </Pressable>
+                  ) : m.body ? (
                     <Pressable
                       accessibilityHint={kind === "text" ? "Hold to translate" : undefined}
                       onLongPress={kind === "text" ? () => void translate(m) : undefined}
@@ -685,6 +719,20 @@ function ConversationPanel({ navigation, route }: Props) {
               selectionColor={palette.accent}
               style={s.input}
             />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Choose a sticker"
+              style={s.hit}
+              disabled={busy}
+              onPress={() => {
+                Keyboard.dismiss();
+                stop();
+                setIssue("");
+                setSticker("hello");
+              }}
+            >
+              <PipSticker size={32} mood="hello" animate={false} />
+            </Pressable>
             {!text.trim() && (
               <>
                 <Pressable
@@ -728,6 +776,12 @@ function ConversationPanel({ navigation, route }: Props) {
         </View>
       )}
 
+      {showComposer && focused && sticker ? (
+        <StickerSheet selected={sticker} to={displayName} sending={sending} issue={issue}
+          onSelect={mood => { setSticker(mood); setIssue(""); }}
+          onSend={() => { void send(undefined, sticker); }}
+          onClose={() => setSticker(null)} />
+      ) : null}
       <Modal
         visible={attachOpen}
         transparent

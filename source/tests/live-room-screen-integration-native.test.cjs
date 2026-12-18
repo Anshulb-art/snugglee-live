@@ -40,6 +40,9 @@ function runtime({ role = 'listener', initialGame, resetBackground = false, dime
   const rn = { AppState: { currentState: 'active', addEventListener: (_,fn) => {states.add(fn);return { remove() { states.delete(fn); } };} }, ActivityIndicator: 'ActivityIndicator', Alert: { alert: (...args) => alerts.push(args) }, ImageBackground: 'Background', Keyboard: { dismiss: () => calls.push(['keyboard-dismiss']) }, KeyboardAvoidingView: 'KeyboardAvoidingView', Platform: { OS: 'android' }, Pressable: 'Button', ScrollView: 'Scroll', Text: 'Text', View: 'View', TextInput: 'Input', FlatList, useWindowDimensions: () => dimensions };
   const mocks = {
     "../components/Avatar": {Avatar:"Avatar"},
+    "./RoomAmbience": { RoomAmbience: "RoomAmbience" },
+    "./RoomAmbience": { RoomAmbience: () => null },
+    "./RoomReactions": { ListenerReactions: () => null, ReactionPicker: () => null, pipStickerFor: () => null, RoomReactionsProvider: ({ children }) => children },
     'react-native': rn, 'expo-status-bar': { StatusBar: 'StatusBar' },
     '@react-navigation/native': { useIsFocused: () => screen.focused, useFocusEffect: fn => React.useEffect(fn, [fn]) },
     'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) },

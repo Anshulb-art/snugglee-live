@@ -19,7 +19,7 @@ function load(file, imports) {
     },
   );
   const result = {};
-  new Function("exports", "require", outputText)(result, (id) => imports[id] ?? require(id));
+  new Function("exports", "require", outputText)(result, (id) => id.endsWith(".png") ? id : imports[id] ?? require(id));
   return result;
 }
 
@@ -70,6 +70,7 @@ function runtime(platform = "android") {
         }
       },
       View: "AnimatedView",
+      Image: "AnimatedImage",
       timing(value, config) {
         return config;
       },
@@ -90,7 +91,9 @@ function runtime(platform = "android") {
       "react-native": rn,
       "./AvatarDecorationContext": { AvatarDecorationContext: React.createContext(null) },
       "./PremiumFrameArt": graphics,
-      "./JewelFrameArt": load("JewelFrameArt", { ...svgMocks, "react-native": rn }),
+      "./JewelFrameArt": load("JewelFrameArt", { ...svgMocks, "react-native": rn,
+        "./SignatureFrame": load("SignatureFrame", { "react-native": rn, "./signatureFrameMotion": require("../src/components/signatureFrameMotion") }),
+      }),
       "./SovereignArtwork": { SOVEREIGN_FRAME: "sovereign" },
       "./NobilityArt": { NobilityFrame: "NobilityFrame" },
       "./nobilityRanks": require("../src/components/nobilityRanks"),
@@ -304,4 +307,63 @@ test("web motion uses the repeating browser driver and releases it on unmount", 
     assert.equal(motion[0].useNativeDriver, false);
   } finally { await act(() => tree.unmount()); }
   assert.equal(motion.at(-1), "stop");
+});
+
+const signature = ["victory_laurel","frost_regalia","sakura_blush","jade_guardian","amethyst_orbit","ruby_phoenix"];
+test("All twelve signature variants preserve their own calibrated portrait and share the seat clock",async()=>{
+  for(const key of signature) {
+    const {AnimatedSeatFrame,resolveFrameVariant,listeners,motion,appListeners}=runtime();
+    const render=(mode,enabled=true)=>{
+      const sku="frame_"+key+"_"+mode;
+      assert.equal(resolveFrameVariant(sku,"Translated Royal Level 60"),sku);
+      return React.createElement(AnimatedSeatFrame,{variant:sku,size:78,motionEnabled:enabled},React.createElement("Photo"));
+    };
+    let tree;
+    await act(async()=>{tree=create(render("still"))});
+    try{
+      const cover=()=>tree.root.findByType("Image").props.source;
+      const fit=()=>tree.root.findByType("Photo").parent.props.style;
+      const opening=fit(), art=cover();
+      assert.equal(art,"../../assets/frames/"+key+".png");
+      assert.ok(opening.width>48 && opening.width<65);
+      assert.equal(opening.width,opening.height);
+      assert.equal(opening.left,opening.top);
+      assert.deepEqual(motion,[]);
+      await act(async()=>tree.update(render("motion",false)));
+      assert.equal(cover(),art);
+      assert.deepEqual(motion,[]);
+      await act(async()=>tree.update(render("motion")));
+      assert.equal(cover(),art);
+      assert.deepEqual(opening,fit());
+      assert.equal(motion.length,1);
+      assert.equal(motion[0].useNativeDriver,true);
+      assert.ok(tree.root.findAllByType('AnimatedImage').length>=6);
+      await act(async()=>{for(const listener of listeners)listener(true)});
+      assert.equal(tree.root.findAllByType('AnimatedImage').length,0);
+      assert.equal(cover(),art);
+      assert.equal(motion.at(-1),"stop");
+    }finally{await act(async()=>tree.unmount())}
+    assert.equal(appListeners.size,0);
+    assert.equal(listeners.size,0);
+  }
+});
+test("Signature frame light paths loop on transparent keys with no missing resources",()=>{
+  const {signatureFrameMotion}=require("../src/components/signatureFrameMotion");
+  const distinct=new Set();
+  for(const name of signature){
+    const layers=signatureFrameMotion(name);
+    distinct.add(JSON.stringify(layers));
+    for(const {sprite,frames} of layers){
+      const texture=sprite==="light"?name+"-light":sprite;
+      assert.ok(readFileSync(__dirname+"/../assets/frames/"+texture+".png").length>0);
+      assert.equal(frames[0][5],0);assert.equal(frames.at(-1)[5],0);
+      for(let i=0;i<frames.length;i++){
+        const [t,x,y,size,angle,alpha]=frames[i];
+        assert.ok(frames[i].every(Number.isFinite));
+        assert.ok(t>=0&&t<=1&&(!i||t>frames[i-1][0]));
+        assert.ok(x>=0&&x<=1&&y>=0&&y<=1&&size>0&&alpha>=0&&alpha<=1);
+      }
+    }
+  }
+  assert.equal(distinct.size,6);
 });

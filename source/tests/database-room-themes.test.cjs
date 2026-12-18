@@ -54,8 +54,28 @@ async function setup(t) {
   return { db, host, member, visitor, room, other, join, save, snapshot, version, rpc };
 }
 
+test("New rooms accept Sky Loft and live rooms preserve the exact server preset list", {timeout:60000}, async (t) => {
+  const {db,host,member,join,rpc}=await setup(t);
+  // PGlite resolves both branches of the password CASE even for public rooms.
+  // Require our public creation flow to leave password processing untouched.
+  if (!process.env.SNUGGLEE_TEST_DATABASE_URL) await db.exec(`
+    create schema extensions;
+    create function extensions.gen_salt(text,integer) returns text language plpgsql as $$begin raise exception 'Unexpected password set'; end$$;
+    create function extensions.crypt(text,text) returns text language plpgsql as $$begin raise exception 'Unexpected password set'; end$$;
+  `);
+  const fresh=await rpc(host,"select public.room_session(null,'create',$1) result",[{name:'New loft',theme:'skyloft',seats:9}]);
+  await join(host, fresh.roomId);
+  await join(member, fresh.roomId);
+  const read=()=>rpc(member,"select public.live_room($1,'snapshot') result",[fresh.roomId]);
+  assert.equal((await read()).room.theme_key,'skyloft');
+  await assert.rejects(rpc(host,'select public.set_live_room_theme($1,$2) result',[fresh.roomId,'skyloft']),e=>e.code==='22023');
+  const background='https://cdn.example.test/storage/v1/object/public/room-backgrounds/'+host+'/'+fresh.roomId+'/builtin-v1-skyloft-'+randomUUID()+'.jpg';
+  await rpc(host,"select public.live_room($1,'settings',$2) result",[fresh.roomId,{background}]);
+  assert.equal((await read()).room.background_url,background);
+});
+
 test(
-  "Every picker theme reaches listeners without an upload and retries cause no second room write",
+  "Every server preset reaches listeners without an upload and retries cause no second room write",
   { timeout: 60000 },
   async (t) => {
     const { host, member, room, join, save, snapshot, version, rpc } = await setup(t);

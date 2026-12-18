@@ -7,6 +7,7 @@ function component(){const m={exports:{}};const code=ts.transpileModule(fs.readF
   if(id==='react-native-safe-area-context')return{useSafeAreaInsets:()=>({bottom:24,top:24})};
   if(id==='lucide-react-native')return new Proxy({},{get:(_,key)=>String(key)});
   if(id==='./SnuggleeCoin')return {SnuggleeCoin:()=>null};
+  if(id==='./GiftBloom')return{GiftBloom:'GiftBloom'};
   if(id==='./GiftArtwork')return{GiftArtwork:'Artwork',resolveGiftArt:x=>x,GIFT_COLORS:{rose:'#f88'}};
   return require(id);
  });return m.exports.GiftTray;}

@@ -1,3 +1,4 @@
+import { getBuiltinThemeFromUrl, getRoomThemeKey, ROOM_THEME_CHOICES } from '../room/roomThemes';
 import { supabase } from './supabase';
 
 export type DiscoverProfile = {
@@ -19,6 +20,7 @@ export type DiscoverRoom = {
   category: string;
   languageCode: string;
   themeKey: string;
+  themeName?: string;
   locked: boolean;
   seatCount: number;
   listenerCount: number;
@@ -30,7 +32,7 @@ export type DiscoverRoom = {
 export async function listLiveRooms(limit = 40): Promise<DiscoverRoom[]> {
   const { data: roomRows, error } = await supabase
     .from('rooms')
-    .select('id,room_id,created_by,name,cover_url,description,category,language_code,theme_key,is_private,seat_count,is_primary,updated_at')
+    .select('id,room_id,created_by,name,cover_url,description,category,language_code,theme_key,background_url,is_private,seat_count,is_primary,updated_at')
     .eq('is_live', true)
     .eq('is_private', false)
     .order('is_primary', { ascending: false })
@@ -70,6 +72,12 @@ export async function listLiveRooms(limit = 40): Promise<DiscoverRoom[]> {
 
   return unique.map((r: any) => {
     const count = counts.get(r.id) || { listeners: 0, speakers: 0 };
+    // Uploaded presets can override theme_key. Do not fetch or expose an
+    // arbitrary custom background URL in the public discovery list.
+    const raw = typeof r.background_url === 'string' ? r.background_url : null;
+    const preset = getBuiltinThemeFromUrl(raw);
+    const themeKey = getRoomThemeKey(r.theme_key, raw);
+    const themeName = raw && !preset ? undefined : ROOM_THEME_CHOICES.find(t => t.key === themeKey)?.name;
     return {
       id: r.id,
       publicId: Number(r.room_id),
@@ -78,7 +86,8 @@ export async function listLiveRooms(limit = 40): Promise<DiscoverRoom[]> {
       description: r.description || 'Live voice room',
       category: r.category || 'Social',
       languageCode: r.language_code || 'en',
-      themeKey: r.theme_key || 'midnight',
+      themeKey,
+      themeName,
       locked: Boolean(r.is_private),
       seatCount: Number(r.seat_count || 8),
       listenerCount: count.listeners,

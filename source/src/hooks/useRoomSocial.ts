@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
 import * as Crypto from "expo-crypto";
 import { supabase } from "../services/supabase";
@@ -26,10 +26,63 @@ export type RoomIdentity = {
   level?: number;
   badges?: string[];
 };
+const PLAYBACK_WINDOW = 8_000;
+const COMBO_WINDOW = 3_500;
+type PendingGift = GiftEvent & { receivedAt: number };
+
+// Combine only verified participants and SKUs. Different members may share
+// display names, and a coin rose can look identical to a crystal rose.
+export function queueRoomGifts(
+  current: PendingGift[], incoming: PendingGift[], now: number,
+): PendingGift[] {
+  const queue = current.filter(event => now - event.receivedAt < PLAYBACK_WINDOW);
+  for (const gift of incoming) {
+    if (now - gift.receivedAt >= PLAYBACK_WINDOW) continue;
+    const tail = queue[queue.length - 1];
+    if (tail && gift.artwork === "rose" && tail.artwork === "rose"
+      && gift.giftId && gift.giftId === tail.giftId
+      && gift.senderId && gift.senderId === tail.senderId
+      && gift.recipientId && gift.recipientId === tail.recipientId
+      && !!gift.system === !!tail.system
+      && Math.abs(gift.receivedAt - tail.receivedAt) <= COMBO_WINDOW
+      && Number.isSafeInteger(gift.quantity + tail.quantity)) {
+      queue[queue.length - 1] = { ...gift, quantity: tail.quantity + gift.quantity };
+    } else {
+      queue.push(gift);
+    }
+  }
+  // Preserve the currently playing gift. Keep a short backlog in busy rooms.
+  return queue.length <= 4 ? queue : [queue[0], ...queue.slice(-3)];
+}
+
+// Older snapshots provide only names. Use one read for the batch, constrained
+// by room and receipt IDs. Unavailable or private receipts play separately.
+async function identifyRoses(roomId: string, gifts: PendingGift[]) {
+  const ids = gifts.filter(gift => gift.artwork === "rose" && !gift.giftId).map(gift => gift.id);
+  if (!ids.length) return gifts;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 950);
+  try {
+    const { data } = await supabase.from("gift_receipts")
+      .select("id,sender_id,recipient_id,gift_id")
+      .eq("room_id", roomId).in("id", ids).abortSignal(controller.signal);
+    if (!data) return gifts;
+    return gifts.map(gift => {
+      const row = data.find(receipt => receipt.id === gift.id);
+      return row ? { ...gift, senderId: row.sender_id, recipientId: row.recipient_id, giftId: row.gift_id } : gift;
+    });
+  } catch {
+    return gifts;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export function useRoomSocial(
   roomId: string,
   userId: string,
   admitted: boolean,
+  showGifts = true,
 ) {
   const [notices, setNotices] = useState<RoomNotice[]>([]),
     [giftCoins, setGiftCoins] = useState<number | null>(null);
@@ -37,23 +90,52 @@ export function useRoomSocial(
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [identities, setIdentities] = useState<Record<string, RoomIdentity>>({}),
-    [giftEvents, setGiftEvents] = useState<GiftEvent[]>([]);
+    [giftEvents, setGiftEvents] = useState<PendingGift[]>([]);
   const generation = useRef(0),
+    serverOffset = useRef<number | null>(null),
     seen = useRef(new Set<string>()),
     after = useRef<string | null>(null),
     inFlight = useRef(false),
     heartInFlight = useRef(false),
     pendingHeart = useRef<string | null>(null);
-  const remember = useCallback((events: GiftEvent[]) => {
-    const fresh = events.filter((e) => {
-      if (seen.current.has(e.id)) return false;
-      seen.current.add(e.id);
-      return true;
-    });
+  // Keep the social subscription running in Quiet view. Only the ephemeral
+  // presentation belongs to the current visible room and authenticated visit.
+  const visit = useMemo(() => ({ visible: showGifts && admitted, epoch: 0 }), [roomId, userId, admitted, showGifts]);
+  const activeVisit = useRef(visit);
+  useEffect(() => {
+    activeVisit.current = visit;
+    after.current = null;
+    setGiftEvents([]);
+    return () => { visit.epoch++; };
+  }, [visit]);
+
+  const remember = useCallback((events: GiftEvent[], serverTime?: string) => {
+    const session = activeVisit.current;
+    const epoch = session.epoch;
+    const received = Date.now();
+    const stamp = serverTime ? Date.parse(serverTime) : received;
+    const fresh: PendingGift[] = [];
+    for (const event of events) {
+      if (!event.id || seen.current.has(event.id) || !Number.isSafeInteger(event.quantity) || event.quantity <= 0) continue;
+      seen.current.add(event.id);
+      // Compare server timestamps with each other, never with the phone's clock.
+      const age = event.created_at && serverTime ? Math.max(0, stamp - Date.parse(event.created_at)) : 0;
+      if (age < PLAYBACK_WINDOW) fresh.push({ ...event, receivedAt: received - age });
+    }
     while (seen.current.size > 300)
       seen.current.delete(seen.current.values().next().value!);
-    if (fresh.length) setGiftEvents((v) => [...v, ...fresh].slice(0, 8));
-  }, []);
+    if (!fresh.length || !session.visible || AppState.currentState === "background") return;
+    const enqueue = (gifts: PendingGift[]) => {
+      if (session !== activeVisit.current || epoch !== session.epoch) return;
+      const now = Date.now();
+      setGiftEvents(previous => queueRoomGifts(previous, gifts, now));
+    };
+    if (serverTime && fresh.some(g => g.artwork === "rose" && !g.giftId)) {
+      void identifyRoses(roomId, fresh).then(enqueue);
+    } else {
+      enqueue(fresh);
+    }
+  }, [roomId]);
   const reload = useCallback(async () => {
     if (
       !admitted ||
@@ -64,6 +146,7 @@ export function useRoomSocial(
       return;
     inFlight.current = true;
     const gen = generation.current;
+    const session = activeVisit.current, epoch = session.epoch;
     try {
       const { data, error: failure } = await supabase.rpc("room_social", {
         p_room: roomId,
@@ -72,11 +155,15 @@ export function useRoomSocial(
       });
       if (gen !== generation.current) return;
       if (failure) throw failure;
+      const serverNow = Date.parse(data.serverTime);
+      if (Number.isFinite(serverNow)) serverOffset.current = serverNow - Date.now();
       setTotal((v) => Math.max(v ?? 0, Number(data.total) || 0));
       setError("");
       setGiftCoins(Number(data.giftCoins) || 0);
-      remember(data.events ?? []);
-      after.current = data.serverTime;
+      if (session === activeVisit.current && session.epoch === epoch) {
+        remember(data.events ?? [], data.serverTime);
+        after.current = data.serverTime;
+      }
       setIdentities(
         Object.fromEntries(
           (data.identities ?? []).map((i: RoomIdentity) => [i.user_id, i]),
@@ -96,6 +183,7 @@ export function useRoomSocial(
   }, [admitted, userId, roomId, remember]);
   useEffect(() => {
     generation.current++;
+    serverOffset.current = null;
     after.current = null;
     seen.current.clear();
     inFlight.current = false;
@@ -111,7 +199,13 @@ export function useRoomSocial(
     void reload();
     const timer = setInterval(() => void reload(), 2500);
     const app = AppState.addEventListener("change", (state) => {
-      if (state === "active") void reload();
+      if (state === "active") {
+        void reload();
+      } else {
+        activeVisit.current.epoch++;
+        after.current = null;
+        setGiftEvents([]);
+      }
     });
     return () => {
       generation.current++;
@@ -165,15 +259,21 @@ export function useRoomSocial(
   }, [admitted, userId, roomId]);
   return {
     total,
+    serverOffset,
     notices,
     giftCoins,
     error,
     busy,
     identities,
-    giftEvents,
+    giftEvents: visit === activeVisit.current && showGifts ? giftEvents : [],
     reload,
     sendHeart,
-    rememberGift: (event: GiftEvent) => remember([event]),
-    finishGift: () => setGiftEvents((v) => v.slice(1)),
+    rememberGift: (event: GiftEvent) => {
+      if (visit === activeVisit.current && visit.visible) remember([event]);
+    },
+    finishGift: () => {
+      const now = Date.now();
+      setGiftEvents(v => v[0]?.id === giftEvents[0]?.id ? queueRoomGifts(v.slice(1), [], now) : v);
+    },
   };
 }

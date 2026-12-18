@@ -47,7 +47,6 @@ export function RoomEntranceReplay({
         height: mode === "cinematic" ? 382 : mode === "banner" ? 80 : 248,
         borderRadius: 16,
         overflow: "hidden",
-        backgroundColor: "#0C0916",
         justifyContent: "center",
       }}
     >

@@ -158,3 +158,29 @@ test('Both variants can be tried in a single frame preview without changing inve
    assert.deepEqual(r.calls.filter(([name])=>name!=='mark_bag_seen'),[]);
  } finally {await act(()=>tree.unmount());}
 });
+
+test('The new coin design and five crystal designs can all switch versions without purchasing',async()=>{
+ const styles=['victory_laurel','frost_regalia','sakura_blush','jade_guardian','amethyst_orbit','ruby_phoenix'];
+ const cosmetics=styles.flatMap((name,i)=>['motion','still'].map(kind=>{
+   const sku='frame_'+name+'_'+kind;
+   return frame(sku,{sku,name:name+' '+kind,coin_price:i?null:100,crystal_price:i?20:null});
+ }));
+ const r=runtime({cosmetics,ownership:[]});
+ const C=r.load(base+'/screens/CosmeticsScreen.tsx').CosmeticsScreen;
+ let tree;
+ await act(async()=>{tree=create(React.createElement(C,{navigation:{},route:{params:{}}}));});
+ const press=label=>act(async()=>button(tree,label).props.onPress());
+ try{
+  await press('Style shop');
+  for(const [i,name] of styles.entries()){
+   await press(i?'Crystals':'Coins');
+   await press('Preview '+name+' still');
+   const shown=()=>tree.root.findByType('ModalPreview').props.item.sku;
+   assert.equal(shown(),'frame_'+name+'_still');
+   await press('Motion frame');assert.equal(shown(),'frame_'+name+'_motion');
+   await press('Static frame');assert.equal(shown(),'frame_'+name+'_still');
+   await press('Close preview');
+  }
+  assert.deepEqual(r.calls.filter(([name])=>name!=='mark_bag_seen'),[]);
+ }finally{await act(()=>tree.unmount());}
+});

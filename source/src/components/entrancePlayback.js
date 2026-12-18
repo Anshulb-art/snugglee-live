@@ -2,7 +2,10 @@
 const { classicEntranceSpec } = require('./classicEntranceSpecs');
 exports.classicEntranceSpec = classicEntranceSpec;
 
-exports.hasArrivalFilm = variant => variant === 'blazing_motorcycle';
+// The vehicle films and both illustrated coronations play from local sheets.
+const isRoyalArrival = variant => variant === 'kings_arrival' || variant === 'queens_arrival';
+exports.isRoyalArrival = isRoyalArrival;
+exports.hasArrivalFilm = variant => variant === 'blazing_motorcycle' || variant === 'red_sports_car' || isRoyalArrival(variant);
 
 exports.ENTRANCE_DURATION_MS = 4000;
 exports.frameAt = function frameAt(elapsedMs, fps, count) {
@@ -13,7 +16,9 @@ exports.frameAt = function frameAt(elapsedMs, fps, count) {
 const { atlasDurationMs, cinematicFrameAt, cinematicMotion } = require('./cinematicAtlasMotion');
 exports.cinematicFrameAt = cinematicFrameAt;
 exports.cinematicMotion = cinematicMotion;
-exports.entranceDurationMs = variant => variant === 'blazing_motorcycle' ? 8000
+exports.entranceDurationMs = variant => isRoyalArrival(variant) ? 9000
+  : variant === 'hypercar' ? 8000
+  : variant === 'blazing_motorcycle' ? 8000
   : variant === 'motorcycle' ? 6500
   : classicEntranceSpec(variant)?.durationMs ?? atlasDurationMs(variant) ?? exports.ENTRANCE_DURATION_MS;
 
@@ -105,6 +110,7 @@ exports.entranceTravel = function entranceTravel(width, compact = false, centere
 exports.entrancePalette = function entrancePalette(variant) {
   const classic = classicEntranceSpec(variant);
   if (classic) return { glow: classic.glow, accent: classic.accent };
+  if (variant === 'queens_arrival') return { glow: '#98E7D7', accent: '#F6D89E' };
   if (['motorcycle', 'blazing_motorcycle', 'infernal_rider', 'phoenix_rebirth'].includes(variant)) return { glow: '#F4B36C', accent: '#F27B52' };
   if (['hypercar', 'thunder_hypercar', 'storm_titan', 'private_jet', 'star_cruiser'].includes(variant)) return { glow: '#89DEEB', accent: '#8C9DE9' };
   if (['blossom_love', 'angelic_ascension', 'heavenly_pegasus'].includes(variant)) return { glow: '#EFD7F4', accent: '#D7A6D8' };

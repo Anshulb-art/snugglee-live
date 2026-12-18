@@ -17,6 +17,7 @@ function loader(mocks) {
       compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
     }).outputText;
     new Function('module', 'exports', 'require', code)(module, module.exports, id => {
+      if (/\.(png|jpg)$/.test(id)) return id;
       if (Object.hasOwn(mocks, id)) return mocks[id];
       if (id.endsWith("/VoiceIcons")) return new Proxy({}, {get: (_,name) => String(name)});
       if (id.startsWith('.')) {
@@ -30,10 +31,10 @@ function loader(mocks) {
   return load;
 }
 
-function discoveryRuntime({ error = null, attendanceError = null } = {}) {
+function discoveryRuntime({ error = null, attendanceError = null, background = null } = {}) {
   const queries = [], rows = {
     rooms: [
-      { id: 'room-a', created_by: 'a', room_id: 50001, name: 'Music night', cover_url: ' https://photos.invalid/room-a.jpg ', category: 'Music', seat_count: 9 },
+      { id: 'room-a', created_by: 'a', background_url: background, theme_key: 'coast', room_id: 50001, name: 'Music night', cover_url: ' https://photos.invalid/room-a.jpg ', category: 'Music', seat_count: 9 },
       { id: 'duplicate-a', created_by: 'a', room_id: 50002, name: 'Duplicate', cover_url: 'https://photos.invalid/other.jpg' },
       { id: 'room-b', created_by: 'b', room_id: 50003, name: 'Game night', cover_url: null, category: 'Games' },
     ],
@@ -215,3 +216,33 @@ for (const screen of ['HomeScreen', 'ExploreScreen', 'LiveScreen']) {
     await act(() => tree.unmount());
   });
 }
+
+test('discovery resolves the installed Sky Loft preset and never exposes custom background URLs', async () => {
+  const preset = 'https://storage.invalid/room-backgrounds/a/room-a/builtin-v1-skyloft-12345678-1234-1234-1234-123456789abc.jpg?x=1';
+  const [loft] = await discoveryRuntime({ background: preset }).service.listLiveRooms();
+  assert.equal(loft.themeKey, 'skyloft');
+  assert.equal(loft.themeName, 'Sky Loft');
+  assert.ok(!JSON.stringify(loft).includes('storage.invalid'));
+  const [custom] = await discoveryRuntime({ background: 'https://unrelated.invalid/x.jpg' }).service.listLiveRooms();
+  assert.equal(custom.themeName, undefined);
+  assert.ok(!JSON.stringify(custom).includes('unrelated.invalid'));
+  const [coast] = await discoveryRuntime().service.listLiveRooms();
+  assert.equal(coast.themeName, 'Blue Hour');
+});
+
+test('the room portrait uses preset art only for attended rooms without a cover', async () => {
+  const { DiscoveryPortrait } = photoLoader()('src/components/DiscoveryPortrait.tsx');
+  const room = { themeName: 'Sky Loft', themeKey: 'skyloft', listenerCount: 2, creator: { display_name: 'Aria', avatar_url: 'aria.png' } };
+  const render = patch => React.createElement(DiscoveryPortrait, { room: { ...room, ...patch }, size: 64 });
+  let tree;
+  await act(() => { tree = create(render({})); });
+  assert.equal(tree.root.findByType('Backdrop').props.themeKey, 'skyloft');
+  assert.equal(tree.root.findByType('Avatar').props.uri, 'aria.png');
+  await act(() => tree.update(render({ coverUrl: 'room.jpg' })));
+  assert.equal(tree.root.findAllByType('Backdrop').length, 0);
+  assert.equal(tree.root.findByType('Image').props.source.uri, 'room.jpg');
+  await act(() => tree.update(render({ listenerCount: 0 })));
+  assert.equal(tree.root.findAllByType('Avatar').length, 0);
+  assert.equal(tree.root.findAllByType('Backdrop').length, 0);
+  await act(() => tree.unmount());
+});

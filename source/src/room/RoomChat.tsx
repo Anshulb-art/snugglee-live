@@ -1,3 +1,4 @@
+import { ListenerReactions, ReactionPicker, pipStickerFor } from "./RoomReactions";
 import { useRoomTone } from "./RoomTone";
 import React, { memo, useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AppState, FlatList, Platform, Pressable, Text, TextInput, View } from "react-native";
@@ -46,6 +47,7 @@ export const ChatMessage = memo(function ChatMessage({
   reply?: Message;
 }) {
   const tone = useRoomTone();
+  const sticker = pipStickerFor(message.body);
   return (
     <Pressable
       onLongPress={onActions}
@@ -105,8 +107,8 @@ export const ChatMessage = memo(function ChatMessage({
           <Text onPress={onProfile} style={{ color: vip ? tone.accent : tone.light, fontWeight: "700" }}>
             {message.profiles.display_name}
           </Text>
-          <Text style={{ color: tone.muted }}>{" · "}</Text>
-          {message.body.split(/(@[a-zA-Z0-9_.]+)/g).map((t, i) =>
+          {!sticker && <Text style={{ color: tone.muted }}>{" · "}</Text>}
+          {!sticker && message.body.split(/(@[a-zA-Z0-9_.]+)/g).map((t, i) =>
             t.startsWith("@") ? (
               <Text
                 key={i}
@@ -120,6 +122,7 @@ export const ChatMessage = memo(function ChatMessage({
             ),
           )}
         </Text>
+        {sticker}
         {translation ? (
           <Text
             style={{
@@ -311,8 +314,9 @@ export function RoomChat({
       ),
     [snapshot?.members, onPerson],
   );
-  const send = async () => {
-    if (pending.current || !body.trim() || !uid || !visitId || !startedAt) return;
+  const send = async (text = body.trim()) => {
+    if (pending.current || !text || !uid || !visitId || !startedAt ||
+      snapshot?.me.chatRestricted || snapshot?.settings?.chat_enabled === false) return;
     const origin = current.current;
     const stillCurrent = () => current.current === origin;
     pending.current = true;
@@ -322,7 +326,7 @@ export function RoomChat({
       const { error } = await supabase.from("room_messages").insert({
         room_id: roomId,
         user_id: uid,
-        body: body.trim(),
+        body: text,
         reply_to: reply?.id ?? null,
       });
       if (error) throw error;
@@ -368,7 +372,7 @@ export function RoomChat({
       <TextInput
         accessibilityLabel="Room message"
         numberOfLines={1}
-        placeholder={!visitId || !startedAt ? "Connecting…" : restricted ? "Chat restricted" : "Say hello…"}
+        placeholder={!visitId || !startedAt ? "Connecting…" : restricted ? "Chat restricted" : "Say hi…"}
         placeholderTextColor={tone.muted}
         value={body}
         onChangeText={setBody}
@@ -395,6 +399,9 @@ export function RoomChat({
           includeFontPadding: false,
         }}
       />
+      {renderComposer && !body.trim() ? (
+        <ReactionPicker canPost={!restricted && !busy} onPost={(text) => void send(text)} />
+      ) : null}
       {!renderComposer || body.trim() ? (
         <IconButton
           icon={Send}
@@ -414,6 +421,7 @@ export function RoomChat({
         contentContainerStyle={{ flexGrow: 1, justifyContent: "flex-end", paddingTop: 4, paddingBottom: 4 }}
         ref={list}
         data={messages}
+        ListFooterComponent={ListenerReactions}
         keyExtractor={(m) => m.id}
         initialNumToRender={16}
         maxToRenderPerBatch={10}

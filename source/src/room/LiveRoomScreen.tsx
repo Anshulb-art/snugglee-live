@@ -22,6 +22,7 @@ import { useAuth } from "../context/AuthContext";
 import { RoomAdmission, RoomAccessPanel } from "../components/RoomAccessPanel";
 import { RoomShareSheet } from "../components/RoomShareSheet";
 import { RoomEditor } from "../components/RoomEditor";
+import { Bell, ChevronRight } from "../components/VoiceIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LiveRoomBackdrop, getRoomStyle } from "../components/LiveRoomBackdrop";
 import { RoomGamePanel } from "../components/RoomGamePanel";
@@ -36,7 +37,7 @@ import { supabase } from "../services/supabase";
 import { useLiveRoom } from "./LiveRoomProvider";
 import { liveAction, RoomPerson } from "./api";
 import { Action, ink, roomStyles as s, Sheet } from "./RoomSurface";
-import { RoomHeader } from "./RoomHeader";
+import { RoomHeader, RoomProfile } from "./RoomHeader";
 import { MicSeatGrid } from "./RoomStage";
 import { RoomChat } from "./RoomChat";
 import { RoomActivityTiles, ActivityKey } from "./RoomActivityTiles";
@@ -44,6 +45,8 @@ import { RoomActivityPanel } from "./RoomActivityPanel";
 import { microphoneLabel } from "./microphoneLabels";
 import type { GameKey } from "../gaming/catalog";
 import { RoomActionBar, RoomConnectionIndicator } from "./RoomActionBar";
+import { RoomAmbience } from "./RoomAmbience";
+import { RoomReactionsProvider } from "./RoomReactions";
 import { RoomReactionLayer } from "./RoomReactionLayer";
 import { RoomHeartOverlay, RoomHeartOverlayHandle, RoomHeartOrigin } from "./RoomHeartOverlay";
 import { RoomJoinEvent } from "./RoomEvents";
@@ -57,6 +60,7 @@ type Panel =
   | "more"
   | "manage"
   | "audience"
+  | "speakers"
   | "admins"
   | "requests"
   | "settings"
@@ -176,7 +180,8 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
     onComplete: completeBackgroundReset,
     refresh: live.refresh,
   });
-  const social = useRoomSocial(route.params.roomId, uid, !!snapshot && live.session.admitted);
+  const roomInFront = focused && foreground && live.visible;
+  const social = useRoomSocial(route.params.roomId, uid, !!snapshot && live.session.admitted, !quiet && roomInFront);
   useEffect(() => {
     if (quiet && social.giftEvents.length) social.finishGift();
   }, [quiet, social.giftEvents, social.finishGift]);
@@ -209,7 +214,7 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
         .eq("active", true)
         .order("coin_price");
       if (error) throw error;
-      setCatalog(data as CatalogGift[]);
+      setCatalog((data ?? []) as CatalogGift[]);
     } catch (e: any) {
       setCatalogError(e.message);
     } finally {
@@ -293,6 +298,11 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
       </View>
     );
   const tone = getRoomTone(snapshot.room.theme_key, snapshot.room.background_url, quiet);
+  const announcement = String(snapshot.settings?.announcement ?? "").trim();
+  // Fit a third row and a short welcome on a typical phone. On smaller
+  // screens the stage scrolls independently so chat stays in reach.
+  const manySeats = Number(snapshot.room.seat_count) > 9;
+  const stageShare = fontScale >= 1.5 ? 0.34 : manySeats ? 0.53 : 0.46;
   const stageInvite =
     !keyboard &&
     screenWidth >= 336 &&
@@ -305,21 +315,35 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
         m.seat_number <= (snapshot.room.seat_count ?? 9),
     );
   const invitation = snapshot.invites.find((i) => i.user_id === uid);
-  const roomInFront = focused && foreground && live.visible;
-  const covered = !!(invitation || panel || person || seat !== null || share || access || editor ||
-    ((games || activityOpen) && snapshot.room.games_enabled !== false) || gift || social.giftEvents[0]);
+  const showGift = !quiet && roomInFront && !!social.giftEvents[0];
+  const modalOpen = !!(invitation || panel || person || seat !== null || share || access || editor ||
+    ((games || activityOpen) && snapshot.room.games_enabled !== false) || gift);
+  const covered = modalOpen || showGift;
   const selectPanel = (p: Panel) => {
     setPanel(p);
     Keyboard.dismiss();
+  };
+  const viewHost = () => {
+    const person = snapshot.members.find((member) => member.user_id === snapshot.room.created_by);
+    if (person) openPerson(person);
+    else {
+      setPanel(null);
+      navigation.navigate("MemberProfile", { userId: snapshot.room.created_by });
+    }
+  };
+  const shareRoom = () => {
+    setPanel(null);
+    setShare(true);
   };
   const titles: Record<string, string> = {
     more: "Room menu",
     manage: "Manage room",
     audience: "People in this room",
+    speakers: "People in this room",
     admins: "Room admins",
     requests: "Microphone requests",
     settings: "Room settings",
-    info: "About this room",
+    info: "Room profile",
     music: "Room music",
     history: "Moderation history",
     blocks: "Room block list",
@@ -366,6 +390,9 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
             roomId={snapshot.room.id}
           />
         )}
+        {!quiet && roomInFront && !covered && !keyboard && (
+          <RoomAmbience themeKey={snapshot.room.theme_key} backgroundUrl={snapshot.room.background_url} />
+        )}
         <View
           style={{
             flex: 1,
@@ -376,14 +403,11 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
           <RoomHeader
             snapshot={snapshot}
             onBack={back}
-            onShare={stageInvite ? undefined : () => setShare(true)}
+            onShare={stageInvite ? undefined : shareRoom}
             onMore={() => selectPanel("more")}
             onAudience={() => selectPanel("audience")}
-            onHost={() => {
-              const host = snapshot.members.find((m) => m.user_id === snapshot.room.created_by);
-              if (host) openPerson(host);
-              else selectPanel("info");
-            }}
+            onProfile={() => selectPanel("info")}
+            onHost={viewHost}
           />
           <RoomConnectionIndicator />
           {createdBackground.error ? (
@@ -403,171 +427,185 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
               </Text>
             </Pressable>
           ) : null}
-          <RoomJoinEvent
-            key={`arrival:${snapshot.room.id}:${uid}:${live.session.visitId ?? "joining"}`}
-            visitKey={`${snapshot.room.id}:${uid}:${live.session.visitId ?? "joining"}`}
-            quiet={quiet}
-            paused={!roomInFront || keyboard || covered}
-            avatarFor={id=>snapshot.members.find(member=>member.user_id===id)?.profiles.avatar_url}
-            notices={social.notices}
-            identities={social.identities}
-            startedAt={visit.startedAt}
-            onPerson={(id) => {
-              const p = snapshot.members.find((m) => m.user_id === id);
-              if (p) openPerson(p);
-              else {
-                const n = social.notices.find((n) => n.user_id === id);
-                if (n)
-                  openPerson({
-                    user_id: id,
-                    room_role: "listener",
-                    seat_number: null,
-                    mic_muted: true,
-                    profiles: { display_name: n.display_name },
-                  });
-              }
-            }}
+          <RoomReactionsProvider
+            key={`pip:${snapshot.room.id}:${uid}:${live.session.visitId ?? "joining"}`}
+            serverOffset={social.serverOffset}
+            enabled={!quiet && roomInFront && !modalOpen && snapshot.settings?.allow_reactions !== false}
           >
-            {!keyboard ? (
-              <ScrollView
-                testID="room-stage-scroll"
-                style={{
-                  flexGrow: 0,
-                  maxHeight: Math.max(
-                    150,
-                    Math.min(
-                      366,
-                      (screenHeight - insets.top - insets.bottom) * (fontScale >= 1.5 ? 0.34 : 0.46),
-                    ),
-                  ),
-                }}
-                contentContainerStyle={{ paddingBottom: 4 }}
-                showsVerticalScrollIndicator={false}
-              >
-                {snapshot.settings?.announcement ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => selectPanel("info")}
-                    style={{
-                      marginHorizontal: 16,
-                      marginTop: 6,
-                      paddingHorizontal: 12,
-                      paddingVertical: 8,
-                      borderRadius: 9,
-                      backgroundColor: tone.base + "C9",
-                    }}
-                  >
-                    <Text numberOfLines={1} style={{ color: tone.muted, fontSize: 12 }}>
-                      {snapshot.settings.announcement}
-                    </Text>
-                  </Pressable>
-                ) : null}
-                <MicSeatGrid
-                  visible={live.visible}
-                  viewerId={uid}
-                  quiet={quiet}
-                  collection={
-                    quiet ? "Minimal" : getRoomStyle(snapshot.room.theme_key, snapshot.room.background_url)
-                  }
-                  snapshot={snapshot}
-                  onPerson={openPerson}
-                  onSeat={setSeat}
-                  onInvite={stageInvite ? () => setShare(true) : undefined}
-                />
-                {canModerate && snapshot.requests.length ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => selectPanel("requests")}
-                    style={{ alignSelf: "center", padding: 12, minHeight:44, borderRadius:22, borderWidth:1, borderColor:tone.edge, backgroundColor:tone.panel+"EC" }}
-                  >
-                    <Text style={{ color: tone.accent, fontSize: 12, fontWeight:"700" }}>
-                      {snapshot.requests.length} mic request
-                      {snapshot.requests.length === 1 ? "" : "s"} waiting
-                    </Text>
-                  </Pressable>
-                ) : null}
-              </ScrollView>
-            ) : null}
-          </RoomJoinEvent>
-          {!quiet && !keyboard && snapshot.room.games_enabled !== false ? (
-            <RoomActivityTiles key={snapshot.room.id} enabled foldable onActivity={openActivity} />
-          ) : null}
-          <RoomChat
-            key={`chat:${snapshot.room.id}:${uid}:${live.session.visitId ?? "joining"}`}
-            visible={live.visible}
-            identities={social.identities}
-            roomId={snapshot.room.id}
-            visitId={live.session.visitId}
-            startedAt={visit.startedAt}
-            visitError={visit.error}
-            renderComposer={(composer, hasDraft) => (
-              <RoomActionBar
-                composer={composer}
-                expanded={screenWidth < 382 || fontScale >= 1.15 || hasDraft}
-                reactionControl={
-                  <RoomReactionLayer
-                    roomId={snapshot.room.id}
-                    userId={uid}
-                    total={social.total}
-                    enabled={snapshot.settings?.allow_reactions !== false}
-                    onBurst={onHeartBurst}
-                  />
+            <RoomJoinEvent
+              key={`arrival:${snapshot.room.id}:${uid}:${live.session.visitId ?? "joining"}`}
+              visitKey={`${snapshot.room.id}:${uid}:${live.session.visitId ?? "joining"}`}
+              quiet={quiet}
+              paused={!roomInFront || keyboard || covered}
+              avatarFor={id=>snapshot.members.find(member=>member.user_id===id)?.profiles.avatar_url}
+              notices={social.notices}
+              identities={social.identities}
+              startedAt={visit.startedAt}
+              onPerson={(id) => {
+                const p = snapshot.members.find((m) => m.user_id === id);
+                if (p) openPerson(p);
+                else {
+                  const n = social.notices.find((n) => n.user_id === id);
+                  if (n)
+                    openPerson({
+                      user_id: id,
+                      room_role: "listener",
+                      seat_number: null,
+                      mic_muted: true,
+                      profiles: { display_name: n.display_name },
+                    });
                 }
-                onGift={() => setGift(true)}
-                onGames={() => openActivity("games")}
-                onMore={() => selectPanel("more")}
-              />
-            )}
-            onPerson={openPerson}
-            onReport={(m) =>
-              navigation.navigate("Safety", {
-                roomId: snapshot.room.id,
-                userId: m.user_id,
-                messageId: m.id,
-              })
-            }
-          />
-          {!quiet && social.giftEvents[0] ? (
-            <View
-              pointerEvents="box-none"
-              style={{
-                position: "absolute",
-                left: 8,
-                right: 8,
-                bottom: insets.bottom + 115,
               }}
             >
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`View ${social.giftEvents[0].sender}'s profile`}
-                onPress={() => {
-                  void (async () => {
-                    const event = social.giftEvents[0];
-                    const receipt = await supabase
-                      .from("gift_receipts")
-                      .select(
-                        "sender_id,profiles!gift_receipts_sender_id_fkey(display_name,avatar_url,public_id,role,verified)",
-                      )
-                      .eq("id", event.id)
-                      .single();
-                    if (receipt.error) throw receipt.error;
-                    const sender = receipt.data as any;
-                    openPerson(
-                      snapshot.members.find((m) => m.user_id === sender.sender_id) ?? {
-                        user_id: sender.sender_id,
-                        room_role: "listener",
-                        seat_number: null,
-                        mic_muted: true,
-                        profiles: sender.profiles,
-                      },
-                    );
-                  })().catch((e) => Alert.alert("Gift sender", e.message));
-                }}
+              {!keyboard ? (
+                <ScrollView
+                  testID="room-stage-scroll"
+                  style={{
+                    flexGrow: 0,
+                    maxHeight: Math.max(
+                      150,
+                      Math.min(
+                        manySeats ? 414 : 366,
+                        (screenHeight - insets.top - insets.bottom) * stageShare - (showGift && screenHeight < 740 ? 66 : 0),
+                      ),
+                    ),
+                  }}
+                  contentContainerStyle={{ paddingBottom: 4 }}
+                  showsVerticalScrollIndicator={manySeats}
+                  indicatorStyle="white"
+                >
+                  {announcement ? (
+                    <Pressable
+                      testID="room-welcome"
+                      accessibilityRole="button"
+                      accessibilityLabel={`From the host. ${announcement}`}
+                      accessibilityHint="Open room profile"
+                      onPress={() => selectPanel("info")}
+                      style={({ pressed }) => ({
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 9,
+                        marginHorizontal: 13,
+                        marginTop: 4,
+                        minHeight: 44,
+                        paddingHorizontal: 12,
+                        paddingVertical: 8,
+                        borderRadius: 15,
+                        backgroundColor: (pressed ? tone.panel : tone.base) + "D1",
+                      })}
+                    >
+                      <Bell size={16} color={tone.accent} />
+                      <Text numberOfLines={1} style={{ flex: 1, color: tone.text, fontSize: 13 }}>
+                        {announcement}
+                      </Text>
+                      <ChevronRight size={15} color={tone.muted} />
+                    </Pressable>
+                  ) : null}
+                  <MicSeatGrid
+                    visible={live.visible}
+                    viewerId={uid}
+                    quiet={quiet}
+                    collection={
+                      quiet ? "Minimal" : getRoomStyle(snapshot.room.theme_key, snapshot.room.background_url)
+                    }
+                    snapshot={snapshot}
+                    onPerson={openPerson}
+                    onSeat={setSeat}
+                    onInvite={stageInvite ? shareRoom : undefined}
+                  />
+                  {canModerate && snapshot.requests.length ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => selectPanel("requests")}
+                      style={{ alignSelf: "center", padding: 12, minHeight:44, borderRadius:22, borderWidth:1, borderColor:tone.edge, backgroundColor:tone.panel+"EC" }}
+                    >
+                      <Text style={{ color: tone.accent, fontSize: 12, fontWeight:"700" }}>
+                        {snapshot.requests.length} mic request
+                        {snapshot.requests.length === 1 ? "" : "s"} waiting
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                </ScrollView>
+              ) : null}
+            </RoomJoinEvent>
+            {!quiet && !keyboard && snapshot.room.games_enabled !== false ? (
+              <RoomActivityTiles key={snapshot.room.id} enabled foldable onActivity={openActivity} />
+            ) : null}
+            {showGift && social.giftEvents[0] ? (
+              <View
+                pointerEvents="box-none"
+                style={{ alignSelf: "center", flexShrink: 0, maxWidth: "100%" }}
               >
-                <GiftAnimation event={social.giftEvents[0]} onComplete={social.finishGift} compact />
-              </Pressable>
-            </View>
-          ) : null}
+                <Pressable
+                  accessibilityRole="button"
+                  style={{ alignSelf: "center" }}
+                  accessibilityLabel={`${social.giftEvents[0].sender} sent ${social.giftEvents[0].quantity} ${social.giftEvents[0].giftName} to ${social.giftEvents[0].recipient}. View sender's profile`}
+                  onPress={() => {
+                    void (async () => {
+                      const event = social.giftEvents[0];
+                      const receipt = await supabase
+                        .from("gift_receipts")
+                        .select(
+                          "sender_id,profiles!gift_receipts_sender_id_fkey(display_name,avatar_url,public_id,role,verified)",
+                        )
+                        .eq("id", event.id)
+                        .eq("room_id", snapshot.room.id)
+                        .maybeSingle();
+                      if (receipt.error || !receipt.data?.sender_id || !receipt.data.profiles)
+                        throw new Error("Sender profile unavailable.");
+                      const sender = receipt.data as any;
+                      openPerson(
+                        snapshot.members.find((m) => m.user_id === sender.sender_id) ?? {
+                          user_id: sender.sender_id,
+                          room_role: "listener",
+                          seat_number: null,
+                          mic_muted: true,
+                          profiles: sender.profiles,
+                        },
+                      );
+                    })().catch((e) => Alert.alert("Gift sender", e.message));
+                  }}
+                >
+                  <GiftAnimation key={social.giftEvents[0].id} event={social.giftEvents[0]} onComplete={social.finishGift} compact />
+                </Pressable>
+              </View>
+            ) : null}
+            <RoomChat
+              key={`chat:${snapshot.room.id}:${uid}:${live.session.visitId ?? "joining"}`}
+              visible={live.visible}
+              identities={social.identities}
+              roomId={snapshot.room.id}
+              visitId={live.session.visitId}
+              startedAt={visit.startedAt}
+              visitError={visit.error}
+              renderComposer={(composer, hasDraft) => (
+                <RoomActionBar
+                  composer={composer}
+                  expanded={screenWidth < 382 || fontScale >= 1.15 || hasDraft}
+                  reactionControl={
+                    <RoomReactionLayer
+                      roomId={snapshot.room.id}
+                      userId={uid}
+                      total={social.total}
+                      enabled={snapshot.settings?.allow_reactions !== false}
+                      onBurst={onHeartBurst}
+                    />
+                  }
+                  onGift={() => setGift(true)}
+                  onGames={() => openActivity("games")}
+                  onMore={() => selectPanel("more")}
+                />
+              )}
+              onPerson={openPerson}
+              onReport={(m) =>
+                navigation.navigate("Safety", {
+                  roomId: snapshot.room.id,
+                  userId: m.user_id,
+                  messageId: m.id,
+                })
+              }
+            />
+          </RoomReactionsProvider>
         </View>
         {/* Animate above the seats, chat and dock. Touches pass through to the room. */}
         <View
@@ -633,19 +671,13 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
         title={titles[panel ?? ""] ?? "Room"}
         visible={!!panel}
         onClose={() => setPanel(null)}
-        scroll={panel !== "audience" && panel !== "admins" && panel !== "supporters"}
+        scroll={panel !== "audience" && panel !== "speakers" && panel !== "admins" && panel !== "supporters"}
       >
         {panel === "more" ? (
           <>
             <View style={{ flexDirection: "row", gap: 8 }}>
               <View style={{ flex: 1 }}>
-                <Action
-                  label="Share room"
-                  onPress={() => {
-                    setPanel(null);
-                    setShare(true);
-                  }}
-                />
+                <Action label="Share room" onPress={shareRoom} />
               </View>
               <View style={{ flex: 1 }}>
                 <Action label="People" onPress={() => setPanel("audience")} />
@@ -743,8 +775,12 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
             {host ? <Action label="End room for everyone" danger onPress={end} /> : null}
           </>
         ) : null}
-        {panel === "audience" || panel === "admins" ? (
-          <AudiencePanel tab={panel === "admins" ? "Admins" : "Audience"} onPerson={openPerson} />
+        {panel === "audience" || panel === "admins" || panel === "speakers" ? (
+          <AudiencePanel
+            key={panel}
+            tab={panel === "admins" ? "Admins" : panel === "speakers" ? "On mic" : "Audience"}
+            onPerson={openPerson}
+          />
         ) : null}
         {panel === "supporters" ? <ContributionPanel onPerson={openPerson} /> : null}
         {panel === "requests" ? <MicRequestPanel onPerson={openPerson} /> : null}
@@ -758,10 +794,7 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
               setPanel(null);
               setEditor(true);
             }}
-            onShare={() => {
-              setPanel(null);
-              setShare(true);
-            }}
+            onShare={shareRoom}
           />
         ) : null}
         {panel === "music" ? <RoomMusicPanel /> : null}
@@ -773,34 +806,19 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
           </>
         ) : null}
         {panel === "info" ? (
-          <>
-            <Text style={s.title}>{snapshot.room.name}</Text>
-            <Text style={[s.muted, { marginVertical: 12 }]}>
-              Room {snapshot.room.room_id} · {snapshot.room.category} · {snapshot.room.language_code}
-            </Text>
-            <Text style={s.text}>
-              {snapshot.room.description || "A place to talk, listen and spend time together."}
-            </Text>
-            {snapshot.settings?.announcement ? (
-              <>
-                <Text style={s.section}>ANNOUNCEMENT</Text>
-                <Text style={s.text}>{snapshot.settings.announcement}</Text>
-              </>
-            ) : null}
-            <Action
-              label="View host"
-              onPress={() => {
-                const p = snapshot.members.find((m) => m.user_id === snapshot.room.created_by);
-                if (p) openPerson(p);
-                else {
-                  setPanel(null);
-                  navigation.navigate("MemberProfile", {
-                    userId: snapshot.room.created_by,
-                  });
-                }
-              }}
-            />
-          </>
+          <RoomProfile
+            snapshot={snapshot}
+            viewerId={uid}
+            hearts={social.total}
+            onHost={viewHost}
+            onPerson={openPerson}
+            onAudience={() => selectPanel("audience")}
+            onSpeakers={() => selectPanel("speakers")}
+            onSupporters={() => selectPanel("supporters")}
+            onShare={!snapshot.room.is_private || host || ["owner", "super_admin"].includes(profile?.role ?? "")
+              ? shareRoom : undefined}
+            onEdit={host ? () => selectPanel("settings") : undefined}
+          />
         ) : null}
       </Sheet>
       {person && roomInFront && !invitation ? (
@@ -889,6 +907,9 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
           });
           social.rememberGift({
             id: result.receipt_id,
+            senderId: uid,
+            recipientId: to,
+            giftId: g.id,
             giftName: g.name,
             artwork: g.artwork_key,
             sender: profile?.display_name ?? "You",

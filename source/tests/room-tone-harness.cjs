@@ -14,6 +14,6 @@ function load(file, resolve) {
   new Function("module", "exports", "require", code)(mod, mod.exports, resolve);
   return mod.exports;
 }
-const themes = load("roomThemes.ts", (id) => (id.endsWith(".png") ? 1 : require(id)));
+const themes = load("roomThemes.ts", (id) => (/\.(png|jpe?g)$/.test(id) ? 1 : require(id)));
 const context = load("RoomTone.tsx", (id) => (id === "./roomThemes" ? themes : require(id)));
 module.exports = { ...context, themes };

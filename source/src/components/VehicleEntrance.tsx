@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, AppState, Easing, Image, ImageSourcePropType, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, Easing, Image, ImageSourcePropType, StyleSheet, View } from 'react-native';
 import { entranceDurationMs } from './entrancePlayback';
 import { requiredVehicleArtwork, VehicleEntranceScene } from './VehicleEntranceScene';
 import { VEHICLE_ART } from './vehicleEntranceTextures';
@@ -23,10 +23,11 @@ export const VehicleEntrance = memo(function VehicleEntrance({
   const clip = vehicleEntranceClip(variant);
   const poster = VEHICLE_ART[clip.shots[clip.poster].art];
   const required = useMemo(() => requiredVehicleArtwork(clip), [clip]);
-  const viewport = useWindowDimensions();
-  const [bounds, setBounds] = useState({ width: viewport.width, height: Math.min(230, viewport.height) });
-  const stage = useMemo(() => vehicleStageSize(bounds.width, compact ? 170 : bounds.height, compact),
-    [bounds.width, bounds.height, compact]);
+  // The actual stage can be a narrow ribbon. Avoid creating a window-sized
+  // animation graph only to tear it down as soon as the first layout arrives.
+  const [bounds, setBounds] = useState<{ width: number; height: number } | null>(null);
+  const stage = useMemo(() => bounds && vehicleStageSize(bounds.width, bounds.height, compact, variant),
+    [bounds, compact, variant]);
   const [phase] = useState(() => new Animated.Value(0));
   const [reduced, setReduced] = useState<boolean | null>(null);
   const [active, setActive] = useState(AppState.currentState === 'active');
@@ -98,14 +99,14 @@ export const VehicleEntrance = memo(function VehicleEntrance({
   return <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
     style={compact ? styles.preview : styles.overlay} onLayout={({ nativeEvent }) => {
       const { width, height } = nativeEvent.layout;
-      if (width > 0 && height > 0) setBounds(previous => previous.width === width && previous.height === height ? previous : { width, height });
+      if (width > 0 && height > 0) setBounds(previous => previous?.width === width && previous.height === height ? previous : { width, height });
     }}>
-    {reduced === true
+    {stage && reduced !== null && (reduced
       ? <Image testID="vehicle-entrance-still" source={poster} fadeDuration={0} resizeMode="contain"
           style={{ position: 'absolute', top: stage.top, left: (stage.width - stage.size) / 2,
             width: stage.size, height: stage.size / 2, opacity: visible ? 1 : 0 }}
           onLoad={() => onReady(poster)} onError={artError}/>
-      : <VehicleEntranceScene {...{ variant, phase, clip, stage, onReady, visible }} onError={artError}/>}
+      : <VehicleEntranceScene {...{ variant, phase, clip, stage, onReady, visible, compact }} onError={artError}/>)}
   </View>;
 });
 

@@ -74,7 +74,7 @@ export function resolveFrameVariant(sku: string, name = ""): FrameVariant {
 }
 /** One native clock drives all the decorations on a seat. The portrait is
  * never a child of a moving view. Catalog grids opt out of all clocks. */
-function useFrameClock(duration: number) {
+export function useFrameClock(duration: number) {
   const [active, setActive] = useState(false);
   const [reduced, setReduced] = useState(true);
   const enabled = duration > 0;
@@ -172,7 +172,7 @@ export const AnimatedSeatFrame = memo(function AnimatedSeatFrame({
   const phase = useFrameClock(duration);
   const opening =
     milestone?.portrait.diameter ??
-    diameter * (jewel ? JEWEL_OPENING : sovereign ? 0.645 : rank ? 0.738 : 0.755);
+    diameter * (jewel ? ("opening" in jewel.colors ? jewel.colors.opening : JEWEL_OPENING) : sovereign ? 0.645 : rank ? 0.738 : 0.755);
   const portraitLeft = milestone?.portrait.left ?? (diameter - opening) / 2;
   const portraitTop = milestone?.portrait.top ?? (diameter - opening) / 2;
   return (

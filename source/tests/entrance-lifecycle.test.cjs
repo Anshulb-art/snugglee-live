@@ -1,6 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),ts=require('typescript');
 const React=require('react'),{create,act}=require('react-test-renderer');
 global.IS_REACT_ACT_ENVIRONMENT=true;
+const hypercarDuration = 8000, watchdogDeadline = hypercarDuration + 250;
 function runtime(reduced=false,sovereign=false){
  let clock=0,id=0,tree;const timers=new Map(),frames=new Map(),motions=[],listeners={},values=[];
  class Value{constructor(value){this.value=value;values.push(this)}setValue(value){this.value=value}interpolate(config){return config}}
@@ -13,16 +14,16 @@ function runtime(reduced=false,sovereign=false){
  return api;
 }
 test('atlas waits for load, updates locally, and watchdog completes once if animation frames stop',async()=>{
- const h=runtime();let completed=0;try{await h.mount({onComplete:()=>completed++});assert.equal(h.frames.size,0);await h.load();assert.equal(h.motions.length,1);assert.equal(h.motions[0].config.useNativeDriver,true);assert.equal(h.motions[0].config.isInteraction,false);await h.frame(0);await h.frame(1000);assert.equal(h.frames.size,1);await h.time(6750);assert.equal(completed,1);assert.equal(h.frames.size,0);assert.equal(h.motions[0].stopped,true);await h.time(10000);assert.equal(completed,1)}finally{await h.close()}
+ const h=runtime();let completed=0;try{await h.mount({onComplete:()=>completed++});assert.equal(h.frames.size,0);await h.load();assert.equal(h.motions.length,1);assert.equal(h.motions[0].config.useNativeDriver,true);assert.equal(h.motions[0].config.isInteraction,false);await h.frame(0);await h.frame(1000);assert.equal(h.frames.size,1);await h.time(watchdogDeadline-1);assert.equal(completed,0);await h.time(watchdogDeadline);assert.equal(completed,1);assert.equal(h.frames.size,0);assert.equal(h.motions[0].stopped,true);await h.time(10000);assert.equal(completed,1)}finally{await h.close()}
 });
 test('repeated artwork errors cannot advance the entrance queue more than once',async()=>{
  const h=runtime();let errors=0,completed=0;try{await h.mount({onComplete:()=>completed++,onError:()=>errors++});const fail=h.tree.root.findByType('Image').props.onError;await act(()=>{fail();fail()});await h.time(12000);assert.equal(errors,1);assert.equal(completed,1);assert.equal(h.frames.size,0)}finally{await h.close()}
 });
 test('reduced-motion previews are static with no animation frame loop',async()=>{
- const h=runtime(true);try{await h.mount({compact:true,loop:true});await h.load();assert.equal(h.frames.size,0);assert.equal(h.motions.length,0);assert.equal(h.values[0].value,.5);assert.equal(h.timers.size,0);const image=h.tree.root.findByType('Image');assert.equal(Math.abs(image.props.style.left),0);assert.ok(Math.abs(image.props.style.top+(2+require('../src/components/entrancePlayback').entranceContentRect('hypercar').y)*image.props.style.height/4)<1e-9,'static preview uses the same middle-frame poster and content crop as collections')}finally{await h.close()}
+ const h=runtime(true);try{await h.mount({compact:true,loop:true});await h.load();assert.equal(h.frames.size,0);assert.equal(h.motions.length,0);assert.equal(h.values[0].value,.5);assert.equal(h.timers.size,0);const image=h.tree.root.findByType('Image');assert.equal(Math.abs(image.props.style.left),0);assert.ok(Math.abs(image.props.style.top+(2+require('../src/components/entrancePlayback').entranceContentRect('hypercar').y)*image.props.style.height/4)<1e-9,'static atlas preview uses the middle frame and retains its content crop')}finally{await h.close()}
 });
 test('reduced-motion room entrance completes on its deadline without frame rendering',async()=>{
- const h=runtime(true);let completed=0;try{await h.mount({onComplete:()=>completed++});await h.load();await h.time(6499);assert.equal(completed,0);await h.time(6500);assert.equal(completed,1);assert.equal(h.frames.size,0)}finally{await h.close()}
+ const h=runtime(true);let completed=0;try{await h.mount({onComplete:()=>completed++});await h.load();await h.time(hypercarDuration-1);assert.equal(completed,0);await h.time(hypercarDuration);assert.equal(completed,1);assert.equal(h.frames.size,0)}finally{await h.close()}
 });
 test('minimizing ends an ephemeral room entrance and never replays it on return',async()=>{
  const h=runtime();let completed=0;try{await h.mount({onComplete:()=>completed++});await h.load();await act(()=>h.listeners.app('background'));assert.equal(completed,1);assert.equal(h.frames.size,0);await act(()=>h.listeners.app('active'));assert.equal(h.motions.length,1);assert.equal(completed,1)}finally{await h.close()}
@@ -33,7 +34,7 @@ test('store preview pauses in background and resumes only while visible',async()
  assert.equal(h.frames.size,0);assert.equal(h.timers.size,0);
 });
 test('changing layout preserves the original deadline and latest completion callback',async()=>{
- const h=runtime();let first=0,last=0;try{await h.mount({onComplete:()=>first++});await h.load();await h.frame(1000);await h.update({onComplete:()=>last++});await act(()=>h.tree.root.findAllByType('View').find(v=>v.props.onLayout).props.onLayout({nativeEvent:{layout:{width:320}}}));assert.equal(h.motions.at(-1).config.duration,5500);await h.time(6750);assert.equal(first,0);assert.equal(last,1)}finally{await h.close()}
+ const h=runtime();let first=0,last=0;try{await h.mount({onComplete:()=>first++});await h.load();await h.frame(1000);await h.update({onComplete:()=>last++});await act(()=>h.tree.root.findAllByType('View').find(v=>v.props.onLayout).props.onLayout({nativeEvent:{layout:{width:320}}}));assert.equal(h.motions.at(-1).config.duration,hypercarDuration-1000);await h.time(watchdogDeadline);assert.equal(first,0);assert.equal(last,1)}finally{await h.close()}
 });
 
 test('sovereign native completion fallback is bounded and background never replays it',async()=>{

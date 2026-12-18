@@ -7,7 +7,7 @@ const React = require('react');
 const { create, act } = require('react-test-renderer');
 global.IS_REACT_ACT_ENVIRONMENT = true;
 
-function runtime({ os = 'android', roomAction = async () => ({ roomId: 'new-room' }), signedIn = true } = {}) {
+function runtime({ os = 'android', roomAction = async () => ({ roomId: 'new-room' }), signedIn = true, savedRoomScene = async () => null, owner = () => 'viewer' } = {}) {
   const cache = new Map(), alerts = [];
   const native = {
     KeyboardAvoidingView: 'KeyboardAvoidingView', Platform: { OS: os }, Pressable: 'Button',
@@ -24,7 +24,8 @@ function runtime({ os = 'android', roomAction = async () => ({ roomId: 'new-room
       if (id === 'expo-status-bar') return { StatusBar: 'StatusBar' };
       if (id === 'lucide-react-native' || id.endsWith('/VoiceIcons')) return new Proxy({}, { get: (_, key) => String(key) });
       if (id.endsWith('/services/roomSession')) return { roomAction };
-      if (id.endsWith('/context/AuthContext')) return { useAuth: () => ({ session: signedIn ? { user: { id: 'viewer' } } : null }) };
+      if (id.endsWith('/services/roomBackgrounds')) return { savedRoomScene };
+      if (id.endsWith('/context/AuthContext')) return { useAuth: () => ({ session: signedIn ? { user: { id: owner() } } : null }) };
       if (id.endsWith('/components/RoomThemePicker')) return { RoomThemePicker: props => React.createElement('ThemePicker', props) };
       if (id.endsWith('/gaming/catalog')) return { gameInfo: () => ({ title: 'Jackaroo' }) };
       if (id.startsWith('.')) {
@@ -57,7 +58,7 @@ test('room essentials stay compact, with safe areas and create action outside th
     assert.equal(tree.root.findAllByType('Input').length, 1);
     assert.equal(input(tree, 'Room name').props.editable, true);
     assert.equal(tree.root.findAllByType('ThemePicker').length, 1);
-    assert.equal(tree.root.findByType('ThemePicker').props.value, 'phoenix');
+    assert.equal(tree.root.findByType('ThemePicker').props.value, 'skyloft');
     assert.equal(button(tree, 'Room options').props.accessibilityState.expanded, false);
     for (const seats of [4, 6, 8, 12]) {
       const b = button(tree, `${seats} guest mic seats`);
@@ -121,11 +122,63 @@ test('collapsing options preserves edits; turning privacy and games off sends ne
     assert.equal(input(tree, 'Private room password'), undefined);
     await act(async () => button(tree, 'Create and enter room').props.onPress());
     assert.equal(requests[0][2].password, '');
+    assert.equal(requests[0][2].theme, 'skyloft');
     assert.equal(requests[0][2].private, false);
     assert.equal(requests[0][2].games, false);
     assert.equal(requests[0][2].gifts, false);
     assert.deepEqual(routes, [['Room', { roomId: 'r', resetBackground: true }]]);
   } finally { await act(() => tree.unmount()); }
+});
+
+test('reusing a primary room preserves a saved photo or theme unless a new one is chosen', async () => {
+  for (const [photo,change] of [[true,false],[false,false],[true,true]]) {
+    const calls = [];
+    const { tree, routes } = await mount({
+      savedRoomScene:async() => ({ key:'library', displayedKey:photo?'library':'coast', photo }),
+      roomAction:async (...args) => { calls.push(args); return {roomId:'reused'}; }
+    });
+    const picker=tree.root.findByType('ThemePicker');
+    assert.equal(picker.props.savedPhoto,photo);
+    assert.equal(picker.props.value,photo?'library':'coast');
+    await act(() => input(tree, 'Room name').props.onChangeText('Upstairs'));
+    if(change) await act(() => picker.props.onChange('skyloft'));
+    await act(async () => button(tree, 'Create and enter room').props.onPress());
+    assert.equal(calls[0][2].theme,change?'skyloft':'library');
+    assert.equal(calls[0][2].background,undefined);
+    assert.equal(routes[0][1].resetBackground,change?true:undefined);
+    await act(()=>tree.unmount());
+  }
+});
+
+test('saved-theme replies from a previous account cannot change the active account’s form', async () => {
+  let owner='first', finish;
+  const { tree, Screen }=await mount({owner:()=>owner,savedRoomScene:async id => id==='first' ? new Promise(done=>{finish=done;}) : null});
+  assert.equal(tree.root.findAllByType('ThemePicker').length,0);
+  owner='second';
+  await act(async()=>tree.update(React.createElement(Screen,{route:{},navigation:{}})));
+  await act(async()=>finish({key:'royal',displayedKey:'royal',photo:true}));
+  assert.equal(tree.root.findByType('ThemePicker').props.value,'skyloft');
+  assert.ok(!tree.root.findByType('ThemePicker').props.savedPhoto);
+  await act(()=>tree.unmount());
+});
+
+test('a failed theme read offers retry or an explicit replacement without silently replacing a photo', async () => {
+  for (const replace of [false,true]) {
+    let failed=true;
+    const { tree }=await mount({savedRoomScene:async () => {
+      if(failed) throw Error('unavailable');
+      return {key:'jade',displayedKey:'jade',photo:true};
+    }});
+    await act(() => input(tree,'Room name').props.onChangeText('Upstairs'));
+    assert.ok(button(tree,'Create and enter room').props.disabled);
+    failed=false;
+    await act(async () => button(tree,replace?'Replace saved background with Sky Loft':'Retry room theme').props.onPress());
+    const picker=tree.root.findByType('ThemePicker');
+    assert.equal(picker.props.value,replace?'skyloft':'jade');
+    assert.equal(!!picker.props.savedPhoto,!replace);
+    assert.equal(button(tree,'Create and enter room').props.disabled,false);
+    await act(()=>tree.unmount());
+  }
 });
 
 test('invitation-only private rooms can keep their password empty; server validation errors retain the form for retry', async () => {

@@ -25,6 +25,7 @@ const collection = [
   ["entrance_heavenly_pegasus", "heavenly_pegasus"],
   ["entrance_infernal_rider", "infernal_rider"],
   ["entrance_kings_arrival", "kings_arrival"],
+  ["entrance_queens_arrival", "queens_arrival"],
   ["entrance_motorcycle", "motorcycle"],
   ["entrance_phoenix_rebirth", "phoenix_rebirth"],
   ["entrance_royal_yacht", "royal_yacht"],
@@ -40,20 +41,20 @@ const collection = [
   ["entrance_dragon_crown", "dragon_rider"],
   ["entrance_eclipse_run", "thunder_hypercar"],
 ];
-test("all 29 listings and three lighting editions play one known lead for 6.5 to 8 seconds", () => {
+test("all 30 listings and three lighting editions play one known lead for 6.5 to 9 seconds", () => {
   const subjects = new Set();
   for (const [sku, variant] of collection) {
     for (const label of [undefined, "Ankunft", "Motor Trike"]) {
       assert.equal(resolveEntrance(sku, label), variant, sku);
     }
     const duration = entranceDurationMs(variant);
-    assert.ok(duration >= 6500 && duration <= 8000, sku);
+    assert.ok(duration >= 6500 && duration <= 9000, sku);
     subjects.add(variant);
   }
-  assert.equal(subjects.size, 28);
-  assert.equal(new Set(collection.map((entry) => entry[0])).size, 32);
+  assert.equal(subjects.size, 29);
+  assert.equal(new Set(collection.map((entry) => entry[0])).size, 33);
 });
-test("the legacy crest and the renamed limousine use the right player", () => {
+test("retire only the crest and keep the renamed limousine", () => {
   assert.equal(resolveEntrance("entrance_sovereign_gate", "Sovereign Limousine"), "royal_limo");
   assert.equal(resolveEntrance("entrance_sovereign_gate", "Sovereign Gate"), "sovereign_gate");
 });

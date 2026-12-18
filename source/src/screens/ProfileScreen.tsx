@@ -39,7 +39,8 @@ import { Avatar } from "../components/Avatar";
 import { OfficialTag, isOfficialIdentity } from "../components/OfficialTag";
 import { LevelBadge } from "../components/LevelBadge";
 import { PhotoLightbox } from "../components/PhotoLightbox";
-import { BadgeArtKind, BadgeArtwork } from "../components/PremiumArt";
+import { BadgeCrest } from "../components/BadgeCrest";
+import { ProfileBadgeShelf, type OwnedCrest } from "../components/ProfileBadgeShelf";
 import {
   AnimatedSeatFrame,
   resolveFrameVariant,
@@ -61,10 +62,6 @@ type EquippedStyle = {
   type: string;
   sku: string;
   name: string;
-};
-type FeaturedBadge = {
-  name: string;
-  artwork_key: string;
 };
 export function ProfileScreen() {
   const { colors: palette, dark, profile: p } = useAppTheme();
@@ -93,14 +90,14 @@ export function ProfileScreen() {
   const photo = selectedPhoto?.owner === profile?.id ? selectedPhoto?.kind : null;
   const setPhoto = (kind: "avatar" | "cover" | null) => setSelectedPhoto(kind && profile ? { owner: profile.id, kind } : null);
   useEffect(() => { setSelectedPhoto(null); }, [profile?.id, focused]);
-  const [featuredBadge, setFeaturedBadge] = useState<FeaturedBadge | null>(
-    null,
-  );
+  const [badgeState, setBadgeState] = useState<{ owner: string; badges: OwnedCrest[] } | null>(null);
+  const ownedBadges = badgeState && badgeState.owner === profile?.id ? badgeState.badges : [];
+  const featuredBadge = ownedBadges.find(b => b.equipped);
   const loadIdentity = useCallback(async () => {
     const ticket = ++identityRequest.current;
     if (!profile) {
       setStyles([]);
-      setFeaturedBadge(null);
+      setBadgeState(null);
       setIdentityError(false);
       return;
     }
@@ -116,10 +113,10 @@ export function ProfileScreen() {
           .eq("equipped", true),
         supabase
           .from("user_badges")
-          .select("badge_id,equipped,badge_catalog(name,artwork_key)")
+          .select("badge_id,equipped,badge_catalog!inner(name,artwork_key,description,active)")
           .eq("user_id", profile.id)
-          .eq("equipped", true)
-          .limit(1),
+          .eq("badge_catalog.active", true)
+          .order("acquired_at", { ascending: false }),
       ].map((request) => captureProfileRequest<any>(request)));
       if (ticket !== identityRequest.current) return;
       setIdentityError(Boolean(cosmeticError || badgeError));
@@ -135,19 +132,22 @@ export function ProfileScreen() {
           equipped.push(c as EquippedStyle);
       }
       setStyles(equipped);
-      const badgeRow = (badges as any[])?.[0];
-      const badge = Array.isArray(badgeRow?.badge_catalog)
-        ? badgeRow.badge_catalog[0]
-        : badgeRow?.badge_catalog;
-      setFeaturedBadge(badge || null);
+      const eligible: OwnedCrest[] = [];
+      for (const row of badgeError ? [] : badges ?? []) {
+        const b = Array.isArray(row.badge_catalog) ? row.badge_catalog[0] : row.badge_catalog;
+        if (!b?.active || !b.artwork_key || !row.badge_id) continue;
+        if (b.artwork_key === "verified" && b.name === "Verified" && !profile.verified) continue;
+        eligible.push({ id:row.badge_id, name:b.name, description:b.description, artwork_key:b.artwork_key, equipped:row.equipped === true });
+      }
+      setBadgeState({owner:profile.id, badges:eligible});
     } catch {
       if (ticket === identityRequest.current) {
         setIdentityError(true);
         setStyles([]);
-        setFeaturedBadge(null);
+        setBadgeState(null);
       }
     }
-  }, [profile?.id]);
+  }, [profile?.id, profile?.verified]);
   // Refetch every time Profile becomes visible so Equip/Unequip changes appear immediately.
   useFocusEffect(
     useCallback(() => {
@@ -285,7 +285,7 @@ export function ProfileScreen() {
               {owner || vip?.tier ? <MembershipBadge appearance={dark?"dark":"light"} kind="vip" tier={owner ? 8 : Number(vip?.tier)} name={owner ? "VIP VIII" : vip?.name ?? undefined} /> : null}
               {owner || aristocracy?.tier ? <MembershipBadge appearance={dark?"dark":"light"} kind="aristocracy" tier={owner ? 8 : Number(aristocracy?.tier)} name={owner ? "Sovereign" : aristocracy?.name ?? undefined} /> : null}
               {featuredBadge ? <Pressable accessibilityRole="button" accessibilityLabel={`View ${featuredBadge.name} badge`} onPress={() => nav.navigate("Badges")} style={s.featuredBadge}>
-                <BadgeArtwork kind={badgeKind(featuredBadge.artwork_key)} artworkKey={featuredBadge.artwork_key} size={26} /><Text style={s.featuredBadgeText}>{featuredBadge.name}</Text>
+                <BadgeCrest name={featuredBadge.name} artworkKey={featuredBadge.artwork_key} size={26} /><Text style={s.featuredBadgeText}>{featuredBadge.name}</Text>
               </Pressable> : null}
             </View> : null}
           </View>
@@ -308,6 +308,7 @@ export function ProfileScreen() {
           </View>
           <View style={s.equippedFooter}><Text style={s.equippedMeta}>Mic · {micSkin?.name || "Classic"}</Text><Text style={s.equippedMeta}>Chat · {bubble?.name || "Classic"}</Text></View>
         </ProfileSection>
+        <ProfileBadgeShelf userId={profile.id} badges={ownedBadges} />
         <ProfileHighlights key={profile.id} userId={profile.id} onGifts={() => nav.navigate("GiftsReceived")} onSupporters={() => nav.navigate("TopGifters")} onPerson={userId => nav.navigate("MemberProfile", { userId })} />
         <ProfileSection title="Memberships">
           <View style={s.membershipCards}>
@@ -335,7 +336,6 @@ export function ProfileScreen() {
     </View>
   </ProfileTheme.Provider>;
 }
-function badgeKind(key: string): BadgeArtKind { return key === "verified" ? "verified" : key === "champion" || key === "spark" ? "champion" : key === "gifter" ? "gifter" : "vip"; }
 function AwardIcon() {
   const { profile: p } = useAppTheme();
  return <Medal size={22} color={p.accent} />; }

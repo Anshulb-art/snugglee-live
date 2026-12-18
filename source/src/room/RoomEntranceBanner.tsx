@@ -2,8 +2,9 @@ import React, { useEffect, useMemo, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from "react-native";
 import { Avatar } from "../components/Avatar";
 import { AnimatedSeatFrame, resolveFrameVariant } from "../components/AvatarFrame";
-import { hasArrivalFilm } from "../components/entrancePlayback";
-import { FilmSurround, filmInk, FilmMatte, ArrivalCurtain } from "./ArrivalAccents";
+import { RoyalArrivalPoster } from "../components/AnimatedEntranceSequence";
+import { isRoyalArrival } from "../components/entrancePlayback";
+import { FilmSurround, filmInk, FilmMatte } from "./ArrivalAccents";
 import { classicEntranceSpec } from "../components/classicEntranceSpecs";
 import type { EntranceStyle } from "./entranceStyle";
 import { EntranceLandscape } from "./EntranceLandscape";
@@ -11,6 +12,7 @@ import { nobilityRank } from "../components/nobilityRanks";
 
 type Props = {
   name: string;
+  hideIdentity?: boolean;
   uri?: string | null;
   mode?: EntranceStyle;
   frameSku?: string;
@@ -34,9 +36,12 @@ const astral = { dark: "#281B55", accent: "#BAA2FF", highlight: "#EDE6FF" };
 const pearl = { dark: "#063F40", accent: "#7BF6DB", highlight: "#D9FFFA" };
 const amber = { dark: "#452710", accent: "#F6C370", highlight: "#FFF0BF" };
 function material(variant: string): Finish {
-  if (/blossom/.test(variant)) return rose;
+  if (variant === "queens_arrival") return { dark: "#093832", accent: "#8DDCC4", highlight: "#FFE6AB" };
+  if (/blossom|motor_trike/.test(variant)) return rose;
   if (/rosso|red_/.test(variant)) return { dark: "#440F1D", accent: "#FC475B", highlight: "#FFD9BA" };
-  if (/blazing|infernal|phoenix|dragon|red_|motor_trike/.test(variant)) return ember;
+  if (/angelic|private_jet/.test(variant)) return amber;
+  if (/dragon/.test(variant)) return { dark: "#0B294C", accent: "#73B4FF", highlight: "#FADCAE" };
+  if (/blazing|infernal|phoenix|red_/.test(variant)) return ember;
   if (/galaxy|star|shadow|midnight|sovereign_gate/.test(variant)) return astral;
   if (/pearl|yacht/.test(variant)) return pearl;
   if (
@@ -89,6 +94,7 @@ function sample(time: number, input: number[], output: number[]) {
 }
 
 export function RoomEntranceBanner({
+  hideIdentity = false,
   name,
   uri,
   frameSku,
@@ -137,7 +143,7 @@ export function RoomEntranceBanner({
         : sku === "entrance_eclipse_run"
           ? { dark: "#341766", accent: "#945AFF", highlight: "#E2D6FF" }
           : sku === "level_50_signature_entrance"
-            ? rose
+            ? amber
             : variant || !rank
               ? material(variant || "unknown")
               : rank;
@@ -157,19 +163,27 @@ export function RoomEntranceBanner({
   const slim = mode === "banner" && !compact;
   const full = mode === "cinematic" && !compact;
   const column = full && size.height >= 350;
+  const royal = isRoyalArrival(variant);
+  const titleCard = royal || slim || compact;
   const narrow = size.width < 315;
   const tall = column && size.height >= 620;
-  const avatarSize = column
-    ? tall
-      ? Math.min(119, Math.round(size.height * 0.14))
-      : 71
-    : slim || compact
-      ? narrow
-        ? 46
-        : 54
+  const avatarSize = !titleCard
+    ? column && size.height >= 485
+      ? 56
       : size.height < 210
-        ? 46
-        : 60;
+        ? 40
+        : 46
+    : column
+      ? tall
+        ? Math.min(119, Math.round(size.height * 0.14))
+        : 71
+      : slim || compact
+        ? narrow
+          ? 46
+          : 54
+        : size.height < 210
+          ? 46
+          : 60;
   const accent = finish.highlight;
   const sign = classicEntranceSpec(variant)?.direction === "left" ? -1 : 1;
   const distance = sign * size.width;
@@ -216,7 +230,7 @@ export function RoomEntranceBanner({
     <View
       style={{
         flexShrink: 1,
-        alignItems: column ? "center" : "flex-start",
+        alignItems: column && royal ? "center" : "flex-start",
         maxWidth: column ? "90%" : undefined,
       }}
     >
@@ -228,30 +242,42 @@ export function RoomEntranceBanner({
         style={[
           styles.name,
           {
-            fontSize: column ? (tall ? 32 : 22) : slim || compact ? 16 : 20,
+            fontSize: !titleCard
+              ? column && tall
+                ? 21
+                : 18
+              : column
+                ? tall
+                  ? 32
+                  : 22
+                : slim || compact
+                  ? 16
+                  : 20,
             letterSpacing: column ? -0.55 : -0.3,
-            lineHeight: column ? (tall ? 40 : 29) : 23,
+            lineHeight: column && royal ? (tall ? 40 : 29) : 25,
           },
         ]}
       >
         {name}
       </Text>
-      <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        maxFontSizeMultiplier={1.15}
-        minimumFontScale={0.75}
-        style={[
-          styles.label,
-          {
-            color: accent,
-            fontSize: column ? (tall ? 12 : 10) : 10,
-            letterSpacing: column ? 2 : slim || compact ? 0.1 : 1.25,
-          },
-        ]}
-      >
-        {slim || compact ? label : label.toUpperCase()}
-      </Text>
+      {titleCard && (
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          maxFontSizeMultiplier={1.15}
+          minimumFontScale={0.75}
+          style={[
+            styles.label,
+            {
+              color: accent,
+              fontSize: column ? (tall ? 12 : 10) : 10,
+              letterSpacing: column ? 2 : slim || compact ? 0.1 : 1.25,
+            },
+          ]}
+        >
+          {slim || compact ? label : label.toUpperCase()}
+        </Text>
+      )}
     </View>
   );
   const subject = (
@@ -266,34 +292,61 @@ export function RoomEntranceBanner({
   );
   // Camera movement is authored in the frames. A second moving parent would
   // move the horizon, obscure the vehicle and unseat the member's name.
-  const movie = !compact && hasArrivalFilm(variant);
-  const titleHeight = size.height < 210 ? 50 : 64;
-  const shotWidth = Math.max(
+
+  const titleHeight = hideIdentity && !royal ? 0 : !titleCard ? avatarSize + 4 : size.height < 210 ? 50 : 64;
+  // Reserve the bottom controls even in a short, wide cinematic preview.
+  const availableHeight = full && !column ? size.height * 0.79 - 36 : size.height;
+  const royalWidth = Math.max(
     1,
     Math.min(
       size.width,
       670,
-      (column ? size.height * (tall ? 0.412 : 0.49) : size.height - titleHeight + 3) * 1.75,
+      (column ? size.height * (tall ? 0.412 : 0.346) : availableHeight - titleHeight + 3) * 1.75,
     ),
   );
-  const shotHeight = shotWidth / 1.75;
-  const shotTop = column
-    ? size.height * (tall ? 0.535 : 0.68) - shotHeight / 2
-    : titleHeight - 3 + Math.max(0, size.height - titleHeight + 3 - shotHeight) / 2;
+  const royalHeight = royalWidth / 1.75;
+  const royalTop = column
+    ? size.height * 0.535 - royalHeight / 2
+    : titleHeight - 3 + Math.max(0, availableHeight - titleHeight + 3 - royalHeight) / 2;
   const bannerShot = Math.min(size.width * 0.42, size.height * 1.75);
-  const shot = movie ? (
+  // The hero now has its own bounds. A tall angel can use the full square
+  // while a wide car retains a landscape gate with its original proportions.
+  const square =
+    /^(angelic_ascension|blossom_love|celestial_sovereign|dragon_rider|galaxy_portal|heavenly_pegasus|infernal_rider|phoenix_rebirth|shadow_reaper|storm_titan)$/.test(
+      variant,
+    );
+  const gate = square ? 1 : /^(private_jet|royal_yacht)$/.test(variant) ? 0.66 : 1 / 1.75;
+  const nameTop = hideIdentity && !royal ? 0 : column ? size.height * (tall ? 0.16 : 0.1) : 0;
+  const start = nameTop + titleHeight;
+  const limit = Math.max(start + 1, column ? size.height * 0.79 - 38 : availableHeight);
+  const stageWidth = slim ? bannerShot : royal ? royalWidth : Math.min(size.width, 670);
+  const shotHeight = slim
+    ? bannerShot / 1.75
+    : royal
+      ? royalHeight
+      : Math.min(stageWidth * gate, limit - start);
+  const shotTop = royal ? royalTop : start + (limit - start - shotHeight) * 0.5;
+  const shot = !compact ? (
     <View
       testID="arrival-movie-window"
       style={{
         position: "absolute",
-        left: slim ? size.width - bannerShot : (size.width - shotWidth) / 2,
+        left: slim ? hideIdentity ? (size.width - bannerShot) / 2 : size.width - bannerShot : (size.width - stageWidth) / 2,
         top: slim ? (size.height - bannerShot / 1.75) / 2 : shotTop,
-        width: slim ? bannerShot : shotWidth,
-        height: slim ? bannerShot / 1.75 : shotHeight,
+        width: stageWidth,
+        height: shotHeight,
       }}
     >
-      {subject}
-      <FilmMatte horizontal={slim} />
+      {royal ? (
+        <>
+          {subject}
+          <FilmMatte horizontal={slim} />
+        </>
+      ) : (
+        <EntranceLandscape variant={variant} sku={sku} phase={phase} width={stageWidth} height={shotHeight}>
+          {subject}
+        </EntranceLandscape>
+      )}
     </View>
   ) : null;
   return (
@@ -324,107 +377,43 @@ export function RoomEntranceBanner({
             styles.ribbon,
             {
               transform: [{ translateX: compact ? 0 : carry }],
-              paddingRight: movie ? bannerShot - 4 : slim ? "34%" : 18,
-              backgroundColor: filmInk,
-              borderRadius: slim ? size.height / 2 : 24,
+              paddingRight: slim ? bannerShot - 4 : 18,
+              backgroundColor: royal || !variant ? filmInk : "transparent",
+              borderRadius: !royal && variant ? 0 : slim ? size.height / 2 : 24,
               borderColor: finish.accent + "66",
-              borderWidth: 1,
+              borderWidth: royal || !variant ? 1 : 0,
               overflow: "hidden",
             },
           ]}
         >
-          {movie ? (
-            shot
-          ) : slim ? (
-            <View
-              style={{
-                position: "absolute",
-                right: 0,
-                width: "36%",
-                top: 1,
-                bottom: 1,
-              }}
-            >
-              {subject}
+          {shot}
+          {!hideIdentity && portrait}
+          {!hideIdentity && person}
+          {compact && still && isRoyalArrival(variant) && size.width >= 300 ? (
+            <View style={{ marginLeft: "auto" }}>
+              <RoyalArrivalPoster variant={variant} width={size.width < 345 ? 84 : 98} />
             </View>
           ) : null}
-          {portrait}
-          {person}
         </Animated.View>
       ) : (
         <>
-          {column && !movie && <ArrivalCurtain finish={finish} phase={phase} />}
-          {movie ? (
+          {royal && (
             <FilmSurround
               top={Math.max(0, (shotTop - 1) / size.height)}
               end={Math.min(1, (shotTop + shotHeight + 1) / size.height)}
               accent={finish.accent}
               full={column}
             />
-          ) : (
-            <View
-              style={
-                column
-                  ? {
-                      position: "absolute",
-                      left: 0,
-                      right: 0,
-                      top: tall ? "33%" : "34%",
-                      bottom: tall ? "19%" : 0,
-                    }
-                  : StyleSheet.absoluteFill
-              }
-            >
-              <EntranceLandscape variant={variant} sku={sku} phase={phase} finish={finish} />
-            </View>
           )}
-          <Animated.View
-            testID={full ? "arrival-cinematic" : "arrival-ride"}
-            style={
-              movie
-                ? StyleSheet.absoluteFill
-                : [
-                    column
-                      ? {
-                          position: "absolute",
-                          left: 0,
-                          right: 0,
-                          top: tall ? "39%" : "43%",
-                          bottom: tall ? "25%" : "6%",
-                        }
-                      : {
-                          position: "absolute",
-                          left: 0,
-                          right: 0,
-                          top: titleHeight - 4,
-                          bottom: 2,
-                        },
-                    {
-                      transform: [
-                        {
-                          translateX: column
-                            ? 0
-                            : tween(
-                                [0, 0.25, 0.76, 1],
-                                [-0.045, 0, 0, 0.048].map((x) => distance * x),
-                              ),
-                        },
-                        {
-                          scale: tween([0, 0.19, 0.63, 0.88, 1], [0.89, 0.98, 1, 0.993, 1.015]),
-                        },
-                      ],
-                    },
-                  ]
-            }
-          >
-            {movie ? shot : subject}
-          </Animated.View>
-          {column ? (
+          <View testID={full ? "arrival-cinematic" : "arrival-ride"} style={StyleSheet.absoluteFill}>
+            {shot}
+          </View>
+          {column && royal ? (
             <Animated.View
               testID="arrival-spotlight"
               style={{
                 position: "absolute",
-                top: tall ? "12%" : "3%",
+                top: tall ? "12%" : size.height >= 485 ? "13%" : "5%",
                 left: 12,
                 right: 12,
                 alignItems: "center",
@@ -439,17 +428,17 @@ export function RoomEntranceBanner({
                 ],
               }}
             >
-              {portrait}
-              {person}
+              {!hideIdentity && portrait}
+              {!hideIdentity && person}
             </Animated.View>
           ) : (
             <Animated.View
-              testID="arrival-travel-tag"
+              testID={column ? "arrival-spotlight" : "arrival-travel-tag"}
               style={[
                 styles.ribbon,
                 {
                   position: "absolute",
-                  top: 0,
+                  top: nameTop,
                   alignSelf: "center",
                   height: titleHeight,
                   width: "96%",
@@ -464,8 +453,8 @@ export function RoomEntranceBanner({
                 },
               ]}
             >
-              {portrait}
-              {person}
+              {!hideIdentity && portrait}
+              {!hideIdentity && person}
             </Animated.View>
           )}
         </>

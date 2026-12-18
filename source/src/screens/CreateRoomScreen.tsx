@@ -1,7 +1,8 @@
 import { useAppTheme, useThemeStyles, type AppPalette } from "../theme/appearance";
 import { Users } from "../components/VoiceIcons";
 import { roomAction } from "../services/roomSession";
-import React, { useRef, useState } from "react";
+import { savedRoomScene } from "../services/roomBackgrounds";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet,
   Switch, Text, TextInput, View,
@@ -25,19 +26,44 @@ const langs = [
   ["hi", "हिन्दी"], ["de", "Deutsch"],
 ];
 
-export function CreateRoomScreen({
-  navigation, route,
-}: NativeStackScreenProps<RootStackParamList, "CreateRoom">) {
+type Props = NativeStackScreenProps<RootStackParamList, "CreateRoom">;
+export function CreateRoomScreen(props: Props) {
+  const { session } = useAuth();
+  const owner = session?.user.id ?? "";
+  return <CreateRoomForm key={owner} owner={owner} {...props} />;
+}
+
+function CreateRoomForm({ navigation, route, owner }: Props & { owner: string }) {
   const { dark, tokens: colors } = useAppTheme();
   const s = useThemeStyles(buildStyles);
 
-  const { session } = useAuth();
   const insets = useSafeAreaInsets();
   const selectedGame = route?.params?.game;
   const [name, setName] = useState(selectedGame ? `${gameInfo(selectedGame).title} room` : "");
   const [description, setDescription] = useState("");
   const [language, setLanguage] = useState("en");
-  const [theme, setTheme] = useState("phoenix");
+  const [choice, setChoice] = useState<string>();
+  const [previous, setPrevious] = useState<Awaited<ReturnType<typeof savedRoomScene>>>();
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, retry] = useState(0);
+  const present = useRef(false);
+  useEffect(() => {
+    if (!owner) return;
+    const request = new AbortController();
+    let active = true;
+    present.current = true;
+    const timer = setTimeout(() => {
+      active = false;
+      request.abort();
+      setLoadFailed(true);
+    }, 9000);
+    savedRoomScene(owner, request.signal)
+      .then(saved => { if (active) setPrevious(saved); })
+      .catch(() => { if (active) setLoadFailed(true); })
+      .finally(() => clearTimeout(timer));
+    return () => { active = false; present.current = false; clearTimeout(timer); request.abort(); };
+  }, [owner, attempt]);
+  const theme = choice ?? previous?.key ?? "skyloft";
   const [seats, setSeats] = useState(8);
   const [privateRoom, setPrivateRoom] = useState(false);
   const [password, setPassword] = useState("");
@@ -46,10 +72,11 @@ export function CreateRoomScreen({
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const creating = useRef(false);
+  const disabled = !owner || saving || !name.trim() || previous === undefined;
   const selectedLanguage = langs.find(([code]) => code === language)?.[1] ?? "English";
 
   const create = async () => {
-    if (creating.current || !session?.user || !name.trim()) return;
+    if (!present.current || creating.current || disabled) return;
     creating.current = true;
     try {
       setSaving(true);
@@ -59,11 +86,13 @@ export function CreateRoomScreen({
         password: privateRoom ? password : "", games, gifts,
       });
       const roomId = result.roomId as string;
+      if (!present.current) return;
       navigation.replace("Room", {
-        roomId, resetBackground: true, ...(games && selectedGame ? { game: selectedGame } : {}),
+        roomId, ...(!previous || choice ? {resetBackground: true} : {}),
+        ...(games && selectedGame ? { game: selectedGame } : {}),
       });
     } catch (e: any) {
-      Alert.alert("Room could not be created", e?.message ?? "Try again.");
+      if (present.current) Alert.alert("Room could not be created", e?.message ?? "Try again.");
     } finally {
       creating.current = false;
       setSaving(false);
@@ -101,7 +130,24 @@ export function CreateRoomScreen({
           returnKeyType="done" style={s.input} />
 
         <Label text="Room atmosphere" />
-        <RoomThemePicker value={theme} onChange={setTheme} disabled={saving} />
+        {loadFailed ? (
+          <View style={{gap: 8}}>
+            <Text style={s.helper}>Couldn’t load your saved room background.</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Retry room theme"
+              style={s.gameNote} onPress={() => { setLoadFailed(false); retry(n => n + 1); }}>
+              <Text style={s.gameText}>Try again</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Replace saved background with Sky Loft"
+              style={s.gameNote} onPress={() => { setLoadFailed(false); setPrevious(null); }}>
+              <Text style={s.gameText}>Replace saved background with Sky Loft</Text>
+            </Pressable>
+          </View>
+        ) : previous === undefined ? (
+          <Text style={s.helper}>Checking your saved room theme…</Text>
+        ) : (
+          <RoomThemePicker value={choice ?? previous?.displayedKey ?? theme}
+            savedPhoto={!choice && previous?.photo} onChange={setChoice} disabled={saving} />
+        )}
 
         <View style={s.labelRow}>
           <Label text="Guest mic seats" />
@@ -187,9 +233,9 @@ export function CreateRoomScreen({
 
       <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
         <Pressable accessibilityRole="button" accessibilityLabel="Create and enter room"
-          accessibilityState={{ disabled: saving || !name.trim(), busy: saving }}
-          disabled={saving || !name.trim()} onPress={create}
-          style={[s.go, (!name.trim() || saving) && s.goDisabled]}>
+          accessibilityState={{ disabled, busy: saving }}
+          disabled={disabled} onPress={create}
+          style={[s.go, disabled && s.goDisabled]}>
           <Text style={s.goText}>{saving ? "Creating…" : "Create & enter room"}</Text>
         </Pressable>
       </View>

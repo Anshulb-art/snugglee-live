@@ -6,6 +6,8 @@ type ToneKey = LiveThemeKey | "quiet" | "photo";
 // Sample the shaded part of the scene for controls and its brightest detail for focus.
 // Avoid sampling remote photos. Legibility must not depend on network or image brightness.
 const materials = {
+  lantern: ["#1B1428", "#492B44", "#FFDC9D"],
+  skyloft: ["#190D21", "#4A223C", "#FFD18B"],
   library: ["#25110A", "#57260F", "#FFCE76"],
   coast: ["#031826", "#104658", "#84EBDD"],
   arcade: ["#140625", "#44205F", "#FF9BD9"],

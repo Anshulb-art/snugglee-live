@@ -1,19 +1,231 @@
-import { useAppTheme, useThemeStyles, type AppPalette } from "../theme/appearance";
-import { safeRNChild } from '../components/SafeRNChild';
-import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { ArrowLeft, Crown, Medal, Trophy } from 'lucide-react-native';
-import { Avatar } from '../components/Avatar';
-import { RootStackParamList } from '../navigation/RootNavigator';
-import { supabase } from '../services/supabase';
-type Track = 'user' | 'host' | 'gifter';
-export function RankingsScreen({ navigation }: NativeStackScreenProps<RootStackParamList, 'Rankings'>) {
-  const { clean, dark } = useAppTheme();
-  const s = useThemeStyles(buildStyles);
- const [track, setTrack] = useState<Track>('user'); const [rows, setRows] = useState<any[]>([]); useEffect(() => { (async () => { const col = `${track}_points`; const { data: l } = await supabase.from('level_progress').select(`user_id,${col}`).order(col, { ascending: false }).limit(50); const ids = (l || []).map((x: any) => x.user_id); if (!ids.length) {
-    setRows([]);
-    return;
-} const { data: p } = await supabase.from('profiles').select('id,display_name,username,avatar_url,verified,public_id').in('id', ids); const map = new Map((p || []).map((x: any) => [x.id, x])); setRows((l || []).map((x: any) => ({ ...x, profile: map.get(x.user_id), points: x[col] }))); })(); }, [track]); return <ScrollView style={s.root} contentContainerStyle={s.content}><StatusBar style={dark ? "light":"dark"}/><View style={s.head}><Pressable onPress={() => navigation.goBack()} style={s.back}><ArrowLeft size={23} color={clean.text}/></Pressable><View><Text style={s.title}>Rankings</Text><Text style={s.sub}>User · Host · Gifter</Text></View><View style={{ width: 42 }}/></View><View style={s.tabs}>{safeRNChild((['user', 'host', 'gifter'] as Track[]).map(t => <Pressable key={t} onPress={() => setTrack(t)} style={[s.tab, track === t && s.tabOn]}><Text style={[s.tabText, track === t && s.tabTextOn]}>{t.toUpperCase()}</Text></Pressable>))}</View>{safeRNChild(rows.length ? <><View style={s.podium}>{safeRNChild(rows.slice(0, 3).map((r, i) => <View key={r.user_id} style={[s.podiumItem, i === 0 && s.podiumFirst]}><View style={s.medalWrap}>{safeRNChild(i === 0 ? <Crown size={19} color="#B97700"/> : <Medal size={18} color={i === 1 ? '#78818A' : '#B87344'}/>)}</View><Avatar name={r.profile?.display_name || 'Member'} uri={r.profile?.avatar_url} size={i === 0 ? 66 : 56} verified={r.profile?.verified}/><Text style={s.podiumName} numberOfLines={1}>{r.profile?.display_name || 'Member'}</Text><Text style={s.podiumPts}>{Number(r.points || 0).toLocaleString()}</Text></View>))}</View><View style={s.listHead}><Trophy size={17} color={clean.gold}/><Text style={s.listHeadText}>Top 50 · all-time points</Text></View>{rows.map((r, i) => <View key={r.user_id} style={s.row}><View style={s.rank}><Text style={s.rankText}>{i + 1}</Text></View><Avatar name={r.profile?.display_name || 'Member'} uri={r.profile?.avatar_url} size={44} verified={r.profile?.verified}/><View style={{ flex: 1 }}><Text style={s.name}>{r.profile?.display_name || 'Member'}</Text><Text style={s.handle}>ID {r.profile?.public_id || '—'} · @{r.profile?.username || 'member'}</Text></View><Text style={s.points}>{Number(r.points || 0).toLocaleString()}</Text></View>)}</> : <View style={s.empty}><Text style={s.emptyEmoji}>🏆</Text><Text style={s.emptyTitle}>Ranking data will appear here</Text><Text style={s.emptyText}>The leaderboard uses real progression points, so it stays clean even before the community grows.</Text></View>)}<View style={{ height: 30 }}/></ScrollView>; }
-const buildStyles = ({ clean }: AppPalette) => StyleSheet.create({ root: { flex: 1, backgroundColor: clean.bg }, content: { paddingHorizontal: 16, paddingTop: 48, paddingBottom: 30 }, head: { height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, back: { width: 42, height: 42, borderRadius: 21, backgroundColor: clean.card, borderWidth: 1, borderColor: clean.line, alignItems: 'center', justifyContent: 'center' }, title: { color: clean.text, fontSize: 24, fontWeight: '900', textAlign: 'center' }, sub: { color: clean.text3, fontSize: 9.5, textAlign: 'center', marginTop: 2 }, tabs: { height: 46, borderRadius: 23, padding: 4, backgroundColor: clean.card, flexDirection: 'row', gap: 4, borderWidth: 1, borderColor: clean.line, marginTop: 11 }, tab: { flex: 1, borderRadius: 19, alignItems: 'center', justifyContent: 'center' }, tabOn: { backgroundColor: clean.purple }, tabText: { color: clean.text3, fontSize: 9, fontWeight: '900', letterSpacing: .7 }, tabTextOn: { color: '#fff' }, podium: { height: 178, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 12, marginTop: 18 }, podiumItem: { width: 88, alignItems: 'center', paddingBottom: 10 }, podiumFirst: { paddingBottom: 25 }, medalWrap: { width: 30, height: 30, borderRadius: 15, backgroundColor: clean.goldSoft, alignItems: 'center', justifyContent: 'center', marginBottom: 5 }, podiumName: { color: clean.text, fontSize: 10.5, fontWeight: '900', maxWidth: 84, marginTop: 6 }, podiumPts: { color: clean.text3, fontSize: 8.5, marginTop: 2 }, listHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 7, marginBottom: 8 }, listHeadText: { color: clean.text, fontSize: 13, fontWeight: '900' }, row: { height: 70, borderRadius: 17, paddingHorizontal: 11, marginBottom: 8, backgroundColor: clean.card, borderWidth: 1, borderColor: clean.line, flexDirection: 'row', alignItems: 'center', gap: 10 }, rank: { width: 28, height: 28, borderRadius: 14, backgroundColor: clean.cardSoft, alignItems: 'center', justifyContent: 'center' }, rankText: { color: clean.text2, fontSize: 9.5, fontWeight: '900' }, name: { color: clean.text, fontSize: 11.5, fontWeight: '900' }, handle: { color: clean.text3, fontSize: 8.2, marginTop: 3 }, points: { color: '#A56A00', fontSize: 10, fontWeight: '900' }, empty: { marginTop: 22, minHeight: 230, alignItems: 'center', justifyContent: 'center' }, emptyEmoji: { fontSize: 46 }, emptyTitle: { color: clean.text, fontSize: 16, fontWeight: '900', marginTop: 8 }, emptyText: { color: clean.text3, fontSize: 10.5, lineHeight: 16, textAlign: 'center', marginTop: 6, maxWidth: 300 } });
+import React, { useEffect, useState } from "react";
+import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { StatusBar } from "expo-status-bar";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { ArrowLeft, ChevronRight, RefreshCw, Trophy } from "lucide-react-native";
+import { Avatar } from "../components/Avatar";
+import { RankingPodium, type PodiumEntry } from "../components/RankingPodium";
+import { useAuth } from "../context/AuthContext";
+import type { RootStackParamList } from "../navigation/RootNavigator";
+import { supabase } from "../services/supabase";
+import { useAppTheme } from "../theme/appearance";
+
+type Props = NativeStackScreenProps<RootStackParamList, "Rankings">;
+const tracks = { user: "Members", host: "Hosts", gifter: "Gifters" } as const;
+type Track = keyof typeof tracks;
+type Entry = Omit<PodiumEntry, "onPress"> & { detail?: string; hasProfile: boolean };
+type Board = { state: "loading" | "failed" } | { state: "ready"; entries: Entry[] };
+const night = "#150F21";
+
+async function loadBoard(track: Track, signal: AbortSignal): Promise<Entry[]> {
+  const column = `${track}_points` as const;
+  const scores = await supabase.from("level_progress")
+    .select(`user_id,points:${column}`)
+    .gt(column, 0)
+    .order(column, { ascending: false })
+    .order("user_id", { ascending: true })
+    .limit(50)
+    .abortSignal(signal);
+  if (scores.error) throw scores.error;
+  if (signal.aborted || !scores.data.length) return [];
+
+  const people = await supabase.from("profiles")
+    .select("id,display_name,username,avatar_url,verified,public_id")
+    .in("id", scores.data.map((row) => row.user_id))
+    .abortSignal(signal);
+  if (people.error) throw people.error;
+  const profiles = new Map(people.data.map((person) => [person.id, person]));
+  return scores.data.map((row) => {
+    const p = profiles.get(row.user_id);
+    const detail = [p?.username ? `@${p.username}` : "", p?.public_id ? `ID ${p.public_id}` : ""]
+      .filter(Boolean).join("  ·  ");
+    return {
+      id: row.user_id,
+      points: Number(row.points),
+      name: p?.display_name || p?.username || "Member",
+      uri: p?.avatar_url,
+      verified: p?.verified,
+      hasProfile: !!p,
+      detail,
+    };
+  });
+}
+
+export function RankingsScreen({ navigation }: Props) {
+  const { session } = useAuth();
+  const viewer = session?.user.id;
+  const insets = useSafeAreaInsets();
+  const [track, setTrack] = useState<Track>("user");
+  const [revision, setRevision] = useState(0);
+  const retry = () => setRevision((n) => n + 1);
+  return (
+    <View style={[s.root, { paddingTop: insets.top }]}>
+      <StatusBar style="light" />
+      <View style={[s.header, { marginLeft: insets.left, marginRight: insets.right }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Back" style={s.icon} onPress={() => navigation.goBack()}>
+          <ArrowLeft size={22} color="#FFFAF1" />
+        </Pressable>
+        <Text accessibilityRole="header" style={s.title}>Rankings</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Refresh rankings" style={s.icon} onPress={retry}>
+          <RefreshCw size={18} color="#EAD1A5" />
+        </Pressable>
+      </View>
+      <View style={[s.tabs, { marginLeft: 16 + insets.left, marginRight: 16 + insets.right }]}>
+        {(Object.keys(tracks) as Track[]).map((key) => (
+          <Pressable key={key} accessibilityRole="tab" accessibilityLabel={tracks[key]}
+            accessibilityState={{ selected: track === key }} onPress={() => setTrack(key)} style={s.tab}>
+            {track === key ? (
+              <LinearGradient colors={["#FFF0CA", "#EABB79"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+                style={[StyleSheet.absoluteFill, { borderRadius: 22 }]} />
+            ) : null}
+            <Text adjustsFontSizeToFit maxFontSizeMultiplier={1.5} numberOfLines={1}
+              style={[s.tabLabel, track === key && s.selected]}>{tracks[key]}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {viewer ? (
+        <BoardView key={`${viewer}:${track}:${revision}`} {...{ viewer, track, retry, navigation }} />
+      ) : null}
+    </View>
+  );
+}
+
+type BoardProps = Pick<Props, "navigation"> & { viewer: string; track: Track; retry: () => void };
+function BoardView({ navigation, viewer, track, retry }: BoardProps) {
+  const insets = useSafeAreaInsets();
+  const { colors } = useAppTheme();
+  const [board, setBoard] = useState<Board>({ state: "loading" });
+  useEffect(() => {
+    const request = new AbortController();
+    loadBoard(track, request.signal).then(
+      (entries) => { if (!request.signal.aborted) setBoard({ state: "ready", entries }); },
+      () => { if (!request.signal.aborted) setBoard({ state: "failed" }); },
+    );
+    return () => request.abort();
+  }, [track]);
+  const entries = board.state === "ready" ? board.entries : [];
+  const first = entries[0];
+  const open = (entry: Entry) => entry.hasProfile
+    ? () => navigation.navigate("MemberProfile", { userId: entry.id })
+    : undefined;
+  const safe = { paddingLeft: insets.left + 12, paddingRight: insets.right + 12 };
+
+  // A member's database permissions can limit progress to their own row.
+  // Never label that private score as a first-place result.
+  let stage: React.ReactNode;
+  if (board.state === "loading") {
+    stage = <ActivityIndicator accessibilityLabel="Loading rankings" color="#FFDC97" style={s.status} />;
+  } else if (board.state === "failed") {
+    stage = (
+      <View style={s.status}>
+        <Text accessibilityLiveRegion="polite" style={s.message}>Couldn’t load the rankings.</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Retry" onPress={retry} style={s.action}>
+          <Text style={s.actionText}>Try again</Text>
+        </Pressable>
+      </View>
+    );
+  } else if (!first) {
+    stage = (
+      <View style={s.status}>
+        <Trophy size={38} color="#FFE0A4" />
+        <Text style={s.message}>No scores to show yet</Text>
+      </View>
+    );
+  } else if (entries.length === 1 && first.id === viewer) {
+    stage = (
+      <View style={s.status}>
+        <Avatar name={first.name} uri={first.uri} verified={first.verified} size={78} />
+        <Text style={s.message}>Your points</Text>
+        <Text style={s.personal}>{first.points.toLocaleString()}</Text>
+        <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Progression")} style={s.action}>
+          <Text style={s.actionText}>My levels</Text>
+          <ChevronRight color="#FFE0A4" size={16} />
+        </Pressable>
+      </View>
+    );
+  } else {
+    stage = <RankingPodium unit="points" entries={entries.slice(0, 3).map((entry) => ({ ...entry, onPress: open(entry) }))} />;
+  }
+
+  return (
+    <FlatList
+      style={{ flex: 1, backgroundColor: board.state === "ready" && entries.length > 3 ? colors.surface : night }}
+      contentContainerStyle={{ paddingBottom: insets.bottom + 18 }}
+      data={entries.slice(3)}
+      keyExtractor={(row) => row.id}
+      initialNumToRender={8}
+      ListHeaderComponent={
+        <>
+          <View style={[s.sky, safe]}>
+            <Image style={StyleSheet.absoluteFill} resizeMode="cover" accessible={false}
+              source={require("../../assets/room-scenes/skyloft.jpg")} />
+            <LinearGradient style={StyleSheet.absoluteFill}
+              locations={[0, .35, .68, 1]} colors={[night, "#180E264D", "#150D22C9", night]} />
+            <View style={s.eyebrow}>
+              <View style={s.line} />
+              <Text style={s.period}>ALL-TIME POINTS</Text>
+              <View style={s.line} />
+            </View>
+            {stage}
+          </View>
+          {entries.length > 3 ? (
+            <View style={{ backgroundColor: night }}>
+              <View style={[s.columns, safe, { backgroundColor: colors.surface }]}>
+                <Text style={[s.column, { color: colors.muted }]}>Rank</Text>
+                <Text style={[s.column, { color: colors.muted, flex: 1, paddingLeft: 12 }]}>Member</Text>
+                <Text style={[s.column, { color: colors.muted }]}>Points</Text>
+              </View>
+            </View>
+          ) : null}
+        </>
+      }
+      renderItem={({ item, index }) => (
+        <Pressable
+          accessible accessibilityLabel={`Rank ${index + 4}, ${item.name}${item.verified ? ", verified" : ""}, ${item.points.toLocaleString()} points`}
+          accessibilityRole={item.hasProfile ? "button" : "text"}
+          disabled={!item.hasProfile} onPress={open(item)}
+          style={({ pressed }) => [s.row, safe, { borderColor: colors.line,
+            backgroundColor: pressed ? colors.raised : item.id === viewer ? colors.lilac : colors.surface }]}>
+          <Text maxFontSizeMultiplier={1.6} style={[s.rank, { color: colors.muted }]}>{index + 4}</Text>
+          <Avatar size={37} name={item.name} uri={item.uri} verified={item.verified} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text numberOfLines={1} style={[s.name, { color: colors.text }]}>{item.name}</Text>
+            {item.detail ? <Text numberOfLines={1} style={[s.detail, { color: colors.muted }]}>{item.detail}</Text> : null}
+          </View>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={[s.points, { color: colors.gold }]}>
+            {item.points.toLocaleString()}
+          </Text>
+        </Pressable>
+      )}
+    />
+  );
+}
+
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: night },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 10, paddingVertical: 5 },
+  icon: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  title: { color: "#FFFAF1", fontWeight: "700", fontSize: 20 },
+  tabs: { flexDirection: "row", backgroundColor: "#2B2138", borderWidth: 1, borderColor: "#FFFFFF22", borderRadius: 26, padding: 3 },
+  tab: { flex: 1, minHeight: 44, paddingHorizontal: 4, alignItems: "center", justifyContent: "center" },
+  tabLabel: { color: "#DFD7E8", fontSize: 14, fontWeight: "600" },
+  selected: { color: "#382636", fontWeight: "700" },
+  sky: { backgroundColor: night, paddingBottom: 8 },
+  eyebrow: { alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 12, paddingVertical: 20 },
+  period: { color: "#FFE5AA", letterSpacing: 1.7, fontSize: 11, fontWeight: "700" },
+  line: { height: 1, width: 24, backgroundColor: "#EFD19A70" },
+  columns: { flexDirection: "row", gap: 5, borderTopLeftRadius: 24, borderTopRightRadius: 24, alignItems: "center", paddingVertical: 14 },
+  column: { fontWeight: "600", fontSize: 12 },
+  row: { minHeight: 69, paddingVertical: 10, alignItems: "center", flexDirection: "row", gap: 11, borderTopWidth: StyleSheet.hairlineWidth },
+  rank: { textAlign: "center", fontSize: 15, fontWeight: "600", fontVariant: ["tabular-nums"], minWidth: 29 },
+  name: { fontWeight: "600", fontSize: 15 },
+  detail: { marginTop: 4, fontSize: 12 },
+  points: { textAlign: "right", fontWeight: "700", fontVariant: ["tabular-nums"], fontSize: 15, maxWidth: "32%" },
+  status: { minHeight: 270, alignItems: "center", justifyContent: "center", gap: 12, paddingVertical: 16 },
+  message: { color: "#FFF7EE", fontSize: 17, fontWeight: "600", textAlign: "center" },
+  personal: { color: "#FFE0A4", fontSize: 27, fontWeight: "700" },
+  action: { minHeight: 44, flexDirection: "row", gap: 6, alignItems: "center", paddingHorizontal: 20, borderRadius: 22, backgroundColor: "#352639" },
+  actionText: { color: "#FFE0A4", fontSize: 14, fontWeight: "600" },
+});

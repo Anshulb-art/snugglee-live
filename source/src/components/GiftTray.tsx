@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Check, Coins, Gem, Play, X } from "lucide-react-native";
 import { SnuggleeCoin } from "./SnuggleeCoin";
 import { GiftArtwork, GIFT_COLORS, resolveGiftArt } from "./GiftArtwork";
+import { GiftBloom } from "./GiftBloom";
 
 export type CatalogGift = {
   id: string;
@@ -38,6 +39,10 @@ export type GiftEvent = {
   recipient: string;
   quantity: number;
   system?: boolean;
+  created_at?: string;
+  senderId?: string;
+  recipientId?: string;
+  giftId?: string;
 };
 export const giftCurrency = (g: CatalogGift): 'coins' | 'crystals' => g.crystal_price != null ? 'crystals' : 'coins';
 export const giftPrice = (g: CatalogGift): number => Number(g.crystal_price ?? g.coin_price);
@@ -63,12 +68,23 @@ export function GiftAnimation({
   compact?: boolean;
 }) {
   const motion = useRef(new Animated.Value(0)).current;
-  const { width: viewportWidth } = useWindowDimensions();
-  const bannerWidth = Math.min(compact ? 300 : 320, Math.max(180, viewportWidth - 40));
+  const { width, fontScale } = useWindowDimensions();
+  const bannerWidth = Math.min(328, Math.max(168, width - 32));
   const art = resolveGiftArt(event.artwork);
   const duration = compact ? 2600 : 3100;
   const [reducedMotion, setReducedMotion] = useState(true);
-  useEffect(() => { let active = true; void AccessibilityInfo.isReduceMotionEnabled().then(value => { if (active) setReducedMotion(value); }).catch(() => {}); const listener = AccessibilityInfo.addEventListener("reduceMotionChanged", setReducedMotion); return () => { active = false; listener.remove(); }; }, []);
+  useEffect(() => {
+    let active = true;
+    let changed = false;
+    void AccessibilityInfo.isReduceMotionEnabled().then(value => {
+      if (active && !changed) setReducedMotion(value);
+    }).catch(() => {});
+    const listener = AccessibilityInfo.addEventListener("reduceMotionChanged", value => {
+      changed = true;
+      if (active) setReducedMotion(value);
+    });
+    return () => { active = false; listener.remove(); };
+  }, []);
   const done = useRef(onComplete);
   done.current = onComplete;
   useEffect(() => {
@@ -86,54 +102,58 @@ export function GiftAnimation({
     const watchdog = setTimeout(finish, duration + 400);
     return () => { active = false; clearTimeout(watchdog); animation.stop(); };
   }, [event.id, motion, duration]);
+
   const tone = GIFT_COLORS[art];
+  const size = compact ? (bannerWidth < 268 || fontScale > 1.4 ? 64 : 86) : 180;
+  const accent = art === "rose" ? "#FFB3CA" : tone;
+  const label = `${event.sender} sent ${event.quantity} ${event.giftName} to ${event.recipient}`;
   return (
     <Animated.View
       pointerEvents="none"
+      accessible
+      accessibilityLabel={event.system ? label + ", official gift" : label}
       accessibilityLiveRegion="polite"
       style={[
         s.celebration,
         compact && s.compact,
         {
           width: bannerWidth,
-          minWidth: bannerWidth,
-          maxWidth: bannerWidth,
-          opacity: motion.interpolate({
-            inputRange: [0, 0.1, 0.83, 1],
-            outputRange: [0, 1, 1, 0],
-          }),
-          transform: [
-            {
-              translateY: reducedMotion ? 0 : motion.interpolate({
-                inputRange: [0, 0.14, 0.8, 1],
-                outputRange: [12, 0, -3, -13],
-              }),
-            },
-            {
-              scale: reducedMotion ? 1 : motion.interpolate({
-                inputRange: [0, 0.14, 0.24, 0.82, 1],
-                outputRange: [0.96, 1, 1, 1, 0.98],
-              }),
-            },
-          ],
+          opacity: motion.interpolate({ inputRange: [0, .07, .85, 1], outputRange: [0, 1, 1, 0] }),
+          transform: [{ translateY: reducedMotion ? 0 : motion.interpolate({
+            inputRange: [0, .12, .83, 1], outputRange: [10, 0, 0, -9],
+          }) }],
         },
       ]}
     >
-      <Animated.View style={[s.artHalo, {
-        transform: [{ scale: reducedMotion ? 1 : motion.interpolate({
-          inputRange: [0, .18, .42, .85, 1], outputRange: [.75, 1.05, 1, 1.035, .95],
-        }) }],
-      }]}>
-        <GiftArtwork kind={art} size={compact ? 84 : 182} />
-      </Animated.View>
-      <View style={[s.eventCaption, compact && s.compactCaption, { borderColor: tone + "44" }]}>
-        <Text style={[s.eventTitle, compact && s.compactTitle]} numberOfLines={1}>
-          {event.giftName} <Text style={{ color: tone }}>×{event.quantity}</Text>
-        </Text>
-        <Text style={[s.eventText, compact && s.compactText]} numberOfLines={2}>
-          {event.sender} → {event.recipient}
-        </Text>
+      <View style={[s.eventCaption, compact && {
+        paddingRight: size - 3, minHeight: size - 12, width: "100%",
+      }, { borderColor: tone + "70" }]}>
+        <View style={s.eventRoute}>
+          <Text style={s.eventText} numberOfLines={1}>{event.sender}</Text>
+          <Text style={[s.routeArrow, { color: accent }]}>→</Text>
+          <Text style={[s.eventText, { color: "#FFFFFF" }]} numberOfLines={1}>{event.recipient}</Text>
+        </View>
+        <View style={s.eventRoute}>
+          <Text style={[s.eventTitle, compact && s.compactTitle]} numberOfLines={1}>{event.giftName}</Text>
+          <Animated.View style={[s.multiplier, { backgroundColor: accent, transform: [{
+            scale: reducedMotion ? 1 : motion.interpolate({
+              inputRange: [0, .22, .28, .36, 1], outputRange: [1, 1, 1.18, 1, 1],
+            }),
+          }] }]}>
+            <Text style={s.multiplierText}>×{event.quantity}</Text>
+          </Animated.View>
+        </View>
         {event.system ? <Text style={s.eventMeta}>Official gift</Text> : null}
+      </View>
+      <View style={compact ? s.inlineArt : undefined}>
+        <GiftBloom
+          art={art}
+          size={size}
+          progress={motion}
+          reduced={reducedMotion}
+          quantity={event.quantity}
+          travel={compact ? Math.max(0, bannerWidth - size - 12) : 0}
+        />
       </View>
     </Animated.View>
   );
@@ -731,28 +751,20 @@ const s = StyleSheet.create({
     fontSize: 12,
   },
   preview: { position: "absolute", alignSelf: "center", top: 100, maxWidth: "100%", zIndex: 10 },
-  celebration: { alignItems: "center", gap: 8 },
-  compact: { flexDirection: "row", gap: 3, paddingHorizontal: 4 },
-  artHalo: { alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  celebration: { alignItems: "center", flexDirection: "column-reverse", gap: 6 },
+  compact: { justifyContent: "center", minHeight: 82 },
+  inlineArt: { position: "absolute", right: 0 },
   eventCaption: {
-    maxWidth: "100%", borderRadius: 14, borderWidth: 1,
-    backgroundColor: "#171321F2", paddingHorizontal: 16, paddingVertical: 9,
+    maxWidth: "100%", borderRadius: 22, borderWidth: 1,
+    backgroundColor: "#1C1126F5", paddingHorizontal: 16, paddingVertical: 9,
+    justifyContent: "center", gap: 4,
   },
-  compactCaption: { flexShrink: 1, paddingHorizontal: 11, paddingVertical: 8 },
-  compactTitle: { fontSize: 14, textAlign: "left", marginTop: 0 },
-  compactText: { fontSize: 11, textAlign: "left", marginTop: 3 },
-  eventTitle: {
-    color: "#FFF3DD",
-    fontSize: 21,
-    fontWeight: "800",
-    marginTop: 4,
-    textAlign: "center",
-  },
-  eventText: {
-    color: "#AFBDBB",
-    fontSize: 13,
-    marginTop: 6,
-    textAlign: "center",
-  },
-  eventMeta: { color: "#F0CF9F", fontSize: 10, marginTop: 5 },
+  eventRoute: { flexDirection: "row", alignItems: "center", gap: 7 },
+  eventText: { flexShrink: 1, fontSize: 13, fontWeight: "600", color: "#E5D8E9" },
+  routeArrow: { fontSize: 14, fontWeight: "800" },
+  eventTitle: { flexShrink: 1, color: "#FFF3DD", fontSize: 20, fontWeight: "800" },
+  compactTitle: { fontSize: 16 },
+  multiplier: { borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2 },
+  multiplierText: { color: "#281529", fontSize: 12, fontWeight: "900", fontVariant: ["tabular-nums"] },
+  eventMeta: { color: "#F0CF9F", fontSize: 10 },
 });

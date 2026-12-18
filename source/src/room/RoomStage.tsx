@@ -30,32 +30,47 @@ import type { RoomStyle } from "./roomThemes";
 import { useRoomVoice } from "./LiveRoomProvider";
 import { microphoneLabel } from "./microphoneLabels";
 import { useRoomTone } from "./RoomTone";
+import { SeatReaction } from "./RoomReactions";
+import { LoungeChair } from "./LoungeChair";
 
 export function SpeakingIndicator({ volume, size }: { volume: number; size: number }) {
   const tone = useRoomTone();
   const progress = useRef(new Animated.Value(0)).current;
   const [reduce, setReduce] = useState(true);
+  const [settling, setSettling] = useState(false);
   useEffect(() => {
     let active = true;
+    let changed = false;
     void AccessibilityInfo.isReduceMotionEnabled()
       .then((value) => {
-        if (active) setReduce(value);
+        if (active && !changed) setReduce(value);
       })
       .catch(() => {});
-    const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduce);
+    const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", (value) => {
+      changed = true;
+      if (active) setReduce(value);
+    });
     return () => {
       active = false;
       sub.remove();
     };
   }, []);
   useEffect(() => {
-    Animated.timing(progress, {
+    if (volume > 0) setSettling(true);
+    // Keep only the rim visible through a short natural pause. Muting or
+    // changing speaker seats removes it immediately, along with the live glyph.
+    const transition = Animated.timing(progress, {
       toValue: Math.min(1, volume / 150),
-      duration: 220,
+      duration: volume ? 105 : 230,
       useNativeDriver: true,
       isInteraction: false,
-    }).start();
+    });
+    transition.start(({ finished }) => {
+      if (finished && volume === 0) setSettling(false);
+    });
+    return () => transition.stop();
   }, [volume, progress]);
+  if (!volume && !settling) return null;
   return (
     <Animated.View
       pointerEvents="none"
@@ -106,6 +121,16 @@ const HostCrest = memo(function HostCrest({
       >
         <Svg width={width} height={diameter} viewBox="0 0 165 100" fill="none">
           <Path d="M82.5 4 A46 46 0 1 1 82.49 4" stroke={accent} strokeWidth="1.5" />
+          {collection === "Minimal" && (
+            <>
+              <Path d="M5 51H30M135 51H160" stroke={accent} strokeWidth="1.5" strokeLinecap="round" />
+              <Path
+                d="M21 39L24 48 30 51 24 54 21 63 18 54 12 51 18 48ZM144 39L147 48 153 51 147 54 144 63 141 54 135 51 141 48Z"
+                fill={tone.light}
+              />
+              <Path d="M44 21Q82.5 -8 121 21M53 88Q82.5 104 112 88" stroke={tone.light} strokeWidth="1.5" />
+            </>
+          )}
           {collection === "Music" && (
             <>
               <Path
@@ -198,8 +223,8 @@ const HostCrest = memo(function HostCrest({
     </View>
   );
 });
-/** One quiet circular join target keeps the room focused on its people. */
-const EmptyMicSlot = memo(function EmptyMicSlot({
+/** Quiet view retains the simple join target, without the illustrated chair. */
+const QuietMicSlot = memo(function QuietMicSlot({
   diameter,
   waiting,
   locked,
@@ -317,6 +342,7 @@ const MicSeat = memo(function MicSeat({
 }) {
   const tone = useRoomTone();
   const { accent } = tone;
+  const [pressed, setPressed] = useState(false);
   const name = person?.profiles.display_name,
     admin = person && ["cohost", "moderator"].includes(person.room_role);
   // The shared frame adds 24dp to its size prop. Reserve a square +20dp
@@ -343,6 +369,8 @@ const MicSeat = memo(function MicSeat({
             ? "Open seat controls"
             : "Ask to join the conversation on this microphone"
       }
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
       onPress={() => (person ? onPerson(person) : onSeat(number))}
       onLongPress={() => onSeat(number)}
       testID={`room-mic-seat-${number}`}
@@ -350,6 +378,7 @@ const MicSeat = memo(function MicSeat({
         s.seat,
         { width: `${100 / columns}%`, minHeight: size + (featured ? 20 : 37) },
         featured && s.featuredSeat,
+        pressed && { opacity: 0.75 },
       ]}
     >
       <View
@@ -361,13 +390,12 @@ const MicSeat = memo(function MicSeat({
           justifyContent: "center",
         }}
       >
-        {!person ? (
-          <EmptyMicSlot diameter={diameter} waiting={!locked && !!(invited || requested)} locked={locked} />
-        ) : null}
         {featured && person && !frame && !quiet ? (
           <HostCrest diameter={diameter} collection={collection} />
         ) : null}
-        {speaking && !quiet && !frame ? <SpeakingIndicator size={size + 12} volume={volume} /> : null}
+        {person && !quiet && !frame && !restricted && !muted && !reconnecting ? (
+          <SpeakingIndicator key={person.user_id} size={size + 12} volume={volume} />
+        ) : null}
         {person ? (
           <>
             {frame ? (
@@ -402,6 +430,7 @@ const MicSeat = memo(function MicSeat({
               </View>
             )}
             <MicrophoneStatus number={number} size={size} host={!!host} state={status} />
+            {!quiet && <SeatReaction user={person.user_id} diameter={diameter} host={!!host} />}
           </>
         ) : (
           <>
@@ -410,16 +439,20 @@ const MicSeat = memo(function MicSeat({
               accessible={false}
               style={{ width: diameter, height: diameter, alignItems: "center", justifyContent: "center" }}
             >
-              {locked ? (
-                <LockKeyhole color={tone.muted} size={Math.max(18, size * 0.44)} />
+              {quiet ? (
+                <QuietMicSlot diameter={diameter} waiting={!locked && !!(invited || requested)} locked={locked} />
               ) : (
-                <JoinSeat
-                  color={tone.light}
-                  accent={accent}
-                  size={Math.max(22, size * 0.56)}
-                  strokeWidth={2.5}
-                />
+                <LoungeChair size={size + 5} accent={locked ? "#CED0DC" : accent} locked={locked} />
               )}
+              {locked ? (
+                <View
+                  style={quiet ? undefined : [s.lockBadge, { borderColor: tone.muted, backgroundColor: tone.base }]}
+                >
+                  <LockKeyhole color={tone.muted} size={quiet ? Math.max(18, size * 0.44) : 14} />
+                </View>
+              ) : quiet ? (
+                <JoinSeat color={tone.light} accent={accent} size={Math.max(22, size * 0.56)} strokeWidth={2.5} />
+              ) : null}
             </View>
             {!locked && (invited || requested) ? (
               <View
@@ -442,8 +475,8 @@ const MicSeat = memo(function MicSeat({
         style={[
           s.identity,
           featured && s.featuredIdentity,
-          (person || locked || invited || requested) && {
-            backgroundColor: tone.base + "C9",
+          {
+            backgroundColor: tone.base + (speaking ? "E8" : "C9"),
             paddingHorizontal: featured ? 8 : 5,
           },
         ]}
@@ -466,7 +499,7 @@ const MicSeat = memo(function MicSeat({
             s.name,
             !person && s.emptyName,
             featured && s.featuredName,
-            { color: person ? tone.text : tone.light, textShadowColor: tone.base },
+            { color: speaking ? tone.talk : person ? tone.text : tone.light, textShadowColor: tone.base },
           ]}
         >
           {name ??
@@ -625,10 +658,15 @@ export const MicSeatGrid = memo(function MicSeatGrid({
   const minimal = quiet || tone.key === "quiet";
   const requestedCount = Number(snapshot.room.seat_count ?? 9);
   const count = Number.isInteger(requestedCount) ? Math.max(1, Math.min(16, requestedCount)) : 9;
-  const columns = width < 300 || fontScale >= 1.7 ? 3 : 4;
-  // Leave room for the frame/speaking ring plus the seat's horizontal padding.
+  // Three rows for larger rooms, if each member still has at least 67dp.
+  // Never create additional microphones to fill the last row.
+  const columns = width < 300 || fontScale >= 1.7 ? 3 : count >= 14 && width >= 360 && fontScale < 1.25 ? 5 : 4;
   const compact = height < 720 && fontScale < 1.4;
-  const avatarSize = Math.max(24, Math.min(compact ? 38 : 49, (width - 24) / columns - 26));
+  const manySeats = count > 9;
+  const portraitLimit = manySeats ? (compact ? 32 : 40) : compact ? 38 : 49;
+  // Reserve 20dp for the frame and 6dp of padding inside each guest target.
+  const avatarSize = Math.max(24, Math.min(portraitLimit, (width - 24) / columns - 26));
+  const hostSize = compact ? 50 : manySeats ? 58 : 64;
   // Server seat 1 remains reserved for the host even while the host is away.
   // Keep actual server IDs for every control and move operation.
   const hostSeat = snapshot.members.find(
@@ -639,6 +677,20 @@ export const MicSeatGrid = memo(function MicSeatGrid({
       m.seat_number! <= count,
   )?.seat_number;
   const guestSeats = Array.from({ length: count - 1 }, (_, i) => i + 2).filter((n) => n !== hostSeat);
+  // Voice level changes rerender this grid frequently. Only reindex the
+  // audience when membership actually changes, preserving server seat IDs.
+  const seated = useMemo(() => {
+    const result = new Map<number, RoomPerson>();
+    for (const person of snapshot.members) {
+      const n = person.seat_number;
+      if (n != null && !result.has(n)) result.set(n, person);
+    }
+    return result;
+  }, [snapshot.members]);
+  const showOccupancy = !!onInvite && !minimal && width >= 360 && fontScale < 1.25;
+  const onMic = showOccupancy
+    ? guestSeats.filter((n) => seated.has(n)).length + (hostSeat == null ? 0 : 1)
+    : 0;
   const voice = useRoomVoice();
   const ids = useMemo(
     () =>
@@ -654,7 +706,7 @@ export const MicSeatGrid = memo(function MicSeatGrid({
   // Re-read equipped items on return from the bag, even when live equipment updates are off.
   const frames = useEquippedFrames(snapshot.room.id, visible ? ids : "");
   const seat = (n: number, featured = false) => {
-    const person = snapshot.members.find((m) => m.seat_number === n),
+    const person = seated.get(n),
       host = person?.user_id === snapshot.room.created_by,
       state = snapshot.seats.find((s) => s.seat_number === n);
     // Both voice engines report active IDs. A cached level alone can outlast a speaker.
@@ -680,7 +732,7 @@ export const MicSeatGrid = memo(function MicSeatGrid({
         key={n}
         collection={collection}
         columns={featured ? 1 : columns}
-        size={featured ? Math.max(avatarSize, Math.min(compact ? 50 : 64, width - 80)) : avatarSize}
+        size={featured ? Math.max(avatarSize, Math.min(hostSize, width - 80)) : avatarSize}
         featured={featured}
         person={person}
         number={n}
@@ -705,6 +757,20 @@ export const MicSeatGrid = memo(function MicSeatGrid({
           <View style={{ width: width >= 336 && fontScale < 1.4 ? "40%" : "100%" }}>
             {seat(hostSeat, true)}
           </View>
+          {showOccupancy ? (
+            <View
+              testID="room-occupied-mics"
+              accessible
+              accessibilityLabel={onMic + (onMic === 1 ? " occupied microphone" : " occupied microphones")}
+              pointerEvents="none"
+              style={[s.occupancy, { backgroundColor: tone.base + "C9" }]}
+            >
+              <Mic size={14} color={tone.light} />
+              <Text style={[s.occupancyText, { color: tone.text }]} numberOfLines={1}>
+                {onMic + " on mic"}
+              </Text>
+            </View>
+          ) : null}
           {onInvite ? (
             <Pressable
               testID="room-invite"
@@ -739,6 +805,18 @@ const s = StyleSheet.create({
     marginBottom: 4,
     justifyContent: "center",
   },
+  occupancy: {
+    position: "absolute",
+    left: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    borderRadius: 16,
+    minHeight: 29,
+    maxWidth: "29%",
+    paddingHorizontal: 9,
+  },
+  occupancyText: { fontSize: 12, fontWeight: "600", flexShrink: 1 },
   invite: {
     position: "absolute",
     right: 0,
@@ -751,7 +829,7 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     borderRadius: 18,
     borderWidth: 1,
     minHeight: 31,
@@ -797,6 +875,17 @@ const s = StyleSheet.create({
   },
   emptyName: { fontSize: 12, fontWeight: "600" },
   featuredName: { fontSize: 16, lineHeight: 21, fontWeight: "700" },
+  lockBadge: {
+    position: "absolute",
+    right: 3,
+    bottom: 5,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   pendingMarker: {
     position: "absolute",
     right: 4,

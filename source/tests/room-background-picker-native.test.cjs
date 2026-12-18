@@ -78,7 +78,8 @@ test('every selectable room theme previews the same live backdrop component used
   const r = runtime(), tree = await mount(r);
   await open(tree);
   assert.equal(r.LIVE_THEMES.length, 24);
-  for (const theme of r.LIVE_THEMES) {
+  assert.equal(r.ROOM_THEME_CHOICES.length, 26);
+  for (const theme of r.ROOM_THEME_CHOICES) {
     const card = button(tree, theme.name);
     assert.ok(card, `${theme.name} is selectable by its accessible name`);
     assert.equal(card.props.accessibilityRole, 'radio');
@@ -182,15 +183,15 @@ test('a disabled picker cannot open even if its stale native press handler is ca
   await act(() => tree.unmount());
 });
 
-test('All collections cover 24 unique choices. Filters cannot apply an invisible selection and preview is private.',async()=>{
+test('All collections cover 26 unique choices. Filters cannot apply an invisible selection and preview is private.',async()=>{
   const r=runtime(),changes=[],tree=await mount(r,{value:'phoenix',onChange:k=>changes.push(k)});
   await open(tree);
-  assert.equal(new Set(Object.values(r.roomCollections).flat()).size,24);
+  assert.equal(new Set(Object.values(r.roomCollections).flat()).size,26);
   for(const name of r.roomStyles){
     await act(()=>button(tree,name+' collection').props.onPress());
     const visible=tree.root.findAllByType('Pressable').filter(b=>b.props.accessibilityRole==='radio');
-    assert.equal(visible.length,4);
-    for(const k of r.roomCollections[name]) assert.ok(button(tree,r.LIVE_THEMES.find(t=>t.key===k).name));
+    assert.equal(visible.length,name === 'Dreams' ? 6 : 4);
+    for(const k of r.roomCollections[name]) assert.ok(button(tree,r.ROOM_THEME_CHOICES.find(t=>t.key===k).name));
   }
   assert.equal(button(tree,'Apply room background').props.disabled,true);
   await act(()=>button(tree,'Apply room background').props.onPress());
@@ -225,7 +226,7 @@ test('Cancelling the phone photo picker preserves the unsaved theme selection',a
 
 test('Every host choice has its own composition, and artwork never overlays an uploaded photo', async()=>{
  const r=runtime(),scenes=new Set();let tree;
- for(const {key} of r.LIVE_THEMES){
+ for(const {key} of r.ROOM_THEME_CHOICES){
   const element=React.createElement(r.LiveRoomBackdrop,{themeKey:key});
   await act(()=>{if(!tree)tree=create(element);else tree.update(element);});
   const image=tree.root.findAllByType('ImageBackground')[0];
@@ -234,10 +235,51 @@ test('Every host choice has its own composition, and artwork never overlays an u
   assert.ok(image||gradient||motif);
   scenes.add([image?.props.source,motif?.props.testID,gradient?.props.testID].join('/'));
  }
- assert.equal(scenes.size,24);
+ assert.equal(scenes.size,26);
  const url='https://cdn.example.invalid/custom.jpeg';
  await act(()=>tree.update(React.createElement(r.LiveRoomBackdrop,{themeKey:'moon',backgroundUrl:url})));
  assert.deepEqual(tree.root.findByType('ImageBackground').props.source,{uri:url});
  assert.equal(tree.root.findAllByProps({testID:'room-motif-moon'}).length,0);
  await act(()=>tree.unmount());
+});
+
+test('Sky Loft preview preserves the current photo until the host explicitly applies it',async()=>{
+  const r=runtime(),changes=[];
+  const tree=await mount(r,{roomId:'a',hostId:'h',value:'library',backgroundUrl:'https://cdn.example.invalid/p.jpg',onChange:k=>changes.push(k)});
+  await open(tree);
+  assert.equal(button(tree,'Apply room background').props.disabled,true);
+  assert.equal(button(tree,'Sky Loft').props.accessibilityState.checked,false);
+  await act(()=>button(tree,'Sky Loft').props.onPress());
+  assert.match(text(tree),/replaces the room photo/);
+  await act(()=>button(tree,'Preview room theme').props.onPress());
+  const art=tree.root.findByProps({testID:'room-theme-preview'}).findByType('ImageBackground');
+  assert.equal(art.props.source,r.getRoomSceneSource('skyloft'));
+  await act(()=>button(tree,'Close background picker').props.onPress());
+  assert.deepEqual(changes,[]);
+  await open(tree);
+  assert.equal(button(tree,'Sky Loft').props.accessibilityState.checked,false);
+  await act(()=>button(tree,'Sky Loft').props.onPress());
+  await act(async()=>button(tree,'Apply room background').props.onPress());
+  assert.deepEqual(changes,['skyloft']);
+  await act(()=>tree.unmount());
+  const url='https://cdn.example.invalid/storage/v1/object/public/room-backgrounds/h/a/builtin-v1-skyloft-550e8400-e29b-41d4-a716-446655440000.jpg';
+  const active=await mount(r,{value:'library',backgroundUrl:url,onChange:k=>changes.push(k)});
+  await open(active);
+  assert.ok(button(active,'Sky Loft').props.accessibilityState.checked);
+  assert.ok(button(active,'Apply room background').props.disabled);
+  await act(()=>button(active,'Apply room background').props.onPress());
+  assert.deepEqual(changes,['skyloft']);
+  await act(()=>active.unmount());
+});
+
+test('A creation draft can select Sky Loft as a local theme key without claiming a room upload',async()=>{
+  const r=runtime(),changes=[];
+  const tree=await mount(r,{onChange:k=>changes.push(k)});
+  await open(tree);
+  await act(()=>button(tree,'Sky Loft').props.onPress());
+  assert.doesNotMatch(text(tree),/uploads the artwork/);
+  assert.match(text(tree),/Use Sky Loft/);
+  await act(async()=>button(tree,'Apply room background').props.onPress());
+  assert.deepEqual(changes,['skyloft']);
+  await act(()=>tree.unmount());
 });

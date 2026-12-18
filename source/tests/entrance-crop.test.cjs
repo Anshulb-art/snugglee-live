@@ -57,7 +57,9 @@ test('collection poster uses the same content viewport and source aspect as live
   new Function('module','exports','require',code)(module,module.exports,id=>mocks[id]??(id==='react'||id==='react/jsx-runtime'?require(id):{}));
   let tree;try{
     await act(()=>{tree=create(React.createElement(module.exports.CosmeticPreview,{item:{sku:'entrance_hypercar',name:'Neon Hypercar',type:'entrance'},thumbnail:true,artworkOnly:true}))});
-    const image=tree.root.findByType('Image'),clip=tree.root.findAllByType('View').find(node=>node.props.style.overflow==='hidden');
+    const image=tree.root.findByType('Image'),clip=image.parent.parent;
+    assert.equal(clip.type,'View');assert.equal(clip.props.style.overflow,'hidden');
+    assert.equal(tree.root.findAllByType('Scene').length,0,'transparent posters have no painted backdrop');
     assert.equal(clip.props.style.width,112);assert.ok(Math.abs(clip.props.style.height-112*.49)<1e-9);
     assert.ok(Math.abs(image.props.style.width/image.props.style.height-1)<1e-9,'original square atlas stays square');
     assert.deepEqual(image.props.style,{position:'absolute',...atlasCropLayout(clip.props.style.width,clip.props.style.height,4,4,8,entranceContentRect('hypercar'))});
@@ -97,19 +99,19 @@ test('each special edition shows only its lead in the thumbnail without starting
   const mocks={
     'react-native':{Image:'Image',View:'View',Text:'Text',StyleSheet:{create:x=>x}},'expo-linear-gradient':{LinearGradient:'Scene'},
     './MotorcycleEntrance':{MOTORCYCLE_ART:{blazing_motorcycle:'old-bike'}},
-    './arrivalFilmAssets':{films:{blazing_motorcycle:{9:'bike-shot'}}},
+    './arrivalFilmAssets':{films:{blazing_motorcycle:{9:'bike-shot'},red_sports_car:{9:'car-shot'}}},
     '../../assets/entrances/classic/flight-formation.png':'jets',
-    './AnimatedEntranceSequence':{ENTRANCE_ASSETS:{blazing_motorcycle:{format:'motorcycle',variant:'blazing_motorcycle'},
+    './AnimatedEntranceSequence':{RoyalArrivalPoster:({variant,name})=>React.createElement('Image',{accessibilityLabel:name,source:variant}),ENTRANCE_ASSETS:{blazing_motorcycle:{format:'motorcycle',variant:'blazing_motorcycle'},
       phoenix_rebirth:atlas('bird'),galaxy_portal:atlas('portal'),dragon_rider:atlas('dragon'),thunder_hypercar:atlas('car')}},
     './entranceCatalog':require('../src/components/entranceCatalog'),'./entrancePlayback':require('../src/components/entrancePlayback')
   };
   new Function('module','exports','require',code)(module,module.exports,id=>mocks[id]??(id==='react'||id==='react/jsx-runtime'?require(id):{}));
-  for (const [sku,art] of [['phoenix_pursuit',['bike-shot']],['dragon_crown',['dragon']],['eclipse_run',['car']]]) {
+  for (const [sku,art,clock='8s'] of [['kings_arrival',['kings_arrival'],'9s'],['queens_arrival',['queens_arrival'],'9s'],['classic_red_sports_car',['car-shot'],'7s'],['phoenix_pursuit',['bike-shot']],['dragon_crown',['dragon']],['eclipse_run',['car']]]) {
     let tree;
     try {
       await act(()=>{tree=create(React.createElement(module.exports.CosmeticPreview,{thumbnail:true,item:{name:'Translated',type:'entrance',sku:'entrance_'+sku}}));});
       assert.deepEqual(tree.root.findAllByType('Image').map(im=>im.props.source),art);
-      assert.equal(tree.root.findByType('Text').children.join(''),'8s');
+      assert.equal(tree.root.findByType('Text').children.join(''),clock);
     } finally {if(tree) await act(()=>tree.unmount());}
   }
 });

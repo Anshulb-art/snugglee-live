@@ -6,9 +6,10 @@ import {
   getBuiltinThemeFromUrl,
   getRoomSceneSource,
   getRoomThemeKey,
+  isRoomPhoto,
   roomThemePalette,
 } from "../room/roomThemes";
-export { LIVE_THEMES, getRoomThemeKey, getRoomStyle } from "../room/roomThemes";
+export { LIVE_THEMES, getRoomThemeKey, getRoomStyle, isRoomPhoto } from "../room/roomThemes";
 export type { LiveThemeKey } from "../room/roomThemes";
 
 /** Static room art stays behind all controls; small picker previews use the same renderer. */
@@ -37,7 +38,8 @@ export const LiveRoomBackdrop = memo(function LiveRoomBackdrop({
     customUrl && failedUrl !== customUrl && (roomId === undefined || isRoomPhoto(customUrl, roomId, hostId))
       ? customUrl
       : null;
-  const illustrated = ["phoenix", "library", "coast", "arcade"].includes(key);
+  const illustrated = ["lantern", "skyloft", "phoenix", "library", "coast", "arcade"].includes(key);
+  const loft = !remote && (key === "skyloft" || key === "lantern");
   // Let hosts choose a completely unillustrated backdrop. Keep uploaded
   // photos intact, and use the exact same gradients in the preview.
   if (!remote && (key === "starlight" || key === "nebula" || key === "aurora")) {
@@ -86,7 +88,7 @@ export const LiveRoomBackdrop = memo(function LiveRoomBackdrop({
           top: "50%",
           width: "100%",
           aspectRatio: 0.5,
-          transform: [{ translateY: illustrated ? "-52%" : "-68%" }],
+          transform: [{ translateY: loft ? "-62%" : illustrated ? "-52%" : "-68%" }],
         }}
       />
     );
@@ -117,42 +119,16 @@ export const LiveRoomBackdrop = memo(function LiveRoomBackdrop({
           colors={
             remote
               ? ["#0C0920C2", "#0C0920AC", "#0C0920AF", "#0C0920ED"]
-              : illustrated
-                ? ["#070A1D67", "#06091C6E", "#080B1B1A", "#07071BED"]
-                : ["#0C092080", "#0C09202B", "#0C092047", "#0C0920E0"]
+              : loft
+                ? ["#120A2347", "#160B2421", "#220F261F", "#260A1B40", "#140A1EBF"]
+                : illustrated
+                  ? ["#070A1D67", "#06091C6E", "#080B1B1A", "#07071BED"]
+                  : ["#0C092080", "#0C09202B", "#0C092047", "#0C0920E0"]
           }
-          locations={[0, 0.24, 0.55, 1]}
+          locations={loft ? [0, 0.24, 0.54, 0.77, 1] : [0, 0.24, 0.55, 1]}
           style={StyleSheet.absoluteFill}
         />
       </ImageBackground>
     </View>
   );
 });
-
-export function isRoomPhoto(
-  raw: string,
-  roomId: string,
-  hostId?: string,
-  base = process.env.EXPO_PUBLIC_SUPABASE_URL,
-) {
-  if (!base || !hostId || !roomId) return false;
-  try {
-    const site = new URL(base),
-      photo = new URL(raw);
-    if (photo.origin !== site.origin || photo.protocol !== "https:" || photo.username || photo.password)
-      return false;
-    const prefix =
-      site.pathname.replace(/\/$/, "") +
-      "/storage/v1/object/public/room-backgrounds/" +
-      hostId +
-      "/" +
-      roomId +
-      "/";
-    return (
-      photo.pathname.startsWith(prefix) &&
-      /^[A-Za-z0-9._-]+\.(png|jpe?g|webp)$/i.test(photo.pathname.slice(prefix.length))
-    );
-  } catch {
-    return false;
-  }
-}

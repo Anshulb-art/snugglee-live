@@ -22,11 +22,11 @@ test('untailored entrances retain the original four-second playback duration', (
   assert.equal(entranceDurationMs('sovereign_gate'), ENTRANCE_DURATION_MS);
   assert.equal(entranceDurationMs('unknown'), ENTRANCE_DURATION_MS);
 });
-test('all seventeen variants point to distinct bundled 16-frame RGBA PNG atlases', () => {
+test('the sixteen illustrated sprite variants retain distinct 16-frame RGBA PNG atlases', () => {
   const player = readFileSync(path.join(__dirname, '../src/components/AnimatedEntranceSequence.tsx'), 'utf8');
   const entries = [...player.matchAll(/(\w+): \{ format: 'atlas', source: require\('([^']+)'\), columns: 4, rows: 4, frameCount: 16, fps: 24 \}/g)];
-  assert.deepEqual(entries.map(x=>x[1]).sort(), ['celestial_sovereign','infernal_rider','private_jet','thunder_hypercar','dragon_rider','hypercar','royal_limo','star_cruiser','blossom_love','storm_titan','shadow_reaper','heavenly_pegasus','galaxy_portal','angelic_ascension','kings_arrival','phoenix_rebirth','royal_yacht'].sort());
-  assert.equal(new Set(entries.map(x=>x[2])).size,17);
+  assert.deepEqual(entries.map(x=>x[1]).sort(), ['celestial_sovereign','infernal_rider','private_jet','thunder_hypercar','dragon_rider','hypercar','royal_limo','star_cruiser','blossom_love','storm_titan','shadow_reaper','heavenly_pegasus','galaxy_portal','angelic_ascension','phoenix_rebirth','royal_yacht'].sort());
+  assert.equal(new Set(entries.map(x=>x[2])).size,16);
   for (const [, variant, relative] of entries) {
     const png = readFileSync(path.resolve(__dirname, '../src/components', relative));
     assert.equal(png.subarray(1,4).toString(), 'PNG', variant);
@@ -61,7 +61,7 @@ test('room overlay remains absolute and non-interactive, outside ScrollView', ()
 test('standard passes visit each authored frame once, with a loop only at the preview boundary', () => {
   const { entranceDurationMs, entranceFrameAt } = require('../src/components/entrancePlayback');
   assert.equal(entranceDurationMs('blazing_motorcycle'), 8000);
-  assert.equal(entranceDurationMs('hypercar'), 6500);
+  assert.equal(entranceDurationMs('hypercar'), 8000);
   assert.equal(entranceDurationMs('private_jet'), 6500);
   const duration = entranceDurationMs('hypercar');
   const frames = Array.from({ length: 16 }, (_, i) => entranceFrameAt((i + .5) * duration / 16, duration, 16));
@@ -75,9 +75,9 @@ test('cinematic timing covers every bundled atlas and retains the original compa
   const player = readFileSync(path.join(__dirname, '../src/components/AnimatedEntranceSequence.tsx'), 'utf8');
   const entries = [...player.matchAll(/(\w+): \{ format: 'atlas',/g)].map(match => match[1]);
   const extended = ['phoenix_rebirth','dragon_rider','thunder_hypercar','galaxy_portal','blossom_love'];
-  assert.equal(entries.length, 17);
+  assert.equal(entries.length, 18);
   for (const variant of entries) {
-    assert.equal(entranceDurationMs(variant), extended.includes(variant) ? 8000 : 6500, variant);
+    assert.equal(entranceDurationMs(variant), ["kings_arrival","queens_arrival"].includes(variant) ? 9000 : variant === "hypercar" || extended.includes(variant) ? 8000 : 6500, variant);
   }
   assert.equal(entranceDurationMs('gilded_hypercar'), 7500);
   assert.equal(entranceDurationMs('blazing_motorcycle'), 8000);

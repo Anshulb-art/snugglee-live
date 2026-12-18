@@ -21,7 +21,6 @@ import {
   FileAudio,
   Gift,
   Image as Photo,
-  MessageCircle,
   Mic,
   Plus,
   Search,
@@ -30,6 +29,8 @@ import {
   X,
 } from "../components/VoiceIcons";
 import type { RootStackParamList } from "../navigation/RootNavigator";
+import { PipSticker } from "../components/PipSticker";
+import { readSticker } from "../components/stickerText";
 import { Avatar } from "../components/Avatar";
 import { useAuth } from "../context/AuthContext";
 import { type InboxConversation, listInbox } from "../services/messaging";
@@ -206,6 +207,8 @@ function Inbox({ user }: { user: string }) {
   function renderConversation({ item }: { item: InboxConversation }) {
     const { peer, unread, unreadCount, lastMessage, lastMessageAt } = item;
     const Attachment = item.lastMedia && mediaIcons[item.lastMedia];
+    const pip = !item.lastMedia ? readSticker(lastMessage) : undefined;
+    const preview = pip ? pip.label + " · Pip sticker" : lastMessage;
     const isOnline = online.has(peer.id);
     const name = peer.display_name || peer.username;
     return (
@@ -226,7 +229,7 @@ function Inbox({ user }: { user: string }) {
             isOfficialIdentity(peer) ? "Official" : "",
             isOnline ? "Online" : "",
             unread ? unreadCount + " unread" : "",
-            lastMessage,
+            preview,
             formatTime(lastMessageAt),
           ]
             .filter(Boolean)
@@ -248,9 +251,10 @@ function Inbox({ user }: { user: string }) {
             <Text style={[s.time, unread && s.now]}>{formatTime(lastMessageAt)}</Text>
           </View>
           <View style={s.line}>
+            {pip ? <PipSticker mood={pip.id} size={27} animate={false} /> : null}
             {Attachment ? <Attachment color={unread ? accent : palette.muted} size={18} /> : null}
             <Text style={[s.preview, unread && s.bold]} numberOfLines={1}>
-              {lastMessage}
+              {preview}
             </Text>
             <Count n={unreadCount} />
           </View>
@@ -401,7 +405,7 @@ function Inbox({ user }: { user: string }) {
             <ActivityIndicator style={s.spinner} color={accent} />
           ) : failed || (showTeam && (!!term || filter === "Unread")) ? null : (
             <View style={s.empty}>
-              <MessageCircle size={42} color={palette.accent} accent={accent} />
+              <PipSticker mood={term ? "shy" : filter === "Unread" ? "clap" : "hello"} size={94} animate={false} />
               <Text style={s.emptyTitle}>{empty}</Text>
               <Pressable
                 accessibilityRole="button"

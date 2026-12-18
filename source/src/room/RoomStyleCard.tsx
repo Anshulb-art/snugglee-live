@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Crown, Play, Sparkles, X } from "../components/VoiceIcons";
 import { RoomEntranceReplay } from "./RoomEntranceReplay";
-import { resolveEntrance } from "../components/entranceCatalog";
+import { resolveEntrance, isRetiredEntrance } from "../components/entranceCatalog";
 import { useRoomTone } from "./RoomTone";
 
 export type RoomCosmetic = {
@@ -30,6 +30,7 @@ export function equippedStyle(items: RoomCosmetic[] | null | undefined, now: num
         item.sku.trim() &&
         typeof item.name === "string" &&
         item.name.trim() &&
+        (type !== "entrance" || !isRetiredEntrance(item.sku, item.name)) &&
         (item.expires_at == null || Date.parse(item.expires_at) > now),
     );
   }
@@ -150,7 +151,7 @@ export function RoomStyleCard({
         <View
           testID="private-entrance-preview"
           pointerEvents="none"
-          style={{ borderRadius: 16, overflow: "hidden", backgroundColor: tone.base }}
+          style={{ borderRadius: 16, overflow: "hidden" }}
         >
           <RoomEntranceReplay
             key={playing.run}

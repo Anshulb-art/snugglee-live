@@ -1,6 +1,6 @@
 import React, { memo, useId, useMemo } from 'react';
 import { Animated, StyleSheet } from 'react-native';
-import Svg, { Defs, LinearGradient, Path, Stop, RadialGradient, Rect } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { entrancePalette } from './entrancePlayback';
 
 /** A few authored light planes, rather than a particle emitter or a second scene.
@@ -38,22 +38,4 @@ export const EntranceAtmosphere = memo(function EntranceAtmosphere({ phase, vari
       <Path d="M18 142 L105 135 L105 136 L18 143 Z M295 95 L382 88 L382 89 L295 96 Z" fill={`url(#${id}edge)`}/>
     </Svg>
   </Animated.View>;
-});
-
-/** The palace atlas includes a rectangular patch of night sky. Feather its
- * boundary inside the moving camera so the steps blend into the room light. */
-export const PalaceVignette = memo(function PalaceVignette() {
-  const id = "palace"+useId().replace(/[^a-zA-Z0-9]/g, "");
-  return <Svg width="150%" height="150%" style={{position:"absolute",left:"-25%",top:"-25%"}}>
-    <Defs>
-      <RadialGradient id={id} cx="50%" cy="50%" rx="50%" ry="50%">
-        <Stop offset="0" stopColor="#170F1D" stopOpacity="0"/>
-        <Stop offset=".45" stopColor="#170F1D" stopOpacity="0"/>
-        <Stop offset=".65" stopColor="#170F1D" stopOpacity=".91"/>
-        <Stop offset=".78" stopColor="#170F1D" stopOpacity=".73"/>
-        <Stop offset="1" stopColor="#170F1D" stopOpacity="0"/>
-      </RadialGradient>
-    </Defs>
-    <Rect width="100%" height="100%" fill={`url(#${id})`}/>
-  </Svg>;
 });
