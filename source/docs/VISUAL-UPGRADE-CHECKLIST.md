@@ -28,11 +28,12 @@ not how good each picture looks; that needs a pass on a phone.
 
 Folder `src/room/emotes/`. New files only; nothing existing was changed.
 
-- One original plush character with drooping ears, drawn as vector shapes (no image files, no
-  emoji characters), in twelve moods: Hello, Laugh, Love, Cry, Angry, Wow, Sleepy, Cool, Clap,
-  Kiss, Shy and Party.
-- Each mood has its own eyes, mouth, body movement, ear movement and effects (tears, hearts,
-  steam, sleep letters, sparks, sunglasses, party hat, confetti, paws).
+- One original character: a big glossy round face with small plush ears, drawn as vector shapes
+  with layered shading (no image files, no emoji characters), in twelve moods: Hello, Laugh, Love,
+  Cry, Angry, Wow, Sleepy, Cool, Clap, Kiss, Shy and Party. A first, flatter version with a small
+  face was rejected by the owner as plain and weak and was replaced the same day.
+- Each mood has its own eyes, mouth, face movement, ear movement and effects (tear streams,
+  hearts, steam, sleep letters, sparks, sunglasses, party hat, confetti, hands).
 - `emoteMotion.ts` and `emoteCatalog.ts`: every movement is a list of numbers on one loop clock.
 - `EmoteFigure.tsx`: `EmoteStill` (a still picture), `EmotePlayer` (pops in, loops, fades, then
   reports that it finished) and `EmotePicker` (the tray). All movement runs on the native
