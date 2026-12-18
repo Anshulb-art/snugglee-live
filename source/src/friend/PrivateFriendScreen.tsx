@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
   Alert,
   AppState,
+  BackHandler,
   Keyboard,
   KeyboardAvoidingView,
   PermissionsAndroid,
@@ -37,6 +38,7 @@ import { acquirePrivateScreen } from "../components/PhotoLightbox";
 import { ArrowLeft, ChevronRight, Languages, Lock, Mic, Send, Square } from "../components/VoiceIcons";
 import { defaultLocale, localeLabel, matchVoice, VoicePicker } from "./VoicePicker";
 import { FriendPortrait } from "./FriendPortrait";
+import { FriendContactButton } from "./FriendContacts";
 import {
   FriendSession,
   friends,
@@ -75,11 +77,53 @@ function Button({ label, action }: { label: string; action: () => void }) {
 }
 
 type Props = NativeStackScreenProps<RootStackParamList, "PrivateFriend">;
-export function PrivateFriendScreen({ navigation }: Props) {
+export function PrivateFriendScreen({ navigation, route }: Props) {
+  return (
+    <FriendPanel
+      navigation={navigation}
+      initialFriend={route?.params?.friend}
+      onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate("Main"))}
+    />
+  );
+}
+
+type RoomProps = Pick<NativeStackScreenProps<RootStackParamList, "Room">, "navigation"> & {
+  roomId: string;
+};
+export function RoomFriendPanel({ navigation, roomId }: RoomProps) {
+  const room = useLiveRoom();
+  return <FriendPanel roomId={roomId} navigation={navigation} onBack={room.endFriend} />;
+}
+
+// Only an embedded panel with a reservation for this visit may use the solo
+// room path. No navigation parameter can turn a shared chat into a private one.
+function FriendPanel({
+  navigation,
+  roomId,
+  initialFriend,
+  onBack,
+}: {
+  navigation: Pick<Props["navigation"], "addListener">;
+  roomId?: string;
+  initialFriend?: Friend;
+  onBack: () => void;
+}) {
   const { session, profile } = useAuth();
   const id = session?.user.id;
   const adult = !!id && id === profile?.id && profile.age_confirmed && profile.onboarding_completed;
   const room = useLiveRoom();
+  const inRoom = roomId !== undefined;
+  const hasRoom =
+    inRoom &&
+    room.friendActive &&
+    room.active?.roomId === roomId &&
+    room.session.admitted &&
+    !!room.session.visitId &&
+    room.visible &&
+    !room.error &&
+    room.snapshot?.room.id === roomId &&
+    room.snapshot.members.length === 1 &&
+    room.snapshot.members[0]?.user_id === id;
   const roomBusy = useRoomVoiceAudioActive();
   const gameBusy = useGameVoiceAudioActive();
   const focused = useIsFocused();
@@ -91,13 +135,14 @@ export function PrivateFriendScreen({ navigation }: Props) {
     () =>
       new FriendSession({
         engine: onPhone,
+        initialFriend,
         microphone: requestMic,
         active: foreground,
         locale: defaultLocale(),
         protect: acquirePrivateScreen,
         findVoice: matchVoice,
       }),
-    [id],
+    [id, initialFriend, roomId],
   );
   const data = useSyncExternalStore(chat.subscribe, chat.read, chat.read);
   const { status, friend, phase, turns, voice, audible, locale, draft, languageReady, notice } = data;
@@ -105,7 +150,13 @@ export function PrivateFriendScreen({ navigation }: Props) {
   const idle = phase === "idle";
   const enabled = status !== "off";
   const allow =
-    !!onPhone && adult && focused && present && room.active === null && !roomBusy && !gameBusy;
+    !!onPhone &&
+    adult &&
+    focused &&
+    present &&
+    (inRoom ? hasRoom : room.active === null) &&
+    !roomBusy &&
+    !gameBusy;
 
   useLayoutEffect(() => {
     chat.allow(allow);
@@ -130,9 +181,27 @@ export function PrivateFriendScreen({ navigation }: Props) {
   useEffect(() => {
     if (!ready || !allow) setPicker(false);
   }, [ready, allow, chat]);
+  useLayoutEffect(() => {
+    if (!inRoom) return;
+    if (!focused || !adult || gameBusy || !hasRoom) {
+      chat.allow(false);
+      room.endFriend();
+      return;
+    }
+    const back = BackHandler.addEventListener("hardwareBackPress", () => {
+      chat.allow(false);
+      room.endFriend();
+      return true;
+    });
+    return () => back.remove();
+  }, [chat, inRoom, focused, adult, gameBusy, hasRoom, room.endFriend]);
   const close = () => {
     chat.allow(false);
-    navigation.canGoBack() ? navigation.goBack() : navigation.navigate("Main");
+    onBack();
+  };
+  const disable = () => {
+    chat.clear("Conversation cleared.");
+    if (inRoom) onBack();
   };
   const switchFriend = (name: Friend) => {
     if (friend === name) return;
@@ -184,7 +253,7 @@ export function PrivateFriendScreen({ navigation }: Props) {
         ? "Private chat requires the Android or iPhone app."
         : !onPhone
           ? "Use a new Snugglee build with on-device AI support."
-          : room.active
+          : room.active && !inRoom
             ? "Leave your live room before starting a private conversation. A minimized room can still use audio."
             : gameBusy
               ? "Turn off game voice before starting a private conversation."
@@ -196,7 +265,7 @@ export function PrivateFriendScreen({ navigation }: Props) {
         <Lock size={38} color="#C3B3FF" />
         <Text style={s.heading}>AI friend is off</Text>
         <Text style={[s.body, s.centerText]}>{message}</Text>
-        {adult && onPhone && room.active && (
+        {adult && onPhone && room.active && !inRoom && (
           <Button
             label="Leave room"
             action={() =>
@@ -253,12 +322,16 @@ export function PrivateFriendScreen({ navigation }: Props) {
             );
           })}
         </View>
+        {id && <FriendContactButton owner={id} friend={friend} />}
         {options}
         {status === "off" ? (
           <>
             <Text style={[s.body, s.centerText]}>
-              Talk or type to an AI. Snugglee keeps this chat in memory only. Leaving, switching it off
-              or putting the app in the background clears it.
+              {inRoom
+                ? "Only you can hear the AI. If someone joins, the AI switches off and room audio returns muted. "
+                : ""}
+              Snugglee keeps this chat in memory only. Leaving, switching it off or putting the app in
+              the background clears it.
             </Text>
             <Text style={[s.sub, s.centerText]}>
               {model} runs locally on supported phones. Voice and language choices vary. Your keyboard
@@ -320,28 +393,35 @@ export function PrivateFriendScreen({ navigation }: Props) {
           : "";
   return (
     <LinearGradient
-      colors={["#251D33", "#191526", "#151220"]}
+      colors={inRoom ? ["#20182CDD", "#191526BF", "#151220FA"] : ["#251D33", "#191526", "#151220"]}
       style={[s.page, { paddingTop: insets.top + 6, paddingBottom: Math.max(10, insets.bottom) }]}
     >
       <StatusBar style="light" />
       <View style={s.header}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Back and clear chat"
+          accessibilityLabel={inRoom ? "Back to room and clear chat" : "Back and clear chat"}
           onPress={close}
           style={s.round}
         >
           <ArrowLeft size={24} />
         </Pressable>
-        <Text accessibilityRole="header" style={[s.name, s.flex]}>
-          AI friend
-        </Text>
+        <View style={s.flex}>
+          <Text accessibilityRole="header" style={s.name}>
+            AI friend
+          </Text>
+          {inRoom && (
+            <Text style={s.sub} numberOfLines={1}>
+              {room.snapshot?.room.name} · Private
+            </Text>
+          )}
+        </View>
         <Text style={s.sub}>{allow && enabled ? "On" : "Off"}</Text>
         <Switch
           accessibilityLabel="Enable AI friend"
           value={allow && enabled}
           disabled={!allow}
-          onValueChange={(on) => (on ? void chat.enable() : chat.clear("Conversation cleared."))}
+          onValueChange={(on) => (on ? void chat.enable() : disable())}
           trackColor={{ true: accent, false: "#524859" }}
           thumbColor="#FFFAF5"
         />
@@ -397,6 +477,7 @@ export function PrivateFriendScreen({ navigation }: Props) {
               <View style={s.empty}>
                 <FriendPortrait name={friend} phase={phase} size={100} />
                 <Text style={s.heading}>What’s on your mind?</Text>
+                {id && <FriendContactButton owner={id} friend={friend} />}
                 {options}
                 <Text style={[s.body, s.centerText]}>
                   Type or tap the mic to talk. It stops after one message. Replies start silent.
@@ -509,7 +590,11 @@ export function PrivateFriendScreen({ navigation }: Props) {
                 )}
               </Pressable>
             </View>
-            <Text style={[s.tiny, s.centerText]}>AI can make mistakes · Leaving clears this chat</Text>
+            <Text style={[s.tiny, s.centerText]}>
+              {inRoom
+                ? "Private · AI stops when someone joins"
+                : "AI can make mistakes · Leaving clears this chat"}
+            </Text>
           </View>
           <VoicePicker
             visible={picker}

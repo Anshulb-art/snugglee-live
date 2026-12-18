@@ -8,7 +8,7 @@ const Renderer = require("react-test-renderer");
 global.IS_REACT_ACT_ENVIRONMENT = true;
 
 const person = (n = 1) => ({ id: "visitor" + n, display_name: "Visitor " + n, public_id: 20000 + n, username: "visitor" + n, avatar_url: null });
-function fixture(respond) {
+function fixture(respond, contacts) {
   const state = { uid: "owner" }, calls = [], navigations = [];
   const supabase = {
     rpc: async (name, args) => { calls.push({ name, args }); return respond ? respond(name, args, state.uid) : { data: { locked: false, people: [person()] }, error: null }; },
@@ -18,6 +18,7 @@ function fixture(respond) {
     },
   };
   const modules = {
+    "../friend/FriendContacts":require("./ai-contacts-fixture.cjs")({initial:contacts}).api,
     "../theme/appearance":require("./appearance-fixture.cjs"),
     react: React,
     "react-native": { ActivityIndicator: "ActivityIndicator", Pressable: "Pressable", Text: "Text", View: "View" },
@@ -115,5 +116,23 @@ test("an invalid visitor RPC shape shows an error instead of a false empty list"
   const f = fixture(async () => ({ data: { people: [] }, error: null })), tree = await render(f);
   assert.match(labels(tree), /Could not load your visitors/);
   assert.doesNotMatch(labels(tree), /No recent visitors/);
+  await Renderer.act(async () => tree.unmount());
+});
+
+test("Friends lists local AI shortcuts separately from real members and excludes them from other lists", async () => {
+  const f = fixture(null, {owner:["Arin"]});
+  const tree = await render(f,"friends");
+  const button = () => tree.root.findAllByProps({accessibilityLabel:"Open Arin, AI friend on this device"})[0];
+  assert.ok(button());
+  assert.doesNotMatch(labels(tree), /Nobody here yet/);
+  await Renderer.act(async () => button().props.onPress());
+  assert.deepEqual(JSON.parse(JSON.stringify(f.navigations)), [["PrivateFriend",{friend:"Arin"}]]);
+  assert.ok(!JSON.stringify(f.calls).includes("Arin"));
+  await Renderer.act(async () => tree.update(React.createElement(f.Screen, f.props("followers"))));
+  assert.equal(button(),undefined);
+  await Renderer.act(async () => tree.update(React.createElement(f.Screen, f.props("friends"))));
+  assert.ok(button());
+  await Renderer.act(async () => tree.root.findByProps({accessibilityLabel:"Remove Arin from friends"}).props.onPress());
+  assert.equal(button(),undefined);
   await Renderer.act(async () => tree.unmount());
 });

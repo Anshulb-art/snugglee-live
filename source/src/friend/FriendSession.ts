@@ -27,6 +27,7 @@ export interface PrivateEngine {
 }
 export type ScreenLease = { ready: Promise<void>; release(): Promise<void> };
 type Services = {
+  initialFriend?: Friend;
   engine: PrivateEngine | null;
   protect: () => ScreenLease;
   microphone: () => Promise<boolean>;
@@ -52,10 +53,10 @@ type State = {
 };
 
 export const inputLimit = 480;
-const reset = (locale: string): State => ({
+const reset = (locale: string, initialFriend?: Friend): State => ({
   status: "off",
   phase: "idle",
-  friend: "Mira",
+  friend: initialFriend === "Arin" ? "Arin" : "Mira",
   mood: "Just listen",
   locale,
   voices: [],
@@ -105,7 +106,7 @@ export class FriendSession {
   private idleTimer?: ReturnType<typeof setTimeout>;
   private voiceChoices: Partial<Record<Friend, Voice | null>> = {};
   constructor(private readonly services: Services) {
-    this.state = reset(services.locale);
+    this.state = reset(services.locale, services.initialFriend);
   }
   read = () => this.state;
   subscribe = (fn: () => void) => {
@@ -137,6 +138,7 @@ export class FriendSession {
   }
   // Focus, foreground, room and game audio are prerequisites, never consent.
   allow(allowed: boolean) {
+    if (this.allowed === allowed) return;
     this.allowed = allowed;
     if (!allowed) this.clear();
   }
@@ -149,7 +151,12 @@ export class FriendSession {
     } else ++this.revision;
     this.localeCheck++;
     this.voiceChoices = {};
-    this.update({ ...reset(this.services.locale), voice: undefined, sampling: undefined, notice });
+    this.update({
+      ...reset(this.services.locale, this.services.initialFriend),
+      voice: undefined,
+      sampling: undefined,
+      notice,
+    });
   }
   async enable(download = false) {
     const { engine, protect } = this.services;

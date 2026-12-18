@@ -26,7 +26,9 @@ function runtime({ role = 'listener', initialGame, resetBackground = false, dime
     settings: { allow_raise_hand: true, allow_reactions: true }, me: {canPublish:role==="host"||role==="cohost"}, seats: [], requests: [], invites: [],
   };
   const auth = { session: { user: { id: uid } }, profile: { id: uid, role: platformRole, display_name: 'Member' }, wallet: { coins: 12, crystals: 8 }, refreshAccount: async () => calls.push(['refresh-account']) };
-  const live = { snapshot, visible: true, active: { roomId: room }, session: { admitted: true, busy: false, visitId: 'visit-a' }, enter: args => calls.push(['enter', args]), setVisible: value => calls.push(['visible', value]), leave: () => calls.push(['leave']), refresh: async () => calls.push(['refresh']) };
+  const live = { snapshot, friendActive:false,
+    beginFriend:()=>{calls.push(['reserve']);return live.friendActive=true;},
+    endFriend:()=>{calls.push(['release']);live.friendActive=false;}, visible: true, active: { roomId: room }, session: { admitted: true, busy: false, visitId: 'visit-a' }, enter: args => calls.push(['enter', args]), setVisible: value => calls.push(['visible', value]), leave: () => calls.push(['leave']), refresh: async () => calls.push(['refresh']) };
   const db = {
     from() {
       const builder = new Proxy({}, { get(_, name) {
@@ -40,6 +42,8 @@ function runtime({ role = 'listener', initialGame, resetBackground = false, dime
   const rn = { AppState: { currentState: 'active', addEventListener: (_,fn) => {states.add(fn);return { remove() { states.delete(fn); } };} }, ActivityIndicator: 'ActivityIndicator', Alert: { alert: (...args) => alerts.push(args) }, ImageBackground: 'Background', Keyboard: { dismiss: () => calls.push(['keyboard-dismiss']) }, KeyboardAvoidingView: 'KeyboardAvoidingView', Platform: { OS: 'android' }, Pressable: 'Button', ScrollView: 'Scroll', Text: 'Text', View: 'View', TextInput: 'Input', FlatList, useWindowDimensions: () => dimensions };
   const mocks = {
     "../components/Avatar": {Avatar:"Avatar"},
+    "../friend/PrivateFriendScreen": {RoomFriendPanel:"FriendPanel"},
+    "../friend/FriendPortrait": {FriendPortrait:"FriendPortrait"},
     "./RoomAmbience": { RoomAmbience: "RoomAmbience" },
     "./RoomAmbience": { RoomAmbience: () => null },
     "./RoomReactions": { ListenerReactions: () => null, ReactionPicker: () => null, pipStickerFor: () => null, RoomReactionsProvider: ({ children }) => children },
@@ -87,7 +91,7 @@ function runtime({ role = 'listener', initialGame, resetBackground = false, dime
   const props = { route: { params: { roomId: room, ...(initialGame ? { game: initialGame } : {}), ...(resetBackground ? { resetBackground: true } : {}) } }, navigation: { canGoBack: () => true, goBack: () => calls.push(['back']), replace: (...args) => calls.push(['replace', ...args]), navigate: (...args) => calls.push(['navigate', ...args]), setParams: args => calls.push(['params', args]) } };
   let tree;
   return {
-    snapshot, calls, alerts, heart, createdBackground, screen, states,
+    snapshot, live, calls, alerts, heart, createdBackground, screen, states,
     get creationOptions() { return creationOptions; },
     get tree() { return tree; },
     get actions() { return tree.root.findAllByType('Action').map(node => node.props.label); },
@@ -397,8 +401,8 @@ test('Live arrivals yield to profile replays, overlays, background and route blu
  }finally{await r.unmount();}
 });
 
-test('AI friend is offered only when alone and requires leaving the room before opening', async () => {
-  const title = 'Talk privately with an AI friend';
+test('AI friend in solo rooms requires consent and stays within the live visit', async () => {
+  const title = 'AI friend · Mira & Arin';
   const shared = runtime();
   await shared.mount(); await shared.more();
   assert.ok(!shared.action(title));
@@ -407,12 +411,18 @@ test('AI friend is offered only when alone and requires leaving the room before 
   const solo = runtime({role:'host'});
   await solo.mount(); await solo.more();
   await solo.press(title);
-  assert.ok(!solo.calls.some(([op]) => op === 'leave' || op === 'replace'));
+  assert.ok(!solo.calls.some(([op]) => op === 'leave' || op === 'reserve'));
   const [heading,,buttons] = solo.alerts[0];
-  assert.match(heading,/Leave/);
+  assert.match(heading,/Mira or Arin/);
   assert.ok(buttons.some(b=>b.style==='cancel'));
-  await act(async()=>buttons.find(b=>b.text==='Leave and continue').onPress());
-  assert.deepEqual(solo.calls.filter(([op])=>['leave','replace','live-action'].includes(op)),
-    [['leave'],['replace','PrivateFriend']]);
+  await act(async()=>buttons.find(b=>b.text==='Continue').onPress());
+  await solo.update();
+  assert.deepEqual(solo.calls.filter(([op])=>['leave','replace','live-action','reserve'].includes(op)),[['reserve']]);
+  assert.equal(solo.tree.root.findByType('FriendPanel').props.roomId,'room-a');
+  assert.equal(solo.tree.root.findByProps({testID:'room-shared-controls'}).props.pointerEvents,'none');
+  solo.live.endFriend();
+  await solo.update();
+  assert.equal(solo.tree.root.findAllByType('FriendPanel').length,0);
+  assert.equal(solo.tree.root.findByProps({testID:'room-shared-controls'}).props.pointerEvents,'auto');
   await solo.unmount();
 });

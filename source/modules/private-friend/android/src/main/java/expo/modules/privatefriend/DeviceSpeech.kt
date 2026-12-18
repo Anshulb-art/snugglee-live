@@ -24,7 +24,9 @@ import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import androidx.core.content.ContextCompat
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
 
 internal fun languageTag(value: String): String {
   val locale = Locale.Builder().setLanguageTag(value.replace('_', '-')).build()
@@ -57,7 +59,7 @@ internal class DeviceListener(private val context: Context) : RecognitionListene
       recognizer.checkRecognitionSupport(request, context.mainExecutor, object : RecognitionSupportCallback {
         override fun onSupportResult(support: RecognitionSupport) {
           installed.complete(support.installedOnDeviceLanguages.any {
-            Locale.forLanguageTag(it).toLanguageTag() == locale
+            Locale.forLanguageTag(it.replace('_', '-')).toLanguageTag() == locale
           })
         }
         override fun onError(error: Int) { installed.complete(false) }
@@ -97,14 +99,14 @@ internal class DeviceListener(private val context: Context) : RecognitionListene
 
 internal class DeviceSpeaker(private val context: Context) {
   private var engine: TextToSpeech? = null
-  private val ready = CompletableDeferred<Boolean>()
+  private var opening: CompletableDeferred<Boolean>? = null
   private val spoken = CompletableDeferred<Boolean>()
   private var focus: AudioFocusRequest? = null
   private var watchingRoute = false
   private val routeChanged = object : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
       if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
-        ready.complete(false)
+        opening?.complete(false)
         spoken.complete(false)
       }
     }
@@ -113,46 +115,76 @@ internal class DeviceSpeaker(private val context: Context) {
   // Android may silently fall back to another engine during initialization.
   // Decline playback if any possible engine is an installed third-party app.
   @Suppress("DEPRECATION")
-  private fun systemEnginesOnly(): Boolean {
+  private fun systemEnginesOnly(): List<String> {
     val services = context.packageManager.queryIntentServices(
       Intent(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE), 0
     )
-    return services.isNotEmpty() && services.all {
+    val allSystem = services.all {
       val flags = it.serviceInfo.applicationInfo.flags
       flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
     }
+    if (!allSystem) return emptyList()
+    return services.map { it.serviceInfo.packageName }.distinct().sorted()
   }
 
-  private suspend fun initialize(): TextToSpeech {
-    check(systemEnginesOnly())
+  private suspend fun initialize(packageName: String): TextToSpeech {
+    check(packageName in systemEnginesOnly())
+    val ready = CompletableDeferred<Boolean>()
+    opening = ready
     val main = Handler(Looper.getMainLooper())
     lateinit var tts: TextToSpeech
-    tts = TextToSpeech(context) { status ->
+    tts = TextToSpeech(context, { status ->
       // Initialization can return before the constructor or after stop().
       main.post {
         if (engine !== tts) runCatching { tts.shutdown() }
         else ready.complete(status == TextToSpeech.SUCCESS)
       }
-    }
+    }, packageName)
     engine = tts
     check(ready.await())
+    opening = null
     return tts
   }
 
-  private fun installedVoices(tts: TextToSpeech): List<Voice> =
-    tts.voices.orEmpty().filter {
-      !it.isNetworkConnectionRequired &&
-        it.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) == false &&
-        it.locale.language.isNotBlank() && it.name.isNotBlank()
-    }.sortedBy { it.name }
+  private fun offline(it: Voice): Boolean =
+    !it.isNetworkConnectionRequired &&
+      it.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) == false &&
+      it.locale.language.isNotBlank() && it.name.isNotBlank()
+
+  private fun closeEngine() {
+    val tts = engine
+    engine = null
+    opening?.cancel()
+    opening = null
+    runCatching { tts?.stop() }
+    runCatching { tts?.shutdown() }
+  }
 
   suspend fun voices(): List<Map<String, String>> {
-    val installed = installedVoices(initialize())
-    return installed.groupBy { it.locale.toLanguageTag() }.flatMap { (locale, voices) ->
-      voices.mapIndexed { index, voice ->
+    // Galaxy devices can have separate Samsung and Google system voice packs.
+    // Give each engine a bounded chance, even when the default cannot start.
+    val packages = systemEnginesOnly()
+    val installed = mutableListOf<Pair<String, Voice>>()
+    for (packageName in packages) {
+      try {
+        withTimeoutOrNull(9_000L / packages.size) {
+          val tts = initialize(packageName)
+          val voices = tts.voices.orEmpty().filter(::offline).sortedBy { it.name }
+          installed.addAll(voices.map { packageName to it })
+        }
+      } catch (cancelled: CancellationException) {
+        throw cancelled
+      } catch (_: Exception) {
+        // A broken system engine should not hide another engine's voices.
+      } finally {
+        closeEngine()
+      }
+    }
+    return installed.groupBy { it.second.locale.toLanguageTag() }.flatMap { (locale, voices) ->
+      voices.mapIndexed { index, (packageName, voice) ->
         // Android Voice has no standard gender property. Let users audition.
         mapOf(
-          "id" to voice.name,
+          "id" to "$packageName|${voice.name}",
           "locale" to locale,
           "name" to "${voice.locale.displayName} · ${index + 1}",
           "gender" to "unknown"
@@ -163,6 +195,9 @@ internal class DeviceSpeaker(private val context: Context) {
 
   suspend fun speak(text: String, voiceId: String, locale: String) {
     require(text.isNotBlank() && text.length <= TextToSpeech.getMaxSpeechInputLength())
+    val packageName = voiceId.substringBefore('|')
+    val voiceName = voiceId.substringAfter('|', "")
+    require(voiceName.isNotBlank())
     // Include the initialization window so headphone removal cannot start a
     // pending utterance on the loudspeaker when Android signals the change.
     ContextCompat.registerReceiver(
@@ -170,12 +205,14 @@ internal class DeviceSpeaker(private val context: Context) {
       ContextCompat.RECEIVER_NOT_EXPORTED
     )
     watchingRoute = true
-    val tts = initialize()
-    val voice = installedVoices(tts).single {
-      it.name == voiceId && it.locale.toLanguageTag() == locale
+    val tts = initialize(packageName)
+    val voice = tts.voices.orEmpty().single {
+      it.name == voiceName && it.locale.toLanguageTag() == locale && offline(it)
     }
     check(tts.setVoice(voice) == TextToSpeech.SUCCESS)
-    check(tts.voice == voice && systemEnginesOnly())
+    val selected = checkNotNull(tts.voice)
+    check(selected.name == voiceName && selected.locale.toLanguageTag() == locale && offline(selected))
+    check(packageName in systemEnginesOnly())
     val attributes = AudioAttributes.Builder()
       .setUsage(AudioAttributes.USAGE_MEDIA)
       .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
@@ -191,6 +228,7 @@ internal class DeviceSpeaker(private val context: Context) {
       .setOnAudioFocusChangeListener { change -> if (change < 0) spoken.complete(false) }
       .build()
     val audio = checkNotNull(context.getSystemService(AudioManager::class.java))
+    check(audio.mode == AudioManager.MODE_NORMAL)
     check(audio.requestAudioFocus(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
     focus = request
     val callback = object : UtteranceProgressListener() {
@@ -208,12 +246,8 @@ internal class DeviceSpeaker(private val context: Context) {
   }
 
   fun close() {
-    val tts = engine
-    engine = null
-    ready.cancel()
+    closeEngine()
     spoken.cancel()
-    runCatching { tts?.stop() }
-    runCatching { tts?.shutdown() }
     focus?.let { request ->
       runCatching { context.getSystemService(AudioManager::class.java)?.abandonAudioFocusRequest(request) }
     }

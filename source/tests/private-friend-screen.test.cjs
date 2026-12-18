@@ -83,6 +83,16 @@ async function mount(t, overrides = {}) {
     "react-native": new Proxy(
       {
         AppState: app,
+        BackHandler: {
+          addEventListener(event, cb) {
+            on.back = cb;
+            return {
+              remove() {
+                delete on.back;
+              },
+            };
+          },
+        },
         StyleSheet: { create: (x) => x },
         Platform: { OS: "android" },
         Keyboard: { dismiss() {} },
@@ -114,7 +124,23 @@ async function mount(t, overrides = {}) {
         session: { user: { id: env.owner } },
       }),
     },
-    "../room/LiveRoomProvider": { useLiveRoom: () => ({ active: env.room }) },
+    "../room/LiveRoomProvider": {
+      useLiveRoom: () => ({
+        active: env.room,
+        visible: true,
+        friendActive: env.reserved,
+        session: { admitted: true, visitId: "current" },
+        snapshot: {
+          room: { id: "solo", name: "Blue Lounge" },
+          members: env.members || [{ user_id: "viewer" }],
+        },
+        endFriend: () => {
+          if (!env.reserved) return;
+          calls.push("endFriend");
+          env.reserved = false;
+        },
+      }),
+    },
     "../hooks/useRoomVoiceAudioActive": { useRoomVoiceAudioActive: () => env.rtc },
     "../gaming/useGameVoice": { useGameVoiceAudioActive: () => env.game },
     "../components/PhotoLightbox": {
@@ -131,6 +157,7 @@ async function mount(t, overrides = {}) {
       matchVoice: () => female,
     },
     "./FriendPortrait": { FriendPortrait: "Portrait" },
+    "./FriendContacts": { FriendContactButton: "FriendContactButton" },
     "./FriendSession": {},
   };
   const resolve = (id) => {
@@ -140,7 +167,10 @@ async function mount(t, overrides = {}) {
   logic(mocks["./FriendSession"], resolve);
   const api = {};
   page(api, resolve);
-  const draw = () => React.createElement(api.PrivateFriendScreen, { navigation });
+  const draw = () =>
+    env.embedded
+      ? React.createElement(api.RoomFriendPanel, { navigation, roomId: "solo" })
+      : React.createElement(api.PrivateFriendScreen, { navigation, route: { params: env.params } });
   let tree;
   await act(async () => {
     tree = create(draw());
@@ -163,6 +193,11 @@ async function mount(t, overrides = {}) {
       await act(async () => {
         app.currentState = next;
         on.change(next);
+      });
+    },
+    async back() {
+      await act(async () => {
+        on.back();
       });
     },
     async blur() {
@@ -232,5 +267,39 @@ test("Background, room, game, account or navigation events erase the session and
     assert.equal(ui.find("Enable AI friend").props.value, false);
     assert.deepEqual(ui.calls.slice(-2), ["stop", "release"]);
     assert.equal(ui.calls.filter((op) => op === "status").length, 1);
+  }
+});
+
+test("An AI contact opens the selected friend with mic, speech and model still off", async (t) => {
+  const ui = await mount(t, { params: { friend: "Arin" } });
+  assert.equal(ui.find("Arin, male AI friend").props.accessibilityState.checked, true);
+  assert.deepEqual(ui.calls, []);
+  await ui.toggle();
+  assert.equal(ui.find("Private message").props.placeholder, "Message Arin");
+  assert.deepEqual(ui.calls, ["protect", "status"]);
+});
+test("Room chat waits for actual audio teardown, never needs leave and disables in place", async (t) => {
+  const ui = await mount(t, { embedded: true, room: { roomId: "solo" }, reserved: true, rtc: true });
+  await ui.toggle();
+  assert.deepEqual(ui.calls, []);
+  await ui.change({ rtc: false });
+  assert.match(ui.text(), /Blue Lounge/);
+  await ui.toggle();
+  await ui.press("Talk for one turn");
+  assert.match(ui.text(), /A private reply/);
+  await ui.toggle(false);
+  assert.deepEqual(ui.calls.slice(-3), ["stop", "release", "endFriend"]);
+  assert.ok(!ui.calls.includes("back"));
+});
+test("Membership changes and hardware back stop the embedded session and erase its messages", async (t) => {
+  for (const action of ["join", "back"]) {
+    const ui = await mount(t, { embedded: true, room: { roomId: "solo" }, reserved: true });
+    await ui.toggle();
+    await ui.press("Talk for one turn");
+    if (action === "join") await ui.change({ members: [{ user_id: "viewer" }, { user_id: "other" }] });
+    else await ui.back();
+    assert.doesNotMatch(ui.text(), /A private reply/);
+    assert.ok(ui.calls.includes("stop") && ui.calls.includes("endFriend"));
+    assert.equal(ui.find("Enable AI friend").props.value, false);
   }
 });

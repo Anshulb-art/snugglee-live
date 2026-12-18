@@ -34,6 +34,7 @@ import type { RootStackParamList } from "../navigation/RootNavigator";
 import { PipSticker } from "../components/PipSticker";
 import { readSticker } from "../components/stickerText";
 import { Avatar } from "../components/Avatar";
+import { AIContactRow, useAIContacts } from "../friend/FriendContacts";
 import { useAuth } from "../context/AuthContext";
 import { type InboxConversation, listInbox } from "../services/messaging";
 import { OnlineDot } from "../components/OnlineDot";
@@ -177,6 +178,10 @@ function Inbox({ user }: { user: string }) {
   const top = () => list.current?.scrollToOffset({ offset: 0, animated: false });
   const term = normalize(query).replace(/^[@#]/, "");
   const matches = (...parts: string[]) => !term || parts.some((p) => normalize(p).includes(term));
+  const { saved } = useAIContacts(user);
+  const contacts = filter === "Friends" || (filter === "All" && term)
+    ? saved.filter((friend) => matches(friend, friend + " AI friend"))
+    : [];
   const shown = items.filter((item) => {
     if (filter === "Friends" && !item.isFriend) return false;
     if (filter === "Other chats" && item.isFriend) return false;
@@ -375,6 +380,14 @@ function Inbox({ user }: { user: string }) {
                 <ChevronRight size={20} color={palette.muted} />
               </Pressable>
             )}
+            {contacts.map((friend) => (
+              <AIContactRow
+                key={friend}
+                owner={user}
+                friend={friend}
+                onOpen={() => nav.navigate("PrivateFriend", { friend })}
+              />
+            ))}
             {failed && (
               <Pressable
                 accessibilityRole="button"
@@ -422,7 +435,7 @@ function Inbox({ user }: { user: string }) {
         ListEmptyComponent={
           loading ? (
             <ActivityIndicator style={s.spinner} color={accent} />
-          ) : failed || (showTeam && (!!term || filter === "Unread")) ? null : (
+          ) : failed || contacts.length > 0 || (showTeam && (!!term || filter === "Unread")) ? null : (
             <View style={s.empty}>
               <PipSticker mood={term ? "shy" : filter === "Unread" ? "clap" : "hello"} size={94} animate={false} />
               <Text style={s.emptyTitle}>{empty}</Text>

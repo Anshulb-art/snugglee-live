@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../navigation/RootNavigator";
+import { AIContactRow, useAIContacts } from "../friend/FriendContacts";
 import { useAuth } from "../context/AuthContext";
 import { supabase } from "../services/supabase";
 import { Avatar } from "../components/Avatar";
@@ -31,6 +32,7 @@ export function SocialListScreen({
   const listKey = `${uid ?? ""}:${kind}`;
   const page = pagination.key === listKey ? pagination.page : 0;
   const setPage = (change: (value: number) => number) => setPagination((current) => ({ key: listKey, page: change(current.key === listKey ? current.page : 0) }));
+  const { saved } = useAIContacts(kind === "friends" && page === 0 ? uid : undefined);
   const online=useOnlineUsers(people.map(p=>p.id));
   useFocusEffect(
     useCallback(() => {
@@ -123,6 +125,14 @@ export function SocialListScreen({
           in their visitor list.
         </Text>
       ) : null}
+      {uid && saved.map((friend) => (
+        <AIContactRow
+          key={friend}
+          owner={uid}
+          friend={friend}
+          onOpen={() => navigation.navigate("PrivateFriend", { friend })}
+        />
+      ))}
       {busy ? (
         <ActivityIndicator color={clean.purple} />
       ) : error ? (
@@ -150,7 +160,7 @@ export function SocialListScreen({
               text={
                 kind === "visitors"
                   ? "No recent visitors yet."
-                  : "Nobody here yet."
+                  : saved.length ? "No other friends yet." : "Nobody here yet."
               }
             />
           ) : (

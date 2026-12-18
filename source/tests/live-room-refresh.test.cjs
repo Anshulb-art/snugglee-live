@@ -30,6 +30,7 @@ async function room(t, options = {}) {
     ticks = new Set(),
     foreground = new Set(),
     confirmations = [],
+    background = [],
     mic = [];
   const setTimer = (fn, ms, repeat = false) => {
     timers.set(++id, { fn, ms, at: now + ms, repeat });
@@ -37,6 +38,7 @@ async function room(t, options = {}) {
   };
   const clear = (key) => timers.delete(key);
   const appState = {
+    currentState: "active",
     addEventListener(event, fn) {
       assert.equal(event, "change");
       foreground.add(fn);
@@ -44,8 +46,8 @@ async function room(t, options = {}) {
     },
   };
   const backgroundAudio = {
-    start: async () => {},
-    stop() {},
+    start: async (...args) => { background.push(["start", ...args]); await options.start?.(); },
+    stop() { background.push(["stop"]); },
     confirm() {
       confirmations.push(now);
     },
@@ -80,7 +82,7 @@ async function room(t, options = {}) {
   const mocks = {
     "react-native": { AppState: appState },
     "./backgroundAudio": { backgroundAudio },
-    "../context/AuthContext": { useAuth: () => ({ session: { user: { id: "me" } } }) },
+    "../context/AuthContext": { useAuth: () => ({ session: options.signOut ? null : { user: { id: "me" } } }) },
     "../hooks/useRoomSession": { useRoomSession: () => session },
     "../services/supabase": { supabase },
     "../services/mic": { controlRoomMic: options.controlRoomMic || (() => new Promise((resolve) => mic.push(resolve))) },
@@ -88,6 +90,9 @@ async function room(t, options = {}) {
       useRoomVoiceEngine: (_roomId,ready,mutedOnJoin) => ({
         joined: options.joined !== false && ready,
         muted: options.muted ?? true,
+        musicMixing: options.music || "idle",
+        remoteUids: options.remotes || [],
+        error: options.voiceError,
         mutedOnJoin,
         requestMicrophonePermission: options.permission || (async () => true),
         refreshRole: async () => {},
@@ -140,6 +145,7 @@ async function room(t, options = {}) {
     channels,
     timers,
     confirmations,
+    background,
     mic,
     get voice() {
       return voice;
@@ -171,8 +177,21 @@ async function room(t, options = {}) {
     },
     async resume() {
       await act(async () => {
+        appState.currentState = "active";
         for (const fn of foreground) fn("active");
       });
+    },
+    async appState(value) {
+      await act(async () => {
+        appState.currentState = value;
+        for (const fn of foreground) fn(value);
+      });
+    },
+    async show() {
+      await act(async () => live.setVisible(true));
+    },
+    async begin() {
+      await act(async () => { assert.equal(live.beginFriend(), true); });
     },
     async update(patch) {
       session = { ...session, ...patch };
@@ -184,9 +203,9 @@ async function room(t, options = {}) {
         if (name instanceof Error) read.reject(name);
         else
           read.resolve({
-            room: { id: read.room, room_id: 23, is_live: true, name },
+            room: { id: read.room, room_id: 23, is_live: true, name, ...options.room },
             me: { micMuted: true, canPublish: true, ...options.me },
-            members: [],
+            members: options.members ?? [],
             settings: {},
             seats: [],
             requests: [],
@@ -397,4 +416,194 @@ test("Failed voice grant or failed native capture restores the muted preference 
     await assert.rejects(r.voice.toggleMute(false),/grant failed|access changed/);
     assert.deepEqual(sent,fail==="token"?[false,"closed",true]:[false,"attempt","closed",true]);
   }
+});
+
+const solo = () => [{ user_id: "me" }];
+async function soloRoom(t, options = {}) {
+  options.members ??= solo();
+  const r = await room(t, options);
+  await r.show();
+  await r.finish(0);
+  return r;
+}
+
+test("Private sessions reserve audio synchronously, keep membership alive and reconnect muted", async t => {
+  const r = await soloRoom(t, { muted: false, me: { micMuted: false } });
+  const originalVoice = r.voice;
+  assert.equal(originalVoice.joined, true);
+  assert.equal(r.live.friendActive, false);
+  await act(async () => {
+    assert.equal(r.live.beginFriend(), true);
+    assert.equal(r.live.beginFriend(), false);
+    assert.equal(r.background.at(-1)[0], "stop");
+    await assert.rejects(originalVoice.toggleMute(false), /room audio/);
+    assert.equal(await originalVoice.setMuted(false), false);
+  });
+  assert.equal(r.live.friendActive, true);
+  assert.equal(r.voice.joined, false);
+  assert.deepEqual(r.mic, [true]);
+  assert.equal(r.live.active.roomId, "a");
+  assert.equal(r.live.session.visitId, "one");
+  assert.equal(r.channels.length, 1);
+  assert.equal(r.reads.length, 2, "immediate solo recheck");
+  await r.finish(1);
+  await r.advance(5000);
+  assert.equal(r.reads.length, 3, "polling stays active");
+  await r.finish(2);
+  assert.equal(r.live.friendActive, true);
+  assert.equal(r.background.at(-1)[0], "stop");
+  await assert.rejects(r.voice.toggleMute(false), /room audio/);
+  await act(async () => { r.live.endFriend(); r.live.endFriend(); });
+  assert.equal(r.live.friendActive, false);
+  assert.equal(r.voice.joined, true);
+  assert.equal(r.voice.mutedOnJoin, true);
+  assert.ok(!r.mic.includes(false));
+  await assert.rejects(originalVoice.toggleMute(false), /room audio/);
+  assert.equal(r.channels.length, 1);
+});
+
+test("Starting requires a live, foreground, fresh and confirmed sole-self room with idle music", async t => {
+  for (const options of [
+    { members: [] }, { members: [{ user_id: "other" }] },
+    { members: [...solo(), { user_id: "other" }] },
+    { room: { is_live: false } }, { joined: false }, { remotes: [90] },
+    { music: "playing" }, { music: "paused" }, { voiceError: "offline" },
+  ]) {
+    const r = await soloRoom(t, options);
+    assert.equal(r.live.beginFriend(), false);
+  }
+  const r = await room(t, { members: solo() });
+  await r.finish(0);
+  assert.equal(r.live.beginFriend(), false, "minimized");
+  await r.show();
+  await r.appState("inactive");
+  assert.equal(r.live.beginFriend(), false, "system dialog");
+  await r.resume();
+  assert.equal(r.live.beginFriend(), false, "pending resume check");
+  await r.finish(1);
+  r.change();
+  assert.equal(r.live.beginFriend(), false, "known membership update pending");
+  await r.advance(100);
+  await r.advance(5100);
+  await r.finish(2);
+  assert.equal(r.live.beginFriend(), false, "slow reply uses request time");
+  await r.advance(4900);
+  await r.finish(3, new Error("offline"));
+  assert.equal(r.live.beginFriend(), false);
+  await r.advance(5000);
+  await r.finish(4);
+  await r.update({ error: "interrupted" });
+  assert.equal(r.live.beginFriend(), false);
+  await r.update({ error: "", busy: true });
+  assert.equal(r.live.beginFriend(), false);
+  await r.update({ busy: false });
+  await r.begin();
+});
+
+test("Membership events immediately recheck a private room, including a join overtaking another read", async t => {
+  const options = {};
+  const r = await soloRoom(t, options);
+  await r.begin();
+  r.change();
+  await r.finish(1);
+  assert.equal(r.reads.length, 3, "trailing membership check runs immediately");
+  await r.finish(2);
+  r.change();
+  assert.equal(r.reads.length, 4, "no realtime debounce while private");
+  options.members = [...solo(), { user_id: "new" }];
+  await r.finish(3);
+  assert.equal(r.live.friendActive, false);
+  assert.equal(r.voice.mutedOnJoin, true);
+  assert.equal(r.live.beginFriend(), false);
+  options.members = solo();
+  r.change();
+  await r.advance(100);
+  await r.finish(4);
+  assert.equal(r.live.friendActive, false, "leaving never automatically restarts a private session");
+});
+
+test("A room check failure, stalled read, realtime loss, ejection or identity change ends a private session", async t => {
+  for (const reason of ["error", "stall", "channel", "heartbeat", "ejected", "renewed", "switch", "logout", "leave", "minimize", "remote", "voice error"]) {
+    const options = {};
+    const r = await soloRoom(t, options);
+    const stale = r.live.beginFriend;
+    await r.begin();
+    if (reason === "error") await r.finish(1, new Error("offline"));
+    if (reason === "stall") await r.advance(5000);
+    if (reason === "channel") await act(async () => r.channels[0].status("CHANNEL_ERROR"));
+    if (reason === "heartbeat") await r.update({ error: "retrying" });
+    if (reason === "ejected") await r.update({ admitted: false });
+    if (reason === "renewed") await r.update({ visitId: "two" });
+    if (reason === "switch") await act(async () => r.live.enter({ roomId: "b" }));
+    if (reason === "logout") { options.signOut = true; await r.update({}); }
+    if (reason === "leave") await act(async () => r.live.leave());
+    if (reason === "minimize") await act(async () => r.live.setVisible(false));
+    if (reason === "remote") { options.remotes = [98]; await r.update({}); }
+    if (reason === "voice error") { options.voiceError = "audio unavailable"; await r.update({}); }
+    assert.equal(r.live.friendActive, false, reason);
+    assert.equal(stale(), false, reason);
+    if (reason !== "error") await r.finish(1);
+    assert.equal(r.live.friendActive, false, "late completion after " + reason);
+    assert.ok(!r.mic.includes(false));
+  }
+});
+
+test("A transient inactive state preserves isolation; background ends it without starting background room audio", async t => {
+  const r = await soloRoom(t);
+  await r.begin();
+  await r.finish(1);
+  await r.appState("inactive");
+  assert.equal(r.live.friendActive, true);
+  assert.equal(r.voice.joined, false);
+  await r.appState("background");
+  assert.equal(r.live.friendActive, false);
+  assert.equal(r.voice.joined, false);
+  assert.equal(r.background.at(-1)[0], "stop");
+  await r.resume();
+  assert.equal(r.live.friendActive, false);
+  assert.equal(r.voice.mutedOnJoin, true);
+  assert.equal(r.voice.joined, true);
+});
+
+test("Permission, server grant and token work predating the reservation cannot reopen the mic after release", async t => {
+  for (const stage of ["permission", "grant", "token"]) {
+    let resolve;
+    const pending = new Promise(done => { resolve = done; });
+    const attempts = [];
+    const r = await soloRoom(t, {
+      permission: async () => stage === "permission" ? pending : true,
+      controlRoomMic: async () => { if (stage === "grant") await pending; },
+      refreshAfterMicChange: async () => { if (stage === "token") await pending; },
+      setMuted: async value => { attempts.push(value); return true; },
+    });
+    const opening = r.voice.toggleMute(false);
+    await act(async () => {});
+    await r.begin();
+    await r.finish(1);
+    await act(async () => r.live.endFriend());
+    resolve(true);
+    await opening;
+    assert.deepEqual(attempts, [true], stage);
+    assert.equal(r.voice.mutedOnJoin, true);
+  }
+});
+
+test("A late background start and an older mute failure cannot disturb a new reservation", async t => {
+  let started, rejectFirst, attempts = 0;
+  const start = new Promise(resolve => { started = resolve; });
+  const mute = new Promise((_, reject) => { rejectFirst = reject; });
+  const r = await soloRoom(t, {
+    start: () => start,
+    setMuted: async () => ++attempts === 1 ? mute : true,
+  });
+  await r.begin();
+  await r.finish(1);
+  await act(async () => r.live.endFriend());
+  await r.begin();
+  const count = r.background.length;
+  await act(async () => { started(); rejectFirst(new Error("old engine")); });
+  assert.ok(r.background.length > count);
+  assert.equal(r.background.at(-1)[0], "stop");
+  assert.equal(r.live.friendActive, true);
+  assert.equal(r.voice.joined, false);
 });

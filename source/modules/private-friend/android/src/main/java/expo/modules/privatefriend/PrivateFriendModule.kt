@@ -1,6 +1,8 @@
 package expo.modules.privatefriend
 
 import android.content.Context
+import android.media.AudioManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.lifecycle.Lifecycle
@@ -91,6 +93,7 @@ class PrivateFriendModule : Module() {
 
     AsyncFunction("speak") { text: String, voiceId: String, locale: String, promise: Promise ->
       start(Channel.AUDIO, promise, 90_000) {
+        guardAudioMode()
         val speaker = DeviceSpeaker(context)
         release = speaker::close
         speaker.speak(text, voiceId, languageTag(locale))
@@ -100,6 +103,7 @@ class PrivateFriendModule : Module() {
 
     AsyncFunction("listen") { locale: String, promise: Promise ->
       start(Channel.AUDIO, promise, 40_000) {
+        guardAudioMode()
         val listener = DeviceListener(context)
         release = listener::close
         listener.listen(languageTag(locale))
@@ -169,6 +173,21 @@ class PrivateFriendModule : Module() {
   ) {
     var job: Job? = null
     var release: (() -> Unit)? = null
+    private var unwatchMode: (() -> Unit)? = null
+
+    // JS excludes rooms and game audio. Also stop if a phone call or another
+    // communication session starts during recognition or private playback.
+    fun guardAudioMode() {
+      val audio = checkNotNull(context.getSystemService(AudioManager::class.java))
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val listener = AudioManager.OnModeChangedListener { mode ->
+          if (mode != AudioManager.MODE_NORMAL) cancel()
+        }
+        audio.addOnModeChangedListener(context.mainExecutor, listener)
+        unwatchMode = { audio.removeOnModeChangedListener(listener) }
+      }
+      check(audio.mode == AudioManager.MODE_NORMAL)
+    }
 
     fun client(): GenerativeModel = Generation.getClient().also { release = it::close }
 
@@ -176,7 +195,9 @@ class PrivateFriendModule : Module() {
       if (active[channel] !== this) return false
       active.remove(channel)
       runCatching { release?.invoke() }
+      runCatching { unwatchMode?.invoke() }
       release = null
+      unwatchMode = null
       return true
     }
 

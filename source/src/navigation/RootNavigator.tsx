@@ -93,7 +93,7 @@ export type RootStackParamList = {
   Conversation: { conversationId: string; title: string; peerId?: string };
   SocialList: {kind:'followers'|'following'|'friends'|'visitors'};
   MemberProfile: {userId:string};
-  PrivateFriend: undefined;
+  PrivateFriend: { friend: import("../friend/FriendSession").Friend } | undefined;
   NewMessage: undefined;
   Notifications: undefined;
   Events: undefined;

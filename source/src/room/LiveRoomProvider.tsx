@@ -23,6 +23,9 @@ type Core = {
   session: Session;
   error: string;
   visible: boolean;
+  friendActive: boolean;
+  beginFriend: () => boolean;
+  endFriend: () => void;
   enter: (room: Destination) => void;
   leave: () => void;
   setVisible: (visible: boolean) => void;
@@ -54,25 +57,42 @@ export function LiveRoomProvider({ children }: { children: React.ReactNode }) {
     () => ({ active, uid, admitted: session.admitted, visit: session.visitId }),
     [active, uid, session.admitted, session.visitId],
   );
-  const reader = useRef<{ scope: typeof scope; run: () => Promise<void> } | null>(null);
+  const reader = useRef<{
+    scope: typeof scope;
+    run: () => Promise<void>;
+    freshSolo: () => boolean;
+  } | null>(null);
   const channelNumber = useRef(0);
   const mutating = useRef<{scope: typeof scope; mute: boolean} | null>(null);
+  // Keep the reservation separate from membership. The ref closes the gap
+  // before React commits; the object also invalidates pre-chat mic callbacks.
+  const [friend, setFriend] = useState<{ owner: typeof scope | null }>({ owner: null });
+  const reservation = useRef(friend);
+  const endFriend = useCallback(() => {
+    if (!reservation.current.owner) return;
+    reservation.current = { owner: null };
+    setFriend(reservation.current);
+  }, []);
   const enter = useCallback(
-    (next: Destination) =>
-      setActive((previous) =>
-        previous?.roomId === next.roomId ? previous : next,
-      ),
-    [],
+    (next: Destination) => {
+      if (current.current?.roomId !== next.roomId) {
+        reader.current = null;
+        endFriend();
+      }
+      setActive(previous => previous?.roomId === next.roomId ? previous : next);
+    },
+    [endFriend],
   );
   const leave = useCallback(() => {
     reader.current = null;
+    endFriend();
     backgroundAudio.stop();
     setAudioPaused(false);
     setActive(null);
     setSnapshot(null);
     setError("");
     setVisible(false);
-  }, []);
+  }, [endFriend]);
   useEffect(() => {
     leave();
   }, [uid, leave]);
@@ -92,6 +112,8 @@ export function LiveRoomProvider({ children }: { children: React.ReactNode }) {
     let inflight: Promise<void> | null = null;
     let trailing: Promise<void> | null = null;
     let lastStarted = 0;
+    let soloAt: number | undefined;
+    let subscribed = false;
     let previous: string | undefined;
     const live = (): boolean =>
       reader.current === handle && current.current?.roomId === room;
@@ -116,31 +138,50 @@ export function LiveRoomProvider({ children }: { children: React.ReactNode }) {
       clearInterval(poll);
       poll = setInterval(() => {
         if (!inflight) void run();
+        else if (live() && reservation.current.owner === scope) endFriend();
       }, fallbackMs);
       inflight = (async () => {
         try {
           const next: RoomSnapshot = await liveAction(room, "snapshot");
           if (!live()) return;
+          const solo = next.room.id === room && next.room.is_live &&
+            next.members?.length === 1 && next.members[0].user_id === uid;
+          const elapsed = Date.now() - lastStarted;
+          soloAt = solo && elapsed >= 0 && elapsed < fallbackMs ? lastStarted : undefined;
+          if (soloAt === undefined) endFriend();
           const signature = JSON.stringify(next);
           if (previous !== signature) {
             previous = signature;
             setSnapshot(next);
           }
           setError("");
-          backgroundAudio.confirm();
+          if (!reservation.current.owner) backgroundAudio.confirm();
         } catch (e: any) {
-          if (live()) setError(e.message);
+          if (live()) {
+            soloAt = undefined;
+            endFriend();
+            setError(e?.message || "Could not refresh the room.");
+          }
         }
       })().finally(() => {
         inflight = null;
       });
       return inflight;
     }
-    const handle = { scope, run };
+    const freshSolo = () => {
+      const age = soloAt === undefined ? -1 : Date.now() - soloAt;
+      return live() && subscribed && !inflight && !trailing && queued === undefined &&
+        age >= 0 && age < fallbackMs;
+    };
+    const handle = { scope, run, freshSolo };
     reader.current = handle;
     void run();
     const schedule = () => {
       if (!live() || queued !== undefined || trailing) return;
+      if (reservation.current.owner === scope) {
+        void run();
+        return;
+      }
       queued = setTimeout(() => void run(), 100);
     };
     // Android also emits native service ticks when JS timers are suspended.
@@ -175,7 +216,12 @@ export function LiveRoomProvider({ children }: { children: React.ReactNode }) {
         schedule,
       )
       .subscribe((status) => {
-        if (status === "SUBSCRIBED" && reconnect) schedule();
+        if (!live()) return;
+        subscribed = status === "SUBSCRIBED";
+        if (!subscribed) {
+          soloAt = undefined;
+          endFriend();
+        } else if (reconnect) schedule();
         reconnect = true;
       });
     return () => {
@@ -185,26 +231,30 @@ export function LiveRoomProvider({ children }: { children: React.ReactNode }) {
       stopTick();
       void supabase.removeChannel(channel);
     };
-  }, [scope]);
+  }, [scope, endFriend]);
   useEffect(
     () =>
       backgroundAudio.onStopped(() => {
+        endFriend();
         setAudioPaused(true);
         setError("Background audio stopped. Return to the app and reconnect.");
       }),
-    [],
+    [endFriend],
   );
   useEffect(() => {
     const sub = AppState.addEventListener("change", (state) => {
       if (state === "active") {
         setAudioPaused(false);
         void refresh();
+      } else if (state === "background" && reservation.current.owner) {
+        setAudioPaused(true);
+        endFriend();
       }
     });
     return () => sub.remove();
-  }, [refresh]);
+  }, [refresh, endFriend]);
   const ready = Boolean(
-    !audioPaused &&
+    !friend.owner && !audioPaused &&
       active &&
       snapshot?.room.id === active.roomId &&
       session.admitted &&
@@ -217,6 +267,37 @@ export function LiveRoomProvider({ children }: { children: React.ReactNode }) {
   permissions.current = snapshot?.me;
   const voiceRef = useRef(voice);
   voiceRef.current = voice;
+  const eligible = Boolean(
+    active && uid && session.admitted && session.visitId && !session.busy &&
+    !session.error && !error && !audioPaused && visible &&
+    snapshot?.room.id === active.roomId && snapshot.room.is_live &&
+    snapshot.members?.length === 1 && snapshot.members[0].user_id === uid &&
+    !voice.error && voice.musicMixing === "idle" && !voice.remoteUids?.length,
+  );
+  const friendActive = friend.owner === scope && eligible;
+  useEffect(() => {
+    if (reservation.current === friend && friend.owner && !friendActive) endFriend();
+  }, [friend, friendActive, endFriend]);
+  const eligibleRef = useRef(eligible);
+  eligibleRef.current = eligible;
+  const beginFriend = useCallback(() => {
+    const owner = reader.current, rtc = voiceRef.current;
+    if (reservation.current !== friend || friend.owner || owner?.scope !== scope ||
+        !eligibleRef.current || AppState.currentState !== "active" || !owner.freshSolo() ||
+        !rtc.joined) return false;
+    const claim = { owner: scope };
+    reservation.current = claim;
+    mutating.current = null;
+    setFriend(claim);
+    backgroundAudio.stop();
+    // Cancel even an unmute already inside the native permission/enable path.
+    // The private UI also waits for the RTC engine's teardown reservation.
+    void rtc.setMuted(true).catch(() => {
+      if (reservation.current === claim) endFriend();
+    });
+    void owner.run();
+    return true;
+  }, [scope, friend, endFriend]);
   useEffect(() => {
     if (!ready || !voice.joined) {
       backgroundAudio.stop();
@@ -224,7 +305,8 @@ export function LiveRoomProvider({ children }: { children: React.ReactNode }) {
     }
     void backgroundAudio
       .start(snapshot!.room.name, String(snapshot!.room.room_id), !voice.muted)
-      .catch((e) => setError(e.message));
+      .then(() => { if (reservation.current.owner) backgroundAudio.stop(); })
+      .catch((e) => { if (reservation.current === friend) setError(e.message); });
   }, [
     ready,
     voice.joined,
@@ -283,6 +365,8 @@ export function LiveRoomProvider({ children }: { children: React.ReactNode }) {
     const room = current.current?.roomId;
     const owner = reader.current;
     if (!room || owner?.scope !== scope) throw new Error("Join a live room first.");
+    if (friend.owner || reservation.current !== friend)
+      throw new Error("Return to room audio before changing your microphone.");
     const mute = muted ?? !voiceRef.current.muted;
     const previous = mutating.current;
     // Never let an earlier operation keep someone from turning off a live mic.
@@ -290,7 +374,7 @@ export function LiveRoomProvider({ children }: { children: React.ReactNode }) {
     const operation = { scope, mute };
     mutating.current = operation;
     const currentOperation = () => mutating.current === operation &&
-      reader.current === owner && current.current?.roomId === room;
+      reservation.current === friend && reader.current === owner && current.current?.roomId === room;
     const requireSeat = () => {
       if (!voiceRef.current.joined) throw new Error("Voice is reconnecting. Try again shortly.");
       const me = permissions.current;
@@ -336,7 +420,7 @@ export function LiveRoomProvider({ children }: { children: React.ReactNode }) {
     } finally {
       if (mutating.current === operation) mutating.current = null;
     }
-  }, [refresh, scope]);
+  }, [refresh, scope, friend]);
   const core = useMemo(
     () => ({
       active,
@@ -344,6 +428,9 @@ export function LiveRoomProvider({ children }: { children: React.ReactNode }) {
       session,
       error,
       visible,
+      friendActive,
+      beginFriend,
+      endFriend,
       enter,
       leave,
       setVisible,
@@ -359,6 +446,9 @@ export function LiveRoomProvider({ children }: { children: React.ReactNode }) {
       session.code,
       error,
       visible,
+      friendActive,
+      beginFriend,
+      endFriend,
       enter,
       leave,
       refresh,
@@ -370,7 +460,10 @@ export function LiveRoomProvider({ children }: { children: React.ReactNode }) {
         value={{
           ...voice,
           toggleMute,
+          setMuted: (muted) => !muted && (friend.owner || reservation.current !== friend)
+            ? Promise.resolve(false) : voice.setMuted(muted),
           reconnect: () => {
+            if (friend.owner || reservation.current !== friend) return;
             setAudioPaused(false);
             voice.reconnect();
           },

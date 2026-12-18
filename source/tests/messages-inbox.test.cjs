@@ -19,6 +19,7 @@ const notices=[{title:"Account update",body:"Your new badge arrived",created_at:
 async function mount(t, options = {}) {
   const calls=[], channels=[], routes=[];
   const env = { user:"me", list:async()=>[friend,other], ...options };
+  const contacts = require("./ai-contacts-fixture.cjs")({initial:env.contacts});
   const nav = { navigate:(...args)=>routes.push(args) };
   const supabase = {
     from(table) {
@@ -37,6 +38,7 @@ async function mount(t, options = {}) {
       data.length?data.map(item=>React.createElement(React.Fragment,{key:item.id},renderItem({item}))):ListEmptyComponent));
   const module={exports:{}};
   const mocks=id=>{
+    if(id==="../friend/FriendContacts")return contacts.api;
     if(id==="../components/stickerText")return require("./direct-sticker-fixture.cjs").direct(mocks,"stickerText.ts");
     if(id==="../components/PipSticker")return require("./direct-sticker-fixture.cjs").pip;
     if(id==="../theme/appearance") return require("./appearance-fixture.cjs");
@@ -62,7 +64,7 @@ async function mount(t, options = {}) {
   await act(async()=>{tree=create(render());});
   t.after(async()=>act(async()=>tree.unmount()));
   const find=name=>tree.root.findAllByType("Pressable").find(n=>n.props.accessibilityLabel?.startsWith(name));
-  return {env,routes,calls,channels,find,
+  return {env,routes,calls,channels,find,contacts,
     text:()=>tree.root.findAllByType("Text").map(x=>x.children.join("")).join(" "),
     count:name=>tree.root.findAllByType(name).length,
     press:async name=>act(async()=>find(name).props.onPress()),
@@ -164,4 +166,29 @@ test("AI friend opens its own private screen without conversation or identity pa
   assert.deepEqual(ui.routes,[["PrivateFriend"]]);
   await ui.query("Maya");
   assert.ok(!ui.find("AI friend"));
+});
+
+test("Only saved AI friends appear in Friends and local search without creating human chats",async t=>{
+  const ui=await mount(t,{contacts:{me:["Mira","Arin"]}});
+  await ui.press("Friends");
+  assert.ok(ui.find("Open Mira, AI friend"));
+  assert.ok(ui.find("Open Arin, AI friend"));
+  await ui.press("Open Arin");
+  assert.deepEqual(ui.routes,[["PrivateFriend",{friend:"Arin"}]]);
+  await ui.press("Other chats");
+  assert.ok(!ui.find("Open Arin"));
+  await ui.press("Unread");
+  assert.ok(!ui.find("Open Mira"));
+  await ui.press("All");
+  await ui.query("@míra");
+  assert.ok(ui.find("Open Mira"));
+  assert.ok(!ui.find("Open Arin"));
+  assert.doesNotMatch(ui.text(),/No matching chats/);
+  await ui.press("Remove Mira");
+  assert.ok(!ui.find("Open Mira"));
+  assert.deepEqual([...ui.contacts.disk.values()],['["Arin"]']);
+  assert.deepEqual(ui.calls,["me"]);
+  await ui.account("another");
+  await ui.press("Friends");
+  assert.ok(!ui.find("Open Arin"));
 });

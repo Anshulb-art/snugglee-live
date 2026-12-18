@@ -35,6 +35,8 @@ import { controlRoomMic } from "../services/mic";
 import { moderationRank } from "../services/roomModeration";
 import { supabase } from "../services/supabase";
 import { useLiveRoom } from "./LiveRoomProvider";
+import { RoomFriendPanel } from "../friend/PrivateFriendScreen";
+import { FriendPortrait } from "../friend/FriendPortrait";
 import { liveAction, RoomPerson } from "./api";
 import { Action, ink, roomStyles as s, Sheet } from "./RoomSurface";
 import { RoomHeader, RoomProfile } from "./RoomHeader";
@@ -180,7 +182,7 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
     onComplete: completeBackgroundReset,
     refresh: live.refresh,
   });
-  const roomInFront = focused && foreground && live.visible;
+  const roomInFront = focused && foreground && live.visible && !live.friendActive;
   const social = useRoomSocial(route.params.roomId, uid, !!snapshot && live.session.admitted, !quiet && roomInFront);
   useEffect(() => {
     if (quiet && social.giftEvents.length) social.finishGift();
@@ -314,7 +316,25 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
         m.seat_number >= 1 &&
         m.seat_number <= (snapshot.room.seat_count ?? 9),
     );
-  const invitation = snapshot.invites.find((i) => i.user_id === uid);
+  const invitation = !live.friendActive && snapshot.invites.find((i) => i.user_id === uid);
+  const canInviteAI = !!own && !live.error && !live.session.error && snapshot.members.length === 1;
+  const openFriend = () => {
+    Keyboard.dismiss();
+    Alert.alert(
+      "Talk with Mira or Arin?",
+      "You’ll stay in this room. Shared audio pauses so your conversation stays private. When someone joins, the AI switches off and your room mic stays muted.",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Continue", onPress: () => {
+          if (!live.beginFriend()) {
+            Alert.alert("AI friend is off", "Check that you’re alone, stop any music and wait for room audio to connect. Then try again.");
+            return;
+          }
+          setPanel(null);
+        } },
+      ],
+    );
+  };
   const showGift = !quiet && roomInFront && !!social.giftEvents[0];
   const modalOpen = !!(invitation || panel || person || seat !== null || share || access || editor ||
     ((games || activityOpen) && snapshot.room.games_enabled !== false) || gift);
@@ -372,6 +392,7 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
     <RoomToneProvider value={tone}>
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: tone.base }}
+      enabled={!live.friendActive}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <StatusBar style="light" />
@@ -393,9 +414,22 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
         {!quiet && roomInFront && !covered && !keyboard && (
           <RoomAmbience themeKey={snapshot.room.theme_key} backgroundUrl={snapshot.room.background_url} />
         )}
+        {live.friendActive && (
+          <RoomFriendPanel
+            key={`private:${snapshot.room.id}:${uid}:${live.session.visitId}`}
+            roomId={snapshot.room.id}
+            navigation={navigation}
+          />
+        )}
+        {/* Keep the shared chat draft mounted, hidden and separate from the private composer. */}
         <View
+          testID="room-shared-controls"
+          pointerEvents={live.friendActive ? "none" : "auto"}
+          accessibilityElementsHidden={!!live.friendActive}
+          importantForAccessibility={live.friendActive ? "no-hide-descendants" : "auto"}
           style={{
             flex: 1,
+            display: live.friendActive ? "none" : "flex",
             paddingTop: insets.top,
             paddingBottom: keyboard ? 0 : Math.max(6, insets.bottom),
           }}
@@ -409,7 +443,7 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
             onProfile={() => selectPanel("info")}
             onHost={viewHost}
           />
-          <RoomConnectionIndicator />
+          {!live.friendActive && <RoomConnectionIndicator />}
           {createdBackground.error ? (
             <Pressable
               accessibilityRole="button"
@@ -502,7 +536,7 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
                     </Pressable>
                   ) : null}
                   <MicSeatGrid
-                    visible={live.visible}
+                    visible={live.visible && !live.friendActive}
                     viewerId={uid}
                     quiet={quiet}
                     collection={
@@ -517,6 +551,25 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
                     onSeat={setSeat}
                     onInvite={stageInvite ? shareRoom : undefined}
                   />
+                  {canInviteAI && !quiet && (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Invite Mira or Arin for private AI chat"
+                      onPress={openFriend}
+                      style={({ pressed }) => ({
+                        alignSelf: "center", flexDirection: "row", alignItems: "center",
+                        borderRadius: 23, minHeight: 46, paddingHorizontal: 12, marginTop: 6,
+                        backgroundColor: tone.panel + "EC", opacity: pressed ? 0.65 : 1,
+                      })}
+                    >
+                      <FriendPortrait name="Mira" size={32} phase="idle" />
+                      <View style={{ marginLeft: -6, marginRight: 7 }}>
+                        <FriendPortrait name="Arin" size={32} phase="idle" />
+                      </View>
+                      <Text style={{ color: tone.text, fontSize: 13, fontWeight:"700" }}>AI friend · Private</Text>
+                      <ChevronRight size={16} color={tone.accent} />
+                    </Pressable>
+                  )}
                   {canModerate && snapshot.requests.length ? (
                     <Pressable
                       accessibilityRole="button"
@@ -576,7 +629,7 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
             ) : null}
             <RoomChat
               key={`chat:${snapshot.room.id}:${uid}:${live.session.visitId ?? "joining"}`}
-              visible={live.visible}
+              visible={live.visible && !live.friendActive}
               identities={social.identities}
               roomId={snapshot.room.id}
               visitId={live.session.visitId}
@@ -624,7 +677,7 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
             right: 0,
           }}
         >
-          {!quiet && live.visible && snapshot.settings?.allow_reactions !== false && (
+          {!quiet && !live.friendActive && live.visible && snapshot.settings?.allow_reactions !== false && (
             <RoomHeartOverlay
               key={`heart-effect:${snapshot.room.id}:${uid}:${live.session.visitId ?? "joining"}`}
               ref={hearts}
@@ -746,22 +799,8 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
                 navigation.navigate("Safety", { roomId: snapshot.room.id });
               }}
             />
-            {!live.error && live.session.admitted && own && snapshot.members.length === 1 && (
-              <Action
-                label="Talk privately with an AI friend"
-                onPress={() => Alert.alert(
-                  "Leave this room first?",
-                  "Private chat opens outside the room. You can turn on your AI friend there once room audio disconnects.",
-                  [
-                    { text: "Stay here", style: "cancel" },
-                    { text: "Leave and continue", onPress: () => {
-                      setPanel(null);
-                      live.leave();
-                      navigation.replace("PrivateFriend");
-                    } },
-                  ],
-                )}
-              />
+            {canInviteAI && (
+              <Action label="AI friend · Mira & Arin" onPress={openFriend} />
             )}
             <Action
               label="Leave room"
