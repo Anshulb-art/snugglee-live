@@ -2,6 +2,7 @@ import { useAppTheme, useThemeStyles, type AppPalette } from "../theme/appearanc
 import { safeRNChild } from '../components/SafeRNChild';
 import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Lock, Mic2, Plus, RefreshCw, Users } from '../components/VoiceIcons';
@@ -11,6 +12,8 @@ const filters = ['For you', 'Music', 'Friends', 'Games'];
 export function LiveScreen() {
   const { clean, dark } = useAppTheme();
   const s = useThemeStyles(buildStyles);
+  // Devices with a tall status area (camera island, punch hole) need more room than the fixed top gap.
+  const topInset = useSafeAreaInsets().top;
 
     const navigation = useNavigation<any>();
     const [active, setActive] = useState('For you');
@@ -36,7 +39,7 @@ export function LiveScreen() {
         const q = active.toLowerCase();
         return rooms.filter(r => r.category.toLowerCase().includes(q));
     }, [rooms, active]);
-    return <ScrollView style={s.root} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
+    return <ScrollView style={s.root} contentContainerStyle={[s.content, { paddingTop: Math.max(54, topInset + 12) }]} showsVerticalScrollIndicator={false}>
     <StatusBar style={dark ? "light":"dark"}/>
     <View style={s.top}><View><Text style={s.title}>Live</Text><Text style={s.sub}>Real rooms happening right now.</Text></View><Pressable onPress={() => navigation.navigate('CreateRoom')} style={s.create}><Plus size={17} color="#fff"/><Text style={s.createText}>Create</Text></Pressable></View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filters}>{safeRNChild(filters.map(t => <Pressable key={t} onPress={() => setActive(t)} style={[s.filter, active === t && s.filterOn]}><Text style={[s.filterText, active === t && s.filterTextOn]}>{t}</Text></Pressable>))}</ScrollView>

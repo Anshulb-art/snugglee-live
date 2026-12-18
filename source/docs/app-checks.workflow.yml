@@ -1,0 +1,138 @@
+# App checks for GitHub Actions.
+#
+# To switch this on, copy this file to `.github/workflows/app-checks.yml` at the
+# top of the repository (GitHub website: Add file -> Create new file, type that
+# path as the name, paste the contents, Commit).
+#
+# It installs the app, runs the TypeScript check, the whole test suite and the
+# server function check on GitHub's machines for every pull request into `app`,
+# and writes the outcome to CI-REPORT.md on the `ci-report` branch.
+
+name: App checks
+
+on:
+  pull_request:
+    branches: [app]
+  push:
+    branches: [app, "claude/**", "feature/**", "fix/**", "design/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write # only used to publish CI-REPORT.md to the ci-report branch
+
+concurrency:
+  group: app-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: source
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+
+      - name: Install app dependencies
+        id: install
+        run: npm ci 2>&1 | tail -n 40
+
+      - name: Type check
+        id: types
+        if: steps.install.outcome == 'success'
+        run: |
+          set -o pipefail
+          npm run typecheck 2>&1 | tee "$RUNNER_TEMP/typecheck.log"
+
+      - name: Tests
+        id: tests
+        if: always() && steps.install.outcome == 'success'
+        run: |
+          set +e
+          node --test --test-concurrency=2 tests/*.test.cjs > "$RUNNER_TEMP/tests.log" 2>&1
+          code=$?
+          grep -E "^(not ok|# (tests|pass|fail|skipped|cancelled))" "$RUNNER_TEMP/tests.log"
+          exit $code
+
+      - uses: denoland/setup-deno@v2
+        if: always() && steps.install.outcome == 'success'
+        with:
+          deno-version: v2.x
+
+      - name: Server function check
+        id: server
+        if: always() && steps.install.outcome == 'success'
+        run: |
+          set -o pipefail
+          npm ci --prefix supabase/functions 2>&1 | tail -n 5
+          npm run check:server 2>&1 | tee "$RUNNER_TEMP/server.log"
+
+      - name: Write report
+        if: always()
+        env:
+          INSTALL: ${{ steps.install.outcome }}
+          TYPES: ${{ steps.types.outcome }}
+          TESTS: ${{ steps.tests.outcome }}
+          SERVER: ${{ steps.server.outcome }}
+          REF_NAME: ${{ github.head_ref || github.ref_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          report="$RUNNER_TEMP/CI-REPORT.md"
+          ok=PASS
+          for outcome in "$INSTALL" "$TYPES" "$TESTS" "$SERVER"; do
+            [ "$outcome" = "success" ] || ok=FAIL
+          done
+          {
+            echo "# CI report"
+            echo
+            echo "Result: $ok"
+            echo "Branch: $REF_NAME"
+            echo "Commit: $HEAD_SHA"
+            echo "Finished: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo
+            echo "## npm ci: $INSTALL"
+            echo
+            echo "## typecheck: $TYPES"
+            if [ "$TYPES" != "success" ] && [ -f "$RUNNER_TEMP/typecheck.log" ]; then
+              echo '```'; tail -n 80 "$RUNNER_TEMP/typecheck.log" | cut -c1-300; echo '```'
+            fi
+            echo
+            echo "## tests: $TESTS"
+            if [ -f "$RUNNER_TEMP/tests.log" ]; then
+              grep -E "^# (tests|pass|fail|skipped|cancelled)" "$RUNNER_TEMP/tests.log" || true
+              grep -E "^not ok" "$RUNNER_TEMP/tests.log" | head -n 60 || true
+              if [ "$TESTS" != "success" ]; then
+                echo; echo '```'
+                grep -n -B2 -A28 -E "^not ok" "$RUNNER_TEMP/tests.log" | cut -c1-300 | head -n 400
+                echo '```'
+              fi
+            fi
+            echo
+            echo "## server functions (deno check): $SERVER"
+            if [ "$SERVER" != "success" ] && [ -f "$RUNNER_TEMP/server.log" ]; then
+              echo '```'; tail -n 80 "$RUNNER_TEMP/server.log" | cut -c1-300; echo '```'
+            fi
+          } > "$report"
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish report to the ci-report branch
+        if: always() && github.event_name != 'pull_request'
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir report && cp CI-REPORT.md report/ && cd report
+          git init -q -b ci-report
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add CI-REPORT.md
+          git commit -q -m "CI report for ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/ci-report

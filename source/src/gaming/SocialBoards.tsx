@@ -128,6 +128,12 @@ export function SocialBoards({ table, uid, busy, onMove }: BoardProps) {
             ) : null)}
           </View>
         ) : <Text style={hintStyle}>{seated ? "Your vote is locked. Waiting for the others." : "Roles and votes stay private."}</Text>}
+        {seated && table.status === "running" && now >= x.deadline ? (
+          <View style={sectionStyle}>
+            <Text style={bodyStyle}>Time is up. Anyone who has not voted sits this one out.</Text>
+            <Button title="Count the votes" disabled={!active} onPress={() => onMove({ action: "tally" })} />
+          </View>
+        ) : null}
         {seated && reveal && x.role === "Spy" && x.phase === "discuss" ? (
           <View style={sectionStyle}>
             <TextInput style={inputStyle} accessibilityLabel="Spy location guess" placeholder="Your one location guess"
@@ -278,12 +284,20 @@ export function SocialBoards({ table, uid, busy, onMove }: BoardProps) {
           onPress={() => onMove({ action: "end" })}
         />
       ) : null}
-      {drawer && x.phase === "reveal" ? (
-        <Button
-          title="Next drawing round"
-          disabled={!active}
-          onPress={() => onMove({ action: "next" })}
-        />
+      {seated && table.status === "running" && x.phase === "reveal" ? (
+        // The drawer continues at once. Everyone else can a few seconds later,
+        // so a drawer who has left cannot hold up the table.
+        drawer || now >= x.deadline ? (
+          <Button
+            title="Next drawing round"
+            disabled={!active}
+            onPress={() => onMove({ action: "next" })}
+          />
+        ) : (
+          <Text style={hintStyle}>
+            {table.players[table.state.turn]?.name} starts the next round. You can continue in {Math.max(1, Math.ceil((x.deadline - now) / 1000))}s.
+          </Text>
+        )
       ) : null}
     </View>
   );

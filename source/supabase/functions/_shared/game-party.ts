@@ -160,9 +160,14 @@ export function partyInitial(
     x.choices = [-1, -1];
   }
 }
-function drawEnd(s: GameState) {
+// How long the word stays on screen before anyone at the table may move on.
+const REVEAL_MS = 6000;
+function drawEnd(s: GameState, now: number) {
   const x = s.extra!;
   x.phase = "reveal";
+  // The drawer may continue at once. After this moment any seated player may,
+  // so a drawer who has stepped away cannot hold up the other three.
+  x.deadline = now + REVEAL_MS;
   x.history = [`Round ${x.round}: ${x.secret.word}`, ...x.history].slice(0, 8);
   if (x.round === 8) scoreFinish(s);
 }
@@ -236,6 +241,22 @@ export function diceScore(dice: number[], category: number) {
   if (category === 11) return counts.includes(5) ? 50 : 0;
   return sum;
 }
+// Settles Who's the Spy from the votes that are in. A player who has not voted
+// abstains; a tie, or no votes at all, lets the spy escape.
+function spyVerdict(s: GameState) {
+  const x = s.extra!;
+  const counts = seq(4).map(
+      (i) => x.secret.votes.filter((v) => v === i).length,
+    ),
+    max = Math.max(...counts),
+    accused = counts.flatMap((n, i) => (n === max ? [i] : []));
+  const caught = max > 0 && accused.length === 1 && accused[0] === x.secret.spy;
+  finish(
+    s,
+    caught ? seq(4).filter((i) => i !== x.secret.spy) : [x.secret.spy],
+    `${caught ? "The spy was caught" : "The spy escaped"} · ${x.secret.word}`,
+  );
+}
 export function partyApply(
   key: GameKey,
   s: GameState,
@@ -248,8 +269,8 @@ export function partyApply(
   if (key === "draw") {
     if (m.action === "next") {
       need(
-        x.phase === "reveal" && p === s.turn,
-        "The drawer advances after reveal",
+        x.phase === "reveal" && (p === s.turn || now >= x.deadline),
+        "The drawer starts the next round",
       );
       x.round++;
       drawRound(s, random, now);
@@ -260,7 +281,7 @@ export function partyApply(
         x.phase === "draw" && (now >= x.deadline || p === s.turn),
         "Only the drawer can end early",
       );
-      drawEnd(s);
+      drawEnd(s, now);
       return;
     }
     need(
@@ -309,7 +330,7 @@ export function partyApply(
         x.scores[p] += Math.max(25, 100 - x.revealed.length * 15);
         x.scores[s.turn] += 25;
       }
-      if (x.revealed.length === 3) drawEnd(s);
+      if (x.revealed.length === 3) drawEnd(s, now);
     } else throw Error("Choose a drawing action");
     return;
   }
@@ -344,19 +365,16 @@ export function partyApply(
       x.phase = "vote";
       x.secret.votes[p] = m.target!;
       x.counters[p] = 1;
-      if (x.secret.votes.every((n) => n >= 0)) {
-        const counts = seq(4).map(
-            (i) => x.secret.votes.filter((v) => v === i).length,
-          ),
-          max = Math.max(...counts),
-          accused = counts.flatMap((n, i) => (n === max ? [i] : []));
-        const caught = accused.length === 1 && accused[0] === x.secret.spy;
-        finish(
-          s,
-          caught ? seq(4).filter((i) => i !== x.secret.spy) : [x.secret.spy],
-          `${caught ? "The spy was caught" : "The spy escaped"} · ${x.secret.word}`,
-        );
-      }
+      if (x.secret.votes.every((n) => n >= 0)) spyVerdict(s);
+    } else if (m.action === "tally") {
+      // Without this the table waits for four votes for ever when one player
+      // has walked away. Once the discussion clock runs out, any seated player
+      // may count the votes that are in.
+      need(
+        (x.phase === "discuss" || x.phase === "vote") && now >= x.deadline,
+        "Voting stays open until the discussion time runs out",
+      );
+      spyVerdict(s);
     } else throw Error("Choose a vote or spy guess");
     return;
   }

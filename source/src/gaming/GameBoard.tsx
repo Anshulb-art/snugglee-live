@@ -4,7 +4,8 @@ import { cardName, Table, GameMove } from "./catalog";
 import { ClassicBoardMaterial, ClassicMark, BrassDot } from "./ClassicBoardMaterial";
 import { gamePresentation, gamePlayerColors } from "./gamePresentation";
 import { BoardDisc } from "./TablePieces";
-import { ChessPiece } from "./ChessPiece";
+import { ChessBoard } from "./ChessBoard";
+import { classicLast, winningCells } from "./classicView";
 import { JackarooTable } from "./JackarooTable";
 import { PlayingCard } from "./PlayingCard";
 import { ExpandedBoard } from "./ExpandedBoard";
@@ -43,100 +44,20 @@ export const GameBoard = React.memo(function GameBoard({
     return (
       <ExpandedBoard availableHeight={availableHeight} key={`${table.id}:${uid}`} table={table} uid={uid} busy={busy} onMove={onMove} />
     );
-  if (key === "chess") {
-    const order = Array.from({ length: 64 }, (_, i) =>
-      seat === 1 ? 63 - i : i,
-    );
+  if (key === "chess")
     return (
-      <View>
-        <View style={[b.boardRail, { backgroundColor: material.raised, borderColor: material.trim }]}><View style={b.chess}>
-          <ClassicBoardMaterial game={key} />
-          {order.map((i, displayIndex) => {
-            const square = "abcdefgh"[i % 8] + (8 - Math.floor(i / 8)),
-              piece = s.chessBoard?.[i],
-              legal = s.legal.some(
-                (m) => m.from === selected && m.to === square,
-              ),
-              picked = selected === square,
-              movable = s.legal.some((m) => m.from === square),
-              actionable = play && (movable || legal),
-              checked = s.check && piece === (s.turn === 0 ? "wk" : "bk"),
-              coordInk = (Math.floor(i / 8) + (i % 8)) % 2 ? "#F2E4C6" : "#62482D";
-            return (
-              <Pressable
-                key={square}
-                accessibilityRole="button"
-                accessibilityLabel={`${square} ${piece || "empty"}${checked ? ", in check" : ""}${legal ? ", legal destination" : ""}`}
-                accessibilityHint={legal ? "Move here" : movable ? "Select this piece" : undefined}
-                accessibilityState={{ disabled: !actionable, selected: picked }}
-                disabled={!actionable}
-                onPress={() => {
-                  if (!actionable) return;
-                  if (legal) {
-                    const candidates = s.legal.filter(
-                      (m) => m.from === selected && m.to === square,
-                    );
-                    send(
-                      candidates.find((m) => m.promotion === promotion) ||
-                        candidates[0],
-                    );
-                  } else
-                    setSelected(picked ? null : square);
-                }}
-                style={[
-                  b.square,
-                  {
-                    backgroundColor: "transparent",
-                    borderColor: "#2E190D12",
-                    borderWidth: 0.3,
-                  },
-                  picked && { backgroundColor: "#DAB25B88" },
-                  checked && { backgroundColor: "#BF504AA0" },
-                ]}
-              >
-                {piece ? <ChessPiece piece={piece} /> : null}
-                {legal ? <View style={[b.dot, piece && b.capture]} /> : null}
-                {displayIndex % 8 === 0 && <Text style={[b.coord, { top: 2, bottom: undefined, color: coordInk }]}>{square[1]}</Text>}
-                {displayIndex >= 56 && <Text style={[b.coord, { left: undefined, right: 3, color: coordInk }]}>{square[0]}</Text>}
-
-              </Pressable>
-            );
-          })}
-        </View></View>
-        {s.legal.some((move) => move.promotion) && <View style={b.row}>
-          <Text style={b.hint}>Promotion</Text>
-          {["q", "r", "b", "n"].map((p) => (
-            <Pressable
-              key={p}
-              accessibilityRole="button"
-              accessibilityLabel={`Promote to ${{ q: "queen", r: "rook", b: "bishop", n: "knight" }[p]}`}
-              accessibilityState={{ selected: promotion === p, disabled: !play }}
-              disabled={!play}
-              onPress={() => play && setPromotion(p)}
-              style={[b.pill, { backgroundColor: material.surface, borderColor: material.trim }, promotion === p && { backgroundColor: material.raised, borderColor: material.accent }]}
-            >
-              <View style={{ width: 30, height: 34 }}>
-                <ChessPiece piece={(seat === 1 ? "b" : "w") + p} />
-              </View>
-            </Pressable>
-          ))}
-        </View>}
-        <Text accessibilityLiveRegion="polite" style={[b.hint, { marginTop: 10, color: material.light }]}>
-          {table.status !== "running" ? "Final position" : busy ? "Updating the board…"
-            : play ? selected ? `Selected ${selected} · choose a highlighted square` : "Tap a piece, then a highlighted square"
-            : `${s.turn === 0 ? "White" : "Black"} ${s.check ? "is in check" : "to move"}`}
-        </Text>
-        {!!s.moves.length && <View style={[b.history,{backgroundColor:material.surface}]}>
-          {s.moves.slice(-6).map((move,i) => {
-            const index = Math.max(0, s.moves.length - 6) + i;
-            return <Text key={index} style={{color:index===s.moves.length-1 ? material.light : material.muted,fontSize:13,fontWeight:"600"}}>
-              {index%2===0 ? `${1+index/2}. ` : ""}{move}
-            </Text>
-          })}
-        </View>}
-      </View>
+      <ChessBoard
+        table={table}
+        seat={seat}
+        play={play}
+        busy={busy}
+        selected={selected}
+        promotion={promotion}
+        onSelect={setSelected}
+        onPromotion={setPromotion}
+        onMove={send}
+      />
     );
-  }
   if (key === "jackaroo") {
     const options = s.legal.filter(
       (m) => m.card === card && (marble === null || m.marble === marble),
@@ -243,6 +164,8 @@ export const GameBoard = React.memo(function GameBoard({
       </View>
     );
   }
+  // The move just played, so a player who looked away can see what changed.
+  const last = classicLast(s);
   if (key === "dots")
     return (
       <View style={[b.boardRail, { backgroundColor: material.raised, borderColor: material.trim }]}><View style={b.dots}>
@@ -268,7 +191,7 @@ export const GameBoard = React.memo(function GameBoard({
                   ? "Dot"
                   : box
                     ? `Box ${owner < 0 ? "unclaimed" : owner + 1}`
-                    : `${r % 2 === 0 ? "Horizontal" : "Vertical"} edge ${edge + 1}`
+                    : `${r % 2 === 0 ? "Horizontal" : "Vertical"} edge ${edge + 1}${last?.cell === edge ? ", last move" : ""}`
               }
               accessibilityState={{disabled:!play || node || box || owner >= 0}}
               disabled={!play || node || box || owner >= 0}
@@ -287,6 +210,7 @@ export const GameBoard = React.memo(function GameBoard({
                       borderColor: owner < 0 ? "transparent" : colors[owner],
                       borderWidth: owner < 0 ? 0 : 1,
                     },
+                    owner >= 0 && last?.also.includes(((r - 1) / 2) * 3 + (c - 1) / 2) && b.lastBox,
                   ]}
                 >
                   <Text style={[b.text, { color: owner === 0 ? "#A1F6FF" : "#FFD4C0", fontSize: 18, fontWeight: "800" }]}>
@@ -306,6 +230,7 @@ export const GameBoard = React.memo(function GameBoard({
                       borderColor: owner < 0 ? "#83B2D329" : ["#B4F9FF", "#FFD8C6"][owner],
                       borderWidth: 1,
                     },
+                    owner >= 0 && last?.cell === edge && (r % 2 === 0 ? b.lastEdgeAcross : b.lastEdgeDown),
                   ]}
                 />
               )}
@@ -315,6 +240,9 @@ export const GameBoard = React.memo(function GameBoard({
       </View></View>
     );
   const cols = key === "connect4" ? 7 : key === "reversi" ? 8 : 3;
+  // Once a line game is over, the winning line stays lit.
+  const won = table.status !== "running" && key !== "reversi"
+    ? winningCells(s.board, key === "connect4" ? 6 : 3, cols, key === "connect4" ? 4 : 3) : [];
   return (
     <View style={[b.boardRail, { backgroundColor: material.raised, borderColor: material.trim }, key === "connect4" && b.connectRail]}><View style={[b.grid, key === "tictactoe" && { borderRadius: 5 }]}>
       <ClassicBoardMaterial game={key} />
@@ -322,11 +250,12 @@ export const GameBoard = React.memo(function GameBoard({
         const legal = key === "connect4" ? s.board[i % 7] === -1
           : p < 0 && (key !== "reversi" || s.legal.some((m) => m.cell === i));
         const landing = key === "connect4" && legal && p < 0 && (i >= 35 || s.board[i + 7] >= 0);
+        const played = p >= 0 && last?.cell === i, turned = key === "reversi" && p >= 0 && !!last?.also.includes(i);
         return (
           <Pressable
             key={i}
             accessibilityRole="button"
-            accessibilityLabel={`${key === "connect4" ? "Column " + ((i % 7) + 1) : "Square " + (i + 1)} ${p < 0 ? "empty" : "player " + (p + 1)}${legal ? "" : " not legal"}`}
+            accessibilityLabel={`${key === "connect4" ? "Column " + ((i % 7) + 1) : "Square " + (i + 1)} ${p < 0 ? "empty" : "player " + (p + 1)}${legal ? "" : " not legal"}${played ? ", last move" : ""}${won.includes(i) ? ", winning line" : ""}`}
             accessibilityState={{ disabled: !play || !legal }}
             accessibilityHint={landing ? "The disc will land here" : undefined}
             disabled={!play || !legal}
@@ -347,6 +276,9 @@ export const GameBoard = React.memo(function GameBoard({
               key === "reversi" && play && legal ? <View style={b.legalReversi} /> :
               landing && play ? <View style={[b.landing,{backgroundColor:colors[seat]}]} /> : null
             )}
+            {turned ? <View style={b.turned} /> : null}
+            {played ? <View style={[b.lastRing, key === "tictactoe" && b.lastSquare]} /> : null}
+            {won.includes(i) ? <View style={[b.winRing, key === "tictactoe" && b.lastSquare]} /> : null}
           </Pressable>
         );
       })}
@@ -387,51 +319,11 @@ const b = StyleSheet.create({
     elevation: 5,
   },
   connectRail: { paddingTop: 8, paddingBottom: 12, borderColor: "#5B96EC" },
-  chess: {
-    position: "relative",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    overflow: "hidden",
-    borderRadius: 5,
-    borderWidth: 1,
-    borderColor: "#E4C69A",
-  },
-  square: {
-    width: "12.5%",
-    aspectRatio: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
   piece: {
     fontSize: 30,
     lineHeight: 34,
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 1,
-  },
-  coord: {
-    position: "absolute",
-    bottom: 1,
-    left: 2,
-    fontSize: 8,
-    fontWeight: "600",
-    color: "#23362A",
-  },
-  dot: {
-    position: "absolute",
-    width: 10,
-    height: 10,
-    borderRadius: 6,
-    backgroundColor: "#FFE2A8A0",
-    borderWidth: 1,
-    borderColor: "#8F693B",
-  },
-  capture: {
-    width: "90%",
-    height: "90%",
-    borderWidth: 2,
-    borderColor: "#FFE4A0",
-    borderRadius: 100,
-    backgroundColor: "transparent",
   },
   notation: { fontSize: 12, color: "#8B9F99", lineHeight: 20, marginTop: 8 },
   jackBoard: { width: "100%", aspectRatio: 1 },
@@ -476,6 +368,14 @@ const b = StyleSheet.create({
     backgroundColor: "#C6D8AF", borderWidth: 1, borderColor: "#E7EBC5",
   },
   xo: { fontSize: 58, fontWeight: "300" },
+  // Marks sit on top of the piece and never take a tap.
+  lastRing: { position: "absolute", width: "88%", height: "88%", borderRadius: 100, borderWidth: 2.5, borderColor: "#FFFFFF" },
+  winRing: { position: "absolute", width: "96%", height: "96%", borderRadius: 100, borderWidth: 4, borderColor: "#FFD86B" },
+  lastSquare: { borderRadius: 12 },
+  turned: { position: "absolute", width: 7, height: 7, borderRadius: 4, backgroundColor: "#FFD86B", borderWidth: 1, borderColor: "#5A4312" },
+  lastEdgeAcross: { height: 9, borderColor: "#FFFFFF", borderWidth: 2 },
+  lastEdgeDown: { width: 9, borderColor: "#FFFFFF", borderWidth: 2 },
+  lastBox: { borderWidth: 2.5, borderColor: "#FFFFFF" },
   dots: {
     flexDirection: "row",
     flexWrap: "wrap",

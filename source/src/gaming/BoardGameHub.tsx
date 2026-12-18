@@ -36,6 +36,8 @@ import {
 import { GameArtwork } from "./GameArtwork";
 import { discoverGames, gameCategories, type GameCategory } from "./discovery";
 import { GameBoard } from "./GameBoard";
+import { BoardRoomContext, boardMaxWidth } from "./boardFit";
+import { refreshDelay } from "./refreshPace";
 import { useGameMusic } from "./useGameMusic";
 import { GameVoiceControls } from "./GameVoiceControls";
 import { MatchChat } from "./MatchChat";
@@ -81,10 +83,15 @@ export function BoardGameHub({
   onParty: () => void;
   initialGame?: GameKey;
 }) {
-  const { height } = useWindowDimensions();
+  const { width: windowWidth, height } = useWindowDimensions();
   const { session, wallet, refreshAccount } = useAuth(),
     uid = session?.user.id || "",
     insets = useSafeAreaInsets();
+  // The room a match gets: boards use it to stay on one screen on short phones and wide tablets.
+  const room = React.useMemo(
+    () => ({ width: windowWidth, height: height - insets.top - insets.bottom }),
+    [windowWidth, height, insets.top, insets.bottom],
+  );
   const [data, setData] = useState<Reply | null>(null),
     [error, setError] = useState(""),
     [connectionError, setConnectionError] = useState(""),
@@ -169,7 +176,8 @@ export function BoardGameHub({
         } catch (e) {
           if (!cancelled && !inFlight.current) setConnectionError((e as Error).message);
         }
-      if (!cancelled) timer = setTimeout(poll, 2500);
+      // Faster while waiting for another player, slower on your own turn (refreshPace).
+      if (!cancelled) timer = setTimeout(poll, refreshDelay(latest.current?.match, uid));
     };
     void poll();
     const clock = setInterval(() => setNow(Date.now()), 1000);
@@ -180,7 +188,7 @@ export function BoardGameHub({
       clearTimeout(timer);
       clearInterval(clock);
     };
-  }, [visible, call]);
+  }, [visible, call, uid]);
   useEffect(() => {
     setData(null);
     setError("");
@@ -648,13 +656,17 @@ export function BoardGameHub({
                   )}
                 </View>
               ) : (
-                <GameBoard
-                  availableHeight={height - insets.top - insets.bottom}
-                  table={table}
-                  uid={uid}
-                  busy={busy || !!retry}
-                  onMove={move}
-                />
+                <BoardRoomContext.Provider value={room}>
+                  <View style={{ width: "100%", maxWidth: boardMaxWidth(table.game_key, room.width, room.height), alignSelf: "center" }}>
+                    <GameBoard
+                      availableHeight={room.height}
+                      table={table}
+                      uid={uid}
+                      busy={busy || !!retry}
+                      onMove={move}
+                    />
+                  </View>
+                </BoardRoomContext.Provider>
               )}
               {busy ? (
                 <ActivityIndicator color="#AEC6B6" style={{ marginTop: 12 }} />

@@ -1,7 +1,7 @@
 import { BrandLogo } from './BrandLogo';
 import { safeRNChild } from './SafeRNChild';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Dimensions, ImageBackground, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ImageBackground, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { CalendarDays, Crown, Gem, Gift, Mic2, Sparkles, WalletCards } from 'lucide-react-native';
 import { clean } from '../theme/clean';
@@ -20,7 +20,8 @@ type Props = {
 };
 const PAGE_GAP = 12;
 const H_PADDING = 16;
-const BANNER_W = Dimensions.get('window').width - H_PADDING * 2;
+// Measured while the screen is showing, so the banner still fits after a fold, a rotation or split screen.
+const bannerWidth = (windowWidth: number) => Math.max(240, windowWidth - H_PADDING * 2);
 const fallback: HomeBanner[] = [
     { id: 'welcome', title: 'Free Crystals every day', subtitle: 'Check in and spend time in live rooms to earn Crystals for gifts and cosmetics.', action_type: 'screen', action_value: 'CrystalCenter' },
     { id: 'vip', title: 'Stand out with Snugglee VIP', subtitle: 'Exclusive identity effects, room perks and premium profile cosmetics.', action_type: 'screen', action_value: 'VIP' },
@@ -100,6 +101,7 @@ export function HomeHeroCarousel({ banners, onPress }: Props) {
             : banner
     ) : fallback, [banners]);
     const ref = useRef<ScrollView>(null);
+    const BANNER_W = bannerWidth(useWindowDimensions().width);
     const [index, setIndex] = useState(0);
     useEffect(() => {
         if (data.length <= 1)
@@ -112,10 +114,10 @@ export function HomeHeroCarousel({ banners, onPress }: Props) {
             });
         }, 4800);
         return () => clearInterval(t);
-    }, [data.length]);
+    }, [data.length, BANNER_W]);
     return <View style={s.wrap}>
     <ScrollView ref={ref} horizontal snapToInterval={BANNER_W + PAGE_GAP} decelerationRate="fast" showsHorizontalScrollIndicator={false} contentContainerStyle={s.scroller} onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / (BANNER_W + PAGE_GAP)))}>
-      {safeRNChild(data.map((banner) => <Pressable key={banner.id} onPress={() => onPress(banner)} style={s.press}><BannerArt banner={banner}/></Pressable>))}
+      {safeRNChild(data.map((banner) => <Pressable key={banner.id} onPress={() => onPress(banner)} style={[s.press, { width: BANNER_W }]}><BannerArt banner={banner}/></Pressable>))}
     </ScrollView>
     <View style={s.dots}>{safeRNChild(data.map((b, i) => <View key={b.id} style={[s.dot, index === i && s.dotOn]}/>))}</View>
   </View>;
@@ -123,7 +125,7 @@ export function HomeHeroCarousel({ banners, onPress }: Props) {
 const s = StyleSheet.create({
     wrap: { marginTop: 8 },
     scroller: { paddingHorizontal: H_PADDING, gap: PAGE_GAP },
-    press: { width: BANNER_W, height: 194, borderRadius: 28, overflow: 'hidden' },
+    press: { height: 194, borderRadius: 28, overflow: 'hidden' },
     bannerBase: { flex: 1, borderRadius: 28, overflow: 'hidden', padding: 20, justifyContent: 'center' },
     imageWrap: { flex: 1, borderRadius: 28, overflow: 'hidden' },
     imageRadius: { borderRadius: 28 },

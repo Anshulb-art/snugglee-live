@@ -1,6 +1,7 @@
 import { useAppTheme, useThemeStyles, type AppPalette } from "../theme/appearance";
 import React, { useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ArrowLeft, BookOpen, ChevronDown, ChevronRight, Flag, Headphones, HeartHandshake, LifeBuoy, LockKeyhole, MessageCircleQuestion, Search, ShieldCheck, WalletCards } from 'lucide-react-native';
 import { RootStackParamList } from '../navigation/RootNavigator';
@@ -29,6 +30,8 @@ type Article = {
 export function HelpCenterScreen({ navigation }: NativeStackScreenProps<RootStackParamList, 'HelpCenter'>) {
   const { clean } = useAppTheme();
   const s = useThemeStyles(buildStyles);
+  // Devices with a tall status area (camera island, punch hole) need more room than the fixed top gap.
+  const topInset = useSafeAreaInsets().top;
 
     const {session}=useAuth();
     const [query, setQuery] = useState('');
@@ -40,7 +43,7 @@ export function HelpCenterScreen({ navigation }: NativeStackScreenProps<RootStac
             !walletHelp.some(current => current.title === article.title)
         )]); })(); }, []);
     const filtered = useMemo(() => { const q = query.trim().toLowerCase(); return q ? articles.filter(a => (a.title + ' ' + a.body + ' ' + a.category).toLowerCase().includes(q)) : articles; }, [articles, query]);
-    return <ScrollView style={s.root} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+    return <ScrollView style={s.root} contentContainerStyle={[s.content, { paddingTop: Math.max(52, topInset + 12) }]} keyboardShouldPersistTaps="handled">
     <View style={s.top}><Pressable onPress={() => navigation.goBack()} style={s.back}><ArrowLeft size={21} color={clean.text}/></Pressable><View style={{ flex: 1 }}><Text style={s.title}>Help & Support</Text><Text style={s.sub}>Answers, safety tools and legal information</Text></View></View>
     <View style={s.hero}><View style={s.heroIcon}><LifeBuoy size={28} color={clean.purple}/></View><View style={{ flex: 1 }}><Text style={s.heroTitle}>How can we help?</Text><Text style={s.heroText}>Search Snugglee help or open one of the support sections below.</Text></View></View>
     <View style={s.search}><Search size={19} color={clean.text3}/><TextInput value={query} onChangeText={setQuery} placeholder="Search help" placeholderTextColor={clean.text3} style={s.input}/></View>

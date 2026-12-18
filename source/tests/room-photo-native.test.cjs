@@ -30,8 +30,10 @@ function loader(mocks) {
   return load;
 }
 
-function discoveryRuntime({ error = null, attendanceError = null } = {}) {
-  const queries = [], rows = {
+// By default the ranking function is "not deployed", which exercises the earlier listing.
+const rankingMissing = { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.discover_live_rooms' } };
+function discoveryRuntime({ error = null, attendanceError = null, ranked = rankingMissing } = {}) {
+  const queries = [], calls = [], rows = {
     rooms: [
       { id: 'room-a', created_by: 'a', room_id: 50001, name: 'Music night', cover_url: ' https://photos.invalid/room-a.jpg ', category: 'Music', seat_count: 9 },
       { id: 'duplicate-a', created_by: 'a', room_id: 50002, name: 'Duplicate', cover_url: 'https://photos.invalid/other.jpg' },
@@ -40,7 +42,7 @@ function discoveryRuntime({ error = null, attendanceError = null } = {}) {
     room_members: [{ room_id: 'room-a', room_role: 'host', seat_number: 1 }, { room_id: 'room-a', room_role: 'moderator', seat_number: null }],
     profiles: [{ id: 'a', display_name: 'Aria', avatar_url: 'https://photos.invalid/host.jpg' }],
   };
-  const supabase = { from(table) {
+  const supabase = { rpc(name, args) { calls.push([name, args]); return Promise.resolve(ranked); }, from(table) {
     const call = { table, filters: [], ordering: [], ids: [] }; queries.push(call);
     const query = {
       select(columns) { call.columns = columns; return query; },
@@ -56,8 +58,35 @@ function discoveryRuntime({ error = null, attendanceError = null } = {}) {
     };
     return query;
   } };
-  return { queries, service: loader({ './supabase': { supabase } })('src/services/discovery.ts') };
+  return { queries, calls, service: loader({ './supabase': { supabase } })('src/services/discovery.ts') };
 }
+
+test('discovery prefers the server ranking, keeping its order, exact counts and activity score', async () => {
+  const ranked = { data: [
+    { id: 'hot', room_id: 50009, created_by: 'h', name: 'Hot', cover_url: ' https://photos.invalid/hot.jpg ', category: 'Music', language_code: 'hi', theme_key: 'aurora', is_private: false, seat_count: 12, listeners: 1207, speakers: 4, heat: 12095, creator: { id: 'h', display_name: 'Hana', avatar_url: null } },
+    { id: 'calm', room_id: 50010, created_by: 'c', name: 'Calm', cover_url: null, listeners: 0, speakers: 0, heat: 0, creator: null },
+  ], error: null };
+  const { service, queries, calls } = discoveryRuntime({ ranked });
+  const rooms = await service.listLiveRooms(30);
+  assert.deepEqual(calls, [['discover_live_rooms', { p_limit: 30 }]]);
+  assert.equal(queries.length, 0, 'member rows are no longer downloaded just to count them');
+  assert.deepEqual(rooms.map(room => [room.id, room.listenerCount, room.activeSpeakers, room.heat]), [['hot', 1207, 4, 12095], ['calm', 0, 0, 0]]);
+  assert.equal(rooms[0].coverUrl, 'https://photos.invalid/hot.jpg');
+  assert.deepEqual([rooms[0].publicId, rooms[0].seatCount, rooms[0].languageCode, rooms[0].themeKey, rooms[0].locked], [50009, 12, 'hi', 'aurora', false]);
+  assert.equal(rooms[0].creator.display_name, 'Hana');
+  assert.deepEqual([rooms[1].category, rooms[1].languageCode, rooms[1].themeKey, rooms[1].seatCount, rooms[1].creator], ['Social', 'en', 'midnight', 8, null]);
+});
+
+test('discovery uses the earlier listing only while the ranking is missing from the server', async () => {
+  const before = discoveryRuntime();
+  assert.deepEqual((await before.service.listLiveRooms(2)).map(room => room.id), ['room-a', 'room-b']);
+  assert.deepEqual(before.calls, [['discover_live_rooms', { p_limit: 2 }]]);
+  assert.equal(before.queries.length, 3);
+  const failure = { code: '57014', message: 'canceling statement due to statement timeout' };
+  const broken = discoveryRuntime({ ranked: { data: null, error: failure } });
+  await assert.rejects(broken.service.listLiveRooms(), e => e === failure);
+  assert.equal(broken.queries.length, 0, 'a real server error is reported, not hidden behind the old ordering');
+});
 
 test('discovery carries the persisted room picture through host deduplication and preserves public-room filters and real counts', async () => {
   const { service, queries } = discoveryRuntime();
