@@ -44,7 +44,8 @@
       },
       "android": {
         "buildType": "apk",
-        "gradleCommand": ":app:assembleRelease"
+        "gradleCommand": ":app:assembleRelease",
+        "image": "sdk-57"
       },
       "channel": "friends"
     },
