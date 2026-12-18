@@ -52,7 +52,11 @@ function runtime(options = {}) {
       return engine;
     },
   };
-  const personal = {};
+  const personal = {}, roomVoiceAudio = {};
+  new Function("exports", "require", ts.transpileModule(
+    fs.readFileSync(path.join(__dirname, "../src/hooks/useRoomVoiceAudioActive.ts"), "utf8"),
+    { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
+  ).outputText)(roomVoiceAudio, require);
   new Function("exports", "require", ts.transpileModule(
     fs.readFileSync(path.join(__dirname, "../src/hooks/usePersonalRoomMutes.ts"), "utf8"),
     { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
@@ -84,6 +88,7 @@ function runtime(options = {}) {
     m.exports,
     (id) =>
       id === "./usePersonalRoomMutes" ? personal :
+      id === "./useRoomVoiceAudioActive" ? roomVoiceAudio :
       id === "../services/microphonePermission" ? { ensureMicrophonePermission: async () => { permissionRequests++; if (options.permissionPromise) await options.permissionPromise; return options.permission !== false; } } : id === "../room/backgroundAudio" ? {backgroundAudio:{onTick:()=>()=>{}}} : id === "react-native"
         ? {
             Platform: { OS: "ios" },

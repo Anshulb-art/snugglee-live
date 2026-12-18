@@ -18,6 +18,9 @@ const capture = createPhotoCaptureGuard({
   afterHidden: () => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
 });
 
+// Share a single queue and app-switcher protection across all private views.
+export const acquirePrivateScreen = capture.acquire;
+
 /** Place inside SafeAreaProvider, around the navigation and persistent mini-player. */
 export function PhotoViewerProvider({ children, identityKey = '' }: { children: React.ReactNode; identityKey?: string }) {
   const [request, setRequest] = useState<PhotoRequest | null>(null);

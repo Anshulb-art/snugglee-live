@@ -157,3 +157,11 @@ test("Inbox resolves exact Pip tokens to searchable, still previews while preser
   assert.ok(ui.find("José, Online"));
   assert.ok(!ui.find("Maya"));
 });
+
+test("AI friend opens its own private screen without conversation or identity parameters",async t=>{
+  const ui=await mount(t);
+  await ui.press("AI friend");
+  assert.deepEqual(ui.routes,[["PrivateFriend"]]);
+  await ui.query("Maya");
+  assert.ok(!ui.find("AI friend"));
+});

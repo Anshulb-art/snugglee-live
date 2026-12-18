@@ -24,6 +24,7 @@ function runtime(options = {}) {
     new Function('module', 'exports', 'require', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', code)(m, m.exports, id => {
       if (id === 'react') return React;
       if (id === './usePersonalRoomMutes') return load('src/hooks/usePersonalRoomMutes.ts');
+      if (id === './useRoomVoiceAudioActive') return load('src/hooks/useRoomVoiceAudioActive.ts');
       if (id === 'react-native') return { Platform: { OS: options.ios ? 'ios' : 'android' } };
       if (id === '@livekit/react-native') return native;
       if (id === 'livekit-client') return { Room, RoomEvent: events, AudioPresets: { speech: {} }, ConnectionQuality: {} };

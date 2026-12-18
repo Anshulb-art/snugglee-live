@@ -1,4 +1,5 @@
 import { usePersonalRoomMutes } from "./usePersonalRoomMutes";
+import { reserveRoomVoiceAudio } from "./useRoomVoiceAudioActive";
 import { backgroundAudio } from "../room/backgroundAudio";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
@@ -339,6 +340,7 @@ export function useAgoraVoice(
   useEffect(() => {
     mountedRef.current = true;
     if (!ready || !roomId) return;
+    const releaseRoomVoice = reserveRoomVoiceAudio();
     let cancelled = false;
 
     const connect = async () => {
@@ -594,9 +596,14 @@ export function useAgoraVoice(
           if (handler) engine.unregisterEventHandler(handler);
         } catch {}
         try {
-          engine.release();
-        } catch {}
-      }
+          // A pending native release must not overlap a private conversation.
+          engine.release(true);
+          releaseRoomVoice();
+        } catch {
+          // Keep private audio blocked if the SDK cannot confirm teardown.
+          try { engine.enableLocalAudio(false); } catch {}
+        }
+      } else releaseRoomVoice();
       desiredMutedRef.current = true;
       microphoneRevision.current++;
       mutedRef.current = true;

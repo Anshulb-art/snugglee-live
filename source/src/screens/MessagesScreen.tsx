@@ -24,6 +24,8 @@ import {
   Mic,
   Plus,
   Search,
+  Heart,
+  ChevronRight,
   Shield,
   Video,
   X,
@@ -356,6 +358,23 @@ function Inbox({ user }: { user: string }) {
         }
         ListHeaderComponent={
           <>
+            {!term && filter === "All" && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="AI friend, private on-device chat"
+                onPress={() => nav.navigate("PrivateFriend")}
+                style={({ pressed }) => [s.friend, pressed && s.pressed]}
+              >
+                <LinearGradient colors={["#524067", "#372744"]} style={s.friendMark}>
+                  <Heart size={24} color="#FFAC95" accent="#FFE5C8" />
+                </LinearGradient>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.name}>AI friend</Text>
+                  <Text style={[s.preview, { flex: 0 }]}>Talk privately on this device</Text>
+                </View>
+                <ChevronRight size={20} color={palette.muted} />
+              </Pressable>
+            )}
             {failed && (
               <Pressable
                 accessibilityRole="button"
@@ -432,6 +451,9 @@ const buildStyles = ({ colors: palette }: AppPalette) => StyleSheet.create({
     gap: 12,
   },
   title: { flexShrink: 1, color: palette.text, fontSize: 32, fontWeight: "800", letterSpacing: -1 },
+  friend: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 12, marginBottom: 4,
+    padding: 12, borderRadius: 20, backgroundColor: palette.raised, borderWidth: 1, borderColor: palette.line },
+  friendMark: { width: 43, height: 43, borderRadius: 17, alignItems: "center", justifyContent: "center" },
   compose: {
     minHeight: 44,
     paddingHorizontal: 15,

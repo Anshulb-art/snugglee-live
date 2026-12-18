@@ -84,7 +84,7 @@ function runtime({ role = 'listener', initialGame, resetBackground = false, dime
   mocks['./RoomActionBar'] = load('src/room/RoomActionBar.tsx', mocks);
   mocks['./RoomChat'] = load('src/room/RoomChat.tsx', mocks);
   const { LiveRoomScreen } = load('src/room/LiveRoomScreen.tsx', mocks);
-  const props = { route: { params: { roomId: room, ...(initialGame ? { game: initialGame } : {}), ...(resetBackground ? { resetBackground: true } : {}) } }, navigation: { canGoBack: () => true, goBack: () => calls.push(['back']), navigate: (...args) => calls.push(['navigate', ...args]), setParams: args => calls.push(['params', args]) } };
+  const props = { route: { params: { roomId: room, ...(initialGame ? { game: initialGame } : {}), ...(resetBackground ? { resetBackground: true } : {}) } }, navigation: { canGoBack: () => true, goBack: () => calls.push(['back']), replace: (...args) => calls.push(['replace', ...args]), navigate: (...args) => calls.push(['navigate', ...args]), setParams: args => calls.push(['params', args]) } };
   let tree;
   return {
     snapshot, calls, alerts, heart, createdBackground, screen, states,
@@ -395,4 +395,24 @@ test('Live arrivals yield to profile replays, overlays, background and route blu
   await act(async()=>r.states.forEach(cb=>cb('background')));assert.equal(events().paused,true);
   await act(async()=>r.states.forEach(cb=>cb('active')));assert.equal(events().paused,false);
  }finally{await r.unmount();}
+});
+
+test('AI friend is offered only when alone and requires leaving the room before opening', async () => {
+  const title = 'Talk privately with an AI friend';
+  const shared = runtime();
+  await shared.mount(); await shared.more();
+  assert.ok(!shared.action(title));
+  await shared.unmount();
+
+  const solo = runtime({role:'host'});
+  await solo.mount(); await solo.more();
+  await solo.press(title);
+  assert.ok(!solo.calls.some(([op]) => op === 'leave' || op === 'replace'));
+  const [heading,,buttons] = solo.alerts[0];
+  assert.match(heading,/Leave/);
+  assert.ok(buttons.some(b=>b.style==='cancel'));
+  await act(async()=>buttons.find(b=>b.text==='Leave and continue').onPress());
+  assert.deepEqual(solo.calls.filter(([op])=>['leave','replace','live-action'].includes(op)),
+    [['leave'],['replace','PrivateFriend']]);
+  await solo.unmount();
 });

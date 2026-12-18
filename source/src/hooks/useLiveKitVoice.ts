@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePersonalRoomMutes } from './usePersonalRoomMutes';
+import { reserveRoomVoiceAudio } from './useRoomVoiceAudioActive';
 import { Platform } from 'react-native';
 import type { Room } from 'livekit-client';
 import { supabase } from '../services/supabase';
@@ -79,7 +80,7 @@ export function useLiveKitVoice(roomId: string | undefined, ready: boolean, desi
           if (safeMuted) {
             // With a failed native mute, stop capture and leave the audio call.
             // Still allow the provider to persist the user's request to stay muted.
-            void current.disconnect().catch(() => {});
+            await current.disconnect().catch(() => {});
             return true;
           }
         }
@@ -103,6 +104,7 @@ export function useLiveKitVoice(roomId: string | undefined, ready: boolean, desi
 
   useEffect(() => {
     if (!ready || !roomId) return;
+    const releaseRoomVoice = reserveRoomVoiceAudio();
     const ticket = ++revision.current;
     let closed = false, instance: Room | null = null;
     let releaseAudio: (() => Promise<void>) | undefined;
@@ -120,10 +122,15 @@ export function useLiveKitVoice(roomId: string | undefined, ready: boolean, desi
         return failure instanceof Error ? failure.message : 'Microphone is off. Try unmuting again.';
       }
     };
-    const stop = async () => {
+    const stop = async (disconnect = true) => {
+      // A late connect may require a second disconnect while the previous
+      // audio session is still stopping. Each teardown must finish separately.
+      const releaseTeardown = reserveRoomVoiceAudio();
       silence();
-      try { await instance?.disconnect(); }
+      try { if (disconnect) await instance?.disconnect(); }
       finally { await releaseAudio?.(); }
+      // A rejected teardown keeps private audio blocked.
+      releaseTeardown();
     };
     const expire = () => {
       if (!valid()) return;
@@ -186,7 +193,7 @@ export function useLiveKitVoice(roomId: string | undefined, ready: boolean, desi
         authorization.current = auth;
         deadline = setTimeout(expire, 58000);
         releaseAudio = await acquireLiveKitAudio(native.AudioSession.startAudioSession, native.AudioSession.stopAudioSession);
-        if (!valid()) { await releaseAudio(); return; }
+        if (!valid()) { await stop(false); return; }
         instance = new sdk.Room({
           audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
           publishDefaults: { audioPreset: sdk.AudioPresets.speech, dtx: true },
@@ -216,7 +223,7 @@ export function useLiveKitVoice(roomId: string | undefined, ready: boolean, desi
             desired.current = true;
             microphoneRevision.current++;
             if (room.current === instance) { room.current = null; authorization.current = null; }
-            silence(); void releaseAudio?.().catch(() => {}); setJoined(false); setJoining(false);
+            void stop(false).catch(() => {}); setJoined(false); setJoining(false);
             setNetwork('offline'); setMutedState(true); setError('Voice disconnected. Tap reconnect.');
           }
         });
@@ -236,7 +243,7 @@ export function useLiveKitVoice(roomId: string | undefined, ready: boolean, desi
         if (valid()) { setJoining(false); setNetwork('offline'); setError(failure instanceof Error ? failure.message : 'Voice could not connect.'); }
       }
     };
-    void connect();
+    const connecting = connect();
     const timer = setInterval(() => { if (valid() && instance?.state === 'connected') void renew().catch(() => {}); }, 10000);
     return () => {
       desired.current = true;
@@ -244,7 +251,10 @@ export function useLiveKitVoice(roomId: string | undefined, ready: boolean, desi
       closed = true; revision.current++; clearTimeout(deadline); clearInterval(timer); silence();
       if (room.current === instance) { room.current = null; authorization.current = null; pending.current = null; }
       refresh.current = async () => {};
-      void stop().catch(() => {}); setJoined(false); setJoining(false); setMutedState(true); setRtcRole('subscriber');
+      // A late startAudioSession, connect or native microphone enable can finish
+      // after disconnect. Wait for their stale-session cleanup too.
+      void Promise.allSettled([stop(), connecting, microphoneWork.current]).then(releaseRoomVoice);
+      setJoined(false); setJoining(false); setMutedState(true); setRtcRole('subscriber');
       setNetwork('offline'); setActiveSpeakers([]); setVolumes({}); setRemotes([]);
     };
   }, [ready, roomId, attempt, applyMute, mutedPeople, syncListening]);

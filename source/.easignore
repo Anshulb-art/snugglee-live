@@ -6,8 +6,8 @@ node_modules/
 .env.*
 ops/server.env
 google-services.json
-android/
-ios/
+/android/
+/ios/
 dist/
 build/
 diagnostics/

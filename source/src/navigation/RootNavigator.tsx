@@ -44,6 +44,7 @@ import { AristocracyScreen } from '../screens/AristocracyScreen';
 import { AchievementsScreen } from '../screens/AchievementsScreen';
 import { RankingsScreen } from '../screens/RankingsScreen';
 import { ConversationScreen } from '../screens/ConversationScreen';
+import { PrivateFriendScreen } from '../friend/PrivateFriendScreen';
 import { NewMessageScreen } from '../screens/NewMessageScreen';
 import { NotificationsScreen } from '../screens/NotificationsScreen';
 import { EventsScreen } from '../screens/EventsScreen';
@@ -92,6 +93,7 @@ export type RootStackParamList = {
   Conversation: { conversationId: string; title: string; peerId?: string };
   SocialList: {kind:'followers'|'following'|'friends'|'visitors'};
   MemberProfile: {userId:string};
+  PrivateFriend: undefined;
   NewMessage: undefined;
   Notifications: undefined;
   Events: undefined;
@@ -162,6 +164,7 @@ export function RootNavigator() {
 
   return <DeviceAccountGate key={session.user.id} userId={session.user.id} onSignOut={signOut} onAllowed={refreshDeviceProfile}><PolicyGate key={session.user.id} userId={session.user.id} onSignOut={signOut}><Stack.Navigator initialRouteName="Main" screenOptions={{ headerShown:false, animation:'fade_from_bottom' }}>
     <Stack.Screen name="Main" component={MainWithNotifications}/>
+    <Stack.Screen name="PrivateFriend" component={PrivateFriendScreen} options={{ animation: "fade", gestureEnabled: false }}/>
     <Stack.Screen name="SocialList" component={SocialListScreen}/><Stack.Screen name="MemberProfile" component={MemberProfileScreen}/>
     <Stack.Screen name="Support" component={SupportScreen}/>
     <Stack.Screen name="Safety" component={SafetyScreen}/>

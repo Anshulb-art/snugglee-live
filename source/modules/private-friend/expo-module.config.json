@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["PrivateFriendModule"] },
+  "android": { "modules": ["expo.modules.privatefriend.PrivateFriendModule"] }
+}

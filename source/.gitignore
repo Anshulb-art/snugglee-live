@@ -4,8 +4,8 @@ node_modules/
 .env.local
 ops/server.env
 google-services.json
-android/
-ios/
+/android/
+/ios/
 dist/
 *.keystore
 *.p12

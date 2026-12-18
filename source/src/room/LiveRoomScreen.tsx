@@ -746,6 +746,23 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
                 navigation.navigate("Safety", { roomId: snapshot.room.id });
               }}
             />
+            {!live.error && live.session.admitted && own && snapshot.members.length === 1 && (
+              <Action
+                label="Talk privately with an AI friend"
+                onPress={() => Alert.alert(
+                  "Leave this room first?",
+                  "Private chat opens outside the room. You can turn on your AI friend there once room audio disconnects.",
+                  [
+                    { text: "Stay here", style: "cancel" },
+                    { text: "Leave and continue", onPress: () => {
+                      setPanel(null);
+                      live.leave();
+                      navigation.replace("PrivateFriend");
+                    } },
+                  ],
+                )}
+              />
+            )}
             <Action
               label="Leave room"
               onPress={() => {

@@ -1,0 +1,32 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.privatefriend'
+version = '1.0.0'
+
+// Expo config selects the app's minimum. The legacy build must not resolve
+// ML Kit at all or merge its API 26 minimum into the Android 7 application.
+def enableNano = rootProject.ext.has('minSdkVersion') && (rootProject.ext.minSdkVersion as int) >= 26
+
+android {
+  namespace 'expo.modules.privatefriend'
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+  if (!enableNano) {
+    sourceSets {
+      main.setRoot 'src/legacy'
+    }
+  }
+}
+
+dependencies {
+  if (enableNano) {
+    implementation 'androidx.lifecycle:lifecycle-runtime:2.9.3'
+    implementation 'com.google.mlkit:genai-prompt:1.0.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
+  }
+}
