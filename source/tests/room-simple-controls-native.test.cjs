@@ -219,6 +219,12 @@ test('the toolbar changes with all 29 scenes but keeps one legible mic action', 
     assert.equal(text.children.join(''),'Ask to talk');
     assert.equal(text.props.style.color,tone.onAccent);
     const mic = find(tree,'Request microphone');
+    assert.ok(mic.findByType('Hand'));
+    if (!themes.roomLooks.some(look => look.scene === tone.key)) {
+      assert.equal(tree.root.findAllByType('Image').length, 0);
+      assert.ok(tree.root.findByType('Gamepad2'));
+      if (tone.key !== 'quiet') assert.equal(tree.root.findByType('Gift').props.color, '#FFFFFF');
+    }
     assert.equal(mic.findByType('LinearGradient').props.colors.at(-1),tone.accent);
     for(const light of [tone.accent,tone.light,tone.talk])
       assert.ok((luminance(light)+0.05)/(luminance(tone.onAccent)+0.05)>=4.5,tone.key);
@@ -258,13 +264,19 @@ test('room controls follow the host style independently of the background and ke
       if (quiet) {
         assert.equal(tone.key, 'quiet');
         assert.equal(images.length, 0);
+        assert.ok(toolbar.findByType("MicOff"));
+        assert.ok(toolbar.findByType("Gamepad2"));
+        assert.ok(toolbar.findByType("Gift"));
         continue;
       }
       assert.equal(tone.key, scene);
-      assert.equal(images.length, 0, "avoid decorative bitmap controls on themed toolbars");
-      assert.ok(toolbar.findByType("MicOff"));
-      assert.ok(toolbar.findByType("Gamepad2"));
-      assert.equal(toolbar.findByType("Gift").props.color, "#FFFFFF");
+      assert.deepEqual(images, ['mic', 'games', 'gift'].map(name =>
+        '../../assets/room-controls/' + scene + '-' + name + '.png'));
+      for (const asset of images) assert.ok(fs.existsSync('src/room/' + asset), asset);
+      assert.ok(toolbar.findByProps({testID: 'room-microphone-slash'}));
+      for (const image of toolbar.findAllByType('Image')) assert.equal(image.props.accessible, false);
+      assert.ok(find(tree, 'Send gift'));
+      assert.ok(find(tree, 'Play games together'));
       panels.add(Object.assign({}, ...toolbar.props.style).backgroundColor);
       const bubble = find(tree, 'Mira. Hello!');
       bubbles.add(bubble.props.style.backgroundColor);
@@ -292,7 +304,8 @@ test('Peach FM microphone level follows the active local speaker and clears stal
   await draw();
   const bars = () => meter()[0].children.map(b => b.props.style.backgroundColor);
   assert.equal(new Set(bars()).size, 2);
-  assert.equal(tree.root.findAllByType('MicOff').length, 0);
+  assert.equal(tree.root.findAllByProps({testID:'room-microphone-slash'}).length, 0);
+  assert.ok(find(tree, 'Mute my microphone'));
   r.voice.activeSpeakerUids = [133];
   await draw();
   assert.equal(new Set(bars()).size, 1);
@@ -310,6 +323,7 @@ test('Peach FM microphone level follows the active local speaker and clears stal
   assert.equal(meter().length, 0);
   r.voice.muted = true;
   await draw();
-  assert.ok(tree.root.findByType('MicOff'));
+  assert.ok(tree.root.findByProps({testID:'room-microphone-slash'}));
+  assert.ok(find(tree, 'Unmute my microphone'));
   await act(() => tree.unmount());
 });

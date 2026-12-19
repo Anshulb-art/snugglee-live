@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Alert, Image, Pressable, Text, View } from "react-native";
 import { Gamepad2, Gift, Hand, Mic, MicOff, MoreHorizontal } from "../components/VoiceIcons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useAuth } from "../context/AuthContext";
@@ -8,8 +8,31 @@ import { useLiveRoom, useRoomVoice } from "./LiveRoomProvider";
 import { useRoomTone } from "./RoomTone";
 import { roomStyles as s } from "./RoomSurface";
 
-// Use the same legible silhouettes in every room. Theme color and the
-// microphone level can change without loading separate raster controls.
+// Keep the assets local and static for Metro. Quiet view and older rooms retain
+// the original line icons, including when a theme has not arrived yet.
+function controllerArt(key: string) {
+  switch (key) {
+    case "pavilion":
+      return {
+        mic: require("../../assets/room-controls/pavilion-mic.png"),
+        games: require("../../assets/room-controls/pavilion-games.png"),
+        gift: require("../../assets/room-controls/pavilion-gift.png"),
+      };
+    case "peachfm":
+      return {
+        mic: require("../../assets/room-controls/peachfm-mic.png"),
+        games: require("../../assets/room-controls/peachfm-games.png"),
+        gift: require("../../assets/room-controls/peachfm-gift.png"),
+      };
+    case "slipstream":
+      return {
+        mic: require("../../assets/room-controls/slipstream-mic.png"),
+        games: require("../../assets/room-controls/slipstream-games.png"),
+        gift: require("../../assets/room-controls/slipstream-gift.png"),
+      };
+  }
+}
+
 // The meter uses levels already published by the local voice engine. It has
 // no timers, microphone permission requests or simulated speaking signal.
 function LocalLevel({ volume }: { volume: number }) {
@@ -100,6 +123,8 @@ function RoomControl({
   compact?: boolean;
 }) {
   const tone = useRoomTone();
+  const art = controllerArt(tone.key);
+  const source = Icon === Gift ? art?.gift : Icon === Gamepad2 ? art?.games : undefined;
   const gift = featured && tone.key !== "quiet";
   const paper = tone.key === "peachfm";
   return (
@@ -129,17 +154,27 @@ function RoomControl({
           borderRadius: 20,
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: gift ? "#C02565" : featured ? tone.lift : "transparent",
-          borderWidth: featured && !gift ? 1 : 0,
+          backgroundColor: source ? "transparent" : gift ? "#C02565" : featured ? tone.lift : "transparent",
+          borderWidth: featured && !gift && !source ? 1 : 0,
           borderColor: tone.edge,
         }}
       >
-        <Icon
-          size={featured ? 24 : 26}
-          color={gift ? "#FFFFFF" : paper ? "#56311B" : tone.light}
-          accent={gift ? "#FFE099" : paper ? "#A53813" : tone.accent}
-          strokeWidth={2}
-        />
+        {source ? (
+          <Image
+            accessible={false}
+            fadeDuration={0}
+            source={source}
+            style={{ width: featured ? 37 : 36, height: featured ? 37 : 36 }}
+            resizeMode="contain"
+          />
+        ) : (
+          <Icon
+            size={featured ? 24 : 26}
+            color={gift ? "#FFFFFF" : paper ? "#56311B" : tone.light}
+            accent={gift ? "#FFE099" : paper ? "#A53813" : tone.accent}
+            strokeWidth={2}
+          />
+        )}
       </View>
       {!compact && (
         <Text numberOfLines={1} style={{ color: paper ? "#56311B" : tone.light, fontSize: 12, fontWeight: "600" }}>
@@ -241,7 +276,8 @@ export function RoomMicrophone({
   const inactive = waiting || (seated && !speaking && (!voice.joined || locked));
   const color = inactive ? tone.muted : tone.onAccent;
   const fill = speaking ? tone.talk : tone.accent;
-  const styled = !mini && ["pavilion", "peachfm", "slipstream"].includes(tone.key);
+  const art = mini ? undefined : controllerArt(tone.key);
+  const styled = !!art;
   const peach = styled && tone.key === "peachfm";
   const race = styled && tone.key === "slipstream";
   const publicId = Number(own?.profiles?.public_id);
@@ -293,7 +329,29 @@ export function RoomMicrophone({
           transform: race ? [{ skewX: "-7deg" }] : undefined,
         }}
       >
-        <Icon size={mini ? 20 : 23} color={color} accent={color} strokeWidth={2.25} />
+        {art && seated ? (
+          <View pointerEvents="none" style={{ alignItems: "center", justifyContent: "center" }}>
+            <Image
+              accessible={false}
+              source={art.mic}
+              fadeDuration={0}
+              style={{ width: 28, height: 28 }}
+              resizeMode="contain"
+            />
+            {!speaking && (
+              <View
+                testID="room-microphone-slash"
+                style={{
+                  position: "absolute", width: 31, height: 4.5, borderRadius: 3,
+                  transform: [{ rotate: "-50deg" }], borderWidth: 1,
+                  borderColor: "#FFF7DF", backgroundColor: "#C92528",
+                }}
+              />
+            )}
+          </View>
+        ) : (
+          <Icon size={mini ? 20 : 23} color={color} accent={color} strokeWidth={2.25} />
+        )}
         <Text
           testID="room-microphone-action"
           numberOfLines={1}
