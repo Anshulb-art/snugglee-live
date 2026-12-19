@@ -25,6 +25,10 @@ function fixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'snugglee fixture '));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   write(root, 'assets/brand/app-icon.png', 'icon');
+  for (const file of ['lib/core/models.dart', 'lib/ui/design.dart', 'lib/ui/room_visuals.dart',
+    'lib/ui/room_rank.dart', 'lib/core/api.dart', 'assets/brand/logo.png', 'assets/room/lotus.png']) {
+    write(root, file, file);
+  }
   write(root, 'lib/main.dart', 'keep app');
   write(root, 'lib/room_preview.dart', 'keep preview');
   write(root, 'test/widget_test.dart', 'keep test');
@@ -43,11 +47,32 @@ function fixture(t) {
         '  buildTypes { release { signingConfig = signingConfigs.getByName("debug") } }',
         '}',
       ].join('\n'));
+      write(cwd, 'android/app/src/debug/AndroidManifest.xml',
+        '<manifest><uses-permission android:name="android.permission.INTERNET"/></manifest>');
       write(cwd, 'android/app/src/main/AndroidManifest.xml',
         '<manifest><application android:label="Test" android:icon="@mipmap/ic_launcher"/></manifest>');
     } else {
-      assert.equal(cwd, root);
-      if (args[0] === 'build') write(root, 'build/app/outputs/flutter-apk/app-debug.apk', 'fixture');
+      const offline = args.join(' ') === 'pub get' || args.includes('--target=lib/room_preview.dart');
+      if (offline) {
+        assert.notEqual(cwd, root);
+        const load = (file) => fs.readFileSync(path.join(cwd, file), 'utf8');
+        assert.equal(fs.existsSync(path.join(cwd, 'config/public.json')), false);
+        assert.equal(fs.existsSync(path.join(cwd, 'android/key.properties')), false);
+        assert.deepEqual(fs.readdirSync(path.join(cwd, 'lib'), { recursive: true })
+          .filter(f => f.endsWith('.dart')).map(f => f.split(path.sep).join('/')).sort(),
+        ['core/models.dart', 'room_preview.dart', 'ui/design.dart', 'ui/room_rank.dart', 'ui/room_visuals.dart']);
+        assert.doesNotMatch(load('pubspec.yaml'), /supabase|purchases|agora|permission_handler/);
+        assert.match(load('pubspec.yaml'), /uses-material-design: true/);
+        assert.equal(load('assets/room/lotus.png'), 'assets/room/lotus.png');
+        assert.equal(load('assets/brand/logo.png'), 'assets/brand/logo.png');
+        assert.equal(load('android/app/src/main/res/drawable/snugglee_icon.png'), 'icon');
+        assert.doesNotMatch(load('android/app/src/main/AndroidManifest.xml'), /uses-permission/);
+        assert.match(load('android/app/src/debug/AndroidManifest.xml'), /INTERNET/);
+        assert.doesNotMatch(load('android/app/src/main/kotlin/com/snugglee/app/MainActivity.kt'), /ANDROID_ID/);
+      } else {
+        assert.equal(cwd, root);
+      }
+      if (args[0] === 'build') write(cwd, 'build/app/outputs/flutter-apk/app-debug.apk', 'fixture');
     }
   }
   return { root, calls, run };
@@ -60,10 +85,12 @@ test('default is debug-only, isolated from local settings and template files', (
   assert.deepEqual(calls, [
     'create --platforms=android --org=com.snugglee --project-name=snugglee_flutter --no-pub .',
     'pub get --enforce-lockfile', 'analyze --no-pub', 'test --no-pub',
-    'build apk --debug --target-platform=android-arm64 --no-pub --target=lib/room_preview.dart',
+    'pub get', 'build apk --debug --target-platform=android-arm64 --no-pub --target=lib/room_preview.dart',
   ]);
   assert.equal(fs.readFileSync(path.join(root, 'lib/main.dart'), 'utf8'), 'keep app');
   assert.equal(fs.readFileSync(path.join(root, 'test/widget_test.dart'), 'utf8'), 'keep test');
+  assert.match(fs.readFileSync(path.join(root, 'android/app/src/main/AndroidManifest.xml'), 'utf8'), /RECORD_AUDIO/);
+  assert.equal(fs.readFileSync(path.join(root, 'build/app/outputs/flutter-apk/app-debug.apk'), 'utf8'), 'fixture');
   const activity = 'android/app/src/main/kotlin/com/snugglee/app/MainActivity.kt';
   write(root, activity, 'user edit');
   calls.length = 0;
@@ -99,4 +126,19 @@ test('a failed check stops the build and an unrecognized host stays intact', (t)
   write(root, gradle, 'custom gradle');
   assert.throws(() => preview([], root, run), /Verify the Snugglee host/);
   assert.equal(fs.readFileSync(path.join(root, gradle), 'utf8'), 'custom gradle');
+});
+
+test('offline reruns ignore any previous APK and never copy the main host keys', (t) => {
+  const { root, run } = fixture(t);
+  preview([], root, run);
+  write(root, 'android/key.properties', 'fixture only');
+  let temp;
+  assert.throws(() => preview([], root, (args, dir) => {
+    if (args[0] === 'build') {
+      temp = dir;
+      return;
+    }
+    run(args, dir);
+  }), /did not produce/);
+  assert.ok(temp && !fs.existsSync(temp));
 });

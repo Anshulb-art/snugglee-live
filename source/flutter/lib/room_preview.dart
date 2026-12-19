@@ -26,10 +26,10 @@ class _RoomPreviewState extends State<RoomPreview> {
   RoomScene scene = RoomScene.pavilion;
   static const names = ['Luna', 'Kian', 'Mira', 'Arin', 'You'];
   static const sample = [
-    'Who’s still awake? 🌙',
+    'Who’s still awake?',
     'I’m here! One more song?',
     'Play the one from last night',
-    'Saving you a seat, Mira ✨',
+    'Saving you a seat, Mira!',
     'I vote for a duet!',
   ];
   final ranks = {for (var i = 0; i < 5; i++) 'p$i': 50 - i * 10};
@@ -61,6 +61,43 @@ class _RoomPreviewState extends State<RoomPreview> {
     if (scroll.hasClients) scroll.jumpTo(0);
   }
 
+  // Sample accounts can try the artwork. Connected rooms never infer
+  // a cosmetic entitlement from a name, rank, client ID or purchase tap.
+  Widget portrait(Member member, double size) {
+    const styles = [
+      ('ruby_phoenix', Color(0xffed5266), Color(0xff460932)),
+      ('frost_regalia', Color(0xff338cce), Color(0xff1a1949)),
+      ('sakura_blush', Color(0xffed799b), Color(0xff66186a)),
+      ('jade_guardian', Color(0xff139c99), Color(0xff142457)),
+      ('amethyst_orbit', Color(0xff9763ea), Color(0xff381653)),
+    ];
+    final style = styles[members.indexWhere((m) => m['user_id'] == member.id)];
+    return SizedBox.square(
+      dimension: size,
+      child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+        Container(
+          width: size * .82, height: size * .82,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(
+              center: const Alignment(-.35, -.6), radius: .9,
+              colors: [style.$2, style.$3],
+            ),
+          ),
+          child: Text(member.name[0], style: TextStyle(
+            fontWeight: FontWeight.w800, fontSize: size * .32, color: Colors.white,
+          )),
+        ),
+        Transform.scale(
+          scale: 1.27,
+          child: Image.asset('assets/room/${style.$1}.png',
+            width: size, height: size, cacheWidth: 384, excludeFromSemantics: true),
+        ),
+      ]),
+    );
+  }
+
   void profile(String id) {
     final row = members.firstWhere((m) => m['user_id'] == id);
     showModalBottomSheet<void>(
@@ -73,6 +110,8 @@ class _RoomPreviewState extends State<RoomPreview> {
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
           shrinkWrap: true,
           children: [
+            Center(child: portrait(Member.fromJson(row['profiles'] as Json), 88)),
+            const SizedBox(height: 16),
             Text(row['profiles']['display_name'], textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 8),
@@ -144,7 +183,7 @@ class _RoomPreviewState extends State<RoomPreview> {
             flex: 5,
             child: RoomStage(
               members: members, seats: const [{'seat_number': 9, 'locked': true}],
-              scene: scene, count: 9, host: 'p0', ranks: ranks, onSeat: chooseSeat,
+              scene: scene, count: 9, host: 'p0', ranks: ranks, onSeat: chooseSeat, portrait: portrait,
             ),
           ),
         Expanded(
@@ -158,7 +197,7 @@ class _RoomPreviewState extends State<RoomPreview> {
               key: ValueKey(messages[i]['id']),
               message: messages[i], scene: scene,
               level: ranks[messages[i]['user_id']], newest: i == 0,
-              onProfile: profile,
+              onProfile: profile, portrait: portrait,
             ),
           ),
         ),

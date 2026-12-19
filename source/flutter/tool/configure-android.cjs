@@ -1,6 +1,29 @@
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),android=path.join(root,'android');
 if(!fs.existsSync(path.join(android,'app','build.gradle.kts')))throw Error('Run SETUP-FLUTTER.cmd first with a current stable Flutter SDK.');
+// Agora 6.6.4 uses API 31, below the AndroidX libraries linked by Flutter.
+// Set its compile SDK before Android Gradle Plugin finalizes the variant.
+// Leave the package cache, target SDK, min SDK and all other modules intact.
+const rootBuild = path.join(android, 'build.gradle.kts');
+if (fs.existsSync(rootBuild)) {
+ const hook = 'apply(from = "snugglee-agora.gradle")';
+ const script = fs.readFileSync(rootBuild, 'utf8');
+ if (!script.includes(hook)) {
+  const pos = script.search(/^subprojects\s*\{/m);
+  if (pos < 0) throw Error('Unsupported Android root Gradle template. Check the Flutter SDK version.');
+  fs.writeFileSync(rootBuild, script.slice(0, pos) + hook + '\n\n' + script.slice(pos));
+ }
+ fs.writeFileSync(path.join(android, 'snugglee-agora.gradle'), `subprojects { p ->
+    if (p.name == "agora_rtc_engine") {
+        p.pluginManager.withPlugin("com.android.library") {
+            p.extensions.getByName("androidComponents").finalizeDsl { dsl ->
+                if ((dsl.compileSdk ?: 0) < 36) dsl.compileSdk = 36
+            }
+        }
+    }
+}
+`);
+}
 const gradle=path.join(android,'app','build.gradle.kts');
 let content=fs.readFileSync(gradle,'utf8');
 if(!content.includes('// SNUGGLEE_SIGNING')){

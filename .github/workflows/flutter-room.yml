@@ -41,24 +41,31 @@ jobs:
         run: |
           node tool/contract-check.cjs
           node tool/verify-android-setup.cjs
-      - name: Analyze and test the original migration before porting rooms
-        if: hashFiles('source/flutter/lib/room_preview.dart') == ''
-        run: |
-          flutter pub get
-          flutter analyze --no-pub
-          flutter test --no-pub
-      - name: Build offline room preview
-        if: hashFiles('source/flutter/lib/room_preview.dart') != ''
+      - name: Test full client and build isolated room preview
         run: |
           node --test tool/android-preview.test.cjs
           node tool/android-preview.cjs
-      - name: Collect resolved dependencies and preview
-        if: success()
+      - name: Verify the preview signature and package
+        run: |
+          apk=build/app/outputs/flutter-apk/app-debug.apk
+          tools=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1 | xargs dirname)
+          "$tools/apksigner" verify --verbose "$apk"
+          "$tools/aapt" dump badging "$apk" > /tmp/preview-info
+          grep -F "package: name='com.snugglee.app.flutterdev'" /tmp/preview-info
+          grep -F "application-label:'Snugglee Flutter'" /tmp/preview-info
+          grep -F "arm64-v8a" /tmp/preview-info
+          if grep -F RECORD_AUDIO /tmp/preview-info; then exit 1; fi
+          sha256sum "$apk"
+      - name: Render the Flutter room themes
+        run: flutter test --no-pub --update-goldens tool/render_room_test.dart
+      - name: Upload the offline preview
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Snugglee-Flutter-Android
           path: |
-            source/flutter/pubspec.lock
+            source/flutter/tool/screens/*.png
             source/flutter/build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 7
           if-no-files-found: error
+      - name: Compile the full client without connecting or distributing it
+        run: flutter build apk --debug --target-platform=android-arm64 --no-pub --target=lib/main.dart

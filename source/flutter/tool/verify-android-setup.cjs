@@ -7,6 +7,8 @@ try {
  fs.mkdirSync(path.join(fixture,'assets/brand'),{recursive:true});
  fs.copyFileSync(path.join(__dirname,'configure-android.cjs'),path.join(fixture,'tool/configure-android.cjs'));
  fs.writeFileSync(path.join(fixture,'assets/brand/app-icon.png'),'fixture only');
+ const rootGradle = path.join(fixture,'android/build.gradle.kts');
+ fs.writeFileSync(rootGradle,'allprojects { }\nsubprojects { project.evaluationDependsOn(":app") }');
  fs.writeFileSync(path.join(app,'build.gradle.kts'),'android {\n namespace = "com.example.test"\n defaultConfig { applicationId = "com.example.test" }\n buildTypes { release { signingConfig = signingConfigs.getByName("debug") } }\n}');
  fs.writeFileSync(path.join(app,'src/main/AndroidManifest.xml'),'<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:label="test" android:icon="@mipmap/ic_launcher"><activity android:name=".MainActivity"/></application></manifest>');
  const run=()=>cp.execFileSync(process.execPath,[path.join(fixture,'tool/configure-android.cjs')],{stdio:'pipe'});
@@ -16,6 +18,11 @@ try {
  run();
  assert.equal(fs.readFileSync(path.join(app,'build.gradle.kts'),'utf8'),gradle,'Repeated setup must not duplicate signing/build settings');
  assert.equal(fs.readFileSync(path.join(app,'src/main/AndroidManifest.xml'),'utf8'),manifest,'Repeated setup must not duplicate permissions');
+ const rootScript = fs.readFileSync(rootGradle,'utf8');
+ assert.equal(rootScript.split('snugglee-agora.gradle').length,2);
+ assert(rootScript.indexOf('snugglee-agora.gradle') < rootScript.indexOf('evaluationDependsOn'));
+ const hook=fs.readFileSync(path.join(fixture,'android/snugglee-agora.gradle'),'utf8');
+ assert(hook.includes('p.name == "agora_rtc_engine"') && hook.includes('dsl.compileSdk = 36'));
  assert(!gradle.includes('signingConfigs.getByName("debug")'),'Release must not fall back to debug key');
  assert(gradle.includes('applicationId = "com.snugglee.app"'));
  assert(gradle.includes('applicationIdSuffix = ".flutterdev"'));

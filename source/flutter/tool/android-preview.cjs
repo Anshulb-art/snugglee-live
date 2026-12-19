@@ -59,28 +59,64 @@ function checkHost(project) {
   }
 }
 
-function prepareHost(root, run) {
+const apk = 'build/app/outputs/flutter-apk/app-debug.apk';
+
+function copy(root, dest, relative) {
+  const file = path.join(dest, relative);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.copyFileSync(path.join(root, relative), file);
+}
+
+// Generate a clean Android host before loading plugins. Never copy native
+// build outputs, local signing keys or private config into the offline app.
+function prepareHost(root, temp, run, connected) {
   const android = path.join(root, 'android');
-  // Do not write a Flutter template, example tests, or Kotlin stubs over a
-  // developer's existing app. Configure a fresh host in isolation first.
-  if (fs.existsSync(android)) return checkHost(root);
-  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'snugglee-preview-'));
-  try {
-    run(['create', '--platforms=android', '--org=com.snugglee',
-      '--project-name=snugglee_flutter', '--no-pub', '.'], temp);
-    for (const relative of ['tool/configure-android.cjs', 'assets/brand/app-icon.png']) {
-      const file = path.join(temp, relative);
-      fs.mkdirSync(path.dirname(file), { recursive: true });
-      fs.copyFileSync(path.join(root, relative), file);
-    }
-    execute(process.execPath, ['tool/configure-android.cjs'], temp);
-    checkHost(temp);
+  if (fs.existsSync(android)) {
+    checkHost(root);
+    if (connected) return;
+  }
+  run(['create', '--platforms=android', '--org=com.snugglee',
+    '--project-name=snugglee_flutter', '--no-pub', '.'], temp);
+  for (const relative of ['tool/configure-android.cjs', 'assets/brand/app-icon.png']) {
+    copy(root, temp, relative);
+  }
+  execute(process.execPath, ['tool/configure-android.cjs'], temp);
+  checkHost(temp);
+  if (!fs.existsSync(android)) {
     fs.cpSync(path.join(temp, 'android'), android, {
       recursive: true, force: false, errorOnExist: true,
     });
-  } finally {
-    fs.rmSync(temp, { recursive: true, force: true });
   }
+}
+
+function isolateRoom(root, temp) {
+  const native = path.join(temp, 'android/app/src/main');
+  // Keep the Flutter development engine's INTERNET permission in debug.
+  const manifest = path.join(native, 'AndroidManifest.xml');
+  fs.writeFileSync(manifest, fs.readFileSync(manifest, 'utf8')
+    .replace(/<uses-permission\b[^>]*\/>/g, ''));
+  fs.writeFileSync(path.join(native, 'kotlin/com/snugglee/app/MainActivity.kt'),
+    'package com.snugglee.app\nimport io.flutter.embedding.android.FlutterActivity\nclass MainActivity : FlutterActivity()\n');
+  fs.rmSync(path.join(temp, 'lib'), { recursive: true, force: true });
+  for (const file of ['lib/room_preview.dart', 'lib/core/models.dart', 'lib/ui/design.dart',
+    'lib/ui/room_visuals.dart', 'lib/ui/room_rank.dart', 'assets/brand/logo.png']) {
+    copy(root, temp, file);
+  }
+  fs.cpSync(path.join(root, 'assets/room'), path.join(temp, 'assets/room'), { recursive: true });
+  fs.writeFileSync(path.join(temp, 'pubspec.yaml'), `name: snugglee_flutter
+publish_to: none
+version: 4.0.0-dev.1+15
+environment:
+  sdk: '>=3.9.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/room/
+    - assets/brand/logo.png
+`);
 }
 
 function preview(args, root = path.resolve(__dirname, '..'), run = flutter) {
@@ -89,15 +125,25 @@ function preview(args, root = path.resolve(__dirname, '..'), run = flutter) {
   if (connected) checkConfig(root);
   const target = connected ? 'lib/main.dart' : 'lib/room_preview.dart';
   if (!fs.existsSync(path.join(root, target))) throw new Error(`Missing Flutter entry point ${target}`);
-  prepareHost(root, run);
-  run(['pub', 'get', '--enforce-lockfile'], root);
-  run(['analyze', '--no-pub'], root);
-  run(['test', '--no-pub'], root);
-  run(['build', 'apk', '--debug', '--target-platform=android-arm64', '--no-pub', `--target=${target}`,
-    ...(connected ? ['--dart-define-from-file=config/public.json'] : [])], root);
-  const apk = 'build/app/outputs/flutter-apk/app-debug.apk';
-  if (!fs.statSync(path.join(root, apk), { throwIfNoEntry: false })?.size) {
-    throw new Error(`Flutter did not produce ${apk}`);
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'snugglee-preview-'));
+  try {
+    prepareHost(root, temp, run, connected);
+    run(['pub', 'get', '--enforce-lockfile'], root);
+    run(['analyze', '--no-pub'], root);
+    run(['test', '--no-pub'], root);
+    if (!connected) {
+      isolateRoom(root, temp);
+      run(['pub', 'get'], temp);
+    }
+    const project = connected ? root : temp;
+    run(['build', 'apk', '--debug', '--target-platform=android-arm64', '--no-pub', `--target=${target}`,
+      ...(connected ? ['--dart-define-from-file=config/public.json'] : [])], project);
+    if (!fs.statSync(path.join(project, apk), { throwIfNoEntry: false })?.size) {
+      throw new Error(`Flutter did not produce ${apk}`);
+    }
+    if (!connected) copy(temp, root, apk);
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true });
   }
   console.log(`Snugglee ${connected ? 'connected' : 'offline'} debug APK: ${apk}`);
 }

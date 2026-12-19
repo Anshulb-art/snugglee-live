@@ -54,7 +54,10 @@ Member? _person(Json row) {
   return Member.fromJson(Map<String, dynamic>.from(raw));
 }
 
+typedef RoomPortrait = Widget Function(Member member, double size);
+
 class RoomStage extends StatelessWidget {
+  final RoomPortrait? portrait;
   final List<Json> members, seats;
   final int count;
   final RoomScene? scene;
@@ -64,7 +67,7 @@ class RoomStage extends StatelessWidget {
   const RoomStage({
     super.key, required this.members, required this.seats,
     required this.count, required this.host, required this.scene,
-    required this.ranks, required this.onSeat,
+    required this.ranks, required this.onSeat, this.portrait,
   });
 
   @override
@@ -108,7 +111,7 @@ class RoomStage extends StatelessWidget {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Stack(clipBehavior: Clip.none, children: [
                   if (user != null)
-                    Avatar(member: user, size: size)
+                    portrait?.call(user, size) ?? Avatar(member: user, size: size)
                   else if (art != null && !locked && row == null)
                     Image.asset('assets/room/$art.png', width: size, height: size)
                   else
@@ -164,6 +167,7 @@ class RoomStage extends StatelessWidget {
 }
 
 class RoomMessage extends StatelessWidget {
+  final RoomPortrait? portrait;
   final Json message;
   final RoomScene? scene;
   final int? level;
@@ -171,7 +175,7 @@ class RoomMessage extends StatelessWidget {
   final ValueChanged<String> onProfile;
   const RoomMessage({
     super.key, required this.message, required this.scene,
-    required this.level, required this.newest, required this.onProfile,
+    required this.level, required this.newest, required this.onProfile, this.portrait,
   });
 
   @override
@@ -186,7 +190,7 @@ class RoomMessage extends StatelessWidget {
             tooltip: 'Open ${person.name} profile',
             padding: EdgeInsets.zero, iconSize: 42,
             onPressed: () => onProfile(person.id),
-            icon: Avatar(member: person, size: 42),
+            icon: portrait?.call(person, 42) ?? Avatar(member: person, size: 42),
           ),
         const SizedBox(width: 6),
         Flexible(
