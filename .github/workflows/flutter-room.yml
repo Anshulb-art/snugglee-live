@@ -1,0 +1,64 @@
+name: Flutter Android preview
+on:
+  push:
+    branches: ['feature/flutter-room-android']
+    paths:
+      - 'source/flutter/**'
+      - '.github/workflows/flutter-room.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: snugglee-flutter-room
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: source/flutter
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            source/flutter
+            source/supabase/migrations
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Flutter 3.47.4
+        run: |
+          git clone --quiet --depth 1 --branch 3.47.4 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = "9584c6713b324636289d067944a46fd6b49df14b"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/flutter/bin/flutter" --version
+      - name: Check client and Android setup
+        run: |
+          node tool/contract-check.cjs
+          node tool/verify-android-setup.cjs
+      - name: Analyze and test the original migration before porting rooms
+        if: hashFiles('source/flutter/lib/room_preview.dart') == ''
+        run: |
+          flutter pub get
+          flutter analyze --no-pub
+          flutter test --no-pub
+      - name: Build offline room preview
+        if: hashFiles('source/flutter/lib/room_preview.dart') != ''
+        run: |
+          node --test tool/android-preview.test.cjs
+          node tool/android-preview.cjs
+      - name: Collect resolved dependencies and preview
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: Snugglee-Flutter-Android
+          path: |
+            source/flutter/pubspec.lock
+            source/flutter/build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 7
+          if-no-files-found: error
