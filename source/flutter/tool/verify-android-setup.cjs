@@ -22,7 +22,7 @@ try {
  assert.equal(rootScript.split('snugglee-agora.gradle').length,2);
  assert(rootScript.indexOf('snugglee-agora.gradle') < rootScript.indexOf('evaluationDependsOn'));
  const hook=fs.readFileSync(path.join(fixture,'android/snugglee-agora.gradle'),'utf8');
- assert(hook.includes('p.name == "agora_rtc_engine"') && hook.includes('dsl.compileSdk = 36'));
+ assert(hook.includes('p.name == "agora_rtc_engine"') && hook.includes('p.name == "iris_method_channel"') && hook.includes('dsl.compileSdk = 36'));
  assert(gradle.includes('compileSdk = 37'));
  assert(!gradle.includes('signingConfigs.getByName("debug")'),'Release must not fall back to debug key');
  assert(gradle.includes('applicationId = "com.snugglee.app"'));

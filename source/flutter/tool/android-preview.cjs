@@ -120,9 +120,10 @@ flutter:
 }
 
 function preview(args, root = path.resolve(__dirname, '..'), run = flutter) {
-  const connected = args.length === 1 && args[0] === '--connected';
-  if (args.length && !connected) throw new Error('Usage: node tool/android-preview.cjs [--connected]');
-  if (connected) checkConfig(root);
+  const compileOnly = args.length === 1 && args[0] === '--compile-only';
+  const connected = compileOnly || (args.length === 1 && args[0] === '--connected');
+  if (args.length && !connected) throw new Error('Usage: node tool/android-preview.cjs [--connected|--compile-only]');
+  if (connected && !compileOnly) checkConfig(root);
   const target = connected ? 'lib/main.dart' : 'lib/room_preview.dart';
   if (!fs.existsSync(path.join(root, target))) throw new Error(`Missing Flutter entry point ${target}`);
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'snugglee-preview-'));
@@ -137,13 +138,17 @@ function preview(args, root = path.resolve(__dirname, '..'), run = flutter) {
     }
     const project = connected ? root : temp;
     run(['build', 'apk', '--debug', '--target-platform=android-arm64', '--no-pub', `--target=${target}`,
-      ...(connected ? ['--dart-define-from-file=config/public.json'] : [])], project);
+      ...(connected && !compileOnly ? ['--dart-define-from-file=config/public.json'] : [])], project);
     if (!fs.statSync(path.join(project, apk), { throwIfNoEntry: false })?.size) {
       throw new Error(`Flutter did not produce ${apk}`);
     }
     if (!connected) copy(temp, root, apk);
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });
+  }
+  if (compileOnly) {
+    console.log('Full native client compiled with no service configuration. Do not distribute.');
+    return;
   }
   console.log(`Snugglee ${connected ? 'connected' : 'offline'} debug APK: ${apk}`);
 }

@@ -142,3 +142,11 @@ test('offline reruns ignore any previous APK and never copy the main host keys',
   }), /did not produce/);
   assert.ok(temp && !fs.existsSync(temp));
 });
+
+test('full native check does not read or inject local service configuration', (t) => {
+  const { root, run, calls } = fixture(t);
+  write(root, 'config/public.json', 'invalid');
+  preview(['--compile-only'], root, run);
+  assert.equal(calls.at(-1), 'build apk --debug --target-platform=android-arm64 --no-pub --target=lib/main.dart');
+  assert.equal(calls.some(args => args.includes('config/public.json')), false);
+});

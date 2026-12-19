@@ -14,7 +14,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  preview:
+  android:
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [preview, client]
     runs-on: ubuntu-latest
     timeout-minutes: 35
     defaults:
@@ -41,11 +45,25 @@ jobs:
         run: |
           node tool/contract-check.cjs
           node tool/verify-android-setup.cjs
-      - name: Test full client and build isolated room preview
-        run: |
           node --test tool/android-preview.test.cjs
-          node tool/android-preview.cjs
+      - name: Prepare the required Android toolchain
+        run: |
+          for attempt in 1 2 3; do
+            if "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358" "platforms;android-37" > "$RUNNER_TEMP/sdk-install.log"; then
+              exit 0
+            fi
+            sleep 5
+          done
+          tail -10 "$RUNNER_TEMP/sdk-install.log"
+          exit 1
+      - name: Test and compile the full client without connecting or distributing it
+        if: matrix.build == 'client'
+        run: node tool/android-preview.cjs --compile-only
+      - name: Test and build isolated room preview
+        if: matrix.build == 'preview'
+        run: node tool/android-preview.cjs
       - name: Verify the preview signature and package
+        if: matrix.build == 'preview'
         run: |
           apk=build/app/outputs/flutter-apk/app-debug.apk
           tools=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1 | xargs dirname)
@@ -57,8 +75,10 @@ jobs:
           if grep -F RECORD_AUDIO /tmp/preview-info; then exit 1; fi
           sha256sum "$apk"
       - name: Render the Flutter room themes
+        if: matrix.build == 'preview'
         run: flutter test --no-pub --update-goldens tool/render_room_test.dart
       - name: Upload the offline preview
+        if: matrix.build == 'preview'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Snugglee-Flutter-Android
@@ -67,5 +87,3 @@ jobs:
             source/flutter/build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 7
           if-no-files-found: error
-      - name: Compile the full client without connecting or distributing it
-        run: flutter build apk --debug --target-platform=android-arm64 --no-pub --target=lib/main.dart

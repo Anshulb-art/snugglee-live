@@ -1,8 +1,8 @@
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),android=path.join(root,'android');
 if(!fs.existsSync(path.join(android,'app','build.gradle.kts')))throw Error('Run SETUP-FLUTTER.cmd first with a current stable Flutter SDK.');
-// Agora 6.6.4 uses API 31, below the AndroidX libraries linked by Flutter.
-// Set its compile SDK before Android Gradle Plugin finalizes the variant.
+// Agora and its Iris bridge use API 31, below the AndroidX libraries linked by Flutter.
+// Set their compile SDK before Android Gradle Plugin finalizes the variant.
 // Leave the package cache, target SDK, min SDK and all other modules intact.
 const rootBuild = path.join(android, 'build.gradle.kts');
 if (fs.existsSync(rootBuild)) {
@@ -14,7 +14,7 @@ if (fs.existsSync(rootBuild)) {
   fs.writeFileSync(rootBuild, script.slice(0, pos) + hook + '\n\n' + script.slice(pos));
  }
  fs.writeFileSync(path.join(android, 'snugglee-agora.gradle'), `subprojects { p ->
-    if (p.name == "agora_rtc_engine") {
+    if (p.name == "agora_rtc_engine" || p.name == "iris_method_channel") {
         p.pluginManager.withPlugin("com.android.library") {
             p.extensions.getByName("androidComponents").finalizeDsl { dsl ->
                 if ((dsl.compileSdk ?: 0) < 36) dsl.compileSdk = 36
