@@ -80,24 +80,29 @@ export const roomThemePalette:Record<LiveThemeKey,{colors:[string,string,string]
 };
 
 
+// All clients get a local image for instant previews, offline use and the
+// legacy host upload. Only the larger PNG originals need a downloadable pack.
+function scene(source: number, fullName?: string) {
+  return { source, pack: fullName ? 'scene/' + fullName : null };
+}
 const sceneAssets = {
-  peachfm: require('../../assets/room-scenes/peachfm.jpg'),
-  pavilion: require('../../assets/room-scenes/pavilion.jpg'),
-  slipstream: require('../../assets/room-scenes/slipstream.jpg'),
-  lantern: require('../../assets/room-scenes/lantern.jpg'),
-  skyloft: require('../../assets/room-scenes/skyloft.jpg'),
-  library: require('../../assets/room-scenes/library.png'),
-  coast: require('../../assets/room-scenes/coast.png'),
-  arcade: require('../../assets/room-scenes/arcade.png'),
-  phoenix: require('../../assets/room-scenes/phoenix-palace.png'),
-  night: require('../../assets/room-scenes/night-lounge.png'),
-  midnight: require('../../assets/room-scenes/midnight-salon.png'),
-  velvet: require('../../assets/room-scenes/velvet-salon.png'),
-  gilded: require('../../assets/room-scenes/gilded-hall.png'),
-  garden: require('../../assets/room-scenes/moon-garden.png'),
-  ocean: require('../../assets/room-scenes/ocean-loft.png'),
-  gold: require('../../assets/room-scenes/golden-lounge.png'),
-} satisfies Record<string, number>;
+  peachfm: scene(require('../../assets/room-scenes/peachfm.jpg')),
+  pavilion: scene(require('../../assets/room-scenes/pavilion.jpg')),
+  slipstream: scene(require('../../assets/room-scenes/slipstream.jpg')),
+  lantern: scene(require('../../assets/room-scenes/lantern.jpg')),
+  skyloft: scene(require('../../assets/room-scenes/skyloft.jpg')),
+  library: scene(require('../../assets/room-previews/library.png'), 'library'),
+  coast: scene(require('../../assets/room-previews/coast.png'), 'coast'),
+  arcade: scene(require('../../assets/room-previews/arcade.png'), 'arcade'),
+  phoenix: scene(require('../../assets/room-previews/phoenix-palace.png'), 'phoenix-palace'),
+  night: scene(require('../../assets/room-previews/night-lounge.png'), 'night-lounge'),
+  midnight: scene(require('../../assets/room-previews/midnight-salon.png'), 'midnight-salon'),
+  velvet: scene(require('../../assets/room-previews/velvet-salon.png'), 'velvet-salon'),
+  gilded: scene(require('../../assets/room-previews/gilded-hall.png'), 'gilded-hall'),
+  garden: scene(require('../../assets/room-previews/moon-garden.png'), 'moon-garden'),
+  ocean: scene(require('../../assets/room-previews/ocean-loft.png'), 'ocean-loft'),
+  gold: scene(require('../../assets/room-previews/golden-lounge.png'), 'golden-lounge'),
+};
 const sceneFamilies: Record<LiveThemeKey, keyof typeof sceneAssets> = {
   peachfm: 'peachfm', pavilion: 'pavilion', slipstream: 'slipstream',
   lantern: 'lantern', skyloft: 'skyloft',
@@ -126,7 +131,10 @@ export function getRoomThemeKey(themeKey?: string, backgroundUrl?: string | null
   return getBuiltinThemeFromUrl(backgroundUrl) ?? (isLiveThemeKey(themeKey) ? themeKey : 'midnight');
 }
 export function getRoomSceneSource(key: LiveThemeKey): number {
-  return sceneAssets[sceneFamilies[key]];
+  return sceneAssets[sceneFamilies[key]].source;
+}
+export function getRoomScenePack(key: LiveThemeKey): string | null {
+  return sceneAssets[sceneFamilies[key]].pack;
 }
 
 

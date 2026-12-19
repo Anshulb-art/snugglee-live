@@ -1,0 +1,11 @@
+{
+  "platforms": ["android", "apple"],
+  "android": {
+    "path": "droid",
+    "modules": ["com.snugglee.wifi.SnuggleeWifiModule"]
+  },
+  "apple": {
+    "podspecPath": "apple/SnuggleeWifi.podspec",
+    "modules": ["SnuggleeWifiModule"]
+  }
+}

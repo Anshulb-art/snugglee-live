@@ -28,6 +28,7 @@ import { LiveRoomBackdrop, getRoomStyle } from "../components/LiveRoomBackdrop";
 import { RoomGamePanel } from "../components/RoomGamePanel";
 import { RoomBlocks } from "../components/RoomBlocks";
 import { CatalogGift, GiftAnimation, GiftTray } from "../components/GiftTray";
+import { useCosmeticPreferences, useEffectQuality } from "../cosmetics/preferences";
 import { useRoomSocial } from "../hooks/useRoomSocial";
 import { useKeyboardVisible } from "../hooks/useKeyboardVisible";
 import { sendRoomGift } from "../services/gifting";
@@ -181,10 +182,13 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
     refresh: live.refresh,
   });
   const roomInFront = focused && foreground && live.visible;
-  const social = useRoomSocial(route.params.roomId, uid, !!snapshot && live.session.admitted, !quiet && roomInFront);
-  useEffect(() => {
-    if (quiet && social.giftEvents.length) social.finishGift();
-  }, [quiet, social.giftEvents, social.finishGift]);
+  const effects = useCosmeticPreferences();
+  const quality = useEffectQuality();
+  const motion = effects.roomMotion && !quiet && roomInFront;
+  const giftPlayback = effects.gifts && !quiet && roomInFront;
+  // Suppress effects at the queue boundary. Disabling playback clears pending
+  // gifts without stopping social updates or changing anyone's entitlements.
+  const social = useRoomSocial(route.params.roomId, uid, !!snapshot && live.session.admitted, giftPlayback);
   const openActivity = (key: ActivityKey) => {
     if (snapshot?.room.games_enabled === false) return;
     Keyboard.dismiss();
@@ -315,7 +319,7 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
         m.seat_number <= (snapshot.room.seat_count ?? 9),
     );
   const invitation = snapshot.invites.find((i) => i.user_id === uid);
-  const showGift = !quiet && roomInFront && !!social.giftEvents[0];
+  const showGift = giftPlayback && !!social.giftEvents[0];
   const modalOpen = !!(invitation || panel || person || seat !== null || share || access || editor ||
     ((games || activityOpen) && snapshot.room.games_enabled !== false) || gift);
   const covered = modalOpen || showGift;
@@ -384,14 +388,15 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
           />
         ) : (
           <LiveRoomBackdrop
+            loadFullScene={roomInFront}
             themeKey={snapshot.room.theme_key}
             backgroundUrl={snapshot.room.background_url}
             hostId={snapshot.room.created_by}
             roomId={snapshot.room.id}
           />
         )}
-        {!quiet && roomInFront && !covered && !keyboard && (
-          <RoomAmbience themeKey={snapshot.room.theme_key} backgroundUrl={snapshot.room.background_url} />
+        {motion && quality !== "standard" && !covered && !keyboard && (
+          <RoomAmbience themeKey={snapshot.room.theme_key} backgroundUrl={snapshot.room.background_url} dense={quality === "ultra"} />
         )}
         <View
           style={{
@@ -430,6 +435,7 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
           <RoomReactionsProvider
             key={`pip:${snapshot.room.id}:${uid}:${live.session.visitId ?? "joining"}`}
             serverOffset={social.serverOffset}
+            motionEnabled={motion}
             enabled={!quiet && roomInFront && !modalOpen && snapshot.settings?.allow_reactions !== false}
           >
             <RoomJoinEvent
@@ -437,6 +443,7 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
               key={`arrival:${snapshot.room.id}:${uid}:${live.session.visitId ?? "joining"}`}
               visitKey={`${snapshot.room.id}:${uid}:${live.session.visitId ?? "joining"}`}
               quiet={quiet}
+              entrancesEnabled={effects.entrances}
               paused={!roomInFront || keyboard || covered}
               avatarFor={id=>snapshot.members.find(member=>member.user_id===id)?.profiles.avatar_url}
               notices={social.notices}
@@ -506,6 +513,8 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
                     visible={live.visible}
                     viewerId={uid}
                     quiet={quiet}
+                    motionEnabled={motion && !covered && !keyboard}
+                    animateIdleFrames={quality !== "standard"}
                     collection={
                       quiet ? "Minimal"
                       : snapshot.room.style_key === "moon" ? "Palace"
@@ -626,10 +635,11 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
             right: 0,
           }}
         >
-          {!quiet && live.visible && snapshot.settings?.allow_reactions !== false && (
+          {motion && snapshot.settings?.allow_reactions !== false && (
             <RoomHeartOverlay
               key={`heart-effect:${snapshot.room.id}:${uid}:${live.session.visitId ?? "joining"}`}
               ref={hearts}
+              quality={quality}
               roomId={snapshot.room.id}
             />
           )}

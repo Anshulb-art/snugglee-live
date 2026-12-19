@@ -11,7 +11,7 @@ import { resolveEntrance } from './entranceCatalog';
 import { RoomEntranceReplay } from '../room/RoomEntranceReplay';
 import { RoomMessageBubble } from './RoomMessageBubble';
 import { SovereignCrest,sovereign } from './SovereignArtwork';
-import { isRoyalArrival, hasArrivalFilm, entranceDurationMs, atlasFrameAspectRatio, entranceContentRect, entranceContentAspectRatio, atlasCropLayout } from './entrancePlayback';
+import { isRoyalArrival, entranceDurationMs, atlasFrameAspectRatio, entranceContentRect, entranceContentAspectRatio, atlasCropLayout } from './entrancePlayback';
 
 export type CosmeticVisual = { sku: string; name: string; type: string };
 export function CosmeticPreview({ item, name = 'You', uri, mode='ride', frameSku, thumbnail = false, artworkOnly = false }: {
@@ -39,15 +39,7 @@ export function CosmeticPreview({ item, name = 'You', uri, mode='ride', frameSku
 function EntranceThumbnail({variant,name}:{variant:SequenceEntranceVariant;name:string}) {
   const asset=ENTRANCE_ASSETS[variant], size=112;
   if(isRoyalArrival(variant)) return <RoyalArrivalPoster variant={variant} width={168} name={name}/>;
-  if(hasArrivalFilm(variant)) {
-    // One cropped hero frame from the actual shot. No timers in scrolling lists.
-    const {films} = require('./arrivalFilmAssets') as typeof import('./arrivalFilmAssets');
-    const width=168, height=width/1.75;
-    return <View style={{width,height,overflow:'hidden',borderRadius:12}}>
-      <Image source={films[variant][9]} accessibilityLabel={name} fadeDuration={0} resizeMode="stretch"
-        style={{width:width*3,height:height*4,position:'absolute',top:0,left:0}}/>
-    </View>;
-  }
+  // Vehicle thumbnails reuse the bundled artwork and never fetch film sheets.
   if(asset.format==='motorcycle') return <Image source={MOTORCYCLE_ART[asset.variant]} fadeDuration={0} resizeMode="contain" style={{width:size,height:96}} accessibilityLabel={name}/>;
   if(asset.format==='sovereign') return <SovereignCrest size={82}/>;
   if(asset.format==='cinematic') return <Image source={asset.poster} fadeDuration={0} resizeMode="contain" style={{width:size,height:size}} accessibilityLabel={name}/>;

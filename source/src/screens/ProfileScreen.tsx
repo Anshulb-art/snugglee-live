@@ -289,7 +289,7 @@ export function ProfileScreen() {
           ) : (
             <Image
               accessible={false}
-              source={require("../../assets/room-scenes/moon-garden.png")}
+              source={require("../../assets/room-previews/moon-garden.png")}
               style={s.garden}
               resizeMode="cover"
             />

@@ -2,37 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAudioPlayer } from "expo-audio";
+import { useCosmeticPack } from "../cosmetics/useCosmeticPack";
 import type { GameKey } from "./catalog";
-
-const tracks = {
-  carrom: require("../../assets/game-music/carrom.m4a"),
-  draw: require("../../assets/game-music/draw.m4a"),
-  spy: require("../../assets/game-music/spy.m4a"),
-  ludo: require("../../assets/game-music/ludo.m4a"),
-  snakes: require("../../assets/game-music/snakes.m4a"),
-  dominoes: require("../../assets/game-music/dominoes.m4a"),
-  checkers: require("../../assets/game-music/checkers.m4a"),
-  mancala: require("../../assets/game-music/mancala.m4a"),
-  memory: require("../../assets/game-music/memory.m4a"),
-  seabattle: require("../../assets/game-music/seabattle.m4a"),
-  crazy8: require("../../assets/game-music/crazy8.m4a"),
-  hearts: require("../../assets/game-music/hearts.m4a"),
-  spades: require("../../assets/game-music/spades.m4a"),
-  dice: require("../../assets/game-music/dice.m4a"),
-  fruit: require("../../assets/game-music/fruit.m4a"),
-  greedy: require("../../assets/game-music/greedy.m4a"),
-  roulette: require("../../assets/game-music/roulette.m4a"),
-  mines: require("../../assets/game-music/mines.m4a"),
-  chess: require("../../assets/game-music/chess.m4a"),
-  jackaroo: require("../../assets/game-music/jackaroo.m4a"),
-  connect4: require("../../assets/game-music/connect4.m4a"),
-  reversi: require("../../assets/game-music/reversi.m4a"),
-  dots: require("../../assets/game-music/dots.m4a"),
-  tictactoe: require("../../assets/game-music/tictactoe.m4a"),
-  quiz: require("../../assets/game-music/quiz.m4a"),
-  truth: require("../../assets/game-music/truth.m4a"),
-  pool: require("../../assets/game-music/pool.m4a"),
-};
 
 type MusicKey = GameKey | "quiz" | "truth" | "pool";
 type Preference = { key: MusicKey | null; enabled: boolean; ready: boolean };
@@ -67,16 +38,22 @@ export function useGameMusic(
   const choice = useRef(preference);
   const generation = useRef(0);
   const mounted = useRef(true);
-  const needsReload = useRef(false);
+  const loadedUri = useRef<string | null>(null);
+  const ready = key !== null && preference.key === key && preference.ready;
+  const enabled = ready && preference.enabled;
+  const request = key && enabled && active && foreground ? `music/${key}` : null;
+  const { uris, status, invalidate } = useCosmeticPack(request);
+  const uri = request && status === "ready" ? uris?.[0] : null;
+  const unavailable = request && status === "fallback"
+    ? "Soundtrack unavailable. Check your connection and download preferences."
+    : null;
   // Expo's default iOS pause/finish path deactivates AVAudioSession without
   // knowing about Agora. This player owns its transport, not that shared
   // session. Keep this option constant: changing it recreates the native player.
-  const player = useAudioPlayer(key ? tracks[key] : null, {
+  const player = useAudioPlayer(null, {
     updateInterval: 1000,
     keepAudioSessionActive: true,
   });
-  const ready = key !== null && preference.key === key && preference.ready;
-  const enabled = ready && preference.enabled;
   const safeVolume = Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : 0.12;
   const playbackVolume = safeVolume * (voiceActive ? 0.4 : 1);
 
@@ -92,7 +69,7 @@ export function useGameMusic(
     setPreference(initial);
     setPlaybackError(null);
     setStorageError(null);
-    needsReload.current = false;
+    loadedUri.current = null;
     if (!key) return;
     void (async () => {
       let saved: string | null = null;
@@ -118,28 +95,42 @@ export function useGameMusic(
   useEffect(() => {
     // Read only errors from the native event stream. Playback progress must not
     // rerender the entire game board every second.
+    if (!uri) return;
     let listening = true;
-    const subscription = player.addListener?.("playbackStatusUpdate", (status) => {
+    const subscription = player.addListener?.("playbackStatusUpdate", (event) => {
       if (!listening || !mounted.current) return;
-      if (status.error) { needsReload.current = true; setPlaybackError("Music could not play. Turn it off and on to retry."); }
+      if (event.error && loadedUri.current === uri) {
+        loadedUri.current = null;
+        setPlaybackError("Music could not play. Turn it off and on to retry.");
+        invalidate();
+      }
       // Paused/loading events with a null error are not recovery. Only native
       // confirmation of playback clears an earlier transport/decode failure.
-      else if (status.playing) { needsReload.current = false; setPlaybackError(null); }
+      else if (event.playing) setPlaybackError(null);
     });
     return () => { listening = false; subscription?.remove(); };
-  }, [player]);
+  }, [player, uri, invalidate]);
 
   useEffect(() => {
     try {
       player.loop = true;
       player.volume = playbackVolume;
-      if (key && enabled && active && foreground) player.play();
-      else player.pause();
+      if (!uri) {
+        player.pause();
+        return;
+      }
+      // Replace only after a verified local copy is ready. Keep the same native
+      // player when ducking volume or returning from the background.
+      if (loadedUri.current !== uri) {
+        loadedUri.current = uri;
+        player.replace(uri);
+      }
+      player.play();
     } catch {
-      needsReload.current = true;
+      loadedUri.current = null;
       setPlaybackError("Music could not play. Turn it off and on to retry.");
     }
-  }, [player, key, enabled, active, foreground, playbackVolume]);
+  }, [player, uri, playbackVolume]);
 
   const toggle = useCallback(() => {
     if (!key) return;
@@ -148,12 +139,6 @@ export function useGameMusic(
     generation.current += 1;
     const current = choice.current.key === key ? choice.current.enabled : false;
     const next = { key, enabled: !current, ready: true };
-    // A failed native decoder may need a fresh source rather than another
-    // play command. Replace this player's asset only; leave voice routing alone.
-    if (next.enabled && needsReload.current) {
-      try { player.replace(tracks[key]); needsReload.current = false; }
-      catch { setPlaybackError("Music could not play. Turn it off and on to retry."); return; }
-    }
     choice.current = next;
     setPreference(next);
     setPlaybackError(null);
@@ -161,10 +146,10 @@ export function useGameMusic(
     void persist(key, next.enabled).catch(() => {
       if (mounted.current && choice.current.key === key) setStorageError("Music works for this visit; the preference could not be saved.");
     });
-  }, [key, player]);
+  }, [key]);
 
   // useAudioPlayer releases its native player on unmount. A later cleanup must
   // not call pause on that released object. Never change the global audio mode:
   // the live-room voice session owns recording permissions and audio routing.
-  return { enabled, ready, toggle, error: playbackError || storageError, volume: playbackVolume };
+  return { enabled, ready, toggle, error: playbackError || storageError || unavailable, volume: playbackVolume };
 }

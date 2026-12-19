@@ -20,6 +20,7 @@ function runtime() {
         const value = {
           source, keepAudioSessionActive, playing: false, loop: false, released: false,
           status: { isLoaded:true, playing: false, currentTime: 0, duration: 10, didJustFinish: false },
+          replace(next) { this.source = next; },
           play() { this.playing = true; this.status = { ...this.status, playing: true, didJustFinish: false }; sessionActive = true; listeners.forEach(fn => fn(this.status)); },
           pause() { this.playing = false; this.status = { ...this.status, playing: false }; listeners.forEach(fn => fn(this.status)); if (!keepAudioSessionActive) pendingDeactivations.push(true); },
           finish() { this.playing = false; this.status = { ...this.status, playing: false, didJustFinish: true }; listeners.forEach(fn => fn(this.status)); if (!keepAudioSessionActive) pendingDeactivations.push(true); },
@@ -57,7 +58,9 @@ function runtime() {
     if (id === './PhotoLightbox') return { PhotoLightbox: 'PhotoLightbox' };
     if (id === '../room/LiveRoomProvider') return { useLiveRoom: () => ({ active: null }) };
     if (id === '../gaming/useGameVoice') return { useGameVoiceAudioActive: () => false };
-    if (id.endsWith('.m4a')) return id;
+    if (id === '../cosmetics/useCosmeticPack') return { useCosmeticPack: id=>({
+      uris: id ? ['file:///cache/'+id+'.m4a'] : null, status: id ? 'ready' : 'fallback', invalidate() {},
+    }) };
     throw new Error(id);
   };
   function load(file) {

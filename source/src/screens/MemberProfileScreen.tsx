@@ -699,7 +699,7 @@ export function MemberProfileScreen({
             key={coverKey}
             source={canOpenCover && member?.cover_url
               ? { uri: member.cover_url }
-              : require("../../assets/room-scenes/moon-garden.png")}
+              : require("../../assets/room-previews/moon-garden.png")}
             accessible={false}
             resizeMode="cover"
             style={s.coverImage}

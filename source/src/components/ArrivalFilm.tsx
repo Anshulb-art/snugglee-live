@@ -8,6 +8,9 @@ type Props = {
   onStart?: () => void;
   onError?: (message: string) => void;
   onComplete?: () => void;
+  onDecodeError?: () => void;
+  /** A local replacement owns playback if no film frame has been shown. */
+  onUnavailable?: () => void;
 };
 
 const columns = 3,
@@ -65,15 +68,15 @@ const Sheet = memo(function Sheet({
 
 /** Silent, one-shot sheet playback. No audio session, media controls or video
  * decoder. Supply a stable sheet list and key each new arrival by its visit. */
-export function ArrivalFilm({ sheets, frames = 192, durationMs = 8000, onStart, onComplete, onError }: Props) {
+export function ArrivalFilm({ sheets, frames = 192, durationMs = 8000, onStart, onComplete, onError, onDecodeError, onUnavailable }: Props) {
   // The nine-second 2D portrait has six blank cells at the end of its final sheet.
   const frameCount = frames;
   const sheetCount = Math.ceil(frameCount / perSheet);
   const duration = Number.isFinite(durationMs) ? Math.min(12000, Math.max(4000, durationMs)) : 8000;
   const [width, setWidth] = useState(0);
   const [buffer, setBuffer] = useState<Buffer | null>({ frame: 0, next: 1 });
-  const callbacks = useRef({ onStart, onComplete, onError });
-  callbacks.current = { onStart, onComplete, onError };
+  const callbacks = useRef({ onStart, onComplete, onError, onDecodeError, onUnavailable });
+  callbacks.current = { onStart, onComplete, onError, onDecodeError, onUnavailable };
   const handler = useRef<SheetEvent | null>(null);
   const report = useCallback<SheetEvent>((page, error) => handler.current?.(page, error), []);
 
@@ -100,6 +103,10 @@ export function ArrivalFilm({ sheets, frames = 192, durationMs = 8000, onStart, 
       if (!active) return;
       dispose();
       setBuffer(null);
+      if (message && start === null && callbacks.current.onUnavailable) {
+        callbacks.current.onUnavailable();
+        return;
+      }
       if (message) callbacks.current.onError?.(message);
       callbacks.current.onComplete?.();
     }
@@ -128,7 +135,10 @@ export function ArrivalFilm({ sheets, frames = 192, durationMs = 8000, onStart, 
     }
     handler.current = (page, error) => {
       if (!active || (page !== Math.floor(frame / perSheet) && page !== next)) return;
-      if (error) return finish(failed);
+      if (error) {
+        callbacks.current.onDecodeError?.();
+        return finish(failed);
+      }
       if (page === next) ready = true;
       if (page !== 0 || start !== null) return;
       start = Date.now();
@@ -139,7 +149,9 @@ export function ArrivalFilm({ sheets, frames = 192, durationMs = 8000, onStart, 
     };
     if (AppState.currentState !== "active") finish();
     else if (!Number.isInteger(frames) || frames < 1 || sheets.length !== sheetCount || sheets.some((sheet) => sheet == null)) finish(failed);
-    else timer = setTimeout(() => finish(failed), 4500);
+    // Leave room inside the live queue's five-second loading budget for
+    // the bundled animation. A slow layout alone never evicts a good pack.
+    else timer = setTimeout(() => finish(failed), callbacks.current.onUnavailable ? 1200 : 4500);
     return dispose;
   }, [sheets, duration, report, frames, frameCount, sheetCount]);
 

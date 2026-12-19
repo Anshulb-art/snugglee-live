@@ -696,3 +696,28 @@ test("Host seat cosmetics apply only to empty mics and keep all microphone actio
   }
   await act(() => tree.unmount());
 });
+
+test("static frames preserve speaking state while standard motion only animates an active speaker", async () => {
+  const voice = { joined: true, network: "good", activeSpeakerUids: [1], speakerVolumes: { 1: 70 } };
+  const frames = [{ user_id: "host", cosmetics: { type: "frame", sku: "level40" } }];
+  const Stage = runtime(390, 1, 812, { voice, frames }), snapshot = stageSample();
+  const element = (motionEnabled, animateIdleFrames) => React.createElement(Stage, {
+    snapshot, motionEnabled, animateIdleFrames, onPerson() {}, onSeat() {},
+  });
+  let tree;
+  await act(async () => { tree = create(element(false, false)); });
+  const frame = () => tree.root.findByType("Frame").props;
+  try {
+    assert.equal(frame().motionEnabled, false);
+    assert.equal(frame().speaking, true);
+    await act(async () => tree.update(element(true, false)));
+    assert.equal(frame().motionEnabled, true);
+    voice.activeSpeakerUids = [];
+    await act(async () => tree.update(element(true, false)));
+    assert.equal(frame().motionEnabled, false);
+    assert.equal(frame().speaking, false);
+    await act(async () => tree.update(element(true, true)));
+    assert.equal(frame().motionEnabled, true);
+    assert.equal(frame().variant, "level40");
+  } finally { await act(() => tree.unmount()); }
+});

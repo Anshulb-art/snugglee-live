@@ -24,12 +24,19 @@ test('Illuminated scenes run one clock and never paint over a custom photo or re
   }).outputText;
   const out={};
   new Function('require','exports',compiled)(name=>mocks[name]||require(name),out);
-  const scene=(themeKey,backgroundUrl)=>React.createElement(out.RoomAmbience,{themeKey,backgroundUrl});
+  const scene=(themeKey,backgroundUrl,dense)=>React.createElement(out.RoomAmbience,{themeKey,backgroundUrl,dense});
   let tree;
   await act(()=>{tree=create(scene('lantern'))});
   assert.equal(duration,15000);
   assert.equal(tree.root.findAllByType('Light').length,7);
   assert.equal(tree.root.findByType('Background').props.pointerEvents,'none');
+  for (const key of ["pavilion", "peachfm", "slipstream"]) {
+    await act(() => tree.update(scene(key, null, false)));
+    assert.equal(tree.root.findAllByType("Light").length, 7);
+    await act(() => tree.update(scene(key, null, true)));
+    assert.equal(tree.root.findAllByType("Light").length, 10);
+    assert.equal(duration, 15000);
+  }
   await act(()=>tree.update(scene('lantern','https://example.test/portrait')));
   assert.equal(tree.toJSON(),null);
   assert.equal(duration,0);

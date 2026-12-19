@@ -273,6 +273,8 @@ const MicSeat = memo(function MicSeat({
   muted,
   restricted,
   quiet,
+  motionEnabled,
+  animateIdleFrames,
   seatKind,
   onPerson,
   onSeat,
@@ -296,6 +298,8 @@ const MicSeat = memo(function MicSeat({
   muted: boolean;
   restricted: boolean;
   quiet: boolean;
+  motionEnabled: boolean;
+  animateIdleFrames: boolean;
   seatKind: RoomSeatKind;
   onPerson: (person: RoomPerson) => void;
   onSeat: (seat: number) => void;
@@ -353,13 +357,13 @@ const MicSeat = memo(function MicSeat({
         {featured && person && !frame && !quiet ? (
           <HostCrest diameter={diameter} collection={collection} />
         ) : null}
-        {person && !quiet && !frame && !restricted && !muted && !reconnecting ? (
+        {person && motionEnabled && !frame && !restricted && !muted && !reconnecting ? (
           <SpeakingIndicator key={person.user_id} size={size + 12} volume={volume} />
         ) : null}
         {person ? (
           <>
             {frame ? (
-              <AnimatedSeatFrame motionEnabled={!quiet} variant={resolveFrameVariant(frame)} size={frameSize} speaking={speaking}>
+              <AnimatedSeatFrame motionEnabled={motionEnabled && (animateIdleFrames || speaking)} variant={resolveFrameVariant(frame)} size={frameSize} speaking={speaking}>
                 <Avatar
                   name={name!}
                   uri={person.profiles.avatar_url}
@@ -581,11 +585,15 @@ export const MicSeatGrid = memo(function MicSeatGrid({
   onInvite,
   collection = "Palace",
   quiet = false,
+  motionEnabled = true,
+  animateIdleFrames = true,
   visible = true,
 }: {
   visible?: boolean;
   collection?: RoomStyle;
   quiet?: boolean;
+  motionEnabled?: boolean;
+  animateIdleFrames?: boolean;
   onInvite?: () => void;
   snapshot: RoomSnapshot;
   viewerId?: string;
@@ -682,6 +690,8 @@ export const MicSeatGrid = memo(function MicSeatGrid({
         invited={snapshot.invites.some((i) => i.seat_number === n)}
         requested={snapshot.requests.some((r) => r.preferred_seat === n)}
         quiet={minimal}
+        motionEnabled={visible && !minimal && motionEnabled}
+        animateIdleFrames={animateIdleFrames}
         seatKind={seatKind}
         frame={frame && frame.until > Date.now() ? frame.sku : undefined}
         volume={active ? Math.max(12, voice.speakerVolumes[publicId] ?? 0) : 0}

@@ -56,6 +56,7 @@ type Equipped = {
   variant?: SequenceEntranceVariant;
   expiresAt: number;
 };
+type QueuedNotice = RoomNotice & { plain?: boolean };
 type Arrival = {
   id: string;
   item?: Equipped;
@@ -132,6 +133,7 @@ export function RoomJoinEvent({
   roomId,
   notices,
   quiet = false,
+  entrancesEnabled = true,
   paused = false,
   onPerson,
   avatarFor,
@@ -143,6 +145,7 @@ export function RoomJoinEvent({
   roomId: string;
   notices: RoomNotice[];
   quiet?: boolean;
+  entrancesEnabled?: boolean;
   paused?: boolean;
   identities?: Record<string, RoomIdentity>;
   onPerson: (id: string) => void;
@@ -156,7 +159,7 @@ export function RoomJoinEvent({
   const reduced = motionPreference !== false;
   const hidden = quiet || paused || !children;
   const front = useFrontStage(hidden);
-  const [queue, setQueue] = useState<RoomNotice[]>([]);
+  const [queue, setQueue] = useState<QueuedNotice[]>([]);
   const [arrival, setArrival] = useState<Arrival | null>(null);
   const seen = useRef(noticeHistory(visitKey)),
     started = useRef(Date.now());
@@ -169,7 +172,7 @@ export function RoomJoinEvent({
   const playback = useRef<{ id: string; start: () => void; still: () => void; complete: () => void } | null>(
     null,
   );
-  const active = arrival?.id === current?.id ? arrival : null;
+  const active = entrancesEnabled && !current?.plain && arrival?.id === current?.id ? arrival : null;
 
   useEffect(() => {
     if (!front) {
@@ -181,15 +184,16 @@ export function RoomJoinEvent({
     // Wait for the server visit boundary. Loading mustn't discard the viewer's own arrival.
     if (startedAt === null) return;
     const boundary = startedAt === undefined ? started.current - 1000 : Date.parse(startedAt);
-    const fresh: RoomNotice[] = [];
+    const fresh: QueuedNotice[] = [];
     for (const n of notices) {
       if (!seen.current.has(n.id) && Date.parse(n.created_at) >= boundary) fresh.push(n);
       seen.current.add(n.id);
     }
     while (seen.current.size > 256) seen.current.delete(seen.current.values().next().value!);
     if (hidden) return;
-    if (fresh.length)
+    if (fresh.length || !entrancesEnabled)
       setQueue((previous) => {
+        if (!fresh.length && !previous.some((n) => n.kind === "joined" && !n.plain)) return previous;
         // Discard queued joins for people who have left, including when both
         // events arrive in one server snapshot or the user immediately rejoins.
         const entries = [...previous, ...fresh];
@@ -202,9 +206,12 @@ export function RoomJoinEvent({
         }
         return entries
           .filter((n) => (n.kind !== "joined" && n.kind !== "left") || latestPresence.get(n.user_id) === n)
-          .slice(0, 8);
+          .slice(0, 8)
+          // Remember the choice at arrival, including waiting joins. Re-enabling
+          // effects should never trigger a backlog or hide moderation notices.
+          .map((n) => !entrancesEnabled && n.kind === "joined" && !n.plain ? { ...n, plain: true } : n);
       });
-  }, [notices, startedAt, hidden, front]);
+  }, [notices, startedAt, hidden, front, entrancesEnabled]);
 
   const finish = useCallback(() => {
     const id = current?.id;
@@ -273,7 +280,7 @@ export function RoomJoinEvent({
         if (!fallback && valid()) finish();
       },
     };
-    if (current.kind !== "joined") {
+    if (current.kind !== "joined" || current.plain) {
       deadline = setTimeout(finish, noticeDuration);
     } else {
       const settle = (entry?: Equipped) => {

@@ -1,0 +1,792 @@
+{
+  "film/blazing_motorcycle": {
+    "revision": "de6648c4b995610a31cf",
+    "files": [
+      {
+        "path": "entrances/films/bike-00.png",
+        "bytes": 490451,
+        "sha256": "ab5b8bb5a671f4908e86c1882e75fb76819da0076aaf0fcc8a615c816353194e"
+      },
+      {
+        "path": "entrances/films/bike-01.png",
+        "bytes": 682723,
+        "sha256": "6c67dc28f08bcb50a0a724eec1788933e0c68aa4cd32d9b7b4e16bbe8524a483"
+      },
+      {
+        "path": "entrances/films/bike-02.png",
+        "bytes": 900128,
+        "sha256": "abd12e7e952e6908c688496579d8e43b4b54bcd6b3461af2938098c21ce53416"
+      },
+      {
+        "path": "entrances/films/bike-03.png",
+        "bytes": 1006413,
+        "sha256": "792f0c30502cf53425d35982997859fee2c632c152537acd32c1c96ebb73c4e1"
+      },
+      {
+        "path": "entrances/films/bike-04.png",
+        "bytes": 1021081,
+        "sha256": "ad84be74df18d0096449c1352f532a736e5da8e1da60e915a4fdc64d20010eb4"
+      },
+      {
+        "path": "entrances/films/bike-05.png",
+        "bytes": 976519,
+        "sha256": "75267aa047ebb127ddd4bbb59a0100e4c1e753bab608267744057d6523463966"
+      },
+      {
+        "path": "entrances/films/bike-06.png",
+        "bytes": 957558,
+        "sha256": "7dd428c2ac08879b308165e9193a0d4a7201bab6f5672d5ff02dee6634bd6152"
+      },
+      {
+        "path": "entrances/films/bike-07.png",
+        "bytes": 962693,
+        "sha256": "9c1e24b44efebe3407867645419f490f33763b5c76880006166635fa26d51fd1"
+      },
+      {
+        "path": "entrances/films/bike-08.png",
+        "bytes": 971150,
+        "sha256": "a0260f6068d4e7c1b018a5503870bd58304e5cc77ddbdbec8530462a2f349ad7"
+      },
+      {
+        "path": "entrances/films/bike-09.png",
+        "bytes": 972703,
+        "sha256": "8fd44dc2bec8310852f84887a5b2b838c6f4162bbfc34a24eb34cb0baf5aa23b"
+      },
+      {
+        "path": "entrances/films/bike-10.png",
+        "bytes": 982803,
+        "sha256": "a470364b7cbfeb93ec01c9fa008fac9a208f3e2b7098ba3659232561dab36e4c"
+      },
+      {
+        "path": "entrances/films/bike-11.png",
+        "bytes": 999099,
+        "sha256": "186ebceae64e47aac2a115e75909b4a36141d946c7fe5d43ebae12e31da2ee16"
+      },
+      {
+        "path": "entrances/films/bike-12.png",
+        "bytes": 986045,
+        "sha256": "270de142c2a65c2ff47d2ad44064cee81d46051573ab99e8b0ea4c798e066218"
+      },
+      {
+        "path": "entrances/films/bike-13.png",
+        "bytes": 942740,
+        "sha256": "f6b2c3eb8ef9a4b9cfbf3a6ffaebf33bda5ef9d6121ff62e2cf176aed340ab0c"
+      },
+      {
+        "path": "entrances/films/bike-14.png",
+        "bytes": 843239,
+        "sha256": "0c47df0fdaa8dfe50d73b9cc63b97c9c720feece20ad9ac3c83ed79d0ae2ca87"
+      },
+      {
+        "path": "entrances/films/bike-15.png",
+        "bytes": 659012,
+        "sha256": "a17e0490ac4b66d7793a59b7d4ec332514b6ad9ab624301e3157d09e54568f33"
+      }
+    ]
+  },
+  "film/red_sports_car": {
+    "revision": "75bee33ae64538155b3b",
+    "files": [
+      {
+        "path": "entrances/films/car-00.png",
+        "bytes": 536790,
+        "sha256": "633905b8ddda5221a296183c28a6f3c48d4c9425ca6e77f9cd20af2d414a4e48"
+      },
+      {
+        "path": "entrances/films/car-01.png",
+        "bytes": 640638,
+        "sha256": "be63db940e8dc35853ad126af6467365e21bb77eac2bd53201e58dda1c05b24a"
+      },
+      {
+        "path": "entrances/films/car-02.png",
+        "bytes": 669613,
+        "sha256": "6466db9a12d59c756c00a639afb0884881dbca44f5b3569f7da2c68ced9d885b"
+      },
+      {
+        "path": "entrances/films/car-03.png",
+        "bytes": 628422,
+        "sha256": "b58fd5584192143308ad74f6065ada60591ec51bff9fb16cc0725601d7fc9e9e"
+      },
+      {
+        "path": "entrances/films/car-04.png",
+        "bytes": 585484,
+        "sha256": "37ccdbaca841a1375fc8fe9a00cd1e76caec10abc6bf05e394a8296d945c6f09"
+      },
+      {
+        "path": "entrances/films/car-05.png",
+        "bytes": 552274,
+        "sha256": "87c2dc7ebd978423527c8713671517327487652c02765934344d66627313e4c4"
+      },
+      {
+        "path": "entrances/films/car-06.png",
+        "bytes": 552401,
+        "sha256": "7b3a7bb50447606348891853aceccd424606803802ff4c60ec7756d573d2bc11"
+      },
+      {
+        "path": "entrances/films/car-07.png",
+        "bytes": 567419,
+        "sha256": "183a3cb1071dfc77f6c2e4af162d6948a3a2a1e8f4f6d22706cf3b4853a00eab"
+      },
+      {
+        "path": "entrances/films/car-08.png",
+        "bytes": 549384,
+        "sha256": "13371581d3ada975522d6c58c8ccfd61a38160314766add60f92031530603556"
+      },
+      {
+        "path": "entrances/films/car-09.png",
+        "bytes": 521483,
+        "sha256": "d31803ccfe9301a9002550e49e3c55bcd41ca60888ab1e800d295bd31a9f4fce"
+      },
+      {
+        "path": "entrances/films/car-10.png",
+        "bytes": 517313,
+        "sha256": "bb64ffe3a9ea58c7257cb1197b62e173de61cfa895b2e0f4b69739690a0a1a7c"
+      },
+      {
+        "path": "entrances/films/car-11.png",
+        "bytes": 521704,
+        "sha256": "de93597ca75fe1deb7e5cd72e18e24abbdaf31ca71ec4af7934c40540f69600f"
+      },
+      {
+        "path": "entrances/films/car-12.png",
+        "bytes": 514662,
+        "sha256": "e27710febb782bb39f34039da2224bd7980f9eca13bc495721f482d8559d6328"
+      },
+      {
+        "path": "entrances/films/car-13.png",
+        "bytes": 524559,
+        "sha256": "5611520bd194f60c410c8c78864ca650d3d3445c316d8306596fe057eb7e7239"
+      },
+      {
+        "path": "entrances/films/car-14.png",
+        "bytes": 510907,
+        "sha256": "b2222adc9fecfda0ca5a8077344ca20b66a2e79804f9d2a240aaaea705f26588"
+      },
+      {
+        "path": "entrances/films/car-15.png",
+        "bytes": 441568,
+        "sha256": "9d2b3d0b2bc38bc2894a40711bd66c0176f629c1e37dd39fffac09dbeaddd120"
+      }
+    ]
+  },
+  "film/kings_arrival": {
+    "revision": "b9af0296057aa4defa46",
+    "files": [
+      {
+        "path": "entrances/films/king-00.jpg",
+        "bytes": 244142,
+        "sha256": "376cf516080be1a4116ae6230ccf3e45b742f3b4877b7205abcedd4e7a422dc5"
+      },
+      {
+        "path": "entrances/films/king-01.jpg",
+        "bytes": 405223,
+        "sha256": "dc34d691c7432cf5c8500adf90267b318c0673f978c476be96ee6a837e6450e3"
+      },
+      {
+        "path": "entrances/films/king-02.jpg",
+        "bytes": 420351,
+        "sha256": "6003420ff4d351461c846be62b222de8b29f007a4414749d079e709613b596ac"
+      },
+      {
+        "path": "entrances/films/king-03.jpg",
+        "bytes": 432523,
+        "sha256": "f7fe90f3385efc1601d51cabfe72194d554d6ffeb4d346665f4e41f9999728fb"
+      },
+      {
+        "path": "entrances/films/king-04.jpg",
+        "bytes": 431826,
+        "sha256": "37eac5a820712319e200079b8d681f769528c7872ed127a3a965b8030965d2b6"
+      },
+      {
+        "path": "entrances/films/king-05.jpg",
+        "bytes": 264974,
+        "sha256": "e03d1383045c91d41635161fae145d618c9ff356ef976c92bfc3b902badefd56"
+      },
+      {
+        "path": "entrances/films/king-06.jpg",
+        "bytes": 296308,
+        "sha256": "a2a66da663ee0634e2e69e7e655fdb401d3c2b6bf799024a8e7ebd612f5ce1d3"
+      },
+      {
+        "path": "entrances/films/king-07.jpg",
+        "bytes": 311823,
+        "sha256": "0b7e4ab2759ec5122398ab376f736371dee3bee7bc4729e462b3f00ae31d1b86"
+      },
+      {
+        "path": "entrances/films/king-08.jpg",
+        "bytes": 299333,
+        "sha256": "ab8eeeb15032f11f493ee51210f173e1098fbcd54bf9162647bc760cb62650f2"
+      },
+      {
+        "path": "entrances/films/king-09.jpg",
+        "bytes": 289352,
+        "sha256": "37bf1afce546f145d39deb043afbe81f5a96971fd6d98656b2b6becb4dc2c679"
+      },
+      {
+        "path": "entrances/films/king-10.jpg",
+        "bytes": 278130,
+        "sha256": "240f333fc8e3676571ae9820c9d2f663d2a8948c6003c57cbd5176097eb0fb6f"
+      },
+      {
+        "path": "entrances/films/king-11.jpg",
+        "bytes": 276318,
+        "sha256": "c231ad53bff2c1dc405b9075c0d09f21b105713aeea047ec1a72711bc2b9f1d3"
+      },
+      {
+        "path": "entrances/films/king-12.jpg",
+        "bytes": 272756,
+        "sha256": "10e2feb8ab07b96fde8e3145a2266320edf5706d147d60131b2f0c75c4794969"
+      },
+      {
+        "path": "entrances/films/king-13.jpg",
+        "bytes": 260770,
+        "sha256": "d2d0f7b031dbc499ed946dea58e3cf0a3aeeb57d232f87d194b4724f0490c66d"
+      },
+      {
+        "path": "entrances/films/king-14.jpg",
+        "bytes": 191127,
+        "sha256": "94d887be96b252c2c05205d534a01c71bdfa6ad6bebfb9c2655fe474dde8bcb6"
+      },
+      {
+        "path": "entrances/films/king-15.jpg",
+        "bytes": 374816,
+        "sha256": "9467d43dbe99a4a269df786ed3e0a0b09dca3630039dd84b3417fc63bdeed73b"
+      },
+      {
+        "path": "entrances/films/king-16.jpg",
+        "bytes": 456985,
+        "sha256": "fa0befa4e54145e82fb122de40804e320b05c19f684bf314fd89fafc29cd4fc6"
+      },
+      {
+        "path": "entrances/films/king-17.jpg",
+        "bytes": 525534,
+        "sha256": "3ededd2f3e2673308bf8b155a4eb0de16831a29d16d853712477cad1a37f7273"
+      },
+      {
+        "path": "entrances/films/king-18.jpg",
+        "bytes": 563411,
+        "sha256": "c0121565ab03cb2841f3101396bcb551f4fda8ed644ab05e161283b6cad7a610"
+      },
+      {
+        "path": "entrances/films/king-19.jpg",
+        "bytes": 585915,
+        "sha256": "db1f118facc77f9828c74f2a5352611ec8eeb2d64a6e5bdbe97ed07716b512fd"
+      },
+      {
+        "path": "entrances/films/king-20.jpg",
+        "bytes": 599951,
+        "sha256": "b0ede2e025cbd5be5fb843aa7022b38bf37a4ad9c829cdabda4572b3d3e57a63"
+      },
+      {
+        "path": "entrances/films/king-21.jpg",
+        "bytes": 605834,
+        "sha256": "da96e0d0d0a537a977f49ddaf38ca708adf9831f202d5ba8d90234d086b00541"
+      },
+      {
+        "path": "entrances/films/king-22.jpg",
+        "bytes": 324713,
+        "sha256": "8ee8fb71e49c662689494c0b6cde654eba11f0f027ff6c16c54ebc8f858a5d6e"
+      }
+    ]
+  },
+  "film/queens_arrival": {
+    "revision": "6cdacc0dcf09c01b294a",
+    "files": [
+      {
+        "path": "entrances/films/queen-00.jpg",
+        "bytes": 307458,
+        "sha256": "7822b74a73543cbea8410bd2c0a18564796ed404a9dae15ad8f083723485975e"
+      },
+      {
+        "path": "entrances/films/queen-01.jpg",
+        "bytes": 524336,
+        "sha256": "c90c71c44a584d2e98997ba980638f8aebf00104e90e09aa13c81869c16b16d0"
+      },
+      {
+        "path": "entrances/films/queen-02.jpg",
+        "bytes": 563410,
+        "sha256": "fbc1402596e9a6d158bc4e8fb09a72f50547b753f1ed946f3500a98673df0821"
+      },
+      {
+        "path": "entrances/films/queen-03.jpg",
+        "bytes": 582547,
+        "sha256": "4525c994b005de78f6a64f0f1686c0450d861b4850e06def52a30523570a0fd6"
+      },
+      {
+        "path": "entrances/films/queen-04.jpg",
+        "bytes": 569880,
+        "sha256": "3c28758e72e8af0c5c36bd1656e8d190826a1e6c88261172d80e613f55143aa7"
+      },
+      {
+        "path": "entrances/films/queen-05.jpg",
+        "bytes": 337650,
+        "sha256": "cb3cf02a812eb8e06ee603135a0bcc127c6d679d2c9e178cd08e3c8219ba2dd0"
+      },
+      {
+        "path": "entrances/films/queen-06.jpg",
+        "bytes": 295793,
+        "sha256": "85be131058b439503a0f957efa49098f19e2eb748c5b58be72e4cf86f7c91ce3"
+      },
+      {
+        "path": "entrances/films/queen-07.jpg",
+        "bytes": 309777,
+        "sha256": "be5ad3f2c1a666e690e36d93a8e95d270b6f7c8a1e49f4a8c2c08208b224a460"
+      },
+      {
+        "path": "entrances/films/queen-08.jpg",
+        "bytes": 299988,
+        "sha256": "66d0748e36a233d053c8ff7158af1508f98f853cb62fd4dbf901df202253524f"
+      },
+      {
+        "path": "entrances/films/queen-09.jpg",
+        "bytes": 289793,
+        "sha256": "e94dd2da5e2ed181e43c0d7bd588f5672e8b8dfd3c4311cef8e8c3150c4891dc"
+      },
+      {
+        "path": "entrances/films/queen-10.jpg",
+        "bytes": 279130,
+        "sha256": "d604035cc0ceb8756cad464f59870e3f88be30746a70635ea64ace0effb4936d"
+      },
+      {
+        "path": "entrances/films/queen-11.jpg",
+        "bytes": 278881,
+        "sha256": "36c772a64568bb365be440cfde91379bb030c4e3ace56573292724ec9cd77055"
+      },
+      {
+        "path": "entrances/films/queen-12.jpg",
+        "bytes": 274548,
+        "sha256": "f93fdee56394dd48736855c7719fa5e3315f80bafc7590e82e01abc3363acc27"
+      },
+      {
+        "path": "entrances/films/queen-13.jpg",
+        "bytes": 262600,
+        "sha256": "382c999a463e9810e90ae237ce14317607dedf8b51313a48aafc8f76afdad800"
+      },
+      {
+        "path": "entrances/films/queen-14.jpg",
+        "bytes": 243220,
+        "sha256": "67f4c7b8df47201a2aab9ad4b9a158b163ea0f2e13ed42bb5150632f268d73bc"
+      },
+      {
+        "path": "entrances/films/queen-15.jpg",
+        "bytes": 485016,
+        "sha256": "213bd5718f2262d9a069631141bb39ac547139df701fe0a7c144dd31dc5b97c2"
+      },
+      {
+        "path": "entrances/films/queen-16.jpg",
+        "bytes": 573492,
+        "sha256": "b403bcf321eb117c55b50bb0d339b242c4caf1ab7869c17173019d583cb591bd"
+      },
+      {
+        "path": "entrances/films/queen-17.jpg",
+        "bytes": 640853,
+        "sha256": "c33d7bdcba44a9264ff36ed74083d3c54ccafcfd60ad0496590a463493466531"
+      },
+      {
+        "path": "entrances/films/queen-18.jpg",
+        "bytes": 674059,
+        "sha256": "4365d12b865002956a3f0cd2bbb1f26cf8af5cac707c85be8b015062a7c1dbb9"
+      },
+      {
+        "path": "entrances/films/queen-19.jpg",
+        "bytes": 693715,
+        "sha256": "04446989a37c2de2cc7fa49a9c187f8f7115f2c68f96d27eb66d8df5875e7263"
+      },
+      {
+        "path": "entrances/films/queen-20.jpg",
+        "bytes": 695912,
+        "sha256": "8cbe83600f3c093f44d3e353439f7249150816f28e230260608ce50a0d346abf"
+      },
+      {
+        "path": "entrances/films/queen-21.jpg",
+        "bytes": 695542,
+        "sha256": "bcf3a04bc68250127dd0b9772c370674814d6c1c7bffbaebd5258949f1fc599d"
+      },
+      {
+        "path": "entrances/films/queen-22.jpg",
+        "bytes": 371141,
+        "sha256": "ed3e03262782fabe8d818601f41370a592d55186bd1aaf9e84dd2ee7893e220a"
+      }
+    ]
+  },
+  "music/carrom": {
+    "revision": "c0cf09eea24b47f3cba2",
+    "files": [
+      {
+        "path": "game-music/carrom.m4a",
+        "bytes": 571448,
+        "sha256": "32eebdeea073d232ec62fd7e437f057394a0ef3032d8bc0c6e9190b43f8134f3"
+      }
+    ]
+  },
+  "music/checkers": {
+    "revision": "7c37d39103343e6e3237",
+    "files": [
+      {
+        "path": "game-music/checkers.m4a",
+        "bytes": 595005,
+        "sha256": "ee2977c2bed6fbe94cef794fda7031481e4ba43ac8792be87ba0ac97b0e6e87f"
+      }
+    ]
+  },
+  "music/chess": {
+    "revision": "72a001e561fd2a7a6a58",
+    "files": [
+      {
+        "path": "game-music/chess.m4a",
+        "bytes": 690370,
+        "sha256": "59ee3811bf32302a3c2529d990312c8558d83fb771c89abb3d5927a7f0ffc0f5"
+      }
+    ]
+  },
+  "music/connect4": {
+    "revision": "8d668c9234425dfd43fa",
+    "files": [
+      {
+        "path": "game-music/connect4.m4a",
+        "bytes": 499274,
+        "sha256": "085feaff9db3f76ce87a2748da986b91d595ac268a7e91ad8f91cbb3b2655a75"
+      }
+    ]
+  },
+  "music/crazy8": {
+    "revision": "f5236fb6dd856bc2e42e",
+    "files": [
+      {
+        "path": "game-music/crazy8.m4a",
+        "bytes": 463861,
+        "sha256": "514206735acf2ffc31f5b2e4ef2ee53a1976d1a438582557053401cc9a0197a4"
+      }
+    ]
+  },
+  "music/dice": {
+    "revision": "e02c43f687293fefd3c0",
+    "files": [
+      {
+        "path": "game-music/dice.m4a",
+        "bytes": 481702,
+        "sha256": "fa0c4b0f2ecdf3f80c0f83b1d35bb7a6a45fee73259f1ba87efdbe24d2f8b89b"
+      }
+    ]
+  },
+  "music/dominoes": {
+    "revision": "1234b6c73f47ed01b44d",
+    "files": [
+      {
+        "path": "game-music/dominoes.m4a",
+        "bytes": 557440,
+        "sha256": "f38a3280f1c3f17487cc19661a425e525d76c3d136a4121b3bc8503babc3e2c1"
+      }
+    ]
+  },
+  "music/dots": {
+    "revision": "442b95efdd59ee3be6bf",
+    "files": [
+      {
+        "path": "game-music/dots.m4a",
+        "bytes": 521446,
+        "sha256": "41f58b9294105faa9cc0bc12d3d3a630964c87904c98b5e8b0a293ee67c3c534"
+      }
+    ]
+  },
+  "music/draw": {
+    "revision": "38c0c97ea613bfac836d",
+    "files": [
+      {
+        "path": "game-music/draw.m4a",
+        "bytes": 504754,
+        "sha256": "ca1e4a4dd88541f833384bf3766de0f6d628fc80ec07e9a6ffacdab5eba85e2d"
+      }
+    ]
+  },
+  "music/fruit": {
+    "revision": "069a18fcbb9f41f64e08",
+    "files": [
+      {
+        "path": "game-music/fruit.m4a",
+        "bytes": 453393,
+        "sha256": "68b4301d7c6903a22198aa9217a112dac6ae1d998f77ec10f6575b6ad53adf54"
+      }
+    ]
+  },
+  "music/greedy": {
+    "revision": "55be2309bc0931b7d752",
+    "files": [
+      {
+        "path": "game-music/greedy.m4a",
+        "bytes": 496369,
+        "sha256": "4679d44a1cc66454d20f33f5213ffbe7056035aae2731c517f77e449eec14e50"
+      }
+    ]
+  },
+  "music/hearts": {
+    "revision": "936a6c7734b677c6faaf",
+    "files": [
+      {
+        "path": "game-music/hearts.m4a",
+        "bytes": 615379,
+        "sha256": "aabf03d6a54a9aa1f8c3a624400c9a52be8d52b8980633e1266d0b34fe37739f"
+      }
+    ]
+  },
+  "music/jackaroo": {
+    "revision": "63588c0b6fed05a041c8",
+    "files": [
+      {
+        "path": "game-music/jackaroo.m4a",
+        "bytes": 516877,
+        "sha256": "b7cd5d15d22b9ba9db3371bff1ea8aa4b6bce8bfb2d52e427cf2800a928d6abf"
+      }
+    ]
+  },
+  "music/ludo": {
+    "revision": "18b97d7ff037bae21de3",
+    "files": [
+      {
+        "path": "game-music/ludo.m4a",
+        "bytes": 487389,
+        "sha256": "4dce6b339acf38e53cea75741ffb32aef15a39f74398aaa01c9ab4f4f9c52d53"
+      }
+    ]
+  },
+  "music/mancala": {
+    "revision": "891f6edd6b4fdcc7cb34",
+    "files": [
+      {
+        "path": "game-music/mancala.m4a",
+        "bytes": 530411,
+        "sha256": "cacc649e12975fb6890fae1718f80356b013cd8c27f85c34966a4ce2eca6a126"
+      }
+    ]
+  },
+  "music/memory": {
+    "revision": "6b54937150cf62dbac0e",
+    "files": [
+      {
+        "path": "game-music/memory.m4a",
+        "bytes": 617944,
+        "sha256": "e6f7c0f0846552ab75f1029f22353a2c863fb6f074ca22e7b0c3090601fbc0a4"
+      }
+    ]
+  },
+  "music/mines": {
+    "revision": "358c5f4dc5aeb9e30a4e",
+    "files": [
+      {
+        "path": "game-music/mines.m4a",
+        "bytes": 638387,
+        "sha256": "baa51f7a5322dba6b7eb32d56cc8d6e28ac9628f0698ab45dadf591001496dad"
+      }
+    ]
+  },
+  "music/pool": {
+    "revision": "da215a58de4ac022c097",
+    "files": [
+      {
+        "path": "game-music/pool.m4a",
+        "bytes": 587471,
+        "sha256": "c1bfb3491af567b24e73c3aaa9971f544cba1cde21c4137f5f190c94d3431482"
+      }
+    ]
+  },
+  "music/quiz": {
+    "revision": "2c5b7739c8adaa9b8a79",
+    "files": [
+      {
+        "path": "game-music/quiz.m4a",
+        "bytes": 490872,
+        "sha256": "bee609b72889e77b36245c304b03f71fec12944789044ee20531bb2ba090c0dc"
+      }
+    ]
+  },
+  "music/reversi": {
+    "revision": "2584e0ce4795a863f397",
+    "files": [
+      {
+        "path": "game-music/reversi.m4a",
+        "bytes": 654438,
+        "sha256": "c366ed2c5d29114a206f32490c0317f14e615ea172de4aa37c7aec8251fbd6b6"
+      }
+    ]
+  },
+  "music/roulette": {
+    "revision": "2cc6d30fe7896e5c3635",
+    "files": [
+      {
+        "path": "game-music/roulette.m4a",
+        "bytes": 605729,
+        "sha256": "84350831b4c9065b6c7037d42be1b9d977b052057436f58c0540fb6b3cd15b64"
+      }
+    ]
+  },
+  "music/seabattle": {
+    "revision": "0102edcec9cacb6481f5",
+    "files": [
+      {
+        "path": "game-music/seabattle.m4a",
+        "bytes": 656099,
+        "sha256": "34a8cafb05ead1b0241e28d3af9afc6cafde1aad0061aeb16ab934c2dafc2f54"
+      }
+    ]
+  },
+  "music/snakes": {
+    "revision": "2721ec7e96865619185a",
+    "files": [
+      {
+        "path": "game-music/snakes.m4a",
+        "bytes": 508030,
+        "sha256": "ac769343b2e4e665f1c98423754b8f5ae6fe853bab6f5599fec2b9adc4ab320f"
+      }
+    ]
+  },
+  "music/spades": {
+    "revision": "6d68faba45b5023e0beb",
+    "files": [
+      {
+        "path": "game-music/spades.m4a",
+        "bytes": 573895,
+        "sha256": "d5c9e5b77d7505de92705b25667ac5d01060b13d5c519f363ae7f2443aadc370"
+      }
+    ]
+  },
+  "music/spy": {
+    "revision": "7a18428b62536ebf5f8e",
+    "files": [
+      {
+        "path": "game-music/spy.m4a",
+        "bytes": 551604,
+        "sha256": "73ae1a310e1468062b690f469d232155c630042f9d572fea80bdd5266bf90ec4"
+      }
+    ]
+  },
+  "music/tictactoe": {
+    "revision": "5313d4c1cb28cbdd6ef8",
+    "files": [
+      {
+        "path": "game-music/tictactoe.m4a",
+        "bytes": 472915,
+        "sha256": "6b817318306fe7b3c0822c69e6ecafe4146f51e4eae8f154b6a6aa5161257e9f"
+      }
+    ]
+  },
+  "music/truth": {
+    "revision": "457f6f9907eb9a22de87",
+    "files": [
+      {
+        "path": "game-music/truth.m4a",
+        "bytes": 641258,
+        "sha256": "b007a2e952ec3008c2c069b7f8b851969511892c15f7692e660eb597a34b8c26"
+      }
+    ]
+  },
+  "scene/arcade": {
+    "revision": "ce920056288d10ec58a6",
+    "files": [
+      {
+        "path": "room-scenes/arcade.png",
+        "bytes": 1807936,
+        "sha256": "111bd6d31e51cc2cba063dbaa786153d38f821ff04635feb00b565a27b6aab42"
+      }
+    ]
+  },
+  "scene/coast": {
+    "revision": "9eb47e50829c8fff1c1a",
+    "files": [
+      {
+        "path": "room-scenes/coast.png",
+        "bytes": 1806688,
+        "sha256": "b05c09ecb981c0a7dfb29f77ffb1c17e4c40614ada6698fc2637780f1d7784bc"
+      }
+    ]
+  },
+  "scene/gilded-hall": {
+    "revision": "51c786f1faa81a077993",
+    "files": [
+      {
+        "path": "room-scenes/gilded-hall.png",
+        "bytes": 1286891,
+        "sha256": "c454ffc1eb259c581d0f0d904d3d89eb605dff51b79cf5f71e9a772ed6f2c968"
+      }
+    ]
+  },
+  "scene/golden-lounge": {
+    "revision": "ea853a42033d83e6bee6",
+    "files": [
+      {
+        "path": "room-scenes/golden-lounge.png",
+        "bytes": 2104727,
+        "sha256": "a936662c0af27ef3e2d3f895ea9562854fc4b4d06b685e5df7c5c3cbe6bb89b4"
+      }
+    ]
+  },
+  "scene/library": {
+    "revision": "4620e24d7cc900a77fb1",
+    "files": [
+      {
+        "path": "room-scenes/library.png",
+        "bytes": 3171811,
+        "sha256": "6d91c8dc17d83b026be28a62afd2aebead999bbe193595fbf656422d47d424ce"
+      }
+    ]
+  },
+  "scene/midnight-salon": {
+    "revision": "35f756207fa41c3e3a1f",
+    "files": [
+      {
+        "path": "room-scenes/midnight-salon.png",
+        "bytes": 1303260,
+        "sha256": "2bc647b80cfa9c6a38b0c3fd9bda257777f5c02b6aeb9904c249fae83189042f"
+      }
+    ]
+  },
+  "scene/moon-garden": {
+    "revision": "d3139b90e81638fa9512",
+    "files": [
+      {
+        "path": "room-scenes/moon-garden.png",
+        "bytes": 2150843,
+        "sha256": "e85dc1d85b5f181b52d3128b13a806e67e0a17a379912ababd980451b2f148ed"
+      }
+    ]
+  },
+  "scene/night-lounge": {
+    "revision": "b3865b0fd0bfeb8882b5",
+    "files": [
+      {
+        "path": "room-scenes/night-lounge.png",
+        "bytes": 1999651,
+        "sha256": "bef871140a03d086d573aee895841242cb936068d55081c64956fd29dafeb58f"
+      }
+    ]
+  },
+  "scene/ocean-loft": {
+    "revision": "d26688cda4aaa5a7f434",
+    "files": [
+      {
+        "path": "room-scenes/ocean-loft.png",
+        "bytes": 2272192,
+        "sha256": "645bd818a1324f7a2f40936964756dc2b75b20b792a3e73346d4f7cddd013cc2"
+      }
+    ]
+  },
+  "scene/phoenix-palace": {
+    "revision": "a349a853cf0ac36b86e4",
+    "files": [
+      {
+        "path": "room-scenes/phoenix-palace.png",
+        "bytes": 2255930,
+        "sha256": "bc7e448cfcdaaf80286c41bcb31b76c840f428de30b1aec3d18a2fbbaafc35fb"
+      }
+    ]
+  },
+  "scene/velvet-salon": {
+    "revision": "339704151354b262f872",
+    "files": [
+      {
+        "path": "room-scenes/velvet-salon.png",
+        "bytes": 1123220,
+        "sha256": "d3aa8525c64670df2a0764814f25e8c4f996ef80fbc6a0250dd14550882f007e"
+      }
+    ]
+  }
+}

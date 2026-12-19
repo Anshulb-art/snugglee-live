@@ -40,11 +40,20 @@ const rn = {
   Image: 'Image', View: 'View', Text: 'Text',
   StyleSheet: { create: styles => styles, absoluteFill: {} },
 };
-const manifest = load('components/arrivalFilmAssets.ts', {});
+const manifest = load('components/arrivalFilmAssets.ts', {
+  './ArrivalFilm': { ArrivalFilm: 'Film' },
+  './entrancePlayback': playback,
+  '../cosmetics/useCosmeticPack': {
+    useCosmeticPack(key) {
+      const [lead] = cast.find(([, variant]) => key === 'film/' + variant);
+      const uris = Array.from({length: 23}, (_, i) => 'file:///cache/' + lead + '-' + i + '.jpg');
+      return { status: 'ready', uris, invalidate: assert.fail };
+    },
+  },
+});
 const sequence = load('components/AnimatedEntranceSequence.tsx', {
   'react-native': rn,
   './entrancePlayback': playback, './arrivalFilmAssets': manifest,
-  './ArrivalFilm': { ArrivalFilm: 'Film' },
   './vehicleEntranceTextures': { VEHICLE_ART: {} },
   './vehicleEntranceMotion': require('../src/components/vehicleEntranceMotion'),
   './VehicleEntrance': {}, './MotorcycleEntrance': {}, './SovereignEntrance': {}, './EntranceAtmosphere': {},
@@ -76,7 +85,7 @@ test('Royal names resolve by SKU even with swapped translations, and each varian
     assert.equal(movie.props.frames, 270);
     assert.equal(movie.props.durationMs, 9000);
     assert.equal(movie.props.sheets.length, 23);
-    assert.ok(movie.props.sheets.every(src => path.basename(src).startsWith(lead + '-')));
+    assert.ok(movie.props.sheets.every(src => path.basename(src.uri).startsWith(lead + '-')));
     assert.equal(tree.root.findAllByType('Image').length, 0);
   }
   assert.equal(playback.isRoyalArrival('royal_limo'), false);
@@ -107,5 +116,79 @@ for (const [lead, variant, title] of cast) {
     await act(() => ribbon.props.onLayout({ nativeEvent: { layout: { width: 280, height: 76 } } }));
     assert.equal(tree.root.findAllByType('Image').length, 0);
     assert.equal(tree.root.findByType('Avatar').props.name, 'Mira');
+  });
+}
+
+async function vehicleVisit(t, status) {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const pack = {
+    status,
+    uris: Array.from({length: 16}, (_, i) => 'file:///cache/car-' + i + '.png'),
+    invalidate: assert.fail,
+  };
+  const assets = load('components/arrivalFilmAssets.ts', {
+    './ArrivalFilm': { ArrivalFilm: 'Film' },
+    './entrancePlayback': playback,
+    '../cosmetics/useCosmeticPack': {
+      useCosmeticPack(key) {
+        assert.equal(key, 'film/red_sports_car');
+        return { ...pack, uris: pack.status === 'ready' ? [...pack.uris] : null };
+      },
+    },
+  });
+  const { AnimatedEntranceSequence } = load('components/AnimatedEntranceSequence.tsx', {
+    'react-native': rn,
+    './entrancePlayback': playback, './arrivalFilmAssets': assets,
+    './vehicleEntranceTextures': { VEHICLE_ART: {} },
+    './vehicleEntranceMotion': require('../src/components/vehicleEntranceMotion'),
+    './VehicleEntrance': { VehicleEntrance: 'LocalVehicle' },
+    './MotorcycleEntrance': {}, './SovereignEntrance': {}, './EntranceAtmosphere': {},
+  });
+  const events = [];
+  let tree;
+  const render = () => React.createElement(AnimatedEntranceSequence, {
+    variant: 'red_sports_car', cinematic: true,
+    onStart: () => events.push('start'), onComplete: () => events.push('complete'),
+  });
+  await act(() => { tree = create(render()); });
+  t.after(() => act(() => tree.unmount()));
+  return {
+    tree, events,
+    tick: ms => act(() => t.mock.timers.tick(ms)),
+    change: next => act(() => { pack.status = next; tree.update(render()); }),
+  };
+}
+
+test('A fast cache lookup plays the full silent film with a stable sheet identity', async t => {
+  const p = await vehicleVisit(t, 'loading');
+  await p.tick(30);
+  await p.change('ready');
+  const film = p.tree.root.findByType('Film');
+  assert.equal(film.props.durationMs, 7000);
+  assert.equal(film.props.frames, 192);
+  const sheets = film.props.sheets;
+  assert.equal(sheets.length, 16);
+  await p.tick(300);
+  await p.change('ready');
+  assert.equal(p.tree.root.findByType('Film').props.sheets, sheets);
+  await act(() => film.props.onUnavailable());
+  const local = p.tree.root.findByType('LocalVehicle');
+  assert.deepEqual(p.events, []);
+  await act(() => { local.props.onStart(); local.props.onComplete(); });
+  assert.deepEqual(p.events, ['start', 'complete']);
+});
+
+for (const state of ['loading', 'fallback']) {
+  test('A ' + state + ' pack uses the animated vehicle without a late film restart', async t => {
+    const p = await vehicleVisit(t, state);
+    if (state === 'loading') await p.tick(180);
+    const local = p.tree.root.findByType('LocalVehicle');
+    assert.equal(local.props.variant, 'red_sports_car');
+    await act(() => local.props.onStart());
+    await p.change('ready');
+    assert.equal(p.tree.root.findAllByType('Film').length, 0);
+    assert.equal(p.tree.root.findByType('LocalVehicle'), local);
+    await act(() => local.props.onComplete());
+    assert.deepEqual(p.events, ['start', 'complete']);
   });
 }

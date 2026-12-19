@@ -48,7 +48,8 @@ export function reactionWindow(room: string, start: number) {
   };
 }
 
-export function RoomReactionsProvider({ enabled, children, serverOffset }: {
+export function RoomReactionsProvider({ enabled, children, serverOffset, motionEnabled = true }: {
+  motionEnabled?: boolean;
   enabled: boolean;
   children: React.ReactNode;
   serverOffset?: { readonly current: number | null };
@@ -189,7 +190,7 @@ export function RoomReactionsProvider({ enabled, children, serverOffset }: {
 
   return (
     <ControlsContext.Provider value={{ enabled: ready, send: async (mood) => sender.current?.(mood) }}>
-      <PlaybackContext.Provider value={{ reduce, playing: ready ? playing : [] }}>
+      <PlaybackContext.Provider value={{ reduce: reduce || !motionEnabled, playing: ready ? playing : [] }}>
         {children}
       </PlaybackContext.Provider>
     </ControlsContext.Provider>

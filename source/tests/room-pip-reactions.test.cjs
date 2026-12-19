@@ -98,9 +98,9 @@ function fixture() {
     const el = React.createElement;
     return {
       component, posts, snapshot,
-      async render(enabled=true, chat=true) {
+      async render(enabled=true, chat=true, motionEnabled=true) {
         await act(async()=>{
-          const node = el(component.RoomReactionsProvider,{enabled},
+          const node = el(component.RoomReactionsProvider,{enabled,motionEnabled},
             el(component.SeatReaction,{user:"sara",diameter:84,host:true}),
             el(component.ListenerReactions), el(component.ReactionPicker,{canPost:chat,onPost:b=>posts.push(b)}));
           if(tree) tree.update(node);else tree=create(node);
@@ -195,4 +195,17 @@ test("an offset phone clock keeps local playback length and rejects stale server
   const old={...row,id:2,created_at:new Date(now+ahead-6000).toISOString()};
   const active=accept([old,row],new Set(["sara"]),now,ahead);
   assert.equal(active.length,1); assert.equal(active[0].until,now+2200);
+});
+
+test("room motion off still sends and shows confirmed seat reactions as static stickers", async () => {
+  const f = fixture(), s = f.client("sara", false);
+  await s.render(true, true, false);
+  try {
+    await s.open();
+    await s.tap("Clap reaction");
+    assert.equal(f.rows.length, 1);
+    assert.equal(s.root.findByProps({testID:"pip-seat"}).findByType("Sticker").props.animate, false);
+    await f.advance(2300);
+    assert.equal(s.root.findAllByProps({testID:"pip-seat"}).length, 0);
+  } finally { await s.unmount(); }
 });

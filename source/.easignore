@@ -40,3 +40,9 @@ IOS-BUILDS/
 ios-*-build.json
 *.ipa
 *.tar.gz
+
+# Original artwork remains in source control and the media mirror.
+# The build includes signed-off metadata and local preview assets only.
+assets/entrances/films/
+assets/room-scenes/*.png
+assets/game-music/*.m4a

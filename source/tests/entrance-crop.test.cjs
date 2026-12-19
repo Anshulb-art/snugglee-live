@@ -98,10 +98,10 @@ test('each special edition shows only its lead in the thumbnail without starting
   const atlas=source=>({format:'atlas',source,columns:4,rows:4,frameCount:16});
   const mocks={
     'react-native':{Image:'Image',View:'View',Text:'Text',StyleSheet:{create:x=>x}},'expo-linear-gradient':{LinearGradient:'Scene'},
-    './MotorcycleEntrance':{MOTORCYCLE_ART:{blazing_motorcycle:'old-bike'}},
-    './arrivalFilmAssets':{films:{blazing_motorcycle:{9:'bike-shot'},red_sports_car:{9:'car-shot'}}},
+    './MotorcycleEntrance':{MOTORCYCLE_ART:{blazing_motorcycle:'bike-shot'}},
+    get './arrivalFilmAssets'(){throw new Error('Thumbnails must never load film assets')},
     '../../assets/entrances/classic/flight-formation.png':'jets',
-    './AnimatedEntranceSequence':{RoyalArrivalPoster:({variant,name})=>React.createElement('Image',{accessibilityLabel:name,source:variant}),ENTRANCE_ASSETS:{blazing_motorcycle:{format:'motorcycle',variant:'blazing_motorcycle'},
+    './AnimatedEntranceSequence':{RoyalArrivalPoster:({variant,name})=>React.createElement('Image',{accessibilityLabel:name,source:variant}),ENTRANCE_ASSETS:{red_sports_car:{format:'cinematic',poster:'car-shot'},blazing_motorcycle:{format:'motorcycle',variant:'blazing_motorcycle'},
       phoenix_rebirth:atlas('bird'),galaxy_portal:atlas('portal'),dragon_rider:atlas('dragon'),thunder_hypercar:atlas('car')}},
     './entranceCatalog':require('../src/components/entranceCatalog'),'./entrancePlayback':require('../src/components/entrancePlayback')
   };

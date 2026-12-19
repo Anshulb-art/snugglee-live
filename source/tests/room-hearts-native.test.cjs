@@ -57,7 +57,7 @@ function overlayRuntime(query = Promise.resolve(false)) {
         createNodeMock: element => element.props.testID === 'room-heart-overlay' ? { measureInWindow: callback => measurements.push(callback) } : null,
       }); });
     },
-    async update(roomId) { await act(async () => tree.update(React.createElement(exports.RoomHeartOverlay, { ref, roomId }))); },
+    async update(roomId, quality) { await act(async () => tree.update(React.createElement(exports.RoomHeartOverlay, { ref, roomId, quality }))); },
     async burst(amount = 1, origin) { await act(async () => ref.current.burst(amount, origin)); },
     async unmount() { await act(async () => tree.unmount()); },
   };
@@ -279,4 +279,25 @@ test('server heart limits leave the count confirmed, clear the queue and can be 
   assert.equal(r.calls.length, 1);
   assert.equal(r.tree.root.findAllByType('Pressable').length, 1);
   await r.unmount();
+});
+
+test('quality bounds particle count and clears in-flight motion on a tier change', async () => {
+  const r = overlayRuntime();
+  await r.mount();
+  try {
+    await r.update("room", "standard");
+    await r.burst();
+    assert.equal(r.particles.length, 3);
+    await r.burst(50);
+    await r.burst(50);
+    assert.equal(r.particles.length, 8);
+    await r.update("room", "ultra");
+    assert.equal(r.particles.length, 0);
+    assert.ok(r.animations.every(a => a.stopped));
+    await r.burst();
+    assert.equal(r.particles.length, 10);
+    await r.burst(50);
+    await r.burst(50);
+    assert.equal(r.particles.length, r.MAX_ROOM_HEART_PARTICLES);
+  } finally { await r.unmount(); }
 });

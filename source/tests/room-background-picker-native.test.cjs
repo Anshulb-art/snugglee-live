@@ -7,7 +7,10 @@ const React = require('react');
 const { act, create } = require('react-test-renderer');
 global.IS_REACT_ACT_ENVIRONMENT = true;
 
-function runtime() {
+function runtime(useCosmeticPack = id => {
+  assert.equal(id, null, 'picker screens should never download high-resolution scenes');
+  return { uris: null };
+}) {
   const cache = new Map();
   const native = {
     View: 'View', Text: 'Text', Pressable: 'Pressable', ScrollView: 'ScrollView',
@@ -21,6 +24,7 @@ function runtime() {
   };
   const svg = new Proxy({ __esModule: true, default: 'Svg' }, { get: (target, key) => target[key] ?? String(key) });
   const mocks = {
+    '../cosmetics/useCosmeticPack': { useCosmeticPack },
     'react-native': native,
     'expo-linear-gradient': { LinearGradient: 'LinearGradient' },
     'react-native-svg': svg,
@@ -282,4 +286,67 @@ test('A creation draft can select Sky Loft as a local theme key without claiming
   await act(async()=>button(tree,'Apply room background').props.onPress());
   assert.deepEqual(changes,['skyloft']);
   await act(()=>tree.unmount());
+});
+
+test('all PNG scene families have matching local previews and downloadable originals', () => {
+  const r = runtime();
+  const catalog = require('../src/cosmetics/packs.json');
+  const packs = new Set();
+  for (const { key } of r.ROOM_THEME_CHOICES) {
+    const source = r.getRoomSceneSource(key);
+    const id = r.getRoomScenePack(key);
+    if (r.isJpegPreset(key)) {
+      assert.equal(id, null);
+      assert.match(source, /room-scenes\/[^/]+\.jpg$/);
+    } else {
+      assert.match(source, /room-previews\/[^/]+\.png$/);
+      assert.equal(catalog[id].files.length, 1);
+      assert.equal(catalog[id].files[0].path, 'room-scenes/' + path.basename(source));
+      packs.add(id);
+    }
+  }
+  assert.deepEqual([...packs].sort(), Object.keys(catalog).filter(id => id.startsWith('scene/')).sort());
+});
+
+test('only active room art requests HD, then recovers from missing or corrupt cached images', async () => {
+  let requested, available = false, invalidations = 0, tree;
+  const r = runtime(id => {
+    requested = id;
+    return {
+      uris: available && id ? ['file:///cache/' + id + '.png'] : null,
+      invalidate() { invalidations++; },
+    };
+  });
+  const image = () => tree.root.findByType('ImageBackground').props;
+  async function render(extra = {}) {
+    const props = { roomId: 'room-1', themeKey: 'library', loadFullScene: true, ...extra };
+    const element = React.createElement(r.LiveRoomBackdrop, props);
+    await act(() => { if (tree) tree.update(element); else tree = create(element); });
+  }
+  await render();
+  assert.equal(requested, 'scene/library');
+  assert.equal(image().source, r.getRoomSceneSource('library'));
+  available = true;
+  await render({themeKey: 'moon'});
+  assert.equal(requested, 'scene/moon-garden');
+  assert.deepEqual(image().source, {uri: 'file:///cache/scene/moon-garden.png'});
+  assert.equal(image().defaultSource, r.getRoomSceneSource('moon'));
+  await act(() => image().onError());
+  assert.equal(invalidations, 1);
+  assert.equal(image().source, r.getRoomSceneSource('moon'));
+  for (const props of [
+    { preview: true }, { loadFullScene: false }, { roomId: undefined },
+    { backgroundUrl: 'https://other.invalid/tracking.png', hostId: 'host-1' },
+    ...['aurora','starlight','nebula','sunset','forest','desert','pavilion','peachfm','slipstream','skyloft','lantern']
+      .map(themeKey => ({themeKey})),
+  ]) {
+    await render(props);
+    assert.equal(requested, null, JSON.stringify(props));
+  }
+  await render({backgroundUrl: 'https://cdn.invalid/builtin-v1-ocean-123.png'});
+  assert.equal(requested, 'scene/ocean-loft');
+  assert.deepEqual(image().source, {uri: 'file:///cache/scene/ocean-loft.png'});
+  await render({loadFullScene: false});
+  assert.equal(image().source, r.getRoomSceneSource('library'));
+  await act(() => tree.unmount());
 });

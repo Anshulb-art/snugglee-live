@@ -22,6 +22,7 @@ function runtime(options = {}) {
       loop: false,
       volume: 0,
       playing: false,
+      replace(source) { this.source = source; },
       play() {
         this.playing = true;
       },
@@ -144,6 +145,9 @@ function runtime(options = {}) {
           Polyline: "Polyline",
         };
       if (id === "expo-audio") return { useAudioPlayer: () => audio };
+      if (id === "../cosmetics/useCosmeticPack") return { useCosmeticPack: id => ({
+        uris: id ? ["file:///cache/"+id+".m4a"] : null, status: id ? "ready" : "fallback", invalidate() {},
+      }) };
       if (id === "@react-native-async-storage/async-storage")
         return {
           getItem: async (k) => storage.get(k),

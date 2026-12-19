@@ -15,8 +15,10 @@ import {
 import {
   BookOpen,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  HardDrive,
   FileText,
   Globe2,
   Languages,
@@ -79,6 +81,11 @@ export function SettingsScreen() {
   const [giftActivity, setGiftActivity] = useState(true);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [showCosmetics, setShowCosmetics] = useState(false);
+  // Read the download manifest and check local files only when requested.
+  const CosmeticSettings = showCosmetics
+    ? (require("../cosmetics/CosmeticSettings") as typeof import("../cosmetics/CosmeticSettings")).CosmeticSettings
+    : null;
   useEffect(() => {
     (async () => {
       if (!session?.user) return;
@@ -171,6 +178,27 @@ export function SettingsScreen() {
         Appearance changes instantly on this phone. Tap Save for your account settings.
       </Text>
       <AppearanceSection />
+      <View style={styles.section}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Graphics & storage"
+          accessibilityState={{ expanded: showCosmetics }}
+          onPress={() => setShowCosmetics((open) => !open)}
+          style={styles.storageHeader}
+        >
+          <HardDrive size={20} color={palette.accent} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.sectionTitle}>Graphics &amp; storage</Text>
+            <Text style={styles.toggleSub}>Effects, data usage and downloads</Text>
+          </View>
+          {showCosmetics ? (
+            <ChevronDown size={20} color={colors.text2} />
+          ) : (
+            <ChevronRight size={20} color={colors.text2} />
+          )}
+        </Pressable>
+        {CosmeticSettings && <CosmeticSettings />}
+      </View>
       {loading ? (
         <ActivityIndicator accessibilityLabel="Loading account settings" color={colors.primary2} />
       ) : (
@@ -610,6 +638,7 @@ const buildStyles = ({ colors: palette, tokens: colors }: AppPalette) =>
       borderColor: colors.border,
     },
     sectionHead: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 12 },
+    storageHeader: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 10 },
     sectionTitle: { color: colors.text, fontWeight: "700", fontSize: 17 },
     options: { gap: 7 },
     option: {

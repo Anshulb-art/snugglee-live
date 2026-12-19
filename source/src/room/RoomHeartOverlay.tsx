@@ -12,7 +12,11 @@ import { RoomHeartJewel } from "./RoomHeartJewel";
 import { useRoomTone } from "./RoomTone";
 
 export const MAX_ROOM_HEART_PARTICLES = 24;
-const HEARTS_PER_TAP = 7;
+const heartBudgets = {
+  standard: { perTap: 3, perBurst: 5, max: 8 },
+  high: { perTap: 7, perBurst: 11, max: MAX_ROOM_HEART_PARTICLES },
+  ultra: { perTap: 10, perBurst: 11, max: MAX_ROOM_HEART_PARTICLES },
+} as const;
 const PATH_STEPS = Array.from({ length: 19 }, (_, i) => i / 18);
 const COLOURS = ["#FF7299", "#FF3976", "#FF8060", "#E875D4", "#FF4570"];
 
@@ -148,8 +152,9 @@ export type RoomHeartOverlayHandle = {
 
 export const RoomHeartOverlay = forwardRef<
   RoomHeartOverlayHandle,
-  { roomId?: string }
->(function RoomHeartOverlay({ roomId }, ref) {
+  { roomId?: string; quality?: keyof typeof heartBudgets }
+>(function RoomHeartOverlay({ roomId, quality = "high" }, ref) {
+  const budget = heartBudgets[quality];
   const window = useWindowDimensions();
   const viewport = useRef({ width: window.width, height: window.height });
   const container = useRef<View>(null);
@@ -189,17 +194,17 @@ export const RoomHeartOverlay = forwardRef<
           origin && windowOrigin.current && Number.isFinite(origin.pageX) && Number.isFinite(origin.pageY)
             ? { x: origin.pageX - windowOrigin.current.x, y: origin.pageY - windowOrigin.current.y }
             : undefined;
-        const count = Math.min(HEARTS_PER_TAP + Math.floor(amount) - 1, 11);
+        const count = Math.min(budget.perTap + Math.floor(amount) - 1, budget.perBurst);
         const burst = Array.from({ length: count }, (_, lane) =>
           makeRoomHeartParticle(++sequence.current, lane, width, height, localOrigin),
         );
         setParticles((current) => {
-          const capacity = MAX_ROOM_HEART_PARTICLES - current.length;
+          const capacity = budget.max - current.length;
           return capacity > 0 ? [...current, ...burst.slice(0, capacity)] : current;
         });
       },
     }),
-    [clear],
+    [clear, budget],
   );
   useEffect(() => {
     mounted.current = true;
@@ -239,7 +244,7 @@ export const RoomHeartOverlay = forwardRef<
     return () => {
       measurement.current++;
     };
-  }, [clear, measure, roomId]);
+  }, [clear, measure, roomId, quality]);
   return (
     <View
       ref={container}

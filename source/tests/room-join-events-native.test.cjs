@@ -147,10 +147,10 @@ function runtime({ reduced = false, preference, style, rpcError } = {}) {
     return exports;
   }
   const { RoomJoinEvent } = load("RoomEvents");
-  const element = (notices, startedAt, visitKey, identities, quiet, paused, key) =>
+  const element = (notices, startedAt, visitKey, identities, quiet, paused, key, entrancesEnabled) =>
     React.createElement(
       RoomJoinEvent,
-      { roomId: "room", notices, startedAt, visitKey, identities, quiet, paused, key, avatarFor:id=>"portrait-"+id, onPerson: (id) => selected.push(id) },
+      { roomId: "room", notices, startedAt, visitKey, identities, quiet, paused, key, entrancesEnabled, avatarFor:id=>"portrait-"+id, onPerson: (id) => selected.push(id) },
       React.createElement("Stage"),
     );
   return {
@@ -183,9 +183,9 @@ function runtime({ reduced = false, preference, style, rpcError } = {}) {
       act(async () => {
         renderer = create(element(notices, startedAt, visitKey, identities));
       }),
-    update: async (notices, startedAt, identities, quiet) =>
+    update: async (notices, startedAt, identities, quiet, entrancesEnabled) =>
       act(async () => {
-        renderer.update(element(notices, startedAt, undefined, identities, quiet));
+        renderer.update(element(notices, startedAt, undefined, identities, quiet, undefined, undefined, entrancesEnabled));
       }),
     resolve: async (index, sku = "motorcycle", error = null) =>
       act(async () => {
@@ -777,4 +777,26 @@ test("A queen joining during the king’s entrance waits for the full single-sub
   await r.nextTimer();
   assert.equal(r.tree.root.findAllByType("RoyalPoster").length, 0);
   assert.equal(r.entranceMounts, 2);
+});
+
+test("turning off entrances keeps plain notices and never revives a pending join", async () => {
+  const r = runtime();
+  const batch = [notice("one"), notice("two"), notice("mod", "admin_added")];
+  await r.mount(batch);
+  try {
+    await r.resolve(0);
+    assert.ok(r.animation);
+    await r.update(batch, undefined, undefined, false, false);
+    assert.equal(r.animation, undefined);
+    assert.match(JSON.stringify(r.tree.toJSON()), /joined the room/);
+    await r.update(batch, undefined, undefined, false, true);
+    await r.nextTimer();
+    assert.equal(r.queries.length, 1, "the second join stays plain");
+    assert.equal(r.button.props.accessibilityLabel, "View Member two");
+    await r.nextTimer();
+    assert.match(JSON.stringify(r.tree.toJSON()), /is now a room admin/);
+    await r.nextTimer();
+    await r.update([...batch, notice("third")]);
+    assert.equal(r.queries.length, 2, "fresh entrances can play again");
+  } finally { await r.unmount(); }
 });

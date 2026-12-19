@@ -16,7 +16,7 @@ const { outputText } = ts.transpileModule(source, {
   },
 });
 
-async function player(t, { state = "active", count = 16, frames, durationMs } = {}) {
+async function player(t, { state = "active", count = 16, frames, durationMs, canRecover = false } = {}) {
   let now = 0,
     id = 0,
     app,
@@ -76,6 +76,8 @@ async function player(t, { state = "active", count = 16, frames, durationMs } = 
       sheets, frames,
       durationMs,
       onStart: () => events.push("start" + tag),
+      onUnavailable: canRecover ? () => events.push("fallback") : undefined,
+      onDecodeError: canRecover ? () => events.push("invalidate") : undefined,
       onComplete: () => events.push("complete" + tag),
       onError: (message) => {
         assert.ok(message);
@@ -256,6 +258,31 @@ for (const mode of ["missing", "first", "timeout", "next"]) {
   });
 }
 
+test("An unreadable cached sheet before first paint transfers completion to the local player", async (t) => {
+  const p = await player(t, { canRecover: true });
+  const image = p.images()[0].props;
+  await act(() => image.onError());
+  await act(() => { image.onLoad(); image.onError(); });
+  await p.jump(9000);
+  assert.deepEqual(p.events, ["invalidate", "fallback"]);
+  p.stopped();
+});
+
+test("A slow first layout falls back inside the room deadline and preserves the cache", async (t) => {
+  const p = await player(t, { canRecover: true });
+  await p.jump(1200);
+  assert.deepEqual(p.events, ["fallback"]);
+  p.stopped();
+});
+
+test("A broken sheet after playback starts cannot trigger a second animation", async (t) => {
+  const p = await player(t, { canRecover: true });
+  await p.load(0);
+  await act(() => p.images()[1].props.onError());
+  assert.deepEqual(p.events, ["start", "invalidate", "error", "complete"]);
+  p.stopped();
+});
+
 test("A film is never started in the background", async (t) => {
   const p = await player(t, { state: "background" });
   assert.deepEqual(p.events, ["complete"]);
@@ -282,12 +309,10 @@ for (const mode of ["background", "unmount"]) {
 test("The film manifest resolves to complete, distinct, correctly sized royal JPEG and transparent vehicle PNG sheets", () => {
   const { hasArrivalFilm, entranceDurationMs } = require("../src/components/entrancePlayback");
   const path = require("node:path");
-  const manifest = require.resolve("../src/components/arrivalFilmAssets.ts");
-  const source = fs.readFileSync(manifest, "utf8");
-  const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
-  const exports = {};
-  new Function("require", "exports", js)((id) => path.resolve(path.dirname(manifest), id), exports);
-  const { films } = exports;
+  const packs = require("../src/cosmetics/packs.json");
+  const films = Object.fromEntries(Object.entries(packs)
+    .filter(([key]) => key.startsWith("film/"))
+    .map(([key, pack]) => [key.slice(5), pack.files.map(({ path: file }) => path.resolve(__dirname, "../assets", file))]));
   assert.deepEqual(Object.keys(films).sort(), ["blazing_motorcycle", "kings_arrival", "queens_arrival", "red_sports_car"]);
   assert.equal(new Set(Object.values(films).flat()).size, 78);
   const royal = { kings_arrival: "king", queens_arrival: "queen" };

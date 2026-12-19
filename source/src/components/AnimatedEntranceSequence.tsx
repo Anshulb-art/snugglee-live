@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, AppState, Easing, Image, ImageSourcePropType, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SovereignEntrance } from './SovereignEntrance';
-import { type RoyalArrival, isRoyalArrival, hasArrivalFilm, entranceDurationMs, atlasPreviewDurationMs, cinematicFrameAt, cinematicMotion, entranceFrameAt, fitEntranceArtwork, atlasFrameAspectRatio, entranceTravel, entranceContentRect, entranceContentAspectRatio, atlasCropLayout } from './entrancePlayback';
+import { type RoyalArrival, hasArrivalFilm, entranceDurationMs, atlasPreviewDurationMs, cinematicFrameAt, cinematicMotion, entranceFrameAt, fitEntranceArtwork, atlasFrameAspectRatio, entranceTravel, entranceContentRect, entranceContentAspectRatio, atlasCropLayout } from './entrancePlayback';
 import { MotorcycleEntrance } from './MotorcycleEntrance';
 import { EntranceAtmosphere } from './EntranceAtmosphere';
 import { VehicleEntrance } from './VehicleEntrance';
@@ -96,7 +96,7 @@ export function registerEntranceRenderer(format: 'svga' | 'vap', player: React.C
   nativePlayers[format] = player;
 }
 
-export function AnimatedEntranceSequence({ variant, cinematic = false, compact = false, loop = compact, onStart, onComplete, onError }: {
+type SequenceProps = {
   variant: SequenceEntranceVariant;
   cinematic?: boolean;
   compact?: boolean;
@@ -104,15 +104,20 @@ export function AnimatedEntranceSequence({ variant, cinematic = false, compact =
   onStart?: () => void;
   onComplete?: () => void;
   onError?: (message: string) => void;
-}) {
-  // Keep the room and replay on the same silent film. Compact catalog loops
-  // keep their small assets and never instantiate the full-resolution sheets.
+};
+
+export function AnimatedEntranceSequence(props: SequenceProps) {
+  const { variant, cinematic, compact, loop, onStart, onError, onComplete } = props;
   if (cinematic && !compact && !loop && hasArrivalFilm(variant)) {
-    const { ArrivalFilm } = require('./ArrivalFilm') as typeof import('./ArrivalFilm');
-    const { films } = require('./arrivalFilmAssets') as typeof import('./arrivalFilmAssets');
-    return <ArrivalFilm key={variant} sheets={films[variant]} frames={isRoyalArrival(variant) ? 270 : 192} durationMs={entranceDurationMs(variant)}
-      onStart={onStart} onComplete={onComplete} onError={onError} />;
+    const { DownloadableArrival } = require('./arrivalFilmAssets') as typeof import('./arrivalFilmAssets');
+    return <DownloadableArrival key={variant} variant={variant} {...{onStart, onError, onComplete}}>
+      <BundledEntrance {...props}/>
+    </DownloadableArrival>;
   }
+  return <BundledEntrance {...props}/>;
+}
+
+function BundledEntrance({ variant, cinematic = false, compact = false, loop = compact, onStart, onComplete, onError }: SequenceProps) {
   const asset = ENTRANCE_ASSETS[variant];
   if (asset.format === 'cinematic') return <VehicleEntrance key={variant} variant={asset.variant} {...{ compact, loop, onStart, onComplete, onError }}/>;
   if (asset.format === 'motorcycle') return <MotorcycleEntrance key={variant} variant={asset.variant} cinematic={cinematic} compact={compact} loop={loop} onStart={onStart} onComplete={onComplete} onError={onError}/>;

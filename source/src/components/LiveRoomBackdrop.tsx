@@ -2,8 +2,10 @@ import React, { memo, useState } from "react";
 import { ImageBackground, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { RoomMotif } from "./RoomMotif";
+import { useCosmeticPack } from "../cosmetics/useCosmeticPack";
 import {
   getBuiltinThemeFromUrl,
+  getRoomScenePack,
   getRoomSceneSource,
   getRoomThemeKey,
   isRoomPhoto,
@@ -17,12 +19,15 @@ export const LiveRoomBackdrop = memo(function LiveRoomBackdrop({
   themeKey = "midnight",
   backgroundUrl,
   preview = false,
+  loadFullScene = false,
   hostId,
   roomId,
 }: {
   themeKey?: string;
   backgroundUrl?: string | null;
   preview?: boolean;
+  /** Only the foreground room opts in. Some pickers also have a room ID. */
+  loadFullScene?: boolean;
   roomId?: string;
   hostId?: string;
 }) {
@@ -40,9 +45,16 @@ export const LiveRoomBackdrop = memo(function LiveRoomBackdrop({
       : null;
   const illustrated = ["pavilion", "peachfm", "slipstream", "lantern", "skyloft", "phoenix", "library", "coast", "arcade"].includes(key);
   const loft = !remote && (key === "skyloft" || key === "lantern");
+  const gradient = key === "starlight" || key === "nebula" || key === "aurora";
+  const landscape = key === "desert" || key === "sunset" || key === "forest";
+  const pack = loadFullScene && roomId && !customUrl && !preview && !gradient && !landscape
+    ? getRoomScenePack(key)
+    : null;
+  const { uris, invalidate } = useCosmeticPack(pack);
+  const fullScene = pack && uris?.[0] && failedUrl !== uris[0] ? uris[0] : null;
   // Let hosts choose a completely unillustrated backdrop. Keep uploaded
   // photos intact, and use the exact same gradients in the preview.
-  if (!remote && (key === "starlight" || key === "nebula" || key === "aurora")) {
+  if (!remote && gradient) {
     return (
       <LinearGradient
         pointerEvents="none"
@@ -55,7 +67,7 @@ export const LiveRoomBackdrop = memo(function LiveRoomBackdrop({
       />
     );
   }
-  if (!remote && (key === "desert" || key === "sunset" || key === "forest")) {
+  if (!remote && landscape) {
     const sky =
       key === "desert"
         ? (["#111732", "#8F4845", "#33192B"] as const)
@@ -92,6 +104,8 @@ export const LiveRoomBackdrop = memo(function LiveRoomBackdrop({
         }}
       />
     );
+  const fallback = getRoomSceneSource(key);
+  const uri = remote ?? fullScene;
   return (
     <View
       pointerEvents="none"
@@ -99,10 +113,14 @@ export const LiveRoomBackdrop = memo(function LiveRoomBackdrop({
       style={[StyleSheet.absoluteFill, { backgroundColor: palette.colors[0] }]}
     >
       <ImageBackground
-        source={remote ? { uri: remote } : getRoomSceneSource(key)}
+        source={uri ? { uri } : fallback}
+        defaultSource={fullScene ? fallback : undefined}
         resizeMode="cover"
         resizeMethod="resize"
-        onError={remote ? () => setFailedUrl(remote) : undefined}
+        onError={uri ? () => {
+          setFailedUrl(uri);
+          if (fullScene) invalidate();
+        } : undefined}
         style={StyleSheet.absoluteFill}
         accessible={false}
       >

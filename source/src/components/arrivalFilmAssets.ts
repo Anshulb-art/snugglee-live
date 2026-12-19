@@ -1,94 +1,50 @@
-// Static Metro references, referenced lazily by the one-shot room player.
-// 3 × 4 frames per sheet. Only the current and next page are mounted.
-import type { ImageSourcePropType } from "react-native";
+import { createElement, useLayoutEffect, useState, type ReactElement } from "react";
+import { useCosmeticPack } from "../cosmetics/useCosmeticPack";
+import { ArrivalFilm } from "./ArrivalFilm";
+import { entranceDurationMs, isRoyalArrival, type ArrivalFilmVariant } from "./entrancePlayback";
 
-import type { ArrivalFilmVariant } from "./entrancePlayback";
-
-export const films: Record<ArrivalFilmVariant, readonly ImageSourcePropType[]> = {
-  blazing_motorcycle: [
-    require("../../assets/entrances/films/bike-00.png"),
-    require("../../assets/entrances/films/bike-01.png"),
-    require("../../assets/entrances/films/bike-02.png"),
-    require("../../assets/entrances/films/bike-03.png"),
-    require("../../assets/entrances/films/bike-04.png"),
-    require("../../assets/entrances/films/bike-05.png"),
-    require("../../assets/entrances/films/bike-06.png"),
-    require("../../assets/entrances/films/bike-07.png"),
-    require("../../assets/entrances/films/bike-08.png"),
-    require("../../assets/entrances/films/bike-09.png"),
-    require("../../assets/entrances/films/bike-10.png"),
-    require("../../assets/entrances/films/bike-11.png"),
-    require("../../assets/entrances/films/bike-12.png"),
-    require("../../assets/entrances/films/bike-13.png"),
-    require("../../assets/entrances/films/bike-14.png"),
-    require("../../assets/entrances/films/bike-15.png"),
-  ],
-  red_sports_car: [
-    require("../../assets/entrances/films/car-00.png"),
-    require("../../assets/entrances/films/car-01.png"),
-    require("../../assets/entrances/films/car-02.png"),
-    require("../../assets/entrances/films/car-03.png"),
-    require("../../assets/entrances/films/car-04.png"),
-    require("../../assets/entrances/films/car-05.png"),
-    require("../../assets/entrances/films/car-06.png"),
-    require("../../assets/entrances/films/car-07.png"),
-    require("../../assets/entrances/films/car-08.png"),
-    require("../../assets/entrances/films/car-09.png"),
-    require("../../assets/entrances/films/car-10.png"),
-    require("../../assets/entrances/films/car-11.png"),
-    require("../../assets/entrances/films/car-12.png"),
-    require("../../assets/entrances/films/car-13.png"),
-    require("../../assets/entrances/films/car-14.png"),
-    require("../../assets/entrances/films/car-15.png"),
-  ],
-  kings_arrival: [
-    require("../../assets/entrances/films/king-00.jpg"),
-    require("../../assets/entrances/films/king-01.jpg"),
-    require("../../assets/entrances/films/king-02.jpg"),
-    require("../../assets/entrances/films/king-03.jpg"),
-    require("../../assets/entrances/films/king-04.jpg"),
-    require("../../assets/entrances/films/king-05.jpg"),
-    require("../../assets/entrances/films/king-06.jpg"),
-    require("../../assets/entrances/films/king-07.jpg"),
-    require("../../assets/entrances/films/king-08.jpg"),
-    require("../../assets/entrances/films/king-09.jpg"),
-    require("../../assets/entrances/films/king-10.jpg"),
-    require("../../assets/entrances/films/king-11.jpg"),
-    require("../../assets/entrances/films/king-12.jpg"),
-    require("../../assets/entrances/films/king-13.jpg"),
-    require("../../assets/entrances/films/king-14.jpg"),
-    require("../../assets/entrances/films/king-15.jpg"),
-    require("../../assets/entrances/films/king-16.jpg"),
-    require("../../assets/entrances/films/king-17.jpg"),
-    require("../../assets/entrances/films/king-18.jpg"),
-    require("../../assets/entrances/films/king-19.jpg"),
-    require("../../assets/entrances/films/king-20.jpg"),
-    require("../../assets/entrances/films/king-21.jpg"),
-    require("../../assets/entrances/films/king-22.jpg"),
-  ],
-  queens_arrival: [
-    require("../../assets/entrances/films/queen-00.jpg"),
-    require("../../assets/entrances/films/queen-01.jpg"),
-    require("../../assets/entrances/films/queen-02.jpg"),
-    require("../../assets/entrances/films/queen-03.jpg"),
-    require("../../assets/entrances/films/queen-04.jpg"),
-    require("../../assets/entrances/films/queen-05.jpg"),
-    require("../../assets/entrances/films/queen-06.jpg"),
-    require("../../assets/entrances/films/queen-07.jpg"),
-    require("../../assets/entrances/films/queen-08.jpg"),
-    require("../../assets/entrances/films/queen-09.jpg"),
-    require("../../assets/entrances/films/queen-10.jpg"),
-    require("../../assets/entrances/films/queen-11.jpg"),
-    require("../../assets/entrances/films/queen-12.jpg"),
-    require("../../assets/entrances/films/queen-13.jpg"),
-    require("../../assets/entrances/films/queen-14.jpg"),
-    require("../../assets/entrances/films/queen-15.jpg"),
-    require("../../assets/entrances/films/queen-16.jpg"),
-    require("../../assets/entrances/films/queen-17.jpg"),
-    require("../../assets/entrances/films/queen-18.jpg"),
-    require("../../assets/entrances/films/queen-19.jpg"),
-    require("../../assets/entrances/films/queen-20.jpg"),
-    require("../../assets/entrances/films/queen-21.jpg"),
-    require("../../assets/entrances/films/queen-22.jpg"),
-  ],
+type Props = {
+  variant: ArrivalFilmVariant;
+  children: ReactElement;
+  onStart?: () => void;
+  onError?: (message: string) => void;
+  onComplete?: () => void;
 };
+
+// A visit gets one playback. The pack may continue downloading while the
+// smaller bundled animation plays, but must never replace it mid-arrival.
+export function DownloadableArrival({ variant, children, onStart, onError, onComplete }: Props) {
+  const { status, uris, invalidate } = useCosmeticPack(`film/${variant}`);
+  const frames = isRoyalArrival(variant) ? 270 : 192;
+  const [sheets, select] = useState<{ uri: string }[] | "local" | null>(null);
+
+  useLayoutEffect(() => {
+    if (sheets !== null) return;
+    if (status === "loading") {
+      // Only give a warm cache lookup time to finish. A slow connection
+      // must never hold up the room's entrance queue.
+      const timeout = setTimeout(() => select("local"), 180);
+      return () => clearTimeout(timeout);
+    }
+    if (status !== "ready" || !uris || uris.length !== Math.ceil(frames / 12)) {
+      select("local");
+      return;
+    }
+    // A stable source array prevents the film clock from restarting on
+    // unrelated room or cache updates.
+    select(uris.map((uri) => ({ uri })));
+  }, [status, uris, frames, sheets]);
+
+  if (sheets === null) return null;
+  if (sheets === "local") return children;
+  return createElement(ArrivalFilm, {
+    sheets,
+    frames,
+    durationMs: entranceDurationMs(variant),
+    onStart,
+    onComplete,
+    onError,
+    onDecodeError: invalidate,
+    onUnavailable: () => select("local"),
+  });
+}

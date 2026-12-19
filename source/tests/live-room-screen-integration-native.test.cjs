@@ -20,6 +20,7 @@ function runtime({ role = 'listener', initialGame, resetBackground = false, dime
   const calls = [], alerts = [], heart = { mounts: 0, unmounts: 0 };
   const createdBackground = { preparing: false, error: '', retry: () => calls.push(['retry-background']) };
   let creationOptions;
+  const effects = { quality: "high", roomMotion: true, entrances: true, gifts: true };
   const screen = {focused:true}, states = new Set();
   const room = 'room-a', uid = role === 'host' ? 'host' : 'viewer';
   const platformRole = ['owner', 'super_admin'].includes(role) ? role : 'user';
@@ -45,7 +46,7 @@ function runtime({ role = 'listener', initialGame, resetBackground = false, dime
   const mocks = {
     "../components/Avatar": {Avatar:"Avatar"},
     "./RoomAmbience": { RoomAmbience: "RoomAmbience" },
-    "./RoomAmbience": { RoomAmbience: () => null },
+    "../cosmetics/preferences": { useCosmeticPreferences: () => effects, useEffectQuality: () => effects.quality },
     "./RoomReactions": { ListenerReactions: () => null, ReactionPicker: () => null, pipStickerFor: () => null, RoomReactionsProvider: ({ children }) => children },
     'react-native': rn, 'expo-status-bar': { StatusBar: 'StatusBar' },
     '@react-navigation/native': { useIsFocused: () => screen.focused, useFocusEffect: fn => React.useEffect(fn, [fn]) },
@@ -61,7 +62,7 @@ function runtime({ role = 'listener', initialGame, resetBackground = false, dime
     '../components/RoomGamePanel': { RoomGamePanel: 'GamePanel' },
     '../components/RoomBlocks': { RoomBlocks: 'Blocks' },
     '../components/GiftTray': { GiftAnimation: 'GiftAnimation', GiftTray: 'GiftTray' },
-    '../hooks/useRoomSocial': { useRoomSocial: () => ({ total: 7, identities: {}, notices: [], giftEvents: [], rememberGift() {}, finishGift() {} }) },
+    '../hooks/useRoomSocial': { useRoomSocial: (_room, _id, _admitted, play) => { screen.giftPlayback = play; return { total: 7, identities: {}, notices: [], giftEvents: [], rememberGift() {}, finishGift() {} }; } },
     '../hooks/useKeyboardVisible': { useKeyboardVisible: () => keyboardState.visible },
     '../hooks/useRoomTranslation': { useRoomTranslation: () => ({ text: () => '', translate: async () => {} }) },
     '../services/gifting': { sendRoomGift: async () => ({}) },
@@ -91,7 +92,7 @@ function runtime({ role = 'listener', initialGame, resetBackground = false, dime
   const props = { route: { params: { roomId: room, ...(initialGame ? { game: initialGame } : {}), ...(resetBackground ? { resetBackground: true } : {}) } }, navigation: { canGoBack: () => true, goBack: () => calls.push(['back']), navigate: (...args) => calls.push(['navigate', ...args]), setParams: args => calls.push(['params', args]) } };
   let tree;
   return {
-    snapshot, calls, alerts, heart, createdBackground, screen, states,
+    snapshot, calls, alerts, heart, createdBackground, screen, states, effects,
     get creationOptions() { return creationOptions; },
     get tree() { return tree; },
     get actions() { return tree.root.findAllByType('Action').map(node => node.props.label); },
@@ -399,4 +400,42 @@ test('Live arrivals yield to profile replays, overlays, background and route blu
   await act(async()=>r.states.forEach(cb=>cb('background')));assert.equal(events().paused,true);
   await act(async()=>r.states.forEach(cb=>cb('active')));assert.equal(events().paused,false);
  }finally{await r.unmount();}
+});
+
+test("effect preferences change playback locally while voice, reactions and gifts remain available", async () => {
+  const r = runtime();
+  const props = name => r.tree.root.findByType(name).props;
+  try {
+    await r.mount();
+    assert.equal(props("RoomBackdrop").loadFullScene, true);
+    assert.equal(props("RoomAmbience").dense, false);
+    assert.equal(props("HeartOverlay").quality, "high");
+    assert.equal(r.screen.giftPlayback, true);
+    Object.assign(r.effects, { quality: "standard", gifts: false, entrances: false });
+    await r.update();
+    assert.equal(props("MicSeatGrid").animateIdleFrames, false);
+    assert.equal(props("MicSeatGrid").motionEnabled, true);
+    assert.equal(props("JoinEvent").entrancesEnabled, false);
+    assert.equal(r.screen.giftPlayback, false);
+    assert.equal(r.tree.root.findAllByType("RoomAmbience").length, 0);
+    assert.equal(props("HeartOverlay").quality, "standard");
+    assert.equal(props("GiftTray").enabled, true);
+    r.effects.quality = "ultra";
+    await r.update();
+    assert.equal(props("RoomAmbience").dense, true);
+    assert.equal(props("MicSeatGrid").animateIdleFrames, true);
+    Object.assign(r.effects, { roomMotion: false, gifts: true });
+    await r.update();
+    assert.equal(props("MicSeatGrid").motionEnabled, false);
+    assert.equal(r.tree.root.findAllByType("HeartOverlay").length, 0);
+    assert.equal(r.screen.giftPlayback, true);
+    await act(() => r.hearts.props.onPress());
+    assert.equal(r.hearts.props.queued, 1);
+    assert.equal(r.heart.mounts, 1);
+    r.screen.focused = false;
+    await r.update();
+    assert.equal(props("RoomBackdrop").loadFullScene, false);
+    assert.equal(r.screen.giftPlayback, false);
+    assert.ok(!r.calls.some(([op]) => ["mic", "leave", "live-action", "heart-burst"].includes(op)));
+  } finally { await r.unmount(); }
 });
