@@ -151,7 +151,8 @@ test("Free themes preserve uploaded photos by default. Matching the background n
   assert.equal(tree.root.findAllByType("Backdrop").filter((n) => n.props.preview).length, 3);
   const scene = () => preview().findByType("Backdrop").props;
   assert.equal(scene().backgroundUrl, "photo");
-  assert.equal(preview().findAllByType("Path").length, 3);
+  assert.equal(preview().findAllByProps({ testID: "room-mic-motif-pavilion" }).length, 3);
+  assert.equal(preview().findAllByType("Path").filter(node => node.props.d === "M12 4v16M4 12h16").length, 3);
   assert.equal(preview().findAllByType("Image").length, 0);
   await tap("Apply room style");
   assert.deepEqual(calls[0], {

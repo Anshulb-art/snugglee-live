@@ -102,7 +102,7 @@ export type RootStackParamList = {
   OwnerAward: {userId:string};
   OwnerIdentity: {userId:string};
   Verification: undefined;
-  CreateRoom: { game?: GameKey } | undefined;
+  CreateRoom: { game?: GameKey; initialScene?: "pavilion" | "peachfm" | "slipstream" } | undefined;
   JoinRoom: undefined;
   Terms: undefined;
   Privacy: undefined;

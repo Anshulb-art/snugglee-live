@@ -86,6 +86,8 @@ function runtime({ role = 'listener', initialGame, resetBackground = false, dime
   };
   // Exercise the actual chat component too: it must render the persistent slot,
   // rather than a test double silently accepting an unused trailingControl prop.
+  const tiles = load('src/room/RoomActivityTiles.tsx', {...mocks, 'react-native': {...rn, Image:'Image', StyleSheet:{create:x=>x}}});
+  mocks['./RoomActivityTiles'] = {RoomActivityTiles: props => React.createElement('ActivityTiles', props, React.createElement(tiles.RoomActivityTiles, props))};
   mocks['./RoomActionBar'] = load('src/room/RoomActionBar.tsx', mocks);
   mocks['./RoomChat'] = load('src/room/RoomChat.tsx', mocks);
   const { LiveRoomScreen } = load('src/room/LiveRoomScreen.tsx', mocks);
@@ -112,7 +114,7 @@ test('the live room opens games directly and suppresses a game panel when room g
   const r = runtime(); await r.mount(); assert.equal(r.game.props.visible, false);
   await act(async () => r.bar.props.onGames()); assert.equal(r.game.props.visible, true);
   r.snapshot.room.games_enabled = false; await r.update(); assert.equal(r.game.props.visible, false);
-  await act(async () => r.game.props.onClose()); await act(async () => r.bar.props.onGames()); assert.equal(r.game.props.visible, false);
+  await act(async () => r.bar.props.onGames()); assert.equal(r.game.props.visible, false);
   r.snapshot.room.games_enabled = true; await r.update(); assert.equal(r.game.props.visible, false, 'disabled callback must not queue an opening for later');
   await r.unmount();
 });
@@ -280,6 +282,8 @@ test('the integrated dock keeps one editable draft and one reaction session whil
       assert.ok(style.minHeight >= 44 && style.minWidth >= 44, label);
     }
     assert.equal(r.bar.props.expanded, false);
+    assert.equal(r.bar.props.gamesAbove, true);
+    assert.equal(buttons().filter(node=>node.props.accessibilityLabel==='Play games together').length,1);
     await act(() => r.hearts.props.onPress());
     await act(() => r.tree.root.findByType('Input').props.onChangeText('A draft stays here'));
     assert.equal(r.bar.props.expanded, true, 'typing gives the input its own row without moving its subtree');
@@ -438,4 +442,57 @@ test("effect preferences change playback locally while voice, reactions and gift
     assert.equal(r.screen.giftPlayback, false);
     assert.ok(!r.calls.some(([op]) => ["mic", "leave", "live-action", "heart-burst"].includes(op)));
   } finally { await r.unmount(); }
+});
+
+test('only the host has an on-stage background shortcut, and changing panels keeps the visit', async () => {
+  for (const role of ['host','listener']) {
+    const r=runtime({role});
+    try {
+      await r.mount();
+      const trigger=r.tree.root.findAllByType('Button').find(x=>x.props.accessibilityLabel==='Change room background');
+      assert.equal(!!trigger, role==='host');
+      if (trigger) {
+        await act(async()=>trigger.props.onPress());
+        assert.ok(r.tree.root.findByType('Settings'));
+        await r.closeMenu();
+        assert.equal(r.heart.mounts,1);
+      }
+    } finally {await r.unmount();}
+  }
+});
+
+test('a gift to one person is not preselected on the next generic gift action', async () => {
+  const r = runtime();
+  try {
+    await r.mount();
+    const tray = () => r.tree.root.findByType('GiftTray');
+    await act(async () => r.tree.root.findByType('MicSeatGrid').props.onPerson(r.snapshot.members[0]));
+    const card = r.tree.root.findByType('QuickProfile');
+    await act(async () => { card.props.onClose(); card.props.onGift('host'); });
+    assert.equal(tray().props.visible,true);
+    assert.equal(tray().props.initialRecipient,'host');
+    await act(async () => tray().props.onClose());
+    await act(async () => r.bar.props.onGift());
+    assert.equal(tray().props.visible,true);
+    assert.equal(tray().props.initialRecipient,null);
+    assert.equal(r.heart.mounts,1);
+  } finally { await r.unmount(); }
+});
+
+test('disabling games closes a pending selection and reenabling them cannot reopen it',async () => {
+  const r=runtime();
+  try {
+    await r.mount();
+    await act(async () => r.tree.root.findByType('ActivityTiles').props.onActivity('truth'));
+    assert.equal(r.game.props.visible,true);
+    r.snapshot.room.games_enabled=false;
+    await r.update();
+    assert.equal(r.game.props.visible,false);
+    r.snapshot.room.games_enabled=true;
+    await r.update();
+    assert.equal(r.game.props.visible,false);
+    await act(async () => r.tree.root.findByProps({accessibilityLabel:'Play games together'}).props.onPress());
+    assert.equal(r.game.props.visible,true);
+    assert.equal(r.game.props.initialPartyGame,undefined);
+  } finally {await r.unmount();}
 });

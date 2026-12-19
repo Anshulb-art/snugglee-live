@@ -159,19 +159,22 @@ export function Action({
   label,
   onPress,
   danger = false,
+  tile,
   disabled = false,
 }: {
   label: string;
   onPress: () => Promise<unknown> | void;
   danger?: boolean;
+  tile?: { caption: string; icon: typeof X; width: "33.33%" | "50%" | "100%" };
   disabled?: boolean;
 }) {
   const tone = useRoomTone();
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     pending = useRef(false);
+  const Mark = tile?.icon;
   return (
-    <View>
+    <View style={tile ? { width: tile.width, paddingHorizontal: 3 } : undefined}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
@@ -192,6 +195,7 @@ export function Action({
         }}
         style={[
           roomStyles.button,
+          tile && { minHeight: 76, flexGrow: 1, gap: 7, paddingHorizontal: 3, paddingVertical: 9, borderRadius: 16 },
           {
             marginVertical: 4,
             backgroundColor: danger ? "#471D29" : tone.panel,
@@ -204,7 +208,11 @@ export function Action({
         {busy ? (
           <ActivityIndicator color={tone.accent} />
         ) : (
-          <Text style={[roomStyles.buttonText, { color: danger ? ink.danger : tone.light }]}>{label}</Text>
+          <>
+            {Mark && <Mark size={24} color={tone.light} accent={tone.accent} strokeWidth={1.85} />}
+            <Text style={[roomStyles.buttonText, { color: danger ? ink.danger : tone.light },
+              tile && { fontSize: 13, textAlign: "center" }]}>{tile?.caption ?? label}</Text>
+          </>
         )}
       </Pressable>
       {error ? (

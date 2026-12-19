@@ -29,6 +29,31 @@ export type RoomIdentity = {
 const PLAYBACK_WINDOW = 8_000;
 const COMBO_WINDOW = 3_500;
 type PendingGift = GiftEvent & { receivedAt: number };
+// Keep the receipt stream separate from the animation queue. One animation
+// may represent several receipts, and a delayed event may skip playback.
+export type RoomGiftReceipt = Pick<GiftEvent, "id" | "senderId" | "recipientId" |
+  "giftName" | "quantity" | "created_at" | "system">;
+
+export function mergeRoomReceipts(previous: RoomGiftReceipt[], events: GiftEvent[]) {
+  const rows = new Map(previous.map(row => [row.id, row]));
+  for (const event of events) {
+    if (!event.id || !event.giftName || !Number.isSafeInteger(event.quantity) || event.quantity < 1) continue;
+    const old = rows.get(event.id);
+    // The local send confirmation carries IDs. The server snapshot carries
+    // the actual issue time. Join only on a matching receipt, never names.
+    if (old && (old.quantity !== event.quantity || old.giftName !== event.giftName ||
+        (old.senderId && event.senderId && old.senderId !== event.senderId) ||
+        (old.recipientId && event.recipientId && old.recipientId !== event.recipientId))) continue;
+    const created_at = event.created_at || old?.created_at;
+    if (created_at && !Number.isFinite(Date.parse(created_at))) continue;
+    rows.set(event.id, {
+      id: event.id, quantity: event.quantity, giftName: event.giftName, created_at,
+      senderId: event.senderId ?? old?.senderId, recipientId: event.recipientId ?? old?.recipientId,
+      system: event.system ?? old?.system,
+    });
+  }
+  return [...rows.values()].slice(-40);
+}
 
 // Combine only verified participants and SKUs. Different members may share
 // display names, and a coin rose can look identical to a crystal rose.
@@ -83,6 +108,7 @@ export function useRoomSocial(
   userId: string,
   admitted: boolean,
   showGifts = true,
+  visitId?: string,
 ) {
   const [notices, setNotices] = useState<RoomNotice[]>([]),
     [giftCoins, setGiftCoins] = useState<number | null>(null);
@@ -100,7 +126,18 @@ export function useRoomSocial(
     pendingHeart = useRef<string | null>(null);
   // Keep the social subscription running in Quiet view. Only the ephemeral
   // presentation belongs to the current visible room and authenticated visit.
-  const visit = useMemo(() => ({ visible: showGifts && admitted, epoch: 0 }), [roomId, userId, admitted, showGifts]);
+  const receiptScope = useMemo(() => admitted && visitId && userId ? { visitId } : null,
+    [roomId, userId, admitted, visitId]);
+  const [history, setHistory] = useState<{ scope: {visitId: string}; rows: RoomGiftReceipt[] }>();
+  const recordReceipts = useCallback((events: GiftEvent[]) => {
+    if (receiptScope && events.length) {
+      setHistory(old => ({
+        scope: receiptScope,
+        rows: mergeRoomReceipts(old?.scope === receiptScope ? old.rows : [], events),
+      }));
+    }
+  }, [receiptScope]);
+  const visit = useMemo(() => ({ visible: showGifts && admitted, epoch: 0 }), [roomId, userId, admitted, showGifts, visitId]);
   const activeVisit = useRef(visit);
   useEffect(() => {
     activeVisit.current = visit;
@@ -128,6 +165,7 @@ export function useRoomSocial(
     const enqueue = (gifts: PendingGift[]) => {
       if (session !== activeVisit.current || epoch !== session.epoch) return;
       const now = Date.now();
+      recordReceipts(gifts.filter(gift => gift.senderId && gift.recipientId));
       setGiftEvents(previous => queueRoomGifts(previous, gifts, now));
     };
     if (serverTime && fresh.some(g => g.artwork === "rose" && !g.giftId)) {
@@ -135,7 +173,7 @@ export function useRoomSocial(
     } else {
       enqueue(fresh);
     }
-  }, [roomId]);
+  }, [roomId, recordReceipts]);
   const reload = useCallback(async () => {
     if (
       !admitted ||
@@ -161,6 +199,7 @@ export function useRoomSocial(
       setError("");
       setGiftCoins(Number(data.giftCoins) || 0);
       if (session === activeVisit.current && session.epoch === epoch) {
+        recordReceipts(data.events ?? []);
         remember(data.events ?? [], data.serverTime);
         after.current = data.serverTime;
       }
@@ -180,7 +219,7 @@ export function useRoomSocial(
     } finally {
       if (gen === generation.current) inFlight.current = false;
     }
-  }, [admitted, userId, roomId, remember]);
+  }, [admitted, userId, roomId, remember, recordReceipts]);
   useEffect(() => {
     generation.current++;
     serverOffset.current = null;
@@ -195,6 +234,7 @@ export function useRoomSocial(
     setGiftCoins(null);
     setIdentities({});
     setGiftEvents([]);
+    setHistory(undefined);
     setError("");
     void reload();
     const timer = setInterval(() => void reload(), 2500);
@@ -265,11 +305,14 @@ export function useRoomSocial(
     error,
     busy,
     identities,
+    giftReceipts: receiptScope && history?.scope === receiptScope ? history.rows : [],
     giftEvents: visit === activeVisit.current && showGifts ? giftEvents : [],
     reload,
     sendHeart,
     rememberGift: (event: GiftEvent) => {
-      if (visit === activeVisit.current && visit.visible) remember([event]);
+      if (visit !== activeVisit.current) return;
+      if (event.senderId === userId && event.recipientId) recordReceipts([event]);
+      if (visit.visible) remember([event]);
     },
     finishGift: () => {
       const now = Date.now();

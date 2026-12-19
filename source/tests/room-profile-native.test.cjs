@@ -7,7 +7,7 @@ const { act, create } = require('react-test-renderer');
 const { getRoomTone } = require('./room-tone-harness.cjs');
 global.IS_REACT_ACT_ENVIRONMENT = true;
 
-function runtime({ width = 390, fontScale = 1, quiet = false } = {}) {
+function runtime({ width = 390, fontScale = 1, quiet = false, scene = "coast" } = {}) {
   const calls = [];
   const mocks = {
     'react-native': {
@@ -19,7 +19,7 @@ function runtime({ width = 390, fontScale = 1, quiet = false } = {}) {
     '../components/Avatar': { Avatar: 'Avatar' },
     '../components/RoomPhoto': { RoomPhoto: 'RoomPhoto' },
     './RoomSurface': { IconButton: 'IconButton' },
-    './RoomTone': { useRoomTone: () => getRoomTone('coast', null, quiet) },
+    './RoomTone': { useRoomTone: () => getRoomTone(scene, null, quiet) },
   };
   const mod = { exports: {} };
   const code = ts.transpileModule(fs.readFileSync('src/room/RoomHeader.tsx', 'utf8'), {
@@ -41,12 +41,12 @@ function runtime({ width = 390, fontScale = 1, quiet = false } = {}) {
     ['Profile', 'Host', 'Audience', 'Speakers', 'Supporters', 'Share'].map(name =>
       ['on' + name, () => { calls.push(name); }]),
   );
-  const props = { snapshot, hearts: 163, viewerId: 'Jo', ...actions, onPerson: member => calls.push(member.user_id) };
+  const props = { snapshot, width, fontScale, hearts: 163, viewerId: 'Jo', ...actions, onPerson: member => calls.push(member.user_id) };
   let tree;
   return {
     snapshot, calls,
     async draw(component, changes) {
-      const element = React.createElement(mod.exports[component], { ...props, ...changes });
+      const element = React.createElement(mod.exports[component], { ...props, snapshot: { ...snapshot }, ...changes });
       await act(() => { if (tree) tree.update(element); else tree = create(element); });
     },
     all: type => tree.root.findAllByType(type),
@@ -110,5 +110,67 @@ test('a private room can suppress inviting while retaining the host and welcome 
     assert.ok(r.texts().includes('Edit welcome'));
     r.button('View host').props.onPress();
     assert.deepEqual(r.calls, ['Host']);
+  } finally { await r.close(); }
+});
+
+test('the three room marks only fill an absent cover and a private room keeps its lock', async () => {
+  for (const scene of ['peachfm', 'pavilion', 'slipstream']) {
+    const r = runtime({ scene });
+    r.snapshot.room.is_private = true;
+    r.snapshot.room.cover_url = '';
+    await r.draw('RoomHeader', { onShare: undefined });
+    try {
+      assert.ok(r.all('View').some(n => n.props.testID === 'room-mark-' + scene));
+      assert.equal(r.all('Lock').length, 1);
+      assert.deepEqual(r.all('Avatar').map(a => a.props.name), ['Jo']);
+      r.snapshot.room.cover_url = 'saved-photo';
+      await r.draw('RoomHeader');
+      assert.equal(r.all('RoomPhoto')[0].props.uri, 'saved-photo');
+      assert.ok(!r.all('View').some(n => n.props.testID === 'room-mark-' + scene));
+    } finally { await r.close(); }
+  }
+});
+
+test('the header keeps welcome and supporter actions separate and never substitutes hearts for gift coins', async () => {
+  const r = runtime({ scene: 'pavilion' });
+  await r.draw('RoomHeader', { giftCoins: 1299 });
+  try {
+    assert.ok(r.texts().includes('1.2K'));
+    assert.equal(r.texts().filter(s => s === 'Slow jams tonight').length, 1);
+    const score = () => r.all('Button').find(n => n.props.testID === 'room-score');
+    const welcome = () => r.all('Button').find(n => n.props.testID === 'room-welcome');
+    score().props.onPress();
+    welcome().props.onPress();
+    assert.deepEqual(r.calls, ['Supporters', 'Profile']);
+    r.snapshot.settings.announcement = '';
+    await r.draw('RoomHeader', { giftCoins: 1299 });
+    assert.ok(!welcome());
+    assert.ok(r.texts().includes('163'));
+    assert.ok(r.texts().includes('1.2K'));
+    r.snapshot.settings.allow_reactions = false;
+    await r.draw('RoomHeader', { giftCoins: 1300 });
+    assert.ok(r.texts().includes('1.3K'));
+    assert.equal(r.all('Heart').length, 0);
+    await r.draw('RoomHeader', { giftCoins: null });
+    assert.ok(!score());
+  } finally { await r.close(); }
+});
+
+test('a compact large-text header leaves the complete welcome and permitted admin shortcut in the profile', async () => {
+  const r = runtime({ scene: 'slipstream', width: 320, fontScale: 1.8 });
+  await r.draw('RoomHeader', { compact: true, giftCoins: 525 });
+  try {
+    assert.equal(r.all('Avatar').length, 0);
+    assert.ok(!r.texts().includes('Slow jams tonight'));
+    const identity = r.all('Button').find(n => n.props.testID === 'room-identity');
+    assert.match(identity.props.accessibilityLabel, /ID 2121/);
+    identity.props.onPress();
+    r.button('4 people, open audience').props.onPress();
+    await r.draw('RoomProfile');
+    assert.ok(r.texts().includes('Slow jams tonight'));
+    assert.ok(!r.button('Room admins'));
+    await r.draw('RoomProfile', { onAdmins: () => r.calls.push('Admins') });
+    r.button('Room admins').props.onPress();
+    assert.deepEqual(r.calls, ['Profile', 'Audience', 'Admins']);
   } finally { await r.close(); }
 });

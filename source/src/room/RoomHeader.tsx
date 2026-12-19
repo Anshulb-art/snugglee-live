@@ -1,23 +1,63 @@
 import { useRoomTone } from "./RoomTone";
 import React, { memo } from "react";
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import {
-  ChevronDown, ChevronRight, Crown, Headphones, Heart, Home, Lock, Mic, MoreHorizontal, Share2, Users,
+  Bell, ChevronDown, ChevronRight, Crown, Headphones, Heart, Home, Lock, Mic, MoreHorizontal, Share2, Shield, Users,
 } from "../components/VoiceIcons";
 import { Avatar } from "../components/Avatar";
 import { RoomPhoto } from "../components/RoomPhoto";
 import type { RoomPerson, RoomSnapshot } from "./api";
 import { IconButton } from "./RoomSurface";
 
-// Keep the room's own photo distinct from the round portraits on stage.
+// Small native marks for rooms without a cover. A member's own room image always comes first.
+function StationMark({ scene }: { scene: "pavilion" | "peachfm" | "slipstream" }) {
+  if (scene === "peachfm") {
+    return (
+      <View testID="room-mark-peachfm" style={h.station}>
+        <Text allowFontScaling={false} style={h.fm}>FM</Text>
+      </View>
+    );
+  }
+  if (scene === "slipstream") {
+    return (
+      <View testID="room-mark-slipstream" style={h.track}>
+        <Text allowFontScaling={false} style={h.initial}>S</Text>
+        <View style={h.flag}>
+          {[0, 1, 2, 3, 4, 5, 6, 7].map(i => (
+            <View key={i} style={{ width: 4, height: 8, backgroundColor: i % 2 ? "#152958" : "#E8F4FF" }}>
+              <View style={{ height: 4, backgroundColor: i % 2 ? "#E8F4FF" : "#152958" }} />
+            </View>
+          ))}
+        </View>
+      </View>
+    );
+  }
+  return (
+    <View testID="room-mark-pavilion" style={h.lantern}>
+      <View style={h.cap} />
+      <LinearGradient
+        colors={["#B6452E", "#FF9753", "#FFDE88", "#FF9753", "#B6452E"]}
+        start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={h.glass}
+      >
+        <View style={h.rib} />
+      </LinearGradient>
+      <View style={h.cap} />
+      <View style={h.tassel} />
+    </View>
+  );
+}
+
 function RoomBadge({ room, large = false }: { room: RoomSnapshot["room"]; large?: boolean }) {
   const tone = useRoomTone();
+  const scene = tone.key;
   const Badge = room.is_private ? Lock : Home;
   const size = large ? 60 : 34;
-  const radius = large ? 17 : tone.key === "slipstream" ? 5 :
-    tone.key === "pavilion" || tone.key === "peachfm" ? 17 : 10;
+  const radius = scene === "slipstream" ? 4 :
+    scene === "pavilion" || scene === "peachfm" ? size / 2 : large ? 17 : 10;
   const badge = large ? 24 : 16;
+  const customMark = !room.cover_url?.trim() &&
+    (scene === "pavilion" || scene === "peachfm" || scene === "slipstream");
   return (
     <View pointerEvents="none" accessible={false} style={{ marginRight: large ? 5 : 2, width: size + 2, flexShrink: 0 }}>
       <LinearGradient
@@ -25,27 +65,27 @@ function RoomBadge({ room, large = false }: { room: RoomSnapshot["room"]; large?
         start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
         style={{ padding: 1, borderRadius: radius + 1 }}
       >
-        <RoomPhoto uri={room.cover_url} category={room.category} size={size} borderRadius={radius} />
+        {customMark ? (
+          <View style={[h.center, { width: size, height: size }]}>
+            <View style={large ? { transform: [{ scale: size / 34 }] } : undefined}>
+              <StationMark scene={scene} />
+            </View>
+          </View>
+        ) : <RoomPhoto uri={room.cover_url} category={room.category} size={size} borderRadius={radius} />}
       </LinearGradient>
-      <View style={[h.badge, {
-        width: badge, height: badge, borderRadius: badge / 2,
-        borderColor: tone.base, backgroundColor: tone.accent,
-      }]}>
-        <Badge size={large ? 15 : 10} color={tone.onAccent} strokeWidth={2.6} />
-      </View>
+      {(room.is_private || scene === "pavilion" || large) && (
+        <View style={[h.badge, h.center, {
+          width: badge, height: badge, borderRadius: badge / 2,
+          borderColor: tone.base, backgroundColor: tone.accent,
+        }]}>
+          <Badge size={large ? 15 : 10} color={tone.onAccent} strokeWidth={2.6} />
+        </View>
+      )}
     </View>
   );
 }
 
-export const RoomHeader = memo(function RoomHeader({
-  snapshot,
-  onBack,
-  onShare,
-  onMore,
-  onAudience,
-  onHost,
-  onProfile,
-}: {
+type HeaderProps = {
   snapshot: RoomSnapshot;
   onBack: () => void;
   onShare?: () => void;
@@ -53,159 +93,229 @@ export const RoomHeader = memo(function RoomHeader({
   onAudience: () => void;
   onHost: () => void;
   onProfile?: () => void;
-}) {
+  onSupporters?: () => void;
+  hearts?: number | null;
+  giftCoins?: number | null;
+  compact?: boolean;
+  width?: number;
+  fontScale?: number;
+};
+
+function shortCount(value: number) {
+  if (value < 1000) return String(value);
+  // Never inflate a count at a unit boundary. The full value is read aloud.
+  const [unit, scale] = value >= 1e9 ? ["B", 1e9] as const :
+    value >= 1e6 ? ["M", 1e6] as const : ["K", 1e3] as const;
+  return String(Math.floor(value / (scale / 10)) / 10) + unit;
+}
+
+export const RoomHeader = memo(function RoomHeader({
+  snapshot, onBack, onShare, onMore, onAudience, onHost, onProfile, onSupporters,
+  hearts, giftCoins, compact = false, width = 390, fontScale = 1,
+}: HeaderProps) {
   const tone = useRoomTone();
-  const host = snapshot.members.find((member) => member.user_id === snapshot.room.created_by);
+  const { room, members, settings } = snapshot;
+  const host = members.find((member) => member.user_id === room.created_by);
   const jade = tone.key === "pavilion";
   const peach = tone.key === "peachfm";
   const race = tone.key === "slipstream";
-  const controls = peach ? "#50311C" : tone.light;
+  const controls = peach ? "#472915" : tone.light;
   const ink = peach ? "#402411" : tone.text;
-  // Show listeners only, speakers already have portraits on stage.
-  const listeners = snapshot.members
-    .filter((member) => member.seat_number == null && member.profiles?.avatar_url)
-    .slice(0, 2);
+  const narrow = width < 345 || fontScale > 1.3;
+  const showPhotos = !narrow && members.length < 100 && (!onShare || width >= 404);
+  const listeners = showPhotos
+    ? members.filter(member => member.seat_number == null && member.profiles?.avatar_url?.trim()).slice(0, 2)
+    : [];
   const metadata = [
-    snapshot.room.room_id != null ? `ID ${snapshot.room.room_id}` : "Voice room",
-    snapshot.room.language_code ? String(snapshot.room.language_code).toUpperCase() : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+    room.room_id != null ? `ID ${room.room_id}` : "Voice room",
+    room.language_code ? String(room.language_code).toUpperCase() : null,
+  ].filter(Boolean).join(" · ");
+  const announcement = String(settings?.announcement ?? "").trim();
+  const hasCoins = giftCoins != null && Number.isFinite(giftCoins) && giftCoins > 0;
+  const hasHearts = settings?.allow_reactions !== false && hearts != null && Number.isFinite(hearts) && hearts > 0;
+  // Hearts are already visible on the dock. A first tap alone must not make
+  // the header taller or push the speakers out from under a listener's finger.
+  const showScore = !!onSupporters && tone.key !== "quiet" && (hasCoins || !!announcement);
+  const strip = !compact && (!!announcement || showScore);
+  const stripSkin = {
+    backgroundColor: peach ? "#FFF1D8F5" : tone.base + "D9",
+    borderColor: peach ? "#A35C3D80" : tone.edge,
+    borderRadius: race ? 4 : peach ? 10 : 20,
+  };
   return (
-    <View testID="room-header" style={h.root}>
-      <View style={[h.primary, peach ? h.radio : race ? h.race : jade ? h.jade : undefined]}>
-        <IconButton
-          icon={ChevronDown}
-          color={controls}
-          label="Minimize room and keep listening"
-          onPress={onBack}
-        />
+    <View testID="room-header" style={[h.root, narrow && { paddingHorizontal: 6 }]}>
+      <View style={[h.primary, peach ? h.radio : undefined]}>
+        <View style={[h.center, !peach && !race && { backgroundColor: tone.base + "9E", borderRadius: 22 }]}>
+          {race && <View pointerEvents="none" style={h.raceBack} />}
+          <IconButton
+            icon={ChevronDown} color={race ? "#102147" : controls}
+            label="Minimize room and keep listening" onPress={onBack}
+          />
+        </View>
         <Pressable
           testID="room-identity"
-          accessibilityLabel={`${snapshot.room.name}${snapshot.room.is_private ? ", private room" : ""}${host?.profiles.display_name ? ", hosted by " + host.profiles.display_name : ""}. ${onProfile ? "Open room profile" : "View host"}`}
+          accessibilityLabel={`${room.name}${room.is_private ? ", private room" : ""}${host?.profiles?.display_name ? ", hosted by " + host.profiles.display_name : ""}. ${onProfile ? "Open room profile" : "View host"}. ${metadata}`}
           accessibilityHint={onProfile ? "Long press to view the host." : undefined}
           accessibilityRole="button"
           onPress={onProfile ?? onHost}
           onLongPress={onProfile ? onHost : undefined}
           style={({ pressed }) => [
-            h.identity,
-            { backgroundColor: tone.base + "CC", borderColor: tone.edge, opacity: pressed ? 0.72 : 1 },
+            h.identity, { backgroundColor: tone.base + "CE", borderColor: tone.edge, opacity: pressed ? 0.72 : 1 },
             peach ? h.radioIdentity : race ? h.raceIdentity : jade ? h.jadeIdentity : undefined,
+            narrow && { gap: 4, paddingLeft: 2, paddingRight: race ? 10 : 2 },
           ]}
         >
-          <RoomBadge room={snapshot.room} />
+          <RoomBadge room={room} />
           <View style={h.copy}>
-            <Text numberOfLines={2} style={[
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[
               h.title, { color: ink }, race ? h.visor : peach ? h.dial : jade ? h.inscription : undefined,
             ]}>
-              {snapshot.room.name}
+              {room.name}
             </Text>
-            <View style={h.frequency}>
-              {peach && <View pointerEvents="none" style={h.radioDot} />}
-              <Text numberOfLines={1} style={[h.metadataText, { color: peach ? "#754124" : tone.muted }]}>
-                {metadata}
-              </Text>
-            </View>
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.5} style={[h.metadataText, { color: peach ? "#754124" : tone.muted }, race && h.serial]}>
+              {metadata}
+            </Text>
           </View>
           {race && <View pointerEvents="none" style={h.racingStripe} />}
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${snapshot.members.length} ${snapshot.members.length === 1 ? "person" : "people"}, open audience`}
+          accessibilityLabel={`${members.length} ${members.length === 1 ? "person" : "people"}, open audience`}
           onPress={onAudience}
-          style={({ pressed }) => [h.audience, { opacity: pressed ? 0.65 : 1 }]}
+          style={({ pressed }) => [h.center, h.hit, pressed && h.pressed]}
         >
-          {listeners.length && !onShare && snapshot.members.length < 100 ? (
-            <View accessible={false} pointerEvents="none" style={{ flexDirection: "row" }}>
-              {listeners.map((member, index) => (
-                <View
-                  key={member.user_id}
-                  style={{
-                    marginLeft: index ? -8 : 0,
-                    borderRadius: 14,
-                    borderWidth: 1.5,
-                    borderColor: tone.panel,
-                    backgroundColor: tone.panel,
-                  }}
-                >
-                  <Avatar name={member.profiles.display_name} uri={member.profiles.avatar_url} size={24} />
-                </View>
-              ))}
-            </View>
-          ) : (
-            <Users size={19} color={controls} accent={peach ? "#AB350F" : tone.accent} />
-          )}
-          <Text numberOfLines={1} style={[h.audienceText, { color: ink }]}>
-            {snapshot.members.length}
-          </Text>
+          <View style={[
+            h.audience, !peach && { backgroundColor: tone.base + "BF" }, race && { borderRadius: 5 },
+            narrow && { flexDirection: "column", gap: 0, paddingVertical: 2, maxWidth: 55 },
+          ]}>
+            {listeners.length > 0 ? (
+              <View accessible={false} pointerEvents="none" style={h.faces}>
+                {listeners.map((member, index) => (
+                  <View key={member.user_id} style={[
+                    h.listener, { marginLeft: index ? -10 : 0, borderColor: peach ? "#FFF1D4" : tone.base },
+                  ]}>
+                    <Avatar name={member.profiles.display_name || "Listener"} uri={member.profiles.avatar_url} size={22} />
+                  </View>
+                ))}
+              </View>
+            ) : <Users size={19} color={controls} accent={peach ? "#AB350F" : tone.accent} />}
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.5} style={[h.count, { color: ink }]}>{shortCount(members.length)}</Text>
+          </View>
         </Pressable>
-        {onShare ? (
-          <IconButton icon={Share2} color={controls} label="Share room" onPress={onShare} />
-        ) : null}
-        <IconButton icon={MoreHorizontal} color={controls} label="More room controls" onPress={onMore} />
+        <View style={[h.actions, !peach && { backgroundColor: tone.base + "9E", borderRadius: race ? 6 : 22 }]}>
+          {onShare && <IconButton icon={Share2} color={controls} label="Share room" onPress={onShare} />}
+          <IconButton icon={MoreHorizontal} color={controls} label="More room controls" onPress={onMore} />
+        </View>
       </View>
+      {strip && (
+        <View style={h.strip}>
+          {showScore && (
+            <Pressable
+              testID="room-score"
+              accessibilityRole="button"
+              accessibilityLabel={hasCoins ? `Top supporters. Room gifts worth ${giftCoins.toLocaleString()} coins` : "Top supporters"}
+              onPress={onSupporters}
+              style={({ pressed }) => [h.hit, h.center, h.supporters, pressed && h.pressed]}
+            >
+              <View style={[h.tag, stripSkin]}>
+                <Crown size={18} color={peach ? "#9C4317" : tone.accent} />
+                <Text numberOfLines={1} style={[h.count, { color: ink }]}>
+                  {hasCoins ? shortCount(giftCoins) : narrow ? "Ranks" : "Supporters"}
+                </Text>
+                <ChevronRight size={13} color={controls} />
+              </View>
+            </Pressable>
+          )}
+          {announcement ? (
+            <Pressable
+              testID="room-welcome" accessibilityRole="button"
+              accessibilityLabel={`From the host. ${announcement}`}
+              accessibilityHint={onProfile ? "Open room profile" : "View host"}
+              onPress={onProfile ?? onHost}
+              style={({ pressed }) => [h.hit, h.copy, h.welcome, pressed && h.pressed]}
+            >
+              <View style={[h.tag, stripSkin]}>
+                <Bell size={16} color={peach ? "#963D17" : tone.accent} />
+                <Text numberOfLines={1} style={[h.welcomeText, { color: ink }]}>{announcement}</Text>
+                <ChevronRight size={14} color={controls} />
+              </View>
+            </Pressable>
+          ) : hasHearts && (
+            <View accessible accessibilityLabel={`${hearts.toLocaleString()} hearts for this room`} style={[h.tag, stripSkin]}>
+              <Heart color={peach ? "#B23422" : "#FFB9C9"} size={16} />
+              <Text numberOfLines={1} style={[h.count, { color: ink }]}>{shortCount(hearts)}</Text>
+            </View>
+          )}
+        </View>
+      )}
     </View>
   );
 });
 
 const h = StyleSheet.create({
-  root: { paddingHorizontal: 6, paddingTop: 2, paddingBottom: 2 },
-  primary: { flexDirection: "row", alignItems: "center", gap: 1, minHeight: 46 },
-  jade: { backgroundColor: "#002530BF", borderRadius: 27 },
-  jadeIdentity: { backgroundColor: "#052D35DF", borderColor: "#E8C387B8", borderRadius: 24 },
-  inscription: { letterSpacing: 0.15, color: "#FFEDC3" },
+  root: { paddingHorizontal: 9, paddingTop: 2, paddingBottom: 2 },
+  primary: { flexDirection: "row", alignItems: "center", gap: 3, minHeight: 44 },
+  center: { alignItems: "center", justifyContent: "center" },
+  hit: { minHeight: 44, minWidth: 44 },
+  pressed: { opacity: 0.68 },
+  jadeIdentity: { backgroundColor: "#032434DA", borderColor: "#E8C387B8", borderRadius: 32 },
+  inscription: { fontFamily: Platform?.OS === "ios" ? "Georgia" : "serif", color: "#FFEEC3", fontSize: 16 },
+  lantern: { backgroundColor: "#06424B", width: 34, height: 34, borderRadius: 17, alignItems: "center", paddingTop: 5 },
+  cap: { width: 10, height: 2, borderRadius: 1, backgroundColor: "#F5C771" },
+  glass: { height: 17, width: 19, borderRadius: 7, alignItems: "center", borderWidth: 1, borderColor: "#F4AB59" },
+  rib: { height: 15, width: 9, borderWidth: 1, borderColor: "#99412873", borderRadius: 4 },
+  tassel: { width: 2, height: 5, backgroundColor: "#FF7D4F" },
   radio: {
-    backgroundColor: "#FFF0D0", borderRadius: 16, borderWidth: 1,
-    borderColor: "#9E5731", borderBottomWidth: 3, borderTopColor: "#FFF8EE",
+    backgroundColor: "#FFF1D4", borderRadius: 16, borderBottomWidth: 2, borderBottomColor: "#A25C35",
   },
-  radioIdentity: { backgroundColor: "transparent", borderColor: "transparent" },
-  radioDot: { width: 5, height: 5, borderRadius: 3, marginRight: 4, marginTop: 2, backgroundColor: "#CE4A20" },
-  frequency: { flexDirection: "row", alignItems: "center" },
-  dial: { fontWeight: "800", letterSpacing: -0.3 },
-  race: {
-    backgroundColor: "#08142BEB", borderTopLeftRadius: 12, borderBottomRightRadius: 12,
-    borderTopWidth: 1, borderTopColor: "#678ACE",
+  radioIdentity: { backgroundColor: "transparent", borderColor: "transparent", paddingHorizontal: 1 },
+  station: {
+    width: 34, height: 34, borderRadius: 17, backgroundColor: "#CD491F", borderWidth: 2, borderColor: "#FFF7DC",
+    alignItems: "center", justifyContent: "center", transform: [{ rotate: "-10deg" }],
   },
-  raceIdentity: { backgroundColor: "#172951", borderRadius: 4, borderColor: "#425F96", paddingRight: 10 },
+  fm: { color: "#FFF4D5", fontSize: 15, fontWeight: "900", letterSpacing: -1, includeFontPadding: false },
+  dial: { fontWeight: "800", letterSpacing: -0.5 },
+  raceBack: {
+    position: "absolute", backgroundColor: "#DFECFF", top: 0, left: 0, right: -5, bottom: 0,
+    transform: [{ skewX: "-12deg" }], borderLeftWidth: 3, borderColor: "#BCD6FF",
+  },
+  raceIdentity: { backgroundColor: "#162651", borderRadius: 2, borderColor: "#314D82", paddingRight: 13 },
   racingStripe: {
-    position: "absolute", right: 3, top: 2, bottom: 2, width: 4,
-    backgroundColor: "#C9FB43", transform: [{ skewX: "-9deg" }],
+    position: "absolute", right: 0, top: -1, bottom: -1, width: 7, borderLeftWidth: 1, borderLeftColor: "#A4D7FF",
+    backgroundColor: "#4285FA", transform: [{ skewX: "-12deg" }],
   },
-  visor: { fontStyle: "italic", fontWeight: "900", letterSpacing: 0.25 },
+  visor: {
+    fontFamily: Platform?.OS === "ios" ? "AvenirNextCondensed-BoldItalic" : "sans-serif-condensed",
+    fontStyle: "italic", fontWeight: "900", letterSpacing: 0.15, textTransform: "uppercase",
+  },
+  serial: { letterSpacing: 0.65 },
+  track: { width: 34, height: 34, borderRadius: 3, overflow: "hidden", backgroundColor: "#C7FC47", alignItems: "center" },
+  initial: { fontSize: 22, lineHeight: 26, fontWeight: "900", fontStyle: "italic", color: "#102147", includeFontPadding: false },
+  flag: { flexDirection: "row" },
   identity: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 44,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-    paddingHorizontal: 5,
-    paddingVertical: 4,
-    borderRadius: 16,
-    borderWidth: 1,
+    flex: 1, minWidth: 0, minHeight: 44, flexDirection: "row", alignItems: "center", gap: 7,
+    paddingHorizontal: 4, paddingVertical: 3, borderRadius: 16, borderWidth: 1,
   },
-  badge: {
-    position: "absolute",
-    bottom: -3,
-    right: -3,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  badge: { position: "absolute", bottom: -3, right: -3, borderWidth: 1 },
   copy: { flex: 1, minWidth: 0 },
-  title: { fontSize: 15, fontWeight: "700", letterSpacing: -0.15 },
-  metadataText: { fontSize: 11, marginTop: 2, flexShrink: 1 },
+  title: { fontSize: 17, fontWeight: "700", letterSpacing: -0.15, includeFontPadding: false },
+  metadataText: { fontSize: 11, marginTop: 1, fontWeight: "500", includeFontPadding: false },
+  actions: { flexDirection: "row", alignItems: "center" },
   audience: {
-    minWidth: 44,
-    maxWidth: 82,
-    minHeight: 44,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 4,
-    paddingHorizontal: 4,
+    maxWidth: 86, minHeight: 34, borderRadius: 20, paddingHorizontal: 5,
+    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4,
   },
-  audienceText: { fontSize: 12, lineHeight: 15, fontWeight: "700", flexShrink: 1 },
+  count: { fontSize: 13, fontWeight: "700", fontVariant: ["tabular-nums"], flexShrink: 1, includeFontPadding: false },
+  faces: { flexDirection: "row", alignItems: "center" },
+  listener: { borderWidth: 1, borderRadius: 16 },
+  strip: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6, paddingHorizontal: 2 },
+  tag: {
+    flexDirection: "row", alignItems: "center", gap: 5, paddingVertical: 5, paddingHorizontal: 9,
+    minHeight: 28, borderWidth: 1, maxWidth: "100%",
+  },
+  supporters: { maxWidth: "45%" },
+  welcome: { alignItems: "flex-start", justifyContent: "center" },
+  welcomeText: { flexShrink: 1, fontSize: 13, fontWeight: "500", includeFontPadding: false },
 });
 
 type RoomProfileProps = {
@@ -216,6 +326,7 @@ type RoomProfileProps = {
   onPerson: (person: RoomPerson) => void;
   onAudience: () => void;
   onSpeakers: () => void;
+  onAdmins?: () => void;
   onSupporters: () => void;
   onShare?: () => void;
   onEdit?: () => void;
@@ -224,7 +335,7 @@ type RoomProfileProps = {
 // Read only the admitted room snapshot. In particular, admin assignments do
 // not establish presence, and a muted seat still belongs to the stage.
 export function RoomProfile({
-  snapshot, viewerId, hearts, onHost, onPerson, onAudience, onSpeakers, onSupporters, onShare, onEdit,
+  snapshot, viewerId, hearts, onHost, onPerson, onAudience, onSpeakers, onAdmins, onSupporters, onShare, onEdit,
 }: RoomProfileProps) {
   const tone = useRoomTone();
   const { width, fontScale } = useWindowDimensions();
@@ -252,7 +363,7 @@ export function RoomProfile({
   return (
     <View testID="room-profile" style={p.content}>
       <LinearGradient
-        colors={quiet ? [tone.panel, tone.panel] : [tone.panel, "#3A233E", "#231828"]}
+        colors={quiet ? [tone.panel, tone.panel] : [tone.panel, tone.lift, tone.base]}
         start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.9 }}
         style={[p.hero, { borderColor: tone.edge }]}
       >
@@ -315,6 +426,14 @@ export function RoomProfile({
           <Text style={[p.label, { color: tone.talk }]}>{speakers.length} on mic</Text>
           <ChevronRight color={tone.talk} size={15} />
         </Pressable>
+        {onAdmins && (
+          <Pressable accessibilityRole="button" accessibilityLabel="Room admins" onPress={onAdmins}
+            style={({ pressed }) => [p.link, pressed && p.pressed]}>
+            <Shield color={tone.light} accent={tone.accent} size={17} />
+            <Text style={[p.label, { color: tone.text }]}>Admins</Text>
+            <ChevronRight color={tone.muted} size={15} />
+          </Pressable>
+        )}
       </View>
       {guests.length > 0 ? (
         <View style={p.people}>

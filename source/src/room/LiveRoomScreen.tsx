@@ -13,6 +13,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+import { Crown, Users, Share2, Sparkles, Radio, Home } from "../components/VoiceIcons";
 import { StatusBar } from "expo-status-bar";
 import { useFocusEffect, useIsFocused } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -22,7 +23,6 @@ import { useAuth } from "../context/AuthContext";
 import { RoomAdmission, RoomAccessPanel } from "../components/RoomAccessPanel";
 import { RoomShareSheet } from "../components/RoomShareSheet";
 import { RoomEditor } from "../components/RoomEditor";
-import { Bell, ChevronRight } from "../components/VoiceIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LiveRoomBackdrop, getRoomStyle } from "../components/LiveRoomBackdrop";
 import { RoomGamePanel } from "../components/RoomGamePanel";
@@ -168,6 +168,15 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
     }, [live.setVisible, live.enter, route.params.roomId, route.params.shareOpenKey]),
   );
   const snapshot = live.snapshot?.room.id === route.params.roomId ? live.snapshot : null;
+  // Once a host closes games, a stale invitation or open panel must not
+  // reappear when games are allowed again.
+  useEffect(() => {
+    if (snapshot?.room.games_enabled === false) {
+      setGames(false);
+      setActivityOpen(false);
+      setPartyChoice(undefined);
+    }
+  }, [snapshot?.room.games_enabled, route.params.roomId]);
   const completeBackgroundReset = useCallback(() => {
     navigation.setParams({ resetBackground: undefined });
   }, [navigation]);
@@ -188,7 +197,7 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
   const giftPlayback = effects.gifts && !quiet && roomInFront;
   // Suppress effects at the queue boundary. Disabling playback clears pending
   // gifts without stopping social updates or changing anyone's entitlements.
-  const social = useRoomSocial(route.params.roomId, uid, !!snapshot && live.session.admitted, giftPlayback);
+  const social = useRoomSocial(route.params.roomId, uid, !!snapshot && live.session.admitted, giftPlayback, live.session.visitId);
   const openActivity = (key: ActivityKey) => {
     if (snapshot?.room.games_enabled === false) return;
     Keyboard.dismiss();
@@ -302,8 +311,10 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
       </View>
     );
   const tone = getRoomTone(snapshot.room.theme_key, snapshot.room.background_url, quiet, snapshot.room.style_key);
-  const announcement = String(snapshot.settings?.announcement ?? "").trim();
-  // Fit a third row and a short welcome on a typical phone. On smaller
+  const tileWidth = fontScale >= 1.8 ? "100%" as const
+    : fontScale > 1.15 || screenWidth < 345 ? "50%" as const : "33.33%" as const;
+  const gamesAbove = !quiet && !keyboard && snapshot.room.games_enabled !== false;
+  // Fit a third row on a typical phone. On smaller
   // screens the stage scrolls independently so chat stays in reach.
   const manySeats = Number(snapshot.room.seat_count) > 9;
   const stageShare = fontScale >= 1.5 ? 0.34 : manySeats ? 0.53 : 0.46;
@@ -407,6 +418,12 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
         >
           <RoomHeader
             snapshot={snapshot}
+            width={screenWidth}
+            fontScale={fontScale}
+            hearts={social.total}
+            giftCoins={social.giftCoins}
+            onSupporters={() => selectPanel("supporters")}
+            compact={keyboard || screenHeight < 630}
             onBack={back}
             onShare={stageInvite ? undefined : shareRoom}
             onMore={() => selectPanel("more")}
@@ -482,33 +499,6 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
                   showsVerticalScrollIndicator={manySeats}
                   indicatorStyle="white"
                 >
-                  {announcement ? (
-                    <Pressable
-                      testID="room-welcome"
-                      accessibilityRole="button"
-                      accessibilityLabel={`From the host. ${announcement}`}
-                      accessibilityHint="Open room profile"
-                      onPress={() => selectPanel("info")}
-                      style={({ pressed }) => ({
-                        flexDirection: "row",
-                        alignItems: "center",
-                        gap: 9,
-                        marginHorizontal: 13,
-                        marginTop: 4,
-                        minHeight: 44,
-                        paddingHorizontal: 12,
-                        paddingVertical: 8,
-                        borderRadius: 15,
-                        backgroundColor: (pressed ? tone.panel : tone.base) + "D1",
-                      })}
-                    >
-                      <Bell size={16} color={tone.accent} />
-                      <Text numberOfLines={1} style={{ flex: 1, color: tone.text, fontSize: 13 }}>
-                        {announcement}
-                      </Text>
-                      <ChevronRight size={15} color={tone.muted} />
-                    </Pressable>
-                  ) : null}
                   <MicSeatGrid
                     visible={live.visible}
                     viewerId={uid}
@@ -542,8 +532,14 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
                 </ScrollView>
               ) : null}
             </RoomJoinEvent>
-            {!quiet && !keyboard && snapshot.room.games_enabled !== false ? (
-              <RoomActivityTiles key={snapshot.room.id} enabled foldable onActivity={openActivity} />
+            {gamesAbove ? (
+              <RoomActivityTiles
+                key={snapshot.room.id}
+                enabled
+                foldable
+                onActivity={openActivity}
+                onScene={host ? () => selectPanel("settings") : undefined}
+              />
             ) : null}
             {showGift && social.giftEvents[0] ? (
               <View
@@ -588,6 +584,7 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
               key={`chat:${snapshot.room.id}:${uid}:${live.session.visitId ?? "joining"}`}
               visible={roomInFront}
               quiet={quiet}
+              giftReceipts={social.giftReceipts}
               identities={social.identities}
               roomId={snapshot.room.id}
               visitId={live.session.visitId}
@@ -596,7 +593,8 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
               renderComposer={(composer, hasDraft) => (
                 <RoomActionBar
                   composer={composer}
-                  expanded={screenWidth < 382 || fontScale >= 1.15 || hasDraft}
+                  gamesAbove={gamesAbove}
+                  expanded={screenWidth < 352 || fontScale >= 1.25 || hasDraft || (!gamesAbove && screenWidth < 396)}
                   reactionControl={
                     <RoomReactionLayer
                       roomId={snapshot.room.id}
@@ -606,7 +604,10 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
                       onBurst={onHeartBurst}
                     />
                   }
-                  onGift={() => setGift(true)}
+                  onGift={() => {
+                    setRecipient(null);
+                    setGift(true);
+                  }}
                   onGames={() => openActivity("games")}
                   onMore={() => selectPanel("more")}
                 />
@@ -691,28 +692,16 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
       >
         {panel === "more" ? (
           <>
-            <View style={{ flexDirection: "row", gap: 8 }}>
-              <View style={{ flex: 1 }}>
-                <Action label="Share room" onPress={shareRoom} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Action label="People" onPress={() => setPanel("audience")} />
-              </View>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", marginHorizontal: -3, marginBottom: 8 }}>
+              <Action label="Share room" tile={{caption:"Share", icon:Share2, width: tileWidth}} onPress={shareRoom} />
+              <Action label="People" tile={{caption:"People", icon:Users, width: tileWidth}} onPress={() => setPanel("audience")} />
+              <Action label="Top supporters" tile={{caption:"Top fans", icon:Crown, width: tileWidth}} onPress={() => setPanel("supporters")} />
+              <Action label="My frames & entrances" tile={{caption:"My looks", icon:Sparkles, width: tileWidth}}
+                onPress={() => { setPanel(null); navigation.navigate("Cosmetics"); }} />
+              <Action label="Preview entrances" tile={{caption:"Entrances", icon:Radio, width: tileWidth}}
+                onPress={() => { setPanel(null); navigation.navigate("Cosmetics", { showEntrances: true }); }} />
+              <Action label="Room information" tile={{caption:"Room info", icon:Home, width: tileWidth}} onPress={() => setPanel("info")} />
             </View>
-            <Action
-              label="My frames & entrances"
-              onPress={() => {
-                setPanel(null);
-                navigation.navigate("Cosmetics");
-              }}
-            />
-            <Action
-              label="Preview entrances"
-              onPress={() => {
-                setPanel(null);
-                navigation.navigate("Cosmetics", { showEntrances: true });
-              }}
-            />
             {host ? <Action label="Themes & room settings" onPress={() => setPanel("settings")} /> : null}
             <Action
               label={quiet ? "Turn off Quiet view" : "Turn on Quiet view"}
@@ -721,12 +710,9 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
                 setPanel(null);
               }}
             />
-            <Text style={s.muted}>
-              Quiet view hides backgrounds, frames, entrances, floating hearts, gift effects and game shortcuts on this
-              device. You can still chat, play and use the mic.
+            <Text style={[s.muted, { marginHorizontal: 4, marginBottom: 8 }]}>
+              Quiet view hides artwork and effects on this device. Voice, chat and games stay available.
             </Text>
-            <Action label="Top supporters" onPress={() => setPanel("supporters")} />
-            <Action label="Room information" onPress={() => setPanel("info")} />
             {snapshot.settings?.music_enabled ? (
               <Action label="Music & audio" onPress={() => setPanel("music")} />
             ) : null}
@@ -760,6 +746,7 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
             />
             <Action
               label="Leave room"
+              danger
               onPress={() => {
                 setPanel(null);
                 live.leave();
@@ -833,6 +820,7 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
             onSupporters={() => selectPanel("supporters")}
             onShare={!snapshot.room.is_private || host || ["owner", "super_admin"].includes(profile?.role ?? "")
               ? shareRoom : undefined}
+            onAdmins={host ? () => selectPanel("admins") : undefined}
             onEdit={host ? () => selectPanel("settings") : undefined}
           />
         ) : null}
@@ -908,10 +896,14 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
         crystalBalance={wallet?.crystals ?? 0}
         official={!!profile?.unlimited_system_spend}
         enabled={snapshot.room.gifts_enabled !== false}
-        onClose={() => setGift(false)}
+        onClose={() => {
+          setGift(false);
+          setRecipient(null);
+        }}
         onRetry={() => void loadCatalog()}
         onRecharge={() => {
           setGift(false);
+          setRecipient(null);
           navigation.navigate("Recharge");
         }}
         onSend={async (g, to, quantity) => {
@@ -934,6 +926,7 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
             system: result.system_spend,
           });
           setGift(false);
+          setRecipient(null);
           await refreshAccount();
         }}
       />

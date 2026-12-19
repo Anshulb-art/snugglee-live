@@ -4,14 +4,15 @@ import { useRoomBubbles } from "./useRoomBubbles";
 import { ListenerReactions, ReactionPicker, pipStickerFor } from "./RoomReactions";
 import { useRoomTone } from "./RoomTone";
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, AppState, FlatList, Platform, Pressable, Text, TextInput, View } from "react-native";
+import { AppState, FlatList, Keyboard, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { Avatar } from "../components/Avatar";
 import { Send, X } from "../components/VoiceIcons";
 import { supabase } from "../services/supabase";
 import { useAuth } from "../context/AuthContext";
 import { useRoomTranslation } from "../hooks/useRoomTranslation";
+import type { RoomGiftReceipt } from "../hooks/useRoomSocial";
 import { useLiveRoom } from "./LiveRoomProvider";
-import { IconButton, roomStyles as s } from "./RoomSurface";
+import { IconButton, Sheet, roomStyles as s } from "./RoomSurface";
 import { RoomPerson } from "./api";
 type Message = {
   id: string;
@@ -23,13 +24,27 @@ type Message = {
     display_name: string;
     username?: string;
     public_id?: number;
-    avatar_url?: string;
+    avatar_url?: string | null;
     role?: string;
     verified?: boolean;
   };
 };
+type ReceiptLine = { id: string; created_at: string; receipt: string };
 const messageFields =
   "id,user_id,body,created_at,reply_to,profiles!room_messages_user_id_fkey(display_name,username,public_id,avatar_url,role,verified)";
+
+// Keep portraits still in the feed, even when the frame animates on a seat.
+// Load the renderer only when the server has actually returned a frame.
+function FramedPortrait({ sku, children }: { sku: string; children: React.ReactNode }) {
+  const { AnimatedSeatFrame, resolveFrameVariant } =
+    require("../components/AvatarFrame") as typeof import("../components/AvatarFrame");
+  return (
+    <AnimatedSeatFrame variant={resolveFrameVariant(sku)} motionEnabled={false} size={16}>
+      {children}
+    </AnimatedSeatFrame>
+  );
+}
+
 export const ChatMessage = memo(function ChatMessage({
   message,
   translation,
@@ -44,6 +59,7 @@ export const ChatMessage = memo(function ChatMessage({
   host = false,
   roomAdmin = false,
   glass = false,
+  frame,
 }: {
   level?: number;
   hostLevel?: number;
@@ -52,6 +68,7 @@ export const ChatMessage = memo(function ChatMessage({
   host?: boolean;
   roomAdmin?: boolean;
   glass?: boolean;
+  frame?: string;
   message: Message;
   translation?: string;
   onProfile: () => void;
@@ -81,6 +98,24 @@ export const ChatMessage = memo(function ChatMessage({
     : jade ? (host ? "#FFE0A2" : "#A7F9DF")
     : race ? (host ? "#CEFF52" : "#8AD9FF")
     : vip ? tone.accent : tone.light;
+  const portrait = (
+    <Avatar
+      name={message.profiles.display_name}
+      uri={message.profiles.avatar_url}
+      verified={message.profiles.verified}
+      size={26}
+    />
+  );
+  const longName = message.profiles.display_name.length > 22;
+  const sender = (
+    <Text
+      onPress={onProfile}
+      numberOfLines={longName ? 1 : undefined}
+      style={{ color: byline, fontSize: 14, fontWeight: "700", fontStyle: race ? "italic" : "normal" }}
+    >
+      {message.profiles.display_name}
+    </Text>
+  );
   return (
     <Pressable
       accessible
@@ -95,27 +130,27 @@ export const ChatMessage = memo(function ChatMessage({
       accessibilityHint={`${identity ? identity + ". " : ""}Open member profile. Long press for reply, translation and member options`}
       style={{
         alignSelf: "flex-start",
-        maxWidth: "92%",
+        maxWidth: "90%",
         minHeight: 44,
         justifyContent: "center",
-        paddingVertical: 7,
-        paddingLeft: 8,
-        paddingRight: 12,
+        paddingVertical: frame ? 3 : 5,
+        paddingLeft: frame ? 3 : 5,
+        paddingRight: 13,
         marginHorizontal: 12,
         marginVertical: 2,
-        borderRadius: race ? 4 : 19,
-        borderTopRightRadius: jade ? 3 : race ? 4 : 19,
-        borderTopLeftRadius: peach ? 3 : race ? 4 : 19,
-        borderBottomRightRadius: race ? 15 : 19,
-        backgroundColor: glass ? "#371F49F2" : peach ? "#FFF2D4" : race ? "#091333ED" : jade ? "#04282DEF" : tone.base + "D9",
-        borderColor: glass ? "#D5A76F" : peach ? "#FFE6C0" : jade ? "#E3CC8977" : vip ? tone.edge : tone.accent + "1F",
+        borderRadius: race ? 4 : 21,
+        borderTopRightRadius: jade ? 3 : race ? 4 : 21,
+        borderTopLeftRadius: peach ? 3 : race ? 4 : 21,
+        borderBottomRightRadius: race ? 16 : 21,
+        backgroundColor: glass ? "#371F49F2" : peach ? "#FFF2D4F0" : race ? "#071332DA" : jade ? "#03272CE0" : tone.base + "D5",
+        borderColor: glass ? "#D5A76F" : peach ? "#FFE6C0" : jade ? "#E3CC8955" : vip ? tone.edge : tone.accent + "1F",
         borderWidth: 1,
         borderLeftWidth: race ? 3 : 1,
         borderLeftColor: glass ? "#D5A76F" : race ? byline : undefined,
         borderBottomWidth: peach ? 2 : 1,
         borderBottomColor: glass ? "#A87455" : peach ? "#AA6435" : undefined,
         flexDirection: "row",
-        gap: 7,
+        gap: 6,
         alignItems: "center",
       }}
     >
@@ -136,8 +171,8 @@ export const ChatMessage = memo(function ChatMessage({
           }}
         />
       )}
-      <View pointerEvents="none" accessible={false}>
-        <Avatar name={message.profiles.display_name} uri={message.profiles.avatar_url} size={28} />
+      <View pointerEvents="none" accessible={false} style={{ alignSelf: "flex-start", flexShrink: 0 }}>
+        {frame ? <FramedPortrait sku={frame}>{portrait}</FramedPortrait> : portrait}
       </View>
       <View style={{ flexShrink: 1, minWidth: 0 }}>
         {reply ? (
@@ -166,14 +201,11 @@ export const ChatMessage = memo(function ChatMessage({
             {specialty && <LevelBadge track={specialtyTrack} level={specialty} compact />}
           </View>
         )}
-        <Text style={{ color: ink, fontSize: 14, lineHeight: 21 }}>
-          <Text onPress={onProfile} style={{
-            color: byline, fontWeight: "700", fontStyle: race ? "italic" : "normal",
-          }}>
-            {message.profiles.display_name}
-          </Text>
-          {!sticker && <Text style={{ color: secondary }}>{" · "}</Text>}
-          {!sticker && message.body.split(/(@[a-zA-Z0-9_.]+)/g).map((t, i) =>
+        {(longName || !!sticker) && sender}
+        {!sticker && <Text style={{ color: ink, fontSize: 15, lineHeight: 21 }}>
+          {!longName && sender}
+          {!longName && "  "}
+          {message.body.split(/(@[a-zA-Z0-9_.]+)/g).map((t, i) =>
             t.startsWith("@") ? (
               <Text
                 key={i}
@@ -186,7 +218,7 @@ export const ChatMessage = memo(function ChatMessage({
               t
             ),
           )}
-        </Text>
+        </Text>}
         {sticker}
         {translation ? (
           <Text
@@ -212,6 +244,7 @@ export function RoomChat({
   onPerson,
   onReport,
   identities = {},
+  giftReceipts,
   trailingControl,
   renderComposer,
   visible = true,
@@ -222,6 +255,7 @@ export function RoomChat({
   trailingControl?: React.ReactNode;
   renderComposer?: (composer: React.ReactNode, hasDraft: boolean) => React.ReactNode;
   identities?: Record<string, { vip?: number }>;
+  giftReceipts?: readonly RoomGiftReceipt[];
   roomId: string;
   visitId?: string;
   startedAt: string | null;
@@ -237,14 +271,19 @@ export function RoomChat({
   const [transcript, setTranscript] = useState<{ scope: string; messages: Message[] }>(),
     [body, setBody] = useState(""),
     [reply, setReply] = useState<Message | null>(null),
+    [optionsId, setOptionsId] = useState<string>(),
+    [readThrough, setReadThrough] = useState<{ scope: string; id: string; time: number }>(),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   // Key the transcript before effects run. A prior visit must never supply
   // an author ID for a new account's badge or bubble request.
   const messages = transcript?.scope === visitScope ? transcript.messages : [];
+  const byId = useMemo(() => new Map(messages.map(message => [message.id, message])), [messages]);
+  const selected = optionsId ? byId.get(optionsId) : undefined;
+  const activeReply = reply ? byId.get(reply.id) : undefined;
   const members = useMemo(() => new Map(
     snapshot?.room?.id === roomId
-      ? snapshot.members.filter(member => !member.profiles.id || member.profiles.id === member.user_id)
+      ? snapshot.members.filter(member => member.profiles && (!member.profiles.id || member.profiles.id === member.user_id))
           .map(member => [member.user_id, member] as const)
       : [],
   ), [roomId, snapshot?.room?.id, snapshot?.members]);
@@ -252,12 +291,47 @@ export function RoomChat({
   const authors = messages.map(item => item.user_id).filter(id => members.has(id));
   const levels = useChatLevels(roomId, artScope, authors);
   const bubbleOwners = useRoomBubbles(roomId, artScope, authors);
+  const feed = useMemo((): (Message | ReceiptLine)[] => {
+    if (!giftReceipts?.length || !visitScope || !startedAt || !members.has(uid)) return messages;
+    const records = new Map<string, ReceiptLine>();
+    // The existing level lookup checks room visibility and both block
+    // directions for chat authors. Never turn a display name from the raw
+    // event stream into an identity, or make extra requests for a receipt.
+    const nameFor = (id: string) => levels.get(id) && members.get(id)?.profiles.display_name;
+    const since = Date.parse(startedAt);
+    for (const gift of giftReceipts) {
+      const { id, created_at, senderId, recipientId, quantity } = gift;
+      if (!id || !created_at || !senderId || !recipientId || !gift.giftName ||
+          !Number.isSafeInteger(quantity) || quantity <= 0 || !(Date.parse(created_at) >= since)) continue;
+      const mine = senderId === uid;
+      const sender = mine ? "You" : nameFor(senderId);
+      const recipient = recipientId === uid ? "you" : nameFor(recipientId);
+      if (!sender || (!mine && !recipient)) continue;
+      const receipt = `${sender} sent ${gift.giftName} ×${quantity}${recipient ? " to " + recipient : ""}`;
+      records.set(id, { id: "gift:" + id, created_at, receipt });
+    }
+    return records.size ? [...messages, ...records.values()]
+      .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at)) : messages;
+  }, [giftReceipts, visitScope, startedAt, members, uid, messages, levels]);
   const list = useRef<FlatList>(null),
+    input = useRef<TextInput>(null),
     pending = useRef(false),
     nearBottom = useRef(true),
     refresh = useRef<() => void>(() => {}),
     current = useRef({ roomId, uid, visitId }),
     translation = useRoomTranslation(roomId, uid, messages);
+  // Keep the last read message as an anchor. Repeated polls, translations,
+  // badge updates and deleted messages must not inflate the unread count.
+  const anchor = readThrough?.scope === visitScope ? readThrough : undefined;
+  const index = anchor ? messages.findIndex(message => message.id === anchor.id) : -1;
+  const unread = !anchor ? 0 : index >= 0
+    ? messages.length - index - 1
+    : messages.filter(message => Date.parse(message.created_at) > anchor.time).length;
+  const jumpToLatest = () => {
+    nearBottom.current = true;
+    setReadThrough(undefined);
+    list.current?.scrollToEnd({ animated: false });
+  };
   const screenVisible = useRef(visible),
     previousVisible = useRef(visible);
   screenVisible.current = visible;
@@ -280,6 +354,8 @@ export function RoomChat({
     setTranscript(undefined);
     setBody("");
     setReply(null);
+    setOptionsId(undefined);
+    setReadThrough(undefined);
     setError("");
     setBusy(false);
     pending.current = false;
@@ -311,20 +387,23 @@ export function RoomChat({
           .limit(150)
           .abortSignal(request.signal);
         if (canRead() && ticket === generation) {
-          if (error) setError(error.message);
+          if (error) setError("Chat could not refresh. Retrying…");
           else {
             setError("");
             // Keep this local check as well as the database predicate so an
             // older response can never reintroduce a previous visit's chat.
             setTranscript({
               scope: visitScope,
-              messages: (data ?? []).filter((m) => Date.parse(m.created_at) >= Date.parse(startedAt)).reverse() as any,
+              messages: ((data ?? []) as unknown as Message[]).filter((m) =>
+                Date.parse(m.created_at) >= Date.parse(startedAt) &&
+                typeof m.profiles?.display_name === "string" && typeof m.body === "string"
+              ).reverse(),
             });
           }
         }
-      } catch (e: any) {
+      } catch {
         if (canRead() && ticket === generation)
-          setError(e.message || "Room messages could not load. Retrying…");
+          setError("Chat could not refresh. Retrying…");
       } finally {
         clearTimeout(deadline);
         inflight = false;
@@ -409,16 +488,17 @@ export function RoomChat({
         room_id: roomId,
         user_id: uid,
         body: text,
-        reply_to: reply?.id ?? null,
+        reply_to: activeReply?.id ?? null,
       });
       if (error) throw error;
       if (!stillCurrent()) return;
-      setBody("");
-      setReply(null);
-      nearBottom.current = true;
+      // The keyboard stays up. A slow post must not discard the next draft.
+      setBody(draft => draft === body ? "" : draft);
+      setReply(previous => previous?.id === activeReply?.id ? null : previous);
+      jumpToLatest();
       refresh.current();
     } catch (e: any) {
-      if (stillCurrent()) setError(e.message);
+      if (stillCurrent()) setError("Message not sent. Try again.");
     } finally {
       if (stillCurrent()) {
         pending.current = false;
@@ -436,7 +516,17 @@ export function RoomChat({
       ? "Connecting to room chat…"
       : restricted
         ? "Chat is restricted in this room."
-        : "Say hello when you’re ready.";
+        : "";
+  const mention = selected && selected.user_id !== uid
+    ? members.get(selected.user_id)?.profiles.username
+    : undefined;
+  const mentionPrefix = mention && /^[a-zA-Z0-9_.]+$/.test(mention) ? `@${mention} ` : "";
+  const focusAfterSheet = () => {
+    const origin = current.current;
+    setTimeout(() => {
+      if (screenVisible.current && current.current === origin) input.current?.focus();
+    }, Platform.OS === "ios" ? 350 : 60);
+  };
   // The same input can live in the integrated room dock without moving its
   // draft, reply or visit-scoped send state into another component.
   const composer = (
@@ -456,17 +546,13 @@ export function RoomChat({
       }}
     >
       <TextInput
+        ref={input}
         accessibilityLabel="Room message"
-        numberOfLines={1}
         placeholder={!visitId || !startedAt ? "Connecting…" : restricted ? "Chat restricted" : "Say hi…"}
         placeholderTextColor={peach ? "#67432F" : tone.muted}
         value={body}
         onChangeText={setBody}
-        onFocus={() => {
-          nearBottom.current = true;
-          list.current?.scrollToEnd({ animated: false });
-        }}
-        editable={!restricted && !busy}
+        editable={!restricted}
         multiline
         keyboardAppearance={peach ? "light" : "dark"}
         selectionColor={peach ? "#8F301E" : tone.accent}
@@ -475,7 +561,7 @@ export function RoomChat({
           flex: 1,
           minWidth: 0,
           color: peach ? "#40251A" : tone.text,
-          fontSize: 14,
+          fontSize: 15,
           lineHeight: 20,
           minHeight: 44,
           maxHeight: 104,
@@ -501,12 +587,13 @@ export function RoomChat({
   );
   return (
     <View style={{ flex: 1, minHeight: 0, width: "100%" }}>
+      <View style={{ flex: 1, minHeight: 0 }}>
       <FlatList
         testID="room-chat-feed"
         style={{ flex: 1, width: "100%" }}
         contentContainerStyle={{ flexGrow: 1, justifyContent: "flex-end", paddingTop: 4, paddingBottom: 4 }}
         ref={list}
-        data={messages}
+        data={feed}
         ListFooterComponent={ListenerReactions}
         keyExtractor={(m) => m.id}
         initialNumToRender={16}
@@ -515,52 +602,67 @@ export function RoomChat({
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
         contentInsetAdjustmentBehavior="never"
+        scrollEventThrottle={32}
+        showsVerticalScrollIndicator={false}
+        maintainVisibleContentPosition={anchor ? { minIndexForVisible: 0 } : undefined}
         onLayout={() => {
           if (nearBottom.current) list.current?.scrollToEnd({ animated: false });
         }}
         onScroll={(e) => {
           const n = e.nativeEvent;
-          nearBottom.current = n.contentSize.height - n.contentOffset.y - n.layoutMeasurement.height < 90;
+          if (!n.layoutMeasurement.height) return;
+          const atEnd = n.contentSize.height - n.contentOffset.y - n.layoutMeasurement.height < 32;
+          if (atEnd === nearBottom.current) return;
+          nearBottom.current = atEnd;
+          const tail = messages[messages.length - 1];
+          setReadThrough(!atEnd && tail
+            ? { scope: visitScope, id: tail.id, time: Date.parse(tail.created_at) }
+            : undefined);
         }}
         onContentSizeChange={() => {
-          if (nearBottom.current) list.current?.scrollToEnd({ animated: true });
+          if (nearBottom.current) list.current?.scrollToEnd({ animated: false });
         }}
         renderItem={({ item }) => {
+          if ("receipt" in item) return (
+            <View
+              testID="room-chat-gift"
+              style={{
+                alignSelf: "flex-start", maxWidth: "90%", marginHorizontal: 12, marginVertical: 3,
+                paddingHorizontal: 12, paddingVertical: 7, borderRadius: race ? 5 : 16,
+                backgroundColor: "#36230BE8", borderWidth: 1, borderColor: "#EDC77D88",
+              }}
+            >
+              <Text style={{ color: "#FFE298", fontSize: 14, lineHeight: 20, fontWeight: "700" }}>
+                {item.receipt}
+              </Text>
+            </View>
+          );
           const member = members.get(item.user_id);
           const badges = member && levels.get(item.user_id);
+          const frame = member && bubbleOwners.frames?.get(item.user_id);
           return <ChatMessage
             glass={!!member && (bubbleOwners.get(item.user_id) ?? 0) > Date.now()}
+            frame={frame && frame.until > Date.now() ? frame.sku : undefined}
             roomAdmin={!!member && ["moderator", "cohost"].includes(member.room_role)}
             vip={identities[item.user_id]?.vip}
             host={snapshot?.room?.created_by === item.user_id}
             level={badges && (badges.user ?? confirmedLevel(member?.profiles.level))}
             hostLevel={badges?.host}
             gifterLevel={badges?.gifter}
-            message={item}
-            reply={messages.find((m) => m.id === item.reply_to)}
+            message={member?.profiles.display_name ? { ...item, profiles: member.profiles } : item}
+            reply={item.reply_to ? byId.get(item.reply_to) : undefined}
             translation={translation.text(item.id)}
             onProfile={() => open(item)}
             onMention={(name) => {
-              const m = snapshot?.members.find(
+              const m = [...members.values()].find(
                 (m) => m.profiles.username?.toLowerCase() === name.toLowerCase(),
               );
               if (m) onPerson(m);
             }}
-            onActions={() =>
-              Alert.alert("Message options", undefined, [
-                { text: "Reply", onPress: () => setReply(item) },
-                {
-                  text: "Translate",
-                  onPress: () => void translation.translate(item.id).catch((e) => setError(e.message)),
-                },
-                { text: "View member", onPress: () => open(item) },
-                ...(item.user_id !== uid ? [{ text: "Report", onPress: () => onReport(item) }] : []),
-                { text: "Cancel", style: "cancel" },
-              ])
-            }
+            onActions={() => { Keyboard.dismiss(); setOptionsId(item.id); }}
           />;
         }}
-        ListEmptyComponent={
+        ListEmptyComponent={emptyMessage ? (
           <Text
             style={[
               s.muted,
@@ -578,8 +680,28 @@ export function RoomChat({
           >
             {emptyMessage}
           </Text>
-        }
+        ) : null}
       />
+      {unread > 0 && (
+        <Pressable
+          testID="room-chat-jump"
+          accessibilityRole="button"
+          accessibilityLabel={`${unread} new ${unread === 1 ? "message" : "messages"}. Jump to latest`}
+          onPress={jumpToLatest}
+          style={({ pressed }) => ({
+            position: "absolute", bottom: 1, right: 12, minHeight: 44, minWidth: 44,
+            justifyContent: "center", opacity: pressed ? 0.8 : 1,
+          })}
+        >
+          <Text style={{
+            color: tone.onAccent, backgroundColor: tone.accent, fontSize: 13, fontWeight: "800",
+            paddingHorizontal: 13, paddingVertical: 8, borderRadius: race ? 5 : 20, overflow: "hidden",
+          }}>
+            {unread > 99 ? "99+" : unread} new ↓
+          </Text>
+        </Pressable>
+      )}
+      </View>
       {error || visitError ? (
         <Text
           accessibilityRole="alert"
@@ -600,7 +722,7 @@ export function RoomChat({
           {error || visitError}
         </Text>
       ) : null}
-      {reply ? (
+      {activeReply ? (
         <View
           style={[
             s.row,
@@ -616,7 +738,7 @@ export function RoomChat({
           ]}
         >
           <Text numberOfLines={1} style={[s.muted, { flex: 1, color: tone.muted, fontSize: 12 }]}>
-            Replying to {reply.profiles.display_name}
+            Replying to {activeReply.profiles.display_name} · {activeReply.body}
           </Text>
           <IconButton icon={X} label="Cancel reply" onPress={() => setReply(null)} />
         </View>
@@ -628,6 +750,55 @@ export function RoomChat({
           <View style={{ flex: 1, minWidth: 0 }}>{composer}</View>
           {trailingControl}
         </View>
+      )}
+      {/* Native Android alerts expose at most three actions. A scrolling
+          sheet keeps reply, translation and reporting reachable together. */}
+      {visible && selected && (
+        <Sheet visible title="Message options" onClose={() => setOptionsId(undefined)}>
+          <Text numberOfLines={2} style={{ color: tone.muted, fontSize: 14, marginBottom: 8 }}>
+            <Text style={{ color: tone.accent, fontWeight: "700" }}>{selected.profiles.display_name}  </Text>
+            {selected.body}
+          </Text>
+          {[
+            ...(!restricted && !busy ? [{
+              label: "Reply",
+              action: () => { setReply(selected); focusAfterSheet(); },
+            }] : []),
+            ...(!restricted && !busy && mentionPrefix && mentionPrefix.length + body.length <= 1000 ? [{
+              label: `Mention @${mention}`,
+              action: () => {
+                if (!body.startsWith(mentionPrefix)) setBody(mentionPrefix + body);
+                focusAfterSheet();
+              },
+            }] : []),
+            {
+              label: "Translate",
+              action: () => {
+                const origin = current.current;
+                void translation.translate(selected.id).catch(() => {
+                  if (origin === current.current) setError("Translation unavailable. Try again later.");
+                });
+              },
+            },
+            { label: "View member", action: () => open(selected) },
+            ...(selected.user_id !== uid ? [{ label: "Report", action: () => onReport(selected) }] : []),
+          ].map(({ label, action }) => (
+            <Pressable
+              key={label}
+              accessibilityRole="button"
+              accessibilityLabel={label}
+              onPress={() => { setOptionsId(undefined); action(); }}
+              style={({ pressed }) => ({
+                minHeight: 49, justifyContent: "center", paddingHorizontal: 10, borderRadius: 10,
+                backgroundColor: pressed ? tone.panel : "transparent",
+              })}
+            >
+              <Text style={{ color: label === "Report" ? "#FFBCC7" : tone.text, fontSize: 16, fontWeight: "600" }}>
+                {label}
+              </Text>
+            </Pressable>
+          ))}
+        </Sheet>
       )}
     </View>
   );

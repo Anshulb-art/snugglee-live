@@ -102,7 +102,9 @@ function harness(options = {}) {
           }
           reads.push([table, ids]);
           if (table === "profile_levels") return { data: options.levels ?? null };
+          if (table === "profile_social_stats" && options.readCounts) return options.readCounts();
           if (table === "profile_social_stats") return { data: options.stats ?? null };
+          if (table === "follows" && options.failFollowRead) return { error: { message: "offline" } };
           if (table === "follows") return { data: following ? { follower_id: ids.follower_id } : null };
           return { data: table === "profiles" ? { ...target.profiles, bio: options.bio } : null };
         },
@@ -905,6 +907,64 @@ test("A missing conversation response leaves the right member sheet open with a 
       h.calls.some(([kind]) => kind === "closed" || kind === "navigate"),
       false,
     );
+  } finally {
+    await h.close();
+  }
+});
+
+test("Room card keeps working without optional badge support and retries only a failed follow lookup", async () => {
+  const options = {
+    ...profileData,
+    failFollowRead: true,
+    readLevels: () => ({ error: { code: "PGRST202" } }),
+  };
+  const h = harness(options);
+  try {
+    await h.quick();
+    assert.equal(h.root.findByType("Modal").props.transparent, true);
+    assert.ok(h.root.findByType("Frame"));
+    assert.equal(h.root.findAllByType("LevelBadge").length, 0);
+    assert.doesNotMatch(h.text(), /Some details couldn’t load|PGRST202/);
+    assert.match(h.text(), /Whisper/);
+    assert.ok(h.button("Message") && h.button("Send gift") && h.button("Report"));
+    assert.equal(h.button("Follow"), undefined);
+    const reads = h.reads.length;
+    options.failFollowRead = false;
+    await h.press("Retry follow status");
+    assert.ok(h.button("Follow"));
+    assert.deepEqual(h.reads.slice(reads).map(([name]) => name), ["follows"]);
+    assert.equal(h.calls.some(([kind]) => kind === "insert"), false);
+    await h.press("Dismiss member card");
+    assert.deepEqual(h.calls.at(-1), ["closed"]);
+  } finally {
+    await h.close();
+  }
+});
+
+test("Repeat follow taps write once and a late first read cannot overwrite the confirmed fan count", async () => {
+  let first, refreshed, saves;
+  const h = harness({
+    readCounts: () => new Promise(resolve => {
+      if (!first) first = resolve;
+      else refreshed = resolve;
+    }),
+  });
+  try {
+    await h.quick();
+    await act(async () => {
+      const follow = h.button("Follow").props.onPress;
+      saves = Promise.all([follow(), follow()]);
+    });
+    assert.equal(h.calls.filter(([kind]) => kind === "insert").length, 1);
+    assert.ok(h.button("Follow").props.disabled);
+    await act(async () => {
+      refreshed({ data: { followers_count: 21, following_count: 2 } });
+      await saves;
+      first({ data: { followers_count: 20, following_count: 2 } });
+    });
+    assert.ok(h.button("Following"));
+    assert.ok(h.root.findByProps({ accessibilityLabel: "21 Fans" }));
+    assert.equal(h.root.findAllByProps({ accessibilityLabel: "20 Fans" }).length, 0);
   } finally {
     await h.close();
   }

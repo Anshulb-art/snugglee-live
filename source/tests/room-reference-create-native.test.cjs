@@ -48,7 +48,7 @@ const flatten = s => Object.assign({}, ...[s].flat(Infinity).filter(Boolean));
 async function mount(options = {}, game) {
   const rt = runtime(options), routes = [];
   let tree;
-  await act(() => { tree = create(React.createElement(rt.Screen, { route: { params: game ? { game } : undefined }, navigation: { goBack() {}, replace: (...a) => routes.push(a) } })); });
+  await act(() => { tree = create(React.createElement(rt.Screen, { route: { params: options.initialScene ? { initialScene: options.initialScene } : game ? { game } : undefined }, navigation: { goBack() {}, replace: (...a) => routes.push(a) } })); });
   return { ...rt, tree, routes };
 }
 
@@ -234,4 +234,28 @@ test('iOS uses keyboard padding and signed-out or empty-name submissions never c
     await act(async () => button(signedIn.tree, 'Create and enter room').props.onPress());
     assert.equal(calls, 0);
   } finally { await act(() => signedIn.tree.unmount()); }
+});
+
+test('opening a signature scene is a draft and preserves a saved room picture if undone', async () => {
+  for (const initialScene of ['pavilion','peachfm','slipstream']) {
+    const requests = [];
+    const { tree, routes } = await mount({
+      initialScene,
+      savedRoomScene: async () => ({key:'coast',displayedKey:'coast',photo:true}),
+      roomAction: async (...args) => { requests.push(args); return {roomId:'existing'}; },
+    });
+    try {
+      assert.equal(tree.root.findByType('ThemePicker').props.value,initialScene);
+      assert.equal(requests.length,0);
+      if (initialScene==='peachfm') {
+        await act(async () => button(tree,'Keep saved background').props.onPress());
+        assert.equal(tree.root.findByType('ThemePicker').props.savedPhoto,true);
+      }
+      await act(async () => input(tree,'Room name').props.onChangeText('The listening room'));
+      await act(async () => button(tree,'Create and enter room').props.onPress());
+      assert.equal(requests.length,1);
+      assert.equal(requests[0][2].theme,initialScene==='peachfm' ? 'coast' : initialScene);
+      assert.equal(routes[0][1].resetBackground,initialScene==='peachfm' ? undefined : true);
+    } finally { await act(async () => tree.unmount()); }
+  }
 });

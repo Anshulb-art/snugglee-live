@@ -5,7 +5,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import { Bell, Plus, Search } from "../components/VoiceIcons";
+import { Bell, Headphones, Plus, Search } from "../components/VoiceIcons";
+import { useAuth } from "../context/AuthContext";
 import { HomeHeroCarousel, HomeBanner } from "../components/HomeHeroCarousel";
 import {
   HomeQuickActions,
@@ -19,6 +20,7 @@ import { DiscoverRoom, listLiveRooms } from "../services/discovery";
 import { supabase } from "../services/supabase";
 export function HomeScreen() {
   const { clean, colors: palette, dark } = useAppTheme();
+  const { session } = useAuth();
   const s = useThemeStyles(buildStyles);
 
   const navigation = useNavigation<any>();
@@ -132,6 +134,9 @@ export function HomeScreen() {
     }
   }
   const gaming = homeSection === "Games";
+  // Only surface the caller's own public room. Private rooms never enter discovery.
+  const ownerId = session?.user.id;
+  const myRoom = ownerId ? liveRooms.find(room => room.createdBy === ownerId) : undefined;
   const openQuick = (key: QuickActionKey) => openScreen(key);
   return (
     <View style={s.root}>
@@ -160,7 +165,7 @@ export function HomeScreen() {
             onPress={() => navigation.navigate("Notifications")}
             style={s.icon}
           >
-            <Bell size={19} color={clean.text} />
+            <Bell size={22} color={clean.text} />
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -168,7 +173,7 @@ export function HomeScreen() {
             onPress={() => navigation.navigate("Explore")}
             style={s.icon}
           >
-            <Search size={19} color={clean.text} />
+            <Search size={22} color={clean.text} />
           </Pressable>
         </View>
       </View>
@@ -196,10 +201,11 @@ export function HomeScreen() {
           </Pressable>
         ))}
         {!gaming && (
-          <Pressable accessibilityRole="button" accessibilityLabel="Create room"
-            onPress={() => navigation.navigate("CreateRoom")} style={s.createRoom}>
-            <Plus size={16} color={palette.accent} strokeWidth={2.5} />
-            <Text style={s.createRoomText}>Start room</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={myRoom ? "Open my room, " + myRoom.name : "Create room"}
+            onPress={() => myRoom ? navigation.navigate("Room", {roomId: myRoom.id}) : navigation.navigate("CreateRoom")}
+            style={({ pressed }) => [s.createRoom, pressed && { opacity: .8 }]}>
+            {myRoom ? <Headphones size={18} color={palette.onAccent} /> : <Plus size={18} color={palette.onAccent} strokeWidth={2.5} />}
+            <Text style={s.createRoomText}>{myRoom ? "My room" : "Start room"}</Text>
           </Pressable>
         )}
       </View>
@@ -214,6 +220,7 @@ export function HomeScreen() {
         >
           <HomeRooms rooms={liveRooms} loading={roomsLoading} failed={roomsFailed}
             onJoin={roomId => navigation.navigate("Room", { roomId })}
+            onScene={initialScene => navigation.navigate("CreateRoom", { initialScene })}
             onStart={() => navigation.navigate("CreateRoom")} onRetry={() => void loadRooms()} />
           <HomeGamesSection onBrowse={() => setHomeSection("Games")}
             onGame={(game) => navigation.navigate("Games", { game })} />
@@ -228,19 +235,18 @@ export function HomeScreen() {
 }
 const buildStyles = ({ colors: palette }: AppPalette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: palette.background },
-  header: { paddingHorizontal: 18, paddingBottom: 8, flexDirection: "row", alignItems: "center" },
+  header: { paddingLeft: 16, paddingRight: 10, paddingBottom: 5, flexDirection: "row", alignItems: "center" },
   brandGroup: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 7, marginRight: 10 },
   brandCopy: { flex: 1, minWidth: 0 },
   brand: { fontSize: 24, fontWeight: "800", letterSpacing: -0.85, color: palette.text },
-  headerActions: { flexDirection: "row", gap: 8 },
-  icon: { width: 44, height: 44, borderRadius: 22, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line,
-    alignItems: "center", justifyContent: "center" },
-  homeTabs: { flexDirection: "row", alignItems: "center", paddingHorizontal: 18, gap: 18, flexWrap: "wrap", rowGap: 0 },
+  headerActions: { flexDirection: "row", gap: 2 },
+  icon: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  homeTabs: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingBottom: 4, gap: 14, flexWrap: "wrap", rowGap: 3 },
   homeTab: { minHeight: 46, justifyContent: "center", borderBottomWidth: 3, borderBottomColor: "transparent" },
   homeTabOn: { borderBottomColor: palette.accent },
   homeTabText: { fontSize: 19, fontWeight: "600", letterSpacing: -0.45, color: palette.muted },
   homeTabTextOn: { color: palette.text, fontWeight: "800" },
   createRoom: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, minHeight: 44,
-    marginLeft: "auto", paddingHorizontal: 10, borderRadius: 22, backgroundColor: palette.tint },
-  createRoomText: { color: palette.accent, fontSize: 13, fontWeight: "700" },
+    marginLeft: "auto", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 22, backgroundColor: palette.accent },
+  createRoomText: { color: palette.onAccent, fontSize: 13, fontWeight: "700", flexShrink: 1 },
 });

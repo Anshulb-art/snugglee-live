@@ -295,6 +295,120 @@ test("Stage invitations are separate from mic taps and keep the real host in the
 
 const { RoomToneProvider, getRoomTone, themes } = require("./room-tone-harness.cjs");
 
+for (const [width, height] of [[360, 690], [390, 844], [430, 932]]) {
+  test(`Six microphones surround a seated owner without crossing any hit targets at ${width}dp`, async t => {
+    const Stage = runtime(width, 1, height);
+    const snapshot = stageSample();
+    snapshot.room.seat_count = 7;
+    snapshot.seats = [{ seat_number: 7, locked: true }];
+    const calls = [];
+    const render = value => React.createElement(Stage, {
+      snapshot: value,
+      onSeat: seat => calls.push(seat), onPerson: member => calls.push(member.user_id),
+      onInvite: () => calls.push("invite"),
+    });
+    let tree;
+    await act(async () => { tree = create(render(snapshot)); });
+    t.after(() => act(() => tree.unmount()));
+    const node = testID => tree.root.findByProps({ testID });
+    const stage = flatten(node("room-mic-stage").props.style);
+    const ring = flatten(node("room-guest-seats").props.style);
+    const w = width - 2 * stage.paddingHorizontal;
+    assert.ok(stage.paddingTop + stage.paddingBottom + ring.height <= (height < 720 ? 260 : 296));
+    const hostHeight = node("room-mic-seat-1").findByType("Avatar").props.size + 43;
+    const boxes = [
+      { x: 0.3 * w, y: (ring.height - hostHeight) / 2, w: 0.4 * w, h: hostHeight },
+      { x: 0.77 * w, y: 10, w: 0.23 * w, h: 44 },
+    ];
+    for (let i = 2; i <= 7; i++) {
+      const wrapper = flatten(node("room-orbit-seat-" + i).props.style);
+      const art = flatten(node("room-seat-art-" + i).props.style);
+      const box = {
+        x: parseFloat(wrapper.left) / 100 * w, y: wrapper.top,
+        w: parseFloat(wrapper.width) / 100 * w, h: art.height + 18,
+      };
+      assert.ok(box.w >= art.width + 6 && box.y + box.h <= ring.height);
+      for (const other of boxes) {
+        const xOverlap = Math.min(box.x + box.w, other.x + other.w) - Math.max(box.x, other.x);
+        const yOverlap = Math.min(box.y + box.h, other.y + other.h) - Math.max(box.y, other.y);
+        assert.ok(xOverlap < 0.01 || yOverlap < 0.01, "no competing tap targets");
+      }
+      boxes.push(box);
+      await act(() => node("room-mic-seat-" + i).props.onPress());
+    }
+    await act(() => { node("room-mic-seat-1").props.onPress(); node("room-invite").props.onPress(); });
+    assert.deepEqual(calls, ["guest", "muted", "restricted", 5, 6, 7, "host", "invite"]);
+    await act(async () => tree.update(render({ ...snapshot, members: snapshot.members.slice(1) })));
+    assert.equal(tree.root.findAllByProps({ testID: "room-orbit" }).length, 0);
+    assert.equal(node("room-guest-seats").findAllByType("Seat").length, 6);
+  });
+}
+
+test("Five and ten guests fill complete rows, with larger text switching back to wider cells", async () => {
+  for (const count of [6, 11]) for (const fontScale of [1, 1.4, 1.8]) {
+    const Stage = runtime(360, fontScale, 820);
+    const snapshot = stageSample();
+    snapshot.room.seat_count = count;
+    let tree;
+    await act(async () => { tree = create(React.createElement(Stage, { snapshot })); });
+    try {
+      const grid = tree.root.findByProps({ testID: "room-guest-seats" });
+      const cells = grid.findAllByType("Seat");
+      assert.equal(cells.length, count - 1);
+      const columns = fontScale === 1 ? 5 : fontScale === 1.4 ? 4 : 3;
+      for (const [index, cell] of cells.entries()) {
+        assert.equal(cell.props.testID, "room-mic-seat-" + (index + 2));
+        assert.equal(flatten(cell.props.style).width, 100 / columns + "%");
+        const art = flatten(cell.findByProps({ testID: "room-seat-art-" + (index + 2) }).props.style);
+        assert.ok(art.width + 6 <= (360 - 24) / columns + 0.001);
+      }
+      if (fontScale === 1) {
+        const host = flatten(tree.root.findByProps({ testID: "room-seat-art-1" }).props.style);
+        const guest = flatten(tree.root.findByProps({ testID: "room-seat-art-2" }).props.style);
+        assert.ok(15 + host.height + 23 + (guest.height + 18) * cells.length / columns <= 296);
+      }
+    } finally { await act(() => tree.unmount()); }
+  }
+});
+
+test("Free room motifs change with the selected style, preserve paid seats and yield to Quiet view", async t => {
+  const Stage = runtime(390);
+  const snapshot = stageSample();
+  snapshot.room.seat_count = 9;
+  snapshot.seats = [{ seat_number: 8, locked: true }];
+  let tree;
+  const render = async (tone, seat_style, quiet = false) => {
+    const value = React.createElement(RoomToneProvider, { value: tone }, React.createElement(Stage, {
+      snapshot: { ...snapshot, room: { ...snapshot.room, seat_style } }, quiet, onInvite() {},
+    }));
+    await act(async () => { if (tree) tree.update(value); else tree = create(value); });
+  };
+  t.after(() => act(() => tree?.unmount()));
+  const byId = testID => tree.root.findByProps({ testID });
+  for (const [style, scene] of [["radio", "peachfm"], ["moon", "pavilion"], ["drift", "slipstream"]]) {
+    // Modern servers can mix the controls with a different scene. Older
+    // servers only carry the background, which must still get its own art.
+    for (const tone of [getRoomTone("rose", null, false, style), getRoomTone(scene)]) {
+      await render(tone);
+      assert.equal(byId("room-host-crest-" + scene).props.pointerEvents, "none");
+      assert.equal(tree.root.findAllByProps({testID: "room-mic-motif-" + scene}).length, 5);
+      assert.equal(tree.root.findAllByProps({testID: "room-studio-dial"}).length, style === "radio" ? 1 : 0);
+      assert.equal(tree.root.findAllByType("SeatArt").length, 0);
+      assert.equal(plusMarks(tree.root).length, 4);
+      assert.equal(plusMarks(byId("room-mic-seat-8")).length, 0);
+      assert.equal(byId("room-mic-seat-8").findAllByType("LockKeyhole").length, 1);
+      await render(tone, "lotus");
+      assert.equal(tree.root.findAllByProps({testID: "room-mic-motif-" + scene}).length, 0);
+      assert.equal(tree.root.findAllByType("SeatArt").filter(a => a.props.source === "lotus.png").length, 5);
+      await render(tone, "lotus", true);
+      assert.equal(tree.root.findAllByType("SeatArt").length, 0);
+      assert.equal(tree.root.findAllByProps({testID: "room-mic-motif-" + scene}).length, 0);
+      assert.equal(tree.root.findAllByProps({testID: "room-host-crest-" + scene}).length, 0);
+      assert.equal(plusMarks(tree.root).length, 4);
+    }
+  }
+});
+
 function stageSample() {
   return {
     room: { id: "room", seat_count: 6, created_by: "host" },

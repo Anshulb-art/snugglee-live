@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { AudioLines, ChevronRight, Headphones, Plus, Users } from "./VoiceIcons";
 import type { DiscoverRoom } from "../services/discovery";
+import { roomLooks } from "../room/roomThemes";
 import { LiveRoomBackdrop } from "./LiveRoomBackdrop";
 import { DiscoveryPortrait } from "./DiscoveryPortrait";
 import { RoomPhoto } from "./RoomPhoto";
@@ -47,10 +48,61 @@ type Props = {
   failed: boolean;
   onJoin: (id: string) => void;
   onStart: () => void;
+  onScene?: (scene: (typeof roomLooks)[number]["scene"]) => void;
   onRetry: () => void;
 };
 
-export function HomeRooms({ rooms, loading, failed, onJoin, onStart, onRetry }: Props) {
+const sceneColors = {
+  pavilion: { base: "#072E42", paper: "#F6D898", shadow: "#032239" },
+  peachfm: { base: "#FFD3A3", paper: "#FFF1C9", shadow: "#6E2F16" },
+  slipstream: { base: "#102A79", paper: "#CCFF52", shadow: "#061749" },
+};
+const scenes = [...roomLooks].sort((a, b) => {
+  const order = { pavilion: 0, peachfm: 1, slipstream: 2 };
+  return order[a.scene] - order[b.scene];
+});
+
+/** Choosing the illustrated backdrop opens the editable creation form. Never start a live session from Home. */
+function SceneChoices({ onScene, empty }: { onScene: NonNullable<Props["onScene"]>; empty: boolean }) {
+  const s = useThemeStyles(buildStyles);
+  return (
+    <View style={s.hostSection}>
+      <Text accessibilityRole="header" style={s.heading}>Host a room</Text>
+      {empty && (
+        <Text accessibilityLiveRegion="polite" style={s.invite}>
+          No public rooms are live yet. Pick a scene and invite a friend.
+        </Text>
+      )}
+      <View style={s.posters}>
+        {scenes.map(({ name, scene }) => {
+          const colors = sceneColors[scene];
+          return (
+            <Pressable key={scene} accessibilityRole="button"
+              accessibilityLabel={`Create a room with ${name}`}
+              accessibilityHint="Review the room name, theme and privacy before going live"
+              onPress={() => onScene(scene)}
+              style={({ pressed }) => [s.poster, { backgroundColor: colors.base }, pressed && s.pressed]}>
+              <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+                <LiveRoomBackdrop themeKey={scene} preview />
+                <LinearGradient colors={[colors.shadow + "E3", colors.shadow + "80", colors.shadow + "00"]}
+                  locations={[0, 0.5, 1]} style={s.posterShade} />
+              </View>
+              <Text adjustsFontSizeToFit minimumFontScale={.76} maxFontSizeMultiplier={1.3}
+                numberOfLines={2} style={[s.posterTitle, scene === "slipstream" && s.speed]}>
+                {name}
+              </Text>
+              <View style={[s.plus, { backgroundColor: colors.paper }]}>
+                <Plus size={18} strokeWidth={2.6} color={colors.shadow} />
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+export function HomeRooms({ rooms, loading, failed, onJoin, onStart, onRetry, onScene }: Props) {
   const s = useThemeStyles(buildStyles);
 
   const [filterKey, setFilterKey] = useState(all.key);
@@ -65,6 +117,23 @@ export function HomeRooms({ rooms, loading, failed, onJoin, onStart, onRetry }: 
   const rest = list.filter(r => r !== featured);
   if (failed || !rooms.length) {
     const waiting = loading && !failed;
+    if (onScene) {
+      return (
+        <View>
+          {failed || waiting ? (
+            <View style={s.notice} accessibilityLiveRegion="polite">
+              <Text style={s.noticeText}>{failed ? "Couldn’t load live rooms." : "Finding live rooms…"}</Text>
+              {failed && (
+                <Pressable accessibilityRole="button" onPress={onRetry} style={s.retry}>
+                  <Text style={s.retryText}>Try again</Text>
+                </Pressable>
+              )}
+            </View>
+          ) : null}
+          <SceneChoices empty={!waiting && !failed} onScene={onScene} />
+        </View>
+      );
+    }
     return (
       <View style={[s.spotlight, s.empty]} accessibilityLiveRegion="polite">
         <Scene themeKey="skyloft" />
@@ -99,6 +168,7 @@ export function HomeRooms({ rooms, loading, failed, onJoin, onStart, onRetry }: 
         </ScrollView>
       )}
       {featured && <RoomCard key={featured.id} room={featured} onJoin={onJoin} spotlight />}
+      {onScene && <SceneChoices empty={false} onScene={onScene} />}
       {rest.length > 0 && (
         <View style={s.list}>
           <Text style={s.heading}>{featured ? "More rooms" : "Open rooms"}</Text>
@@ -110,12 +180,16 @@ export function HomeRooms({ rooms, loading, failed, onJoin, onStart, onRetry }: 
 }
 
 function Scene({ themeKey }: { themeKey: string }) {
+  const panoramic = roomLooks.some(look => look.scene === themeKey);
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <LiveRoomBackdrop themeKey={themeKey} preview />
-      <LinearGradient colors={["#100C26DC", "#11092396", "#11092308"]}
-        locations={[0, 0.52, 1]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }}
+      <View style={[StyleSheet.absoluteFill, panoramic && { top: "-50%" }]}>
+        <LiveRoomBackdrop themeKey={themeKey} preview />
+      </View>
+      <LinearGradient colors={["#100C26DF", "#1109239A", "#11092300"]}
+        locations={[0, 0.49, 1]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }}
         style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={["#070B2066", "#070B2000", "#070B2066"]} style={StyleSheet.absoluteFill} />
     </View>
   );
 }
@@ -152,7 +226,7 @@ function RoomCard({ room, onJoin, spotlight }: Pick<Props, "onJoin"> & { room: D
             <Text style={s.title} numberOfLines={2}>{room.name}</Text>
             <View style={s.host}>
               {host && room.creator?.avatar_url ? (
-                <Avatar name={host} uri={room.creator.avatar_url} size={22} />
+                <Avatar name={host} uri={room.creator.avatar_url} size={28} />
               ) : null}
               <Text style={s.subtitle} numberOfLines={1}>{byline}</Text>
             </View>
@@ -170,7 +244,7 @@ function RoomCard({ room, onJoin, spotlight }: Pick<Props, "onJoin"> & { room: D
           </View>
           <View style={s.attendance}>
             <Text style={s.people}>{people}</Text>
-            <Text style={s.stage}>{stage}</Text>
+            {room.activeSpeakers > 0 && <Text style={s.stage}>{stage}</Text>}
           </View>
         </View>
       </Pressable>
@@ -199,13 +273,28 @@ function RoomCard({ room, onJoin, spotlight }: Pick<Props, "onJoin"> & { room: D
 const buildStyles = ({ colors: palette }: AppPalette) => StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   pressed: { opacity: 0.85, transform: [{ scale: 0.985 }] },
+  hostSection: { marginHorizontal: 16, marginTop: 16 },
+  invite: { fontSize: 14, lineHeight: 20, color: palette.muted, marginLeft: 2, marginTop: 3 },
+  posters: { flexDirection: "row", alignItems: "flex-start", gap: 8, marginTop: 10 },
+  poster: { flex: 1, minWidth: 0, overflow: "hidden", aspectRatio: .62, maxHeight: 228, minHeight: 138,
+    borderRadius: 19, justifyContent: "space-between", paddingVertical: 11, paddingHorizontal: 7 },
+  posterShade: { position: "absolute", top: 0, left: 0, right: 0, height: "55%" },
+  posterTitle: { fontSize: 15, fontWeight: "800", textAlign: "center", color: "white", letterSpacing: -.35,
+    textShadowColor: "#10092380", textShadowOffset: {width: 0, height: 1}, textShadowRadius: 4 },
+  speed: { fontStyle: "italic", fontWeight: "900" },
+  plus: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", alignSelf: "flex-end" },
+  notice: { marginHorizontal: 16, marginTop: 10, paddingHorizontal: 12, paddingVertical: 3, minHeight: 48, borderRadius: 15,
+    backgroundColor: palette.surface, flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
+  noticeText: { flex: 1, fontSize: 14, color: palette.muted },
+  retry: { minHeight: 44, justifyContent: "center", paddingHorizontal: 4 },
+  retryText: { color: palette.violet, fontWeight: "700" },
   filters: { paddingHorizontal: 18, gap: 8, paddingTop: 6 },
   hitArea: { minHeight: 44, justifyContent: "center" },
   chip: { minHeight: 35, maxWidth: 200, paddingHorizontal: 15, paddingVertical: 6, borderRadius: 22,
     alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface },
-  selected: { backgroundColor: "#6543DE", borderColor: "#6543DE" },
+  selected: { backgroundColor: palette.accent, borderColor: palette.accent },
   chipText: { color: palette.muted, fontSize: 13, fontWeight: "600" },
-  selectedText: { color: "white" },
+  selectedText: { color: palette.onAccent },
   spotlight: { borderRadius: 24, overflow: "hidden", backgroundColor: "#201938", padding: 18,
     marginHorizontal: 16, marginTop: 10 },
   empty: { alignItems: "flex-start", justifyContent: "center", minHeight: 176, gap: 10, paddingRight: 48 },
@@ -216,7 +305,8 @@ const buildStyles = ({ colors: palette }: AppPalette) => StyleSheet.create({
   live: { flexDirection: "row", gap: 5, alignItems: "center", borderRadius: 8, paddingHorizontal: 8,
     paddingVertical: 5, backgroundColor: "#103D3A" },
   liveText: { color: "#95FFD9", fontSize: 11, letterSpacing: 0.8, fontWeight: "800" },
-  details: { flexShrink: 1, fontSize: 13, fontWeight: "600", color: "#F6F2FF" },
+  details: { flexShrink: 1, fontSize: 13, fontWeight: "600", color: "#F6F2FF",
+    textShadowColor: "#100923CE", textShadowOffset: {width: 0, height: 1}, textShadowRadius: 5 },
   featureInfo: { flexDirection: "row", alignItems: "center", gap: 10, marginVertical: 23 },
   title: { color: "white", fontSize: 26, letterSpacing: -0.65, fontWeight: "800", textShadowColor: "#100923AA", textShadowOffset: {width: 0, height: 1}, textShadowRadius: 6 },
   host: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: 6 },

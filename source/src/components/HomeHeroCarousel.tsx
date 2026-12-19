@@ -1,7 +1,7 @@
 import { BrandLogo } from './BrandLogo';
 import { safeRNChild } from './SafeRNChild';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Dimensions, ImageBackground, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { ImageBackground, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { CalendarDays, Crown, Gem, Gift, Mic2, Sparkles, WalletCards } from 'lucide-react-native';
 import { clean } from '../theme/clean';
@@ -20,7 +20,6 @@ type Props = {
 };
 const PAGE_GAP = 12;
 const H_PADDING = 16;
-const BANNER_W = Dimensions.get('window').width - H_PADDING * 2;
 const fallback: HomeBanner[] = [
     { id: 'welcome', title: 'Free Crystals every day', subtitle: 'Check in and spend time in live rooms to earn Crystals for gifts and cosmetics.', action_type: 'screen', action_value: 'CrystalCenter' },
     { id: 'vip', title: 'Stand out with Snugglee VIP', subtitle: 'Exclusive identity effects, room perks and premium profile cosmetics.', action_type: 'screen', action_value: 'VIP' },
@@ -99,37 +98,32 @@ export function HomeHeroCarousel({ banners, onPress }: Props) {
             ? { ...banner, title: fallback[0].title, subtitle: fallback[0].subtitle }
             : banner
     ) : fallback, [banners]);
-    const ref = useRef<ScrollView>(null);
-    const [index, setIndex] = useState(0);
-    useEffect(() => {
-        if (data.length <= 1)
-            return;
-        const t = setInterval(() => {
-            setIndex(current => {
-                const next = (current + 1) % data.length;
-                ref.current?.scrollTo({ x: next * (BANNER_W + PAGE_GAP), animated: true });
-                return next;
-            });
-        }, 4800);
-        return () => clearInterval(t);
-    }, [data.length]);
+    const { width } = useWindowDimensions();
+    const bannerWidth = Math.max(1, width - H_PADDING * 2);
+    const step = bannerWidth + PAGE_GAP;
+    const [page, setPage] = useState(0);
+    const index = Math.min(data.length - 1, page);
     return <View style={s.wrap}>
-    <ScrollView ref={ref} horizontal snapToInterval={BANNER_W + PAGE_GAP} decelerationRate="fast" showsHorizontalScrollIndicator={false} contentContainerStyle={s.scroller} onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / (BANNER_W + PAGE_GAP)))}>
-      {safeRNChild(data.map((banner) => <Pressable key={banner.id} onPress={() => onPress(banner)} style={s.press}><BannerArt banner={banner}/></Pressable>))}
+    <ScrollView horizontal snapToInterval={step} decelerationRate="fast" showsHorizontalScrollIndicator={false}
+      contentContainerStyle={s.scroller} scrollEventThrottle={100}
+      onScroll={(e) => setPage(Math.max(0, Math.min(data.length - 1, Math.round(e.nativeEvent.contentOffset.x / step))))}>
+      {safeRNChild(data.map((banner) => <Pressable key={banner.id} accessibilityRole="button"
+        accessibilityLabel={banner.title} onPress={() => onPress(banner)}
+        style={[s.press, {width: bannerWidth}]}><BannerArt banner={banner}/></Pressable>))}
     </ScrollView>
-    <View style={s.dots}>{safeRNChild(data.map((b, i) => <View key={b.id} style={[s.dot, index === i && s.dotOn]}/>))}</View>
+    {data.length > 1 && <View style={s.dots}>{safeRNChild(data.map((b, i) => <View key={b.id} style={[s.dot, index === i && s.dotOn]}/>))}</View>}
   </View>;
 }
 const s = StyleSheet.create({
     wrap: { marginTop: 8 },
     scroller: { paddingHorizontal: H_PADDING, gap: PAGE_GAP },
-    press: { width: BANNER_W, height: 194, borderRadius: 28, overflow: 'hidden' },
+    press: { minHeight: 194, borderRadius: 28, overflow: 'hidden' },
     bannerBase: { flex: 1, borderRadius: 28, overflow: 'hidden', padding: 20, justifyContent: 'center' },
-    imageWrap: { flex: 1, borderRadius: 28, overflow: 'hidden' },
+    imageWrap: { flex: 1, borderRadius: 28, overflow: 'hidden', justifyContent: 'flex-end' },
     imageRadius: { borderRadius: 28 },
     imageShade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(7,8,16,.42)' },
     copy: { width: '68%', zIndex: 3 },
-    copyOverImage: { position: 'absolute', left: 20, right: 20, bottom: 18, zIndex: 3 },
+    copyOverImage: { paddingHorizontal: 20, paddingVertical: 18, zIndex: 3 },
     eyebrow: { alignSelf: 'flex-start', height: 25, borderRadius: 13, paddingHorizontal: 9, backgroundColor: 'rgba(255,255,255,.17)', flexDirection: 'row', alignItems: 'center', gap: 5 },
     eyebrowText: { color: '#fff', fontSize: 8, fontWeight: '900', letterSpacing: 1.1 },
     title: { color: '#fff', fontSize: 24, fontWeight: '900', letterSpacing: -.7, lineHeight: 27, marginTop: 10, textShadowColor: 'rgba(0,0,0,.15)', textShadowRadius: 8 },

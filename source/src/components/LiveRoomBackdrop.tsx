@@ -139,6 +139,10 @@ export const LiveRoomBackdrop = memo(function LiveRoomBackdrop({
               ? ["#0C0920C2", "#0C0920AC", "#0C0920AF", "#0C0920ED"]
               : loft
                 ? ["#120A2347", "#160B2421", "#220F261F", "#260A1B40", "#140A1EBF"]
+                : key === "peachfm"
+                  ? ["#4E211233", "#48251415", "#6F2F1006", "#32140876"]
+                  : key === "pavilion" || key === "slipstream"
+                    ? ["#07152E35", "#06091C24", "#080B1B04", "#07071B7A"]
                 : illustrated
                   ? ["#070A1D67", "#06091C6E", "#080B1B1A", "#07071BED"]
                   : ["#0C092080", "#0C09202B", "#0C092047", "#0C0920E0"]

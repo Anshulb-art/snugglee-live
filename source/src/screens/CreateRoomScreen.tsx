@@ -42,7 +42,11 @@ function CreateRoomForm({ navigation, route, owner }: Props & { owner: string })
   const [name, setName] = useState(selectedGame ? `${gameInfo(selectedGame).title} room` : "");
   const [description, setDescription] = useState("");
   const [language, setLanguage] = useState("en");
-  const [choice, setChoice] = useState<string>();
+  const selectedScene = route?.params?.initialScene;
+  const [choice, setChoice] = useState<string | undefined>(() =>
+    selectedScene === "peachfm" || selectedScene === "slipstream" || selectedScene === "pavilion"
+      ? selectedScene : undefined,
+  );
   const [previous, setPrevious] = useState<Awaited<ReturnType<typeof savedRoomScene>>>();
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, retry] = useState(0);
@@ -138,7 +142,7 @@ function CreateRoomForm({ navigation, route, owner }: Props & { owner: string })
               <Text style={s.gameText}>Try again</Text>
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="Replace saved background with Peach FM"
-              style={s.gameNote} onPress={() => { setLoadFailed(false); setPrevious(null); }}>
+              style={s.gameNote} onPress={() => { setLoadFailed(false); setChoice("peachfm"); setPrevious(null); }}>
               <Text style={s.gameText}>Replace saved background with Peach FM</Text>
             </Pressable>
           </View>
@@ -149,7 +153,15 @@ function CreateRoomForm({ navigation, route, owner }: Props & { owner: string })
             savedPhoto={!choice && previous?.photo} onChange={setChoice} disabled={saving} />
         )}
 
-        <Text style={s.helper}>Choose a free theme and seat look in room settings. Open seats start with a +.</Text>
+        {previous && choice && (previous.photo || previous.displayedKey !== choice) ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <Text style={[s.helper, { flex: 1 }]}>Starting this room will replace your saved background.</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Keep saved background"
+              style={{ minHeight: 44, justifyContent: "center" }} disabled={saving} onPress={() => setChoice(undefined)}>
+              <Text style={{ color: colors.text, fontSize: 13, fontWeight: "700" }}>Keep original</Text>
+            </Pressable>
+          </View>
+        ) : null}
         <View style={s.labelRow}>
           <Label text="Guest mic seats" />
           <Text style={s.hostNote}>+ your host seat</Text>

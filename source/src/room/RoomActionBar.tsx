@@ -190,9 +190,11 @@ function RoomControl({
 export function RoomMicrophone({
   standalone = false,
   mini = false,
+  docked = false,
 }: {
   standalone?: boolean;
   mini?: boolean;
+  docked?: boolean;
 }) {
   const live = useLiveRoom();
   const voice = useRoomVoice();
@@ -315,13 +317,14 @@ export function RoomMicrophone({
         end={{ x: 0.7, y: 1 }}
         style={{
           minHeight: 46,
-          minWidth: mini ? 88 : 102,
+          minWidth: mini ? 88 : docked ? 99 : 102,
+          maxWidth: docked ? 108 : 142,
           borderRadius: race ? 3 : styled ? 12 : 23,
-          paddingHorizontal: mini || styled ? 9 : 12,
+          paddingHorizontal: docked ? 5 : mini || styled ? 9 : 12,
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
-          gap: 5,
+          gap: docked ? 3 : 5,
           borderWidth: 1,
           borderColor: inactive ? tone.edge : peach ? (speaking ? "#1A705E" : "#9F481B") : tone.light + "80",
           borderBottomWidth: styled && !race ? 2 : 1,
@@ -335,7 +338,7 @@ export function RoomMicrophone({
               accessible={false}
               source={art.mic}
               fadeDuration={0}
-              style={{ width: 28, height: 28 }}
+              style={{ width: docked ? 26 : 28, height: docked ? 26 : 28 }}
               resizeMode="contain"
             />
             {!speaking && (
@@ -355,15 +358,18 @@ export function RoomMicrophone({
         <Text
           testID="room-microphone-action"
           numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.78}
           maxFontSizeMultiplier={1.35}
           style={{
             color,
+            flexShrink: 1,
             fontSize: requested && !seated ? 12 : mini ? 13 : 14,
             fontWeight: "800",
             letterSpacing: race ? 0.2 : -0.22,
           }}
         >
-          {busy && !speaking && !inactive ? "Wait…" : label}
+          {busy && !speaking && !inactive ? "Wait…" : docked && requested && !seated ? "Cancel" : label}
         </Text>
         {showMeter && <LocalLevel volume={volume} />}
       </LinearGradient>
@@ -379,6 +385,7 @@ export function RoomActionBar({
   composer,
   reactionControl,
   expanded = false,
+  gamesAbove = false,
 }: {
   onGift: () => void;
   onGames: () => void;
@@ -386,6 +393,7 @@ export function RoomActionBar({
   composer?: React.ReactNode;
   reactionControl?: React.ReactNode;
   expanded?: boolean;
+  gamesAbove?: boolean;
 }) {
   const live = useLiveRoom();
   const tone = useRoomTone();
@@ -394,6 +402,7 @@ export function RoomActionBar({
   const jade = tone.key === "pavilion";
   const peach = tone.key === "peachfm";
   const race = tone.key === "slipstream";
+  const docked = !!composer && !expanded;
   const trim = jade ? "#EBC888" : peach ? "#873D21" : race ? "#7B9ECE" : tone.edge;
   return (
     <View
@@ -402,19 +411,19 @@ export function RoomActionBar({
         s.row,
         {
           flexDirection: composer && expanded ? "column" : "row",
-          gap: expanded ? 4 : 5,
-          marginHorizontal: 8,
-          marginTop: 6,
-          paddingHorizontal: 6,
-          paddingVertical: 6,
-          borderRadius: race ? 4 : jade ? 16 : peach ? 20 : expanded ? 24 : 32,
+          gap: expanded ? 3 : 5,
+          marginHorizontal: jade ? 10 : 8,
+          marginTop: 4,
+          paddingHorizontal: 5,
+          paddingVertical: 5,
+          borderRadius: race ? 4 : jade ? 15 : peach ? 19 : expanded ? 24 : 32,
           borderTopLeftRadius: race ? 14 : undefined,
           borderBottomRightRadius: race ? 14 : undefined,
           borderWidth: 1,
           borderBottomWidth: peach || race ? 3 : 1,
           borderBottomColor: peach ? "#BA7147" : race ? "#365684" : trim,
           borderColor: trim,
-          backgroundColor: peach ? "#FFE7BB" : jade ? "#083337" : race ? "#0B1731" : tone.base + "F2",
+          backgroundColor: peach ? "#FFF0CE" : jade ? "#083337F5" : race ? "#0B1731F7" : tone.base + "F2",
           minHeight: 60,
           alignItems: composer && expanded ? "stretch" : "center",
         },
@@ -438,6 +447,10 @@ export function RoomActionBar({
             borderRadius: 2, backgroundColor: "#FFFBED" }}
         />
       )}
+      {race && <View pointerEvents="none" style={{
+        position: "absolute", top: -1, right: 12, height: 2, width: 48, backgroundColor: tone.accent,
+        transform: [{ skewX: "-25deg" }],
+      }} />}
       {composer ? (
         <View testID="room-dock-composer" style={{ flex: expanded ? undefined : 1, minWidth: 0 }}>
           {composer}
@@ -452,7 +465,7 @@ export function RoomActionBar({
           flex: !composer ? 1 : undefined,
         }}
       >
-        <RoomMicrophone standalone={!composer} />
+        <RoomMicrophone standalone={!composer} docked={docked} />
         {!composer && (
           <RoomControl
             icon={Gift}
@@ -463,16 +476,18 @@ export function RoomActionBar({
             onPress={onGift}
           />
         )}
-        <RoomControl
-          icon={Gamepad2}
-          label="Games"
-          accessibilityLabel="Play games together"
-          compact={!!composer}
-          onPress={onGames}
-          disabled={snap.room.games_enabled === false}
-        />
+        {(!composer || (!gamesAbove && snap.room.games_enabled !== false)) && (
+          <RoomControl
+            icon={Gamepad2}
+            label="Games"
+            accessibilityLabel="Play games together"
+            compact={!!composer}
+            onPress={onGames}
+            disabled={snap.room.games_enabled === false}
+          />
+        )}
         {composer ? (
-          <View style={peach ? { backgroundColor: "#4A3025", borderRadius: 16 } : undefined}>
+          <View style={peach ? { backgroundColor: "#573129", borderRadius: 16, marginHorizontal: 2 } : undefined}>
             {reactionControl}
           </View>
         ) : (

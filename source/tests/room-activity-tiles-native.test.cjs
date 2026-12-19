@@ -9,7 +9,7 @@ function load(file, mocks, timer = () => 1, clear = () => {}) {
   const source = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
   new Function('module', 'exports', 'require', 'setInterval', 'clearInterval', source)(mod, mod.exports, id => {
     if (Object.hasOwn(mocks, id)) return mocks[id];
-    if (id.endsWith('.jpg')) return id;
+    if (id.endsWith('.jpg') || id.endsWith('.png')) return id;
     if (id.endsWith('/VoiceIcons')) return new Proxy({}, {get: (_,name) => String(name)});
     return require(id);
   }, timer, clear);
@@ -138,7 +138,29 @@ test('folding the activity row keeps all six activities available without launch
   assert.equal(tree.root.findAllByType('Button').length, 7);
   await act(() => button('Open PK').props.onPress());
   await act(() => button('Hide room activities').props.onPress());
-  assert.equal(tree.root.findAllByType('Button').length, 1);
+  assert.equal(tree.root.findAllByType('Button').length, 2);
   assert.deepEqual(calls, ['pk']);
+  await act(() => button('Play games together').props.onPress());
+  assert.deepEqual(calls, ['pk','games']);
   await act(() => tree.unmount());
+});
+
+test('the themed shortcut matches the scene and keeps host editing separate from play', async () => {
+  const calls = [];
+  const rn = {Image:'Image', View:'View', Text:'Text', Pressable:'Button', ScrollView:'Scroll', StyleSheet:{create:x=>x}};
+  const { RoomActivityTiles } = load('src/room/RoomActivityTiles.tsx', { 'react-native': rn });
+  const { RoomToneProvider, getRoomTone } = require('./room-tone-harness.cjs');
+  for(const key of ['pavilion','peachfm','slipstream']) {
+    let tree;
+    const el = React.createElement(RoomToneProvider,{value:getRoomTone(key)},React.createElement(RoomActivityTiles,{
+      enabled:true, foldable:true, onScene:()=>calls.push('scene'),onActivity:k=>calls.push(k),
+    }));
+    try {
+      await act(async()=>{tree=create(el);});
+      assert.ok(tree.root.findAllByType('Image').find(n=>n.props.source).props.source.endsWith(key+'-games.png'));
+      await act(async()=>tree.root.findByProps({accessibilityLabel:'Change room background'}).props.onPress());
+      await act(async()=>tree.root.findByProps({accessibilityLabel:'Play games together'}).props.onPress());
+    } finally { await act(async()=>tree.unmount()); }
+  }
+  assert.deepEqual(calls,['scene','games','scene','games','scene','games']);
 });

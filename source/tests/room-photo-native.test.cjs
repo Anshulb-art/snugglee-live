@@ -177,10 +177,61 @@ test('Home offers hosting when empty and retry after a load failure', async () =
   await act(() => tree.unmount());
 });
 
+test('Home keeps all three bundled scenes available through load, error, retry and an empty directory', async t => {
+  const { HomeRooms } = photoLoader()('src/components/HomeRooms.tsx');
+  const actions = [];
+  const render = (loading, failed) => React.createElement(HomeRooms, { loading, failed, rooms: [],
+    onRetry: () => actions.push('retry'), onScene: scene => actions.push(scene) });
+  let tree;
+  await act(() => { tree = create(render(true, false)); });
+  t.after(() => act(() => tree.unmount()));
+  const previews = () => tree.root.findAllByType('Backdrop').map(n => n.props.themeKey);
+  assert.deepEqual(previews(), ['pavilion', 'peachfm', 'slipstream']);
+  assert.match(JSON.stringify(tree.toJSON()), /Finding live rooms/);
+  await act(() => tree.update(render(false, true)));
+  assert.match(JSON.stringify(tree.toJSON()), /Couldn’t load live rooms/);
+  assert.doesNotMatch(JSON.stringify(tree.toJSON()), /No public rooms/);
+  const retry = tree.root.findAllByType('Pressable').find(b => b.findByType('Text').children[0] === 'Try again');
+  await act(() => retry.props.onPress());
+  await act(() => tree.update(render(false, false)));
+  assert.match(JSON.stringify(tree.toJSON()), /No public rooms/);
+  assert.deepEqual(previews(), ['pavilion', 'peachfm', 'slipstream']);
+  assert.deepEqual(actions, ['retry']);
+  await act(() => tree.root.findByProps({accessibilityLabel: 'Create a room with Jade Pavilion'}).props.onPress());
+  assert.deepEqual(actions, ['retry', 'pavilion']);
+});
+
+test('Home banners use the current phone width, respond to swipes and open only the pressed item', async t => {
+  let width = 320;
+  const load = photoLoader({ mocks: {
+    'react-native': { ...rn, useWindowDimensions: () => ({width}) },
+    './BrandLogo': { BrandLogo: 'Logo' },
+    './SafeRNChild': { safeRNChild: children => children },
+  } });
+  const { HomeHeroCarousel } = load('src/components/HomeHeroCarousel.tsx');
+  const banners = [{id:'a', title:'First'}, {id:'b', title:'Second'}], opened = [];
+  const render = () => React.createElement(HomeHeroCarousel, { banners, onPress: item => opened.push(item.id) });
+  let tree;
+  await act(() => { tree = create(render()); });
+  t.after(() => act(() => tree.unmount()));
+  const slider = () => tree.root.findByType('ScrollView');
+  assert.equal(slider().props.snapToInterval, 300);
+  width = 430;
+  await act(() => tree.update(render()));
+  assert.equal(slider().props.snapToInterval, 410);
+  await act(() => slider().props.onScroll({nativeEvent:{contentOffset:{x:410}}}));
+  const dots = tree.root.findAllByType('View').filter(view => view.props.style?.[0]?.height === 5);
+  assert.deepEqual(dots.map(dot => Boolean(dot.props.style[1])), [false, true]);
+  assert.deepEqual(opened, []);
+  await act(() => tree.root.findByProps({accessibilityLabel: 'Second'}).props.onPress());
+  assert.deepEqual(opened, ['b']);
+});
+
 for (const screen of ['HomeScreen', 'ExploreScreen', 'LiveScreen']) {
   test(`${screen} displays the saved room picture and joins that same room`, async () => {
     const navigationCalls = [], navigation = { navigate: (...args) => navigationCalls.push(args), setOptions() {} };
-    const room = { id: 'room-a', publicId: 50001, name: 'Music night', coverUrl: 'https://photos.invalid/shared-room.jpg', category: 'Music',
+    let viewer = 'viewer';
+    const room = { id: 'room-a', createdBy: 'creator', publicId: 50001, name: 'Music night', coverUrl: 'https://photos.invalid/shared-room.jpg', category: 'Music',
       description: 'Welcome', languageCode: 'en', listenerCount: 2, activeSpeakers: 1, creator: { display_name: 'Aria' } };
     const quiet = new Proxy({}, { get: () => () => null });
     const query = { select() { return query; }, eq() { return query; }, order() { return query; }, limit() { return query; }, in() { return query; },
@@ -194,7 +245,7 @@ for (const screen of ['HomeScreen', 'ExploreScreen', 'LiveScreen']) {
         'lucide-react-native': new Proxy({}, { get: (_, name) => String(name) }),
         '../services/supabase': { supabase: { from: () => query } },
         '../services/messaging': {},
-        '../context/AuthContext': { useAuth: () => ({ profile: { id: 'viewer' } }) },
+        '../context/AuthContext': { useAuth: () => ({ session: { user: { id: viewer } }, profile: { id: viewer } }) },
         '../components/SafeRNChild': { safeRNChild: value => value },
         '../components/BrandLogo': quiet, '../components/HomeHeroCarousel': quiet,
         '../components/HomeQuickActions': quiet, '../components/HomeRankingStrip': quiet,
@@ -213,6 +264,19 @@ for (const screen of ['HomeScreen', 'ExploreScreen', 'LiveScreen']) {
     assert.ok(button, 'the room picture remains inside its room navigation control');
     await act(() => button.props.onPress());
     assert.deepEqual(navigationCalls.at(-1), ['Room', { roomId: 'room-a' }]);
+    if (screen === 'HomeScreen') {
+      const press = label => act(() => tree.root.findByProps({ accessibilityLabel: label }).props.onPress());
+      await press('Create room');
+      assert.deepEqual(navigationCalls.at(-1), ['CreateRoom'], 'plain start keeps the saved background');
+      for (const [name, initialScene] of [['Jade Pavilion', 'pavilion'], ['Peach FM', 'peachfm'], ['Slipstream', 'slipstream']]) {
+        await press('Create a room with ' + name);
+        assert.deepEqual(navigationCalls.at(-1), ['CreateRoom', { initialScene }]);
+      }
+      viewer = room.createdBy;
+      await act(() => tree.update(React.createElement(Component)));
+      await press('Open my room, Music night');
+      assert.deepEqual(navigationCalls.at(-1), ['Room', { roomId: 'room-a' }]);
+    }
     await act(() => tree.unmount());
   });
 }
