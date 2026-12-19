@@ -40,6 +40,8 @@ async function run() {
   await Promise.all(Array.from({length:5},async()=>{while(queue.length) await copy(queue.shift())}));
   const status = {revision,release,files:files.length,bytes:files.reduce((s,f)=>s+f.bytes,0)};
   await fs.writeFile(path.resolve('dist',release,'status.json'),JSON.stringify(status)+'\n');
+  await fs.mkdir('dist/privacy', {recursive:true});
+  await fs.copyFile('2026-12-17.1.html', 'dist/privacy/2026-12-17.1.html');
   console.log('Verified public media',status);
 }
 run().catch(e=>{console.error(e.message);process.exitCode=1;});

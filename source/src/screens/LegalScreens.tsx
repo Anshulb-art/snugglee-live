@@ -21,7 +21,7 @@ function LegalPage({ title, subtitle, sections, kind }: {
   const insets = useSafeAreaInsets();
   const Icon = kind === 'privacy' ? LockKeyhole : kind === 'community' ? ShieldCheck : FileText;
   async function openPublishedCopy() {
-    try { await Linking.openURL(`${policies.domain}/${kind}`); }
+    try { await Linking.openURL(kind === 'privacy' ? policies.privacy.publishedUrl : `${policies.domain}/${kind}`); }
     catch { Alert.alert('Could not open website', 'The complete policy is available on this screen. Try the website again later.'); }
   }
   return <ScrollView style={s.root} contentContainerStyle={[s.content, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 32 }]}>

@@ -17,7 +17,12 @@ export function PolicyGate({userId,onSignOut,children}:{userId:string;onSignOut:
   <BrandLogo height={130}/><Text style={ui.heading}>Before you join Snugglee</Text>
   <Text style={ui.text}>Read our rules for a respectful adult community. These apply to every member, including staff.</Text>
   <Text style={ui.text}>For account security, successful sign-ins record your connection IP, device model, operating system and app version for 30 days, along with confirmed sign-out times and counts of recorded sign-ins and sign-outs. These records are private and available to the platform owner through audited security tools. The Privacy Policy explains the details.</Text>
-  {(['terms','privacy','community','child-safety'] as const).map(route=><Pressable key={route} accessibilityRole="link" onPress={()=>void Linking.openURL(`${policies.domain}/${route}`).catch(()=>setError(`Open ${policies.domain}/${route} in your browser.`))}><Text style={{color:'#6240D5',paddingVertical:10}}>{policies[route].title}</Text></Pressable>)}
+  {(['terms','privacy','community','child-safety'] as const).map(route => {
+    const url = route === 'privacy' ? policies.privacy.publishedUrl : `${policies.domain}/${route}`;
+    return <Pressable key={route} accessibilityRole="link" onPress={() => void Linking.openURL(url).catch(() => setError(`Open ${url} in your browser.`))}>
+      <Text style={{color:'#6240D5',paddingVertical:10}}>{policies[route].title}</Text>
+    </Pressable>;
+  })}
   {!ready&&!error?<ActivityIndicator color="#6240D5"/>:null}
   {ready?<><Pressable accessibilityRole="checkbox" accessibilityState={{checked}} onPress={()=>setChecked(v=>!v)}><Text style={ui.text}>{checked?'☑':'☐'} I am 18 or older, agree to the Terms and Community Guidelines, and have read the Privacy Policy and Child Safety Standards.</Text></Pressable><Button title="Accept & continue" disabled={!checked} busy={busy} onPress={()=>void accept()}/></>:null}
   <Notice error text={error}/>{error&&!ready?<Button title="Retry" onPress={()=>setAttempt(v=>v+1)}/>:null}

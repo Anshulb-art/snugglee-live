@@ -6,12 +6,31 @@ const { makeDatabase, asUser } = require("./database-harness.cjs");
 const policy = require("../src/content/legalPolicies.json");
 const sql = (name) => readFileSync("supabase/migrations/" + name + ".sql", "utf8");
 
+const updatedSections = ["Safety and optional automated features", "Who receives information"];
+function section(title) {
+  const match = policy.privacy.sections.find(([name]) => name === title);
+  assert.ok(match, title);
+  return match;
+}
+
+test("The preview URL and both published copies match every privacy section", () => {
+  const file = policy.version + ".html";
+  assert.equal(policy.privacy.publishedUrl, "https://snugglee-media-25b534ef.vercel.app/privacy/" + file);
+  const escape = s => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  for (const path of ["../media-cdn/" + file, "../website/dist/privacy/index.html"]) {
+    const page = readFileSync(path, "utf8").replaceAll('<a href="mailto:' + policy.email + '">' + policy.email + "</a>", policy.email);
+    assert.ok(page.includes(policy.version));
+    assert.ok(page.includes(escape(policy.privacy.intro)));
+    const sections = [...page.matchAll(/<section id="section-[0-9]+"><h2>(.*?)<\/h2><p>(.*?)<\/p><\/section>/gs)];
+    assert.deepEqual(sections.map(([, title, body]) => [title, body]), policy.privacy.sections.map(pair => pair.map(escape)));
+  }
+});
+
 test("App and generated site disclose Assist separately from moderation", () => {
   assert.equal(policy.version, "2026-12-17.1");
   assert.deepEqual(require("../../website/policy-content.json"), policy);
   const html = readFileSync("../website/dist/privacy/index.html", "utf8");
-  const safety = policy.privacy.sections[6][1],
-    recipients = policy.privacy.sections[9][1];
+  const [safety, recipients] = updatedSections.map(title => section(title)[1]);
   for (const fragment of [
     "both adults",
     "12 recent text messages",
@@ -76,7 +95,11 @@ test("The new privacy notice preserves prior documents and never upgrades prior 
   const active = after.find((d) => d.document_type === "privacy" && d.active);
   assert.equal(active.version, policy.version);
   const expected = structuredClone(old.content);
-  for (const index of [6, 9]) expected.sections[index] = policy.privacy.sections[index];
+  for (const title of updatedSections) {
+    const i = expected.sections.findIndex(([heading]) => heading === title);
+    assert.ok(i >= 0);
+    expected.sections[i] = section(title);
+  }
   assert.deepEqual(active.content, expected);
   const versions = async () =>
     (
