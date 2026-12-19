@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 import '../core/api.dart';
 import '../core/models.dart';
 import '../ui/design.dart';
+import '../ui/room_rank.dart';
 
 /// This is a convenience gate only. Database privacy/block policies remain authoritative.
 String friendshipAction(Json? row, String uid) {
@@ -305,7 +306,6 @@ class _ProfileDetailsState extends State<ProfileDetails> {
                   for (final e in {
                     'user_level': 'User',
                     'host_level': 'Host',
-                    'gifter_level': 'Gifter',
                   }.entries)
                     Chip(
                       avatar: const Icon(
@@ -315,6 +315,8 @@ class _ProfileDetailsState extends State<ProfileDetails> {
                       ),
                       label: Text('${e.value} Lv.${levels[e.key] ?? 0}'),
                     ),
+                  if (gifterLevel(levels['gifter_level']) case final int level)
+                    GifterCrest(level, large: true, celebrate: true),
                 ],
               ),
             ),

@@ -25,6 +25,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/brand/
+    - assets/room/
     - assets/gifts/
     - assets/entrances/atlases/
     - assets/collections/sovereign/

@@ -77,6 +77,13 @@ fs.mkdirSync(resources,{recursive:true});
 fs.copyFileSync(path.join(root,'assets/brand/app-icon.png'),path.join(resources,'snugglee_icon.png'));
 content=fs.readFileSync(manifest,'utf8').replace('android:icon="@mipmap/ic_launcher"','android:icon="@drawable/snugglee_icon"');
 fs.writeFileSync(manifest,content);
+const debugManifest=path.join(android,'app/src/debug/AndroidManifest.xml');
+fs.mkdirSync(path.dirname(debugManifest),{recursive:true});
+let debug=fs.existsSync(debugManifest)?fs.readFileSync(debugManifest,'utf8'):'<manifest xmlns:android="http://schemas.android.com/apk/res/android"></manifest>';
+if(!debug.includes('<application')) {
+  debug=debug.replace('</manifest>','    <application xmlns:tools="http://schemas.android.com/tools" tools:replace="android:label" android:label="Snugglee Flutter" />\n</manifest>');
+  fs.writeFileSync(debugManifest,debug);
+}
 console.log('Android configured. Release package com.snugglee.app; debug package com.snugglee.app.flutterdev. Existing release signing key required.');
 
 const generatedTest=path.join(root,'test/widget_test.dart');

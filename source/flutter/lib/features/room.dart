@@ -5,8 +5,11 @@ import 'package:uuid/uuid.dart';
 
 import '../core/api.dart';
 import '../core/models.dart';
+import '../core/room_updates.dart';
 import '../core/voice.dart';
 import '../ui/design.dart';
+import '../ui/room_rank.dart';
+import '../ui/room_visuals.dart';
 import 'social.dart';
 import 'games.dart';
 import 'gifts.dart';
@@ -38,25 +41,88 @@ class _RoomPageState extends State<RoomPage> with WidgetsBindingObserver {
       closed = false;
   bool invisible = false;
   String status = 'Connecting…';
-  Timer? poll, heartbeat;
+  Timer? heartbeat;
+  RoomUpdates? updates;
+  int foregroundPeriod = 0, stageRequest = 0;
+  bool foreground = true, ended = false;
   VoiceSession? voice;
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    final state = WidgetsBinding.instance.lifecycleState;
+    foreground = state == null || state == AppLifecycleState.resumed;
     join();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Until background audio is migrated, stop capture on backgrounding.
-    if (state == AppLifecycleState.paused) unawaited(voice?.mute());
-    if (state == AppLifecycleState.resumed && ready) unawaited(sync());
+    if (state == AppLifecycleState.resumed) {
+      foreground = true;
+      startUpdates();
+    } else if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      if (foreground) {
+        foreground = false;
+        stopUpdates();
+        unawaited(voice?.mute());
+      }
+    }
+  }
+
+  void stopUpdates() {
+    foregroundPeriod++;
+    // Let a resumed stage request run without waiting for the old network call.
+    // An initial admission check can finish before the first foreground period.
+    if (ready) {
+      stageRequest++;
+      loading = false;
+    }
+    updates?.stop();
+    updates = null;
+  }
+
+  void startUpdates() {
+    if (!foreground || !ready || closed || ended || updates != null) return;
+    final period = foregroundPeriod;
+    final api = widget.api, roomId = widget.id, userId = widget.me.id;
+    bool current() =>
+        mounted && !closed && !ended &&
+        period == foregroundPeriod &&
+        api.db.auth.currentUser?.id == userId &&
+        widget.id == roomId && widget.me.id == userId;
+    updates = RoomUpdates(
+      db: api.db,
+      roomId: roomId,
+      scope: '$visit:$period',
+      readStage: sync,
+      readChat: () async {
+        if (!current()) return;
+        const failure = 'Could not refresh chat. Retrying…';
+        try {
+          final rows = await api.roomMessages(roomId).timeout(
+            const Duration(seconds: 12),
+          );
+          if (!current()) return;
+          setState(() {
+            messages = rows;
+            if (status == failure) status = '';
+          });
+        } catch (_) {
+          if (current() && status.isEmpty) setState(() => status = failure);
+        }
+      },
+    );
+    updates!.start();
   }
 
   Future<void> join([String password = '']) async {
     if (working || closed) return;
-    setState(() => working = true);
+    setState(() {
+      room = null;
+      working = true;
+    });
     try {
       await widget.api.roomAction(widget.id, 'join', {
         'visitId': visit,
@@ -67,6 +133,7 @@ class _RoomPageState extends State<RoomPage> with WidgetsBindingObserver {
         return;
       }
       await sync();
+      if (closed) return;
       if (widget.me.staff) {
         final visibility = await widget.api.rpc('room_visibility', {
           'p_room': widget.id,
@@ -88,7 +155,7 @@ class _RoomPageState extends State<RoomPage> with WidgetsBindingObserver {
         failed = false;
         status = '';
       });
-      poll = Timer.periodic(const Duration(seconds: 3), (_) => sync());
+      startUpdates();
       heartbeat = Timer.periodic(const Duration(seconds: 25), (_) async {
         try {
           await widget.api.roomAction(widget.id, 'heartbeat', {
@@ -97,7 +164,7 @@ class _RoomPageState extends State<RoomPage> with WidgetsBindingObserver {
           await voice?.refresh();
         } catch (_) {
           await voice?.mute();
-          if (mounted)
+          if (mounted && !ended)
             setState(() {
               status =
                   'Connection interrupted. Leave and re-enter to reconnect.';
@@ -117,51 +184,64 @@ class _RoomPageState extends State<RoomPage> with WidgetsBindingObserver {
   }
 
   Future<void> sync() async {
-    if (loading || closed) return;
+    if (loading || closed || ended || (ready && !foreground)) return;
+    final request = ++stageRequest;
+    const failure = 'Could not refresh the room.';
     loading = true;
     try {
       final values = await Future.wait<dynamic>([
         widget.api.room(widget.id),
         widget.api.members(widget.id),
-        widget.api.roomMessages(widget.id),
         widget.api.db
             .from('room_seat_states')
             .select()
             .eq('room_id', widget.id),
-      ]);
-      if (!mounted || closed) return;
+      ]).timeout(const Duration(seconds: 12));
+      if (!mounted || closed || request != stageRequest) return;
       final nextMembers = List<Json>.from(values[1]);
       final own = nextMembers
           .where((m) => m['user_id'] == widget.me.id)
           .firstOrNull;
+      if (own == null && !ready) throw StateError('Membership required');
+      if (own == null) {
+        ended = true;
+        stopUpdates();
+        heartbeat?.cancel();
+        setState(() {
+          messages = [];
+          members = [];
+          seats = [];
+          status = 'Your room session has ended.';
+        });
+        await voice?.close();
+        return;
+      }
       if (ready &&
-          (own == null ||
-              own['mic_muted'] == true ||
+          (own['mic_muted'] == true ||
               own['moderation_muted'] == true))
         await voice?.mute();
-      if (ready && own == null) {
-        await voice?.close();
-        if (mounted) setState(() => status = 'Your room session has ended.');
-      }
-      if (mounted)
+      if (mounted && request == stageRequest)
         setState(() {
+          if (status == failure) status = '';
           room = values[0] as Json;
           members = nextMembers;
-          messages = List<Json>.from(values[2]);
-          seats = List<Json>.from(values[3]);
+          seats = List<Json>.from(values[2]);
         });
     } catch (_) {
-      if (mounted) setState(() => status = 'Could not refresh the room.');
+      if (mounted && !ended && request == stageRequest) {
+        setState(() => status = failure);
+      }
     } finally {
-      loading = false;
+      if (request == stageRequest) loading = false;
     }
   }
 
   Future<void> run(Future<void> Function() action) async {
-    if (working) return;
+    if (working || closed || ended) return;
     setState(() => working = true);
     await perform(context, () async {
       await action();
+      updates?.refreshChat();
       await sync();
       await voice?.refresh();
     });
@@ -195,7 +275,7 @@ class _RoomPageState extends State<RoomPage> with WidgetsBindingObserver {
     if (body.isEmpty || invisible) return;
     await run(() async {
       await widget.api.sendRoom(widget.id, body);
-      text.clear();
+      if (mounted && text.text.trim() == body) text.clear();
     });
   }
 
@@ -420,7 +500,7 @@ class _RoomPageState extends State<RoomPage> with WidgetsBindingObserver {
   @override
   void dispose() {
     closed = true;
-    poll?.cancel();
+    stopUpdates();
     heartbeat?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     unawaited(voice?.close());
@@ -470,7 +550,14 @@ class _RoomPageState extends State<RoomPage> with WidgetsBindingObserver {
           own?['room_role'] ?? 'listener',
         ) >=
         2;
-    final count = ((room!['seat_count'] as num?)?.toInt() ?? 9).clamp(1, 13);
+    if (ended) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Live room')),
+        body: const Center(child: Text('Your room session has ended.')),
+      );
+    }
+    final count = ((room!['seat_count'] as num?)?.toInt() ?? 9).clamp(1, 13).toInt();
+    final scene = RoomScene.fromRoom(room!);
     return Scaffold(
       resizeToAvoidBottomInset: true,
       appBar: AppBar(
@@ -479,6 +566,7 @@ class _RoomPageState extends State<RoomPage> with WidgetsBindingObserver {
           children: [
             Text(
               room!['name'] ?? 'Live room',
+              maxLines: 1, overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 18),
             ),
             Text(
@@ -541,232 +629,115 @@ class _RoomPageState extends State<RoomPage> with WidgetsBindingObserver {
             ),
         ],
       ),
-      body: Stack(
-        children: [
-          SafeArea(
-            child: Column(
-              children: [
-                if (invisible)
-                  const Padding(
-                    padding: EdgeInsets.all(8),
-                    child: Text(
-                      'Invisible observation · microphone and chat disabled',
-                      style: TextStyle(color: gold),
-                    ),
-                  ),
-                if (status.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Text(status, style: const TextStyle(color: gold)),
-                  ),
-                // Stage stays out of the chat scroll view; constrained on short/keyboard layouts.
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: MediaQuery.sizeOf(context).height * .30,
-                  ),
-                  child: SingleChildScrollView(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
-                      ),
-                      child: Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: 12,
-                        runSpacing: 12,
-                        children: [
-                          for (int i = 0; i < count; i++)
-                            Builder(
-                              builder: (c) {
-                                final row = members
-                                    .where((m) => m['seat_number'] == i + 1)
-                                    .firstOrNull;
-                                final locked = seats.any(
-                                  (s) =>
-                                      s['seat_number'] == i + 1 &&
-                                      s['locked'] == true,
-                                );
-                                return SizedBox(
-                                  width: 68,
-                                  child: InkWell(
-                                    onTap: working
-                                        ? null
-                                        : () => row == null
-                                              ? emptySeat(i + 1)
-                                              : memberMenu(row),
-                                    child: Column(
-                                      children: [
-                                        if (row != null &&
-                                            row['profiles'] != null)
-                                          Avatar(
-                                            member: Member.fromJson(
-                                              Map<String, dynamic>.from(
-                                                row['profiles'],
-                                              ),
-                                            ),
-                                            size: 56,
-                                          )
-                                        else
-                                          Container(
-                                            height: 56,
-                                            width: 56,
-                                            decoration: BoxDecoration(
-                                              shape: BoxShape.circle,
-                                              border: Border.all(
-                                                color: Colors.white24,
-                                              ),
-                                            ),
-                                            child: Icon(
-                                              locked
-                                                  ? Icons.lock_outline
-                                                  : Icons.mic_none,
-                                              color: Colors.white38,
-                                            ),
-                                          ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          row?['profiles']?['display_name'] ??
-                                              'Mic ${i + 1}',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(fontSize: 10),
-                                        ),
-                                        if (row != null)
-                                          Icon(
-                                            row['mic_muted'] == true
-                                                ? Icons.mic_off
-                                                : Icons.mic,
-                                            size: 12,
-                                            color: row['mic_muted'] == true
-                                                ? Colors.white38
-                                                : gold,
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                        ],
+      body: RoomRanks(
+        key: ValueKey('$visit:${widget.me.id}'),
+        ids: own == null || invisible ? const [] : rankCandidates(members, messages),
+        fetch: (ids) => widget.api.rpc('room_member_levels', {
+          'p_room_id': widget.id, 'p_members': ids,
+        }),
+        builder: (ranks) => Stack(
+          children: [
+            if (scene != null) Positioned.fill(child: SceneBackground(scene)),
+            SafeArea(
+              child: Column(
+                children: [
+                  if (invisible)
+                    const Padding(
+                      padding: EdgeInsets.all(8),
+                      child: Text(
+                        'Invisible observation · microphone and chat disabled',
+                        style: TextStyle(color: gold),
                       ),
                     ),
-                  ),
-                ),
-                const Divider(height: 1),
-                Expanded(
-                  child: ListView.builder(
-                    reverse: true,
-                    padding: const EdgeInsets.all(16),
-                    itemCount: messages.length,
-                    itemBuilder: (c, i) {
-                      final m = messages[i], p = m['profiles'];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (p != null)
-                              GestureDetector(
-                                onTap: () => Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => MemberPage(
-                                      api: widget.api,
-                                      target: p['id'],
-                                    ),
-                                  ),
-                                ),
-                                child: Avatar(
-                                  member: Member.fromJson(
-                                    Map<String, dynamic>.from(p),
-                                  ),
-                                  size: 32,
-                                ),
-                              ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Flexible(
-                                        child: Text(
-                                          p?['display_name'] ?? 'Member',
-                                          style: const TextStyle(
-                                            color: gold,
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ),
-                                      if (p?['role'] == 'owner' ||
-                                          p?['role'] == 'super_admin')
-                                        Padding(
-                                          padding: const EdgeInsets.only(
-                                            left: 6,
-                                          ),
-                                          child: RoleBadge(p['role']),
-                                        ),
-                                    ],
-                                  ),
-                                  Text(
-                                    m['body'] ?? '',
-                                    style: const TextStyle(height: 1.45),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        tooltip: voice?.muted == false ? 'Mute' : 'Unmute',
-                        onPressed: working || invisible ? null : mic,
-                        icon: Icon(
-                          voice?.muted == false ? Icons.mic : Icons.mic_off,
-                          color: gold,
-                        ),
+                  if (status.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Text(status, style: const TextStyle(color: gold)),
+                    ),
+                  if (MediaQuery.viewInsetsOf(context).bottom == 0)
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: MediaQuery.sizeOf(context).height * .40,
                       ),
-                      Expanded(
-                        child: TextField(
-                          controller: text,
-                          enabled: !invisible,
-                          maxLength: 2000,
-                          decoration: const InputDecoration(
-                            hintText: 'Say something…',
-                            counterText: '',
+                      child: RoomStage(
+                        scene: scene, count: count, host: room!['created_by'],
+                        members: members, seats: seats, ranks: ranks,
+                        onSeat: working ? null : (number, row) {
+                          if (row == null) {
+                            emptySeat(number);
+                          } else {
+                            memberMenu(row);
+                          }
+                        },
+                      ),
+                    ),
+                  const Divider(height: 1, color: Colors.white12),
+                  Expanded(
+                    child: ListView.builder(
+                      reverse: true,
+                      padding: const EdgeInsets.fromLTRB(10, 10, 18, 4),
+                      itemCount: messages.length,
+                      itemBuilder: (c, i) {
+                        final message = messages[i];
+                        return RoomMessage(
+                          key: ValueKey(message['id']),
+                          message: message, scene: scene,
+                          level: ranks[message['user_id']], newest: i == 0,
+                          onProfile: (target) => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => MemberPage(api: widget.api, target: target),
+                            ),
                           ),
-                          onSubmitted: (_) => send(),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Send',
-                        onPressed: working || invisible ? null : send,
-                        icon: const Icon(Icons.send_rounded, color: gold),
-                      ),
-                    ],
+                        );
+                      },
+                    ),
                   ),
-                ),
-              ],
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          tooltip: voice?.muted == false ? 'Mute' : 'Unmute',
+                          onPressed: working || invisible ? null : mic,
+                          icon: Icon(
+                            voice?.muted == false ? Icons.mic : Icons.mic_off,
+                            color: gold,
+                          ),
+                        ),
+                        Expanded(
+                          child: TextField(
+                            controller: text,
+                            enabled: !invisible,
+                            maxLength: 2000,
+                            decoration: const InputDecoration(
+                              hintText: 'Say something…',
+                              counterText: '',
+                            ),
+                            onSubmitted: (_) => send(),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Send',
+                          onPressed: working || invisible ? null : send,
+                          icon: const Icon(Icons.send_rounded, color: gold),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          Positioned.fill(
-            child: RoomArrivals(
-              api: widget.api,
-              members: members,
-              admitted: ready && own != null,
-              invisible: invisible,
+            Positioned.fill(
+              child: RoomArrivals(
+                api: widget.api,
+                members: members,
+                admitted: ready && own != null,
+                invisible: invisible,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
