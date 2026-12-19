@@ -200,6 +200,7 @@ function harness(options = {}) {
       if (id.endsWith("/Avatar")) return { Avatar: "Avatar" };
       if (id.endsWith("/useFriendship")) return { useFriendship: () => ({ label: "Add friend" }) };
       if (id.endsWith("/LevelBadge")) return { LevelBadge: "LevelBadge" };
+      if (id.endsWith("/GifterMedal")) return require("./support/gifter-runtime.cjs")();
       if (id.endsWith("/BadgeCrest")) return { BadgeCrest: "BadgeCrest" };
       if (id.endsWith("/TierEmblem")) return { MembershipBadge: "MembershipBadge" };
       if (id.endsWith("/mic")) return {};
@@ -213,7 +214,7 @@ function harness(options = {}) {
     act(async () => {
       const child = React.createElement(
         RoomToneProvider,
-        { value: getRoomTone(options.theme) },
+        { value: getRoomTone(options.theme, null, options.quiet) },
         React.createElement(type, properties),
       );
       if (renderer) renderer.update(child);
@@ -907,5 +908,25 @@ test("A missing conversation response leaves the right member sheet open with a 
     );
   } finally {
     await h.close();
+  }
+});
+
+test("The room profile highlights an equipped Gifter milestone and respects a quiet room", async () => {
+  const award = { id: "gift-40", name: "Gifter Level 40", artwork_key: "level_gifter_40", equipped: true };
+  for (const quiet of [false, true]) {
+    const h = harness({
+      quiet, levels: { user_id: "peer", gifter_level: 52 },
+      showcase: { badges: [award, { ...award, id: "gift-50", artwork_key: "level_gifter_50", equipped: false }] },
+    });
+    try {
+      await h.quick();
+      const badge = h.root.findByType("BadgeCrest").props;
+      assert.equal(badge.artworkKey, award.artwork_key);
+      assert.equal(badge.reveal, !quiet);
+      assert.ok(badge.size > 36);
+      assert.equal(h.root.findByType("LevelBadge").props.level, 52, "the current level is independent of the equipped award");
+    } finally {
+      await h.close();
+    }
   }
 });

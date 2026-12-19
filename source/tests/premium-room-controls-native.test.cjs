@@ -9,6 +9,7 @@ function load(file, mocks) {
   mocks['../components/PremiumArt'] = { BadgeArtwork: 'BadgeArtwork' };
   mocks['./useRoomBubbles'] = { useRoomBubbles: () => new Map() };
   mocks['../components/LevelBadge'] = { LevelBadge: 'LevelBadge' };
+  mocks['../components/GifterMedal'] = require('./support/gifter-runtime.cjs')();
   if (file === 'src/room/RoomChat.tsx') mocks['./useChatLevels'] = load('src/room/useChatLevels.ts', mocks);
   mocks['./RoomTone'] = require('./room-tone-harness.cjs');
   const module = { exports: {} };
@@ -114,7 +115,7 @@ test('room authority and the Royal Glass style are independent of VIP and level'
   await show({roomAdmin: true, glass: true});
   assert.match(content(tree.toJSON()), /Room adminVIP 7/);
   const badges = () => tree.root.findAllByType('LevelBadge').map(node => node.props);
-  assert.deepEqual(badges(), [{track:'USER', level:29, compact:true}, {track:'GIFTER', level:32, compact:true}]);
+  assert.deepEqual(badges(), [{track:'USER', level:29, compact:true}, {track:'GIFTER', level:32, compact:true, animateGifter:true}]);
   assert.match(button().accessibilityHint, /Room admin/);
   assert.equal(button().style.borderColor, '#D5A76F');
   await show({host: true, roomAdmin: true});
@@ -127,5 +128,45 @@ test('room authority and the Royal Glass style are independent of VIP and level'
   assert.match(content(tree.toJSON()), /Hello @mira/);
   await show({level: 0, gifterLevel: 400});
   assert.deepEqual(badges(), []);
+  await act(() => tree.unmount());
+});
+
+test('quiet mode preserves the room Gifter level without starting a chat animation', async () => {
+  const { getRoomTone, RoomToneProvider } = require('./room-tone-harness.cjs');
+  const { ChatMessage } = runtime();
+  const message = { id: 'm', body: 'Hello', profiles: { display_name: 'Nina' } };
+  let tree;
+  await act(() => {
+    tree = create(React.createElement(RoomToneProvider, { value: getRoomTone('skyloft', null, true) },
+      React.createElement(ChatMessage, { message, gifterLevel: 42 })));
+  });
+  assert.deepEqual(tree.root.findByType('LevelBadge').props, {
+    track: 'GIFTER', level: 42, compact: true, animateGifter: false,
+  });
+  await act(() => tree.unmount());
+});
+
+test('tapping an eligible Gifter chip inspects the level without replacing the profile action', async () => {
+  const { ChatMessage } = runtime();
+  const calls = [];
+  const message = { id: 'm', body: 'Hello', profiles: { display_name: 'Nina' } };
+  const chat = gifterLevel => React.createElement(ChatMessage, {
+    message, gifterLevel, onProfile: () => calls.push('profile'), onInspect: level => calls.push(level),
+  });
+  let tree;
+  await act(() => { tree = create(chat(42)); });
+  const button = () => tree.root.findAllByType('Pressable');
+  assert.equal(button().length, 2);
+  assert.deepEqual(calls, []);
+  let consumed = false;
+  await act(() => button()[1].props.onPress({ stopPropagation() { consumed = true; } }));
+  assert.equal(consumed, true);
+  assert.deepEqual(calls, [42]);
+  await act(() => button()[0].props.onPress());
+  assert.deepEqual(calls, [42, 'profile']);
+  await act(() => button()[0].props.onAccessibilityAction({ nativeEvent: { actionName: 'gifterBadge' } }));
+  assert.deepEqual(calls, [42, 'profile', 42]);
+  await act(() => tree.update(chat(8)));
+  assert.equal(button().length, 1);
   await act(() => tree.unmount());
 });

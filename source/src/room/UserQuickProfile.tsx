@@ -6,6 +6,7 @@ import { useNavigation } from "@react-navigation/native";
 import { MembershipBadge } from "../components/TierEmblem";
 import { Avatar } from "../components/Avatar";
 import { AnimatedSeatFrame, resolveFrameVariant } from "../components/AvatarFrame";
+import { gifterAward, gifterTitles } from "../components/GifterMedal";
 import { BadgeCrest } from "../components/BadgeCrest";
 import { LevelBadge } from "../components/LevelBadge";
 import { ChevronRight, Gift } from "../components/VoiceIcons";
@@ -287,6 +288,7 @@ function PresentMember({
           .slice(0, 3)
       : [];
 
+  const gifter = featured.length === 1 ? gifterAward(featured[0].artwork_key) : null;
   const portrait = (
     <Avatar
       size={64}
@@ -452,14 +454,19 @@ function PresentMember({
               onPress={openProfile}
             >
               <View style={[styles.identity, { flexBasis: 105 }]}>
-                <Text style={[styles.link, { color: tone.text }]}>Achievements</Text>
+                {gifter && <Text style={[styles.caption, { color: tone.accent, fontWeight:"700" }]}>GIFTING</Text>}
+                <Text style={[styles.link, { color: tone.text }, gifter && {fontSize:19, marginVertical:2}]}>
+                  {gifter ? gifterTitles[gifter] : "Achievements"}
+                </Text>
                 <Text numberOfLines={2} style={[styles.caption, { color: tone.muted }]}>
                   {featured.map((award) => award.name).join(" · ")}
                 </Text>
               </View>
               <View style={styles.crests}>
                 {featured.map((award) => (
-                  <BadgeCrest key={award.id} artworkKey={award.artwork_key} name={award.name} size={36} />
+                  <BadgeCrest key={award.id} artworkKey={award.artwork_key} name={award.name}
+                    size={gifter ? 108 : 36}
+                    reveal={!!gifterAward(award.artwork_key) && tone.key !== "quiet"} />
                 ))}
                 <ChevronRight color={tone.muted} size={16} />
               </View>

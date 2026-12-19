@@ -20,6 +20,7 @@ function fixture(options={}) {
         timing:(value,conf)=>({start(){starts.push(conf)}})}
     },
     'react-native-svg':new Proxy({__esModule:true,default:'Svg'}, {get:(x,k)=>x[k]??String(k)}),
+    './GifterMedal':require('./support/gifter-runtime.cjs')({reduced:options.reduced}),
     './VerificationBadge':{VerificationBadge:'VerificationBadge'},
     'lucide-react-native':{ChevronLeft:'Left',ChevronRight:'Right'},
     '@react-native-async-storage/async-storage':{
@@ -121,5 +122,20 @@ test('achievement scores ignore inactive IDs, locked items use catalog descripti
   await press(tree,'gifter, locked, 100 points');
   assert.match(content(tree),/How to earn gifter Locked$/);
   assert.equal(f.starts.length,0);
+  await act(()=>tree.unmount());
+});
+
+test('Only precise Gifter catalog keys select their namesake artwork', async()=>{
+  const f=fixture();
+  const award=(key, name)=>React.createElement(f.BadgeCrest,{artworkKey:key, name, reveal:true});
+  let tree;
+  for (const tier of [10,20,30,40,50]) {
+    const medal=award('level_gifter_'+tier, 'Gifter Level '+tier);
+    await act(async()=>{if(tree) tree.update(medal); else tree=create(medal)});
+    assert.ok(tree.root.findAllByType('AnimatedView').length > 1, 'Gifter art has independent moving layers');
+    assert.equal(f.starts.length,0,'avoid playing the standard Reveal over a Gifter animation');
+  }
+  await act(async()=>tree.update(award('level_host_10','Gifter Level 50')));
+  assert.equal(f.starts.length,1,'display names cannot select a Gifter animation');
   await act(()=>tree.unmount());
 });

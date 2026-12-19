@@ -9,6 +9,7 @@ function load(file, mocks) {
   mocks['../components/PremiumArt'] = { BadgeArtwork: 'BadgeArtwork' };
   mocks['./useRoomBubbles'] = { useRoomBubbles: () => new Map() };
   mocks['../components/LevelBadge'] = { LevelBadge: 'LevelBadge' };
+  mocks['../components/GifterMedal'] = require('./support/gifter-runtime.cjs')();
   if (file === 'src/room/RoomChat.tsx') mocks['./useChatLevels'] = load('src/room/useChatLevels.ts', mocks);
   mocks['./RoomTone'] = require('./room-tone-harness.cjs');
   const mod = { exports: {} };

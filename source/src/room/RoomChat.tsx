@@ -1,3 +1,4 @@
+import { gifterTier, GifterSpotlight } from "../components/GifterMedal";
 import { LevelBadge } from "../components/LevelBadge";
 import { confirmedLevel, useChatLevels } from "./useChatLevels";
 import { useRoomBubbles } from "./useRoomBubbles";
@@ -34,6 +35,8 @@ export const ChatMessage = memo(function ChatMessage({
   message,
   translation,
   onProfile,
+  onInspect,
+  animateGifter = true,
   onActions,
   onMention,
   reply,
@@ -55,6 +58,8 @@ export const ChatMessage = memo(function ChatMessage({
   message: Message;
   translation?: string;
   onProfile: () => void;
+  onInspect?: (level: number) => void;
+  animateGifter?: boolean;
   onActions: () => void;
   onMention: (name: string) => void;
   reply?: Message;
@@ -67,7 +72,10 @@ export const ChatMessage = memo(function ChatMessage({
   const roomLabel = host ? "Host" : roomAdmin ? "Room admin" : "";
   const user = confirmedLevel(level);
   const specialty = confirmedLevel(host ? hostLevel : gifterLevel);
-  const specialtyTrack = host ? "HOST" : "GIFTER";
+  const canInspect = !host && specialty && gifterTier(specialty) && onInspect;
+  const mark = specialty && (host
+    ? <LevelBadge track="HOST" level={specialty} compact />
+    : <LevelBadge track="GIFTER" level={specialty} compact animateGifter={animateGifter && tone.key !== "quiet"} />);
   const identity = [
     roomLabel,
     vip ? `VIP ${vip}` : "",
@@ -87,9 +95,11 @@ export const ChatMessage = memo(function ChatMessage({
       accessibilityRole="button"
       onPress={onProfile}
       onLongPress={onActions}
-      accessibilityActions={[{ name: "messageOptions", label: "Message options" }]}
+      accessibilityActions={[{ name: "messageOptions", label: "Message options" },
+        ...(canInspect ? [{ name: "gifterBadge", label: "See Gifter badge" }] : [])]}
       onAccessibilityAction={({ nativeEvent }) => {
         if (nativeEvent.actionName === "messageOptions") onActions();
+        if (nativeEvent.actionName === "gifterBadge" && canInspect && specialty) canInspect(specialty);
       }}
       accessibilityLabel={`${message.profiles.display_name}. ${message.body}${translation ? `. Translation. ${translation}` : ""}`}
       accessibilityHint={`${identity ? identity + ". " : ""}Open member profile. Long press for reply, translation and member options`}
@@ -163,7 +173,13 @@ export const ChatMessage = memo(function ChatMessage({
             {!!vip && <Text style={{ backgroundColor: "#5A2F58", color: "#FFE4A9", borderRadius: 6, overflow: "hidden",
               paddingHorizontal: 5, paddingVertical: 2, fontSize: 11, fontWeight: "700" }}>VIP {vip}</Text>}
             {user && <LevelBadge track="USER" level={user} compact />}
-            {specialty && <LevelBadge track={specialtyTrack} level={specialty} compact />}
+            {canInspect && specialty ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={`See Gifter badge, level ${specialty}`}
+                hitSlop={4} style={{paddingVertical:5}}
+                onPress={event => {event.stopPropagation(); canInspect(specialty);}}>
+                {mark}
+              </Pressable>
+            ) : mark}
           </View>
         )}
         <Text style={{ color: ink, fontSize: 14, lineHeight: 21 }}>
@@ -252,6 +268,19 @@ export function RoomChat({
   const authors = messages.map(item => item.user_id).filter(id => members.has(id));
   const levels = useChatLevels(roomId, artScope, authors);
   const bubbleOwners = useRoomBubbles(roomId, artScope, authors);
+  const [selected, select] = useState<{id:string; scope:string; serial:number} | null>(null);
+  const serial = useRef(0);
+  const [feedHeight, setFeedHeight] = useState(0);
+  const inspected = selected && selected.scope === artScope && artScope
+    ? messages.find(item => item.id === selected.id && members.has(item.user_id)) : null;
+  const badgeLevel = inspected ? levels.get(inspected.user_id)?.gifter : undefined;
+  const showTier = badgeLevel ? gifterTier(badgeLevel) : null;
+  useEffect(() => {
+    if (!selected) return;
+    if (!showTier) { select(null); return; }
+    const timer = setTimeout(() => select(null), 3450);
+    return () => clearTimeout(timer);
+  }, [selected, showTier]);
   const list = useRef<FlatList>(null),
     pending = useRef(false),
     nearBottom = useRef(true),
@@ -515,7 +544,8 @@ export function RoomChat({
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
         contentInsetAdjustmentBehavior="never"
-        onLayout={() => {
+        onLayout={({nativeEvent}) => {
+          setFeedHeight(Math.floor(nativeEvent.layout.height));
           if (nearBottom.current) list.current?.scrollToEnd({ animated: false });
         }}
         onScroll={(e) => {
@@ -525,7 +555,7 @@ export function RoomChat({
         onContentSizeChange={() => {
           if (nearBottom.current) list.current?.scrollToEnd({ animated: true });
         }}
-        renderItem={({ item }) => {
+        renderItem={({ item, index }) => {
           const member = members.get(item.user_id);
           const badges = member && levels.get(item.user_id);
           return <ChatMessage
@@ -536,6 +566,8 @@ export function RoomChat({
             level={badges && (badges.user ?? confirmedLevel(member?.profiles.level))}
             hostLevel={badges?.host}
             gifterLevel={badges?.gifter}
+            animateGifter={visible && !quiet && (index ?? messages.indexOf(item)) >= messages.length - 5}
+            onInspect={artScope ? () => select({ id:item.id, scope:artScope, serial: ++serial.current }) : undefined}
             message={item}
             reply={messages.find((m) => m.id === item.reply_to)}
             translation={translation.text(item.id)}
@@ -580,6 +612,11 @@ export function RoomChat({
           </Text>
         }
       />
+      {selected && inspected && showTier && badgeLevel ? (
+        <GifterSpotlight key={selected.serial} tier={showTier} level={badgeLevel}
+          name={inspected.profiles.display_name}
+          space={feedHeight - messages.length * 77} />
+      ) : null}
       {error || visitError ? (
         <Text
           accessibilityRole="alert"

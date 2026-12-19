@@ -1,6 +1,7 @@
 import React, { memo, useEffect, useId, useRef } from 'react';
 import { AccessibilityInfo, Animated, AppState, Text, View } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
+import { gifterAward, GifterMedal } from './GifterMedal';
 import { VerificationBadge } from './VerificationBadge';
 
 type BadgeProps = { artworkKey: string; name?: string; size?: number; reveal?: boolean };
@@ -155,6 +156,8 @@ function Reveal({ size, children }: { size: number; children: React.ReactNode })
 // Only detail views ask for animation. No clocks are started while scrolling the catalog.
 export const BadgeCrest = memo(function BadgeCrest({ artworkKey, name, size = 84, reveal = false }: BadgeProps) {
   if (artworkKey === 'verified' && name === 'Verified') return <VerificationBadge size={size} decorative />;
+  const award = gifterAward(artworkKey);
+  if (award) return <GifterMedal tier={award} size={size} play={reveal ? "loop" : "still"} />;
   const medal = <Medal artworkKey={artworkKey} name={name} size={size}/>;
   return reveal ? <Reveal key={artworkKey} size={size}>{medal}</Reveal> : medal;
 });

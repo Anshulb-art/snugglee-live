@@ -23,7 +23,9 @@ function load(file, extra = {}) {
     id.startsWith("../../assets/") ? id : mocks[id] ?? require(id));
   return exports;
 }
-const art = load("src/components/LevelBadge.tsx");
+const runtime = require("./support/gifter-runtime.cjs");
+const medals = runtime();
+const art = load("src/components/LevelBadge.tsx", { "./GifterMedal": medals });
 
 test("room chips give each track a distinct label, tier palette and emblem", async () => {
   const shades = new Set();
@@ -81,4 +83,104 @@ test("switching tracks changes the progress emblem, points and unlocked mileston
     assert.equal(tree.root.findAll(n => n.props.accessibilityLabel?.endsWith(", reached")).length, i + 1);
   }
   await act(() => tree.unmount());
+});
+
+test("Gifter milestones cover whole decades while the room still shows the member's exact level", async () => {
+  for (const invalid of [undefined, null, NaN, -10, 0, 9, 10.1, "10", 60, 100])
+    assert.equal(medals.gifterTier(invalid), null);
+  for (const key of ["gifter", "level_host_10", "level_user_20", "level_gifter_15", "level_gifter_60", "level_gifter_010", "level_gifter_50_extra"])
+    assert.equal(medals.gifterAward(key), null);
+
+  let tree;
+  for (const tier of [10, 20, 30, 40, 50]) {
+    assert.equal(medals.gifterAward("level_gifter_" + tier), tier);
+    for (let level = tier; level < tier + 10; level++) assert.equal(medals.gifterTier(level), tier);
+    const level = tier + 9;
+    const chip = React.createElement(art.LevelBadge, { track: "GIFTER", level, compact: true });
+    await act(async () => { if (!tree) tree = create(chip); else tree.update(chip); });
+    assert.equal(tree.root.findByType("Chip").props.accessibilityLabel, "Gifter level " + level);
+    assert.equal(tree.root.findByType("Label").children.join(""), "GLV." + level);
+    assert.equal(tree.root.findByType(medals.GifterMedal.type).props.tier, tier);
+  }
+  for (const [track, level] of [["GIFTER", 9], ["GIFTER", 60], ["USER", 30], ["HOST", 40]]) {
+    await act(async () => tree.update(React.createElement(art.LevelBadge, { track, level })));
+    assert.equal(tree.root.findAllByType(medals.GifterMedal.type).length, 0);
+  }
+  await act(() => tree.unmount());
+});
+
+test("Five distinct silhouettes render at chat and profile sizes with animation disabled", async () => {
+  for (const size of [32, 96]) {
+    const r = runtime();
+    const badges = [10, 20, 30, 40, 50].map(tier =>
+      React.createElement(r.GifterMedal, { key: tier, tier, size, play: "still" }));
+    let tree;
+    await act(async () => { tree = create(React.createElement(React.Fragment, {}, ...badges)); });
+    const designs = tree.root.findAllByType(r.GifterMedal.type).map(n =>
+      n.findAllByType("Path").map(p => p.props.d).join("|"));
+    assert.ok(designs.every(Boolean));
+    assert.equal(new Set(designs).size, 5);
+    const all = tree.root.findAllByType("LinearGradient").map(node => node.props.id);
+    assert.equal(new Set(all).size, all.length, "overlapping gradients have independent IDs");
+    for (const layer of tree.root.findAllByType("Svg")) {
+      const gradients = new Set(layer.findAllByType("LinearGradient").map(n => n.props.id));
+      for (const node of layer.findAllByType("Path")) {
+        const match = /^url\(#(.+)\)$/.exec(node.props.fill);
+        if (match) assert.ok(gradients.has(match[1]), "gradient resolves in this SVG layer");
+      }
+    }
+    assert.equal(r.started.length, 0);
+    await act(() => tree.unmount());
+  }
+});
+
+test("Gifter motion respects reduced motion, backgrounding and unmount", async () => {
+  for (const options of [{ reduced: true }, { state: "background" }, {}]) {
+    const r = runtime(options);
+    let tree;
+    await act(async () => {
+      tree = create(React.createElement(r.GifterMedal, { tier: 50, size: 96, play: "loop" }));
+    });
+    assert.ok(tree.root.findAllByType("Path").length, "the emblem remains visible without motion");
+    if (options.reduced || options.state) {
+      assert.equal(r.started.length, 0);
+    } else {
+      assert.ok(r.started.some(a => a.looped && a.config.useNativeDriver));
+      await act(async () => r.emit("change", "background"));
+      assert.ok(r.started.every(a => a.stopped));
+      await act(async () => r.emit("change", "active"));
+      assert.ok(r.started.some(a => !a.stopped));
+    }
+    await act(() => tree.unmount());
+    assert.ok(r.started.every(a => a.stopped));
+    assert.equal(r.listeners.size, 0);
+  }
+});
+
+test("Animated Gifter chips play once per mount and keep tier-specific movement", async () => {
+  const r = runtime();
+  const levels = load("src/components/LevelBadge.tsx", { "./GifterMedal": r });
+  const motion = new Set();
+  for (const tier of [10, 20, 30, 40, 50]) {
+    const element = () => React.createElement(levels.LevelBadge, {
+      track: "GIFTER", level: tier, compact: true, animateGifter: true,
+    });
+    let tree;
+    const before = r.started.length;
+    await act(async () => { tree = create(element()); });
+    const layers = tree.root.findAllByType("AnimatedView");
+    motion.add(JSON.stringify(layers.map(n => n.props.style[1].transform)));
+    await act(async () => tree.update(element()));
+    assert.equal(r.started.length, before + 1);
+    const animation = r.started.at(-1);
+    assert.ok(!animation.looped && animation.config.useNativeDriver);
+    assert.equal(animation.config.isInteraction, false);
+    await act(async () => r.emit("reduceMotionChanged", true));
+    assert.equal(animation.stopped, true);
+    await act(async () => r.emit("reduceMotionChanged", false));
+    assert.equal(r.started.length, before + 1, "an old message does not replay when motion is enabled");
+    await act(() => tree.unmount());
+    assert.equal(r.listeners.size, 0);
+  }
+  assert.equal(motion.size, 5);
 });

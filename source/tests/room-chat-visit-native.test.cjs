@@ -5,6 +5,7 @@ function load(file, mocks, timers = {}) {
   mocks['../components/PremiumArt'] = { BadgeArtwork: 'BadgeArtwork' };
   mocks['./useRoomBubbles'] = { useRoomBubbles: () => new Map() };
   mocks['../components/LevelBadge'] = { LevelBadge: 'LevelBadge' };
+  mocks['../components/GifterMedal'] = require('./support/gifter-runtime.cjs')();
   if (file === 'src/room/RoomChat.tsx') mocks['./useChatLevels'] = load('src/room/useChatLevels.ts', mocks, timers);
   mocks['./RoomTone'] = require('./room-tone-harness.cjs');
   const mod = { exports: {} };
@@ -60,6 +61,7 @@ function chatRuntime() {
     appState: async state => act(async () => { AppState.currentState = state; for (const callback of appListeners) callback(state); }),
     poll: async () => act(async () => { for (const callback of intervals.values()) callback(); }),
     get list() { return tree.root.findByType("List"); },
+    get announcements() { return tree.root.findAllByProps({ accessibilityLiveRegion: "polite" }).map(n => n.props.accessibilityLabel); },
     get input() { return tree.root.findByType("Input"); },
     get send() { return tree.root.findAllByType("IconButton").find((button) => button.props.label === "Send message"); },
     mount: async (patch = {}) => act(async () => { props = { ...initial, ...patch }; tree = create(React.createElement(mod.RoomChat, props)); }),
@@ -269,5 +271,28 @@ test("chat badge reads are bounded and stopped on minimize, quiet view, account,
     assert.equal(r.levelCalls[4].signal.aborted, true);
     await r.finish(4, [post(users[0])]);
     assert.equal(r.levelCalls.length, 5, "a mismatched room snapshot cannot supply levels");
+  } finally { await r.unmount(); }
+});
+
+test("Inspecting a Gifter badge is local to this visit and only the five latest rows animate", async () => {
+  const r = chatRuntime();
+  r.snapshot.members = [member("viewer"), member("guest")];
+  try {
+    await r.mount();
+    await r.finish(0, Array.from({ length: 7 }, (_, i) => post("guest", "m" + i)));
+    await r.finishLevels(0, [{ ...badges("guest"), gifter_level: 42 }]);
+    const rows = r.list.props.data.map(item => r.row(item.id));
+    assert.deepEqual(rows.map(row => row.animateGifter), [false, false, true, true, true, true, true]);
+    await r.type("keep this draft");
+    assert.deepEqual(r.announcements, []);
+    await act(async () => rows[0].onInspect(50));
+    assert.deepEqual(r.announcements, ["Member, Gifter level 42, Twin Comets"], "the server determines the actual level");
+    assert.equal(r.input.props.value, "keep this draft");
+    assert.equal(r.queries.length, 1);
+    assert.equal(r.levelCalls.length, 1);
+    await r.update({ visitId: "visit-b" });
+    assert.deepEqual(r.announcements, []);
+    await act(async () => rows[0].onInspect(50));
+    assert.deepEqual(r.announcements, []);
   } finally { await r.unmount(); }
 });

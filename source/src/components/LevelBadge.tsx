@@ -1,10 +1,11 @@
 import React, { memo } from "react";
-import { StyleSheet, Text } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import { GifterMedal, gifterTier } from "./GifterMedal";
 import Svg, { Circle, Path } from "react-native-svg";
 
 type Track = "USER" | "HOST" | "GIFTER";
-type Level = { track: Track; level: number };
+type Level = { track: Track; level: number; animateGifter?: boolean };
 const prefix = { USER: "LV.", HOST: "HLV.", GIFTER: "GLV." };
 const name = { USER: "Listener", HOST: "Host", GIFTER: "Gifter" };
 
@@ -35,9 +36,11 @@ function valid(level: number) {
 }
 
 export const LevelEmblem = memo(function LevelEmblem({
-  track, level, size = 56, inline = false,
+  track, level, size = 56, inline = false, animateGifter = false,
 }: Level & { size?: number; inline?: boolean }) {
   if (!valid(level)) return null;
+  const tier = track === "GIFTER" ? gifterTier(level) : null;
+  if (tier) return <GifterMedal tier={tier} size={size} play={animateGifter ? "once" : "still"} />;
   const [light, dark] = palettes[track][Math.floor(level / 10)];
   const edge = level >= 80 ? "#FFDB7B" : level >= 50 ? "#C8ECFF" : light;
   const ink = inline ? "#FFFFFF" : dark;
@@ -65,8 +68,31 @@ export const LevelEmblem = memo(function LevelEmblem({
   );
 });
 
-export const LevelBadge = memo(function LevelBadge({ track, level, compact = false }: Level & { compact?: boolean }) {
+const enamel = {
+  10: ["#C41B62", "#801347", "#FF9AC0"],
+  20: ["#AE401C", "#76230C", "#FFD47E"],
+  30: ["#105A99", "#233191", "#73FAFF"],
+  40: ["#6440AC", "#492477", "#DCBCFF"],
+  50: ["#BF3026", "#7B103B", "#FFDD80"],
+} as const;
+
+export const LevelBadge = memo(function LevelBadge({ track, level, compact = false, animateGifter = false }: Level & { compact?: boolean }) {
   if (!valid(level)) return null;
+  const tier = track === "GIFTER" ? gifterTier(level) : null;
+  if (tier) {
+    const [start, end, rim] = enamel[tier];
+    const size = compact ? 34 : 40;
+    return (
+      <LinearGradient accessible accessibilityLabel={`Gifter level ${level}`}
+        colors={[start, end]} start={{x:0, y:0}} end={{x:1, y:1}}
+        style={[styles.pill, styles.enamel, {borderColor: rim, marginLeft:size*.29}]}>
+        <View style={{marginLeft:-size*.38, marginVertical:compact ? -7 : -10}}>
+          <LevelEmblem track={track} level={level} size={size} inline animateGifter={animateGifter} />
+        </View>
+        <Text numberOfLines={1} style={[styles.label, compact && styles.compactLabel]}>{prefix[track]}{level}</Text>
+      </LinearGradient>
+    );
+  }
   return (
     <LinearGradient
       accessible accessibilityLabel={`${name[track]} level ${level}`}
@@ -83,6 +109,7 @@ export const LevelBadge = memo(function LevelBadge({ track, level, compact = fal
 const styles = StyleSheet.create({
   pill: { minHeight: 24, paddingLeft: 4, paddingRight: 8, paddingVertical: 2, borderRadius: 18,
     flexDirection: "row", alignItems: "center", gap: 3 },
+  enamel: { borderWidth: 1, gap: 1, paddingLeft: 1, paddingRight: 7, minHeight: 22, paddingVertical: 0 },
   compact: { minHeight: 20, paddingLeft: 3, paddingRight: 6, gap: 2 },
   label: { color: "white", fontSize: 12, fontWeight: "700", fontVariant: ["tabular-nums"], includeFontPadding: false },
   compactLabel: { fontSize: 10.5 },
