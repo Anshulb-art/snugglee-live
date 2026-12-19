@@ -9,7 +9,9 @@ import { BrandLogo } from '../components/BrandLogo';
 import {DeviceAccountGate} from '../components/DeviceAccountGate';
 import { JoinRoomScreen } from '../screens/JoinRoomScreen';
 import React, {useCallback} from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StatusBar, StyleSheet, View } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { LoginScreen } from '../screens/LoginScreen';
 import { PhoneLoginScreen } from '../screens/PhoneLoginScreen';
@@ -120,6 +122,15 @@ export type RootStackParamList = {
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+// Only the active fixed-dark destination should override the app's status bar.
+// Keeping the override mounted after pushing another screen obscures its clock.
+function DarkCollectionBar() {
+  return useIsFocused() ? <StatusBar barStyle="light-content" /> : null;
+}
+function collectionLayout({ children }: { children: React.ReactNode }) {
+  return <><DarkCollectionBar />{children}</>;
+}
+
 export function RootNavigator() {
   const { loading, session, profile, signOut, refreshAccount } = useAuth();
   const accountState=useAccountStatus(session?.user.id);
@@ -162,7 +173,11 @@ export function RootNavigator() {
     </Stack.Navigator></PolicyGate></DeviceAccountGate>;
   }
 
-  return <DeviceAccountGate key={session.user.id} userId={session.user.id} onSignOut={signOut} onAllowed={refreshDeviceProfile}><PolicyGate key={session.user.id} userId={session.user.id} onSignOut={signOut}><Stack.Navigator initialRouteName="Main" screenOptions={{ headerShown:false, animation:'fade_from_bottom' }}>
+  return <DeviceAccountGate key={session.user.id} userId={session.user.id} onSignOut={signOut} onAllowed={refreshDeviceProfile}><PolicyGate key={session.user.id} userId={session.user.id} onSignOut={signOut}>
+    {/* The player has its own row below the navigator. Measure the stack's safe
+        area in its reduced viewport so tabs don't reserve the system bar twice. */}
+    <SafeAreaProvider>
+    <Stack.Navigator initialRouteName="Main" screenOptions={{ headerShown:false, animation:'fade_from_bottom' }}>
     <Stack.Screen name="Main" component={MainWithNotifications}/>
     <Stack.Screen name="SocialList" component={SocialListScreen}/><Stack.Screen name="MemberProfile" component={MemberProfileScreen}/>
     <Stack.Screen name="Support" component={SupportScreen}/>
@@ -175,16 +190,16 @@ export function RootNavigator() {
     <Stack.Screen name="Games" component={GamesScreen}/>
     <Stack.Screen name="Admin" component={AdminScreen}/><Stack.Screen name="ModerationCenter" component={ModerationCenterScreen}/>
     <Stack.Screen name="AdminAccount" component={AdminAccountScreen}/>
-    <Stack.Screen name="Cosmetics" component={CosmeticsScreen}/>
+    <Stack.Screen name="Cosmetics" layout={collectionLayout} component={CosmeticsScreen}/>
     <Stack.Screen name="EditProfile" component={EditProfileScreen} options={{ animation:'slide_from_right' }}/>
     <Stack.Screen name="Settings" component={SettingsScreen} options={{ animation:'slide_from_right' }}/>
     <Stack.Screen name="Moments" component={MomentsScreen} options={{ animation:'slide_from_right' }}/>
     <Stack.Screen name="CrystalCenter" component={CrystalCenterScreen} options={{ animation:'slide_from_right' }}/>
-    <Stack.Screen name="Badges" component={BadgesScreen} options={{ animation:'slide_from_right' }}/>
+    <Stack.Screen name="Badges" layout={collectionLayout} component={BadgesScreen} options={{ animation:'slide_from_right' }}/>
     <Stack.Screen name="GiftsReceived" component={GiftsReceivedScreen} options={{ animation:'slide_from_right' }}/>
     <Stack.Screen name="TopGifters" component={TopGiftersScreen} options={{ animation:'slide_from_right' }}/>
-    <Stack.Screen name="VIP" component={VIPScreen} options={{ animation:'slide_from_right' }}/>
-    <Stack.Screen name="Aristocracy" component={AristocracyScreen} options={{ animation:'slide_from_right' }}/>
+    <Stack.Screen name="VIP" layout={collectionLayout} component={VIPScreen} options={{ animation:'slide_from_right' }}/>
+    <Stack.Screen name="Aristocracy" layout={collectionLayout} component={AristocracyScreen} options={{ animation:'slide_from_right' }}/>
     <Stack.Screen name="Achievements" component={AchievementsScreen} options={{ animation:'slide_from_right' }}/>
     <Stack.Screen name="Rankings" component={RankingsScreen} options={{ animation:'slide_from_right' }}/>
     <Stack.Screen name="Conversation" component={ConversationScreen} options={{ animation:'slide_from_right' }}/>
@@ -205,7 +220,11 @@ export function RootNavigator() {
     <Stack.Screen name="Recharge" component={RechargeScreen} options={{ animation:'slide_from_right' }}/>
     <Stack.Screen name="Progression" component={ProgressionScreen} options={{ animation:'slide_from_right' }}/>
     <Stack.Screen name="Transactions" component={TransactionsScreen} options={{ animation:'slide_from_right' }}/>
-  </Stack.Navigator><RoomLinkResume/><RoomMiniPlayer/></PolicyGate></DeviceAccountGate>;
+  </Stack.Navigator>
+    </SafeAreaProvider>
+    <RoomLinkResume/>
+    <RoomMiniPlayer/>
+  </PolicyGate></DeviceAccountGate>;
 }
 
 const styles = StyleSheet.create({ loading:{ flex:1, backgroundColor:colors.bg, alignItems:'center', justifyContent:'center' } });

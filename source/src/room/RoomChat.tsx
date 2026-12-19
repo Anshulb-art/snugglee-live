@@ -1,3 +1,4 @@
+import type { MyAppearance } from "./RoomPrivileges";
 import { LevelBadge } from "../components/LevelBadge";
 import { confirmedLevel, useChatLevels } from "./useChatLevels";
 import { useRoomBubbles } from "./useRoomBubbles";
@@ -237,6 +238,7 @@ export const ChatMessage = memo(function ChatMessage({
   );
 });
 export function RoomChat({
+  appearance,
   roomId,
   visitId,
   startedAt,
@@ -250,6 +252,7 @@ export function RoomChat({
   visible = true,
   quiet = false,
 }: {
+  appearance?: MyAppearance;
   visible?: boolean;
   quiet?: boolean;
   trailingControl?: React.ReactNode;
@@ -640,9 +643,10 @@ export function RoomChat({
           const member = members.get(item.user_id);
           const badges = member && levels.get(item.user_id);
           const frame = member && bubbleOwners.frames?.get(item.user_id);
+          const own = member && !quiet && item.user_id === uid && appearance?.viewer === uid ? appearance : undefined;
           return <ChatMessage
-            glass={!!member && (bubbleOwners.get(item.user_id) ?? 0) > Date.now()}
-            frame={frame && frame.until > Date.now() ? frame.sku : undefined}
+            glass={!!member && (own?.glass || (bubbleOwners.get(item.user_id) ?? 0) > Date.now())}
+            frame={frame && frame.until > Date.now() ? frame.sku : own?.frame}
             roomAdmin={!!member && ["moderator", "cohost"].includes(member.room_role)}
             vip={identities[item.user_id]?.vip}
             host={snapshot?.room?.created_by === item.user_id}

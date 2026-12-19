@@ -1,7 +1,7 @@
 import React, { memo, useEffect, useId, useRef } from 'react';
 import { AccessibilityInfo, Animated, AppState, Text, View } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
-import { VerificationBadge } from './VerificationBadge';
+import { AchievementCrest, type LevelTrack } from './AchievementCrest';
 
 type BadgeProps = { artworkKey: string; name?: string; size?: number; reveal?: boolean };
 const palettes = {
@@ -84,9 +84,8 @@ function Medal({ artworkKey, name, size }: Required<Pick<BadgeProps, 'size'|'art
   const id = 'crest' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const kind = motif(artworkKey, name);
   const [light, tint, shadow] = palettes[kind];
-  const level = levelKey.exec(artworkKey)?.[2];
   const gold = `url(#${id}gold)`, gem = `url(#${id}gem)`;
-  const wings = kind === 'cup' || kind === 'crown' || Number(level) >= 70;
+  const wings = kind === 'cup' || kind === 'crown';
   return <View style={{ width:size, height:size }} accessible={false}>
     <Svg width={size} height={size} viewBox="0 0 128 128" accessible={false}>
       <Defs>
@@ -116,13 +115,9 @@ function Medal({ artworkKey, name, size }: Required<Pick<BadgeProps, 'size'|'art
       <Path d="M64 4L79 18L64 32L49 18Z" fill={gold} stroke="#994B22" strokeWidth="1.5"/>
       <Path d="M64 9L73 18L64 27L55 18Z" fill={tint}/><Path d="M64 9L64 18H55Z" fill="white"/><Path d="M73 18L64 27L64 18Z" fill={shadow}/>
       <Cameo kind={kind} gold={gold} tint={light} shadow={shadow}/>
-      {level && size >= 44 ? <>
-        <Path d="M34 87Q64 94 94 87L90 108Q65 118 38 108Z" fill={gold} stroke="#85441A" strokeWidth="1.5"/>
-        <Path d="M38 91Q64 98 90 91L87 106Q64 114 41 106Z" fill={shadow}/>
-      </> : <Path d="M64 92L76 103L64 120L52 103Z" fill={gem} stroke={gold} strokeWidth="3"/>}
+      <Path d="M64 92L76 103L64 120L52 103Z" fill={gem} stroke={gold} strokeWidth="3"/>
       <Path d="M90 13Q91 24 101 25Q91 26 90 37Q89 26 79 25Q89 24 90 13ZM29 68Q30 76 37 77Q30 78 29 86Q28 78 21 77Q28 76 29 68Z" fill="white"/>
     </Svg>
-    {level && size >= 44 ? <Text allowFontScaling={false} style={{ position:'absolute', top:size*.727, width:size, textAlign:'center', fontSize:size*.123, lineHeight:size*.145, color:'#FFF7D8', fontWeight:'900', includeFontPadding:false }}>{level}</Text> : null}
   </View>;
 }
 
@@ -154,8 +149,13 @@ function Reveal({ size, children }: { size: number; children: React.ReactNode })
 
 // Only detail views ask for animation. No clocks are started while scrolling the catalog.
 export const BadgeCrest = memo(function BadgeCrest({ artworkKey, name, size = 84, reveal = false }: BadgeProps) {
-  if (artworkKey === 'verified' && name === 'Verified') return <VerificationBadge size={size} decorative />;
-  const medal = <Medal artworkKey={artworkKey} name={name} size={size}/>;
+  const match = levelKey.exec(artworkKey);
+  const identity = artworkKey === 'founder' || (artworkKey === 'verified' && name === 'Verified');
+  const medal = match
+    ? <AchievementCrest track={match[1] as LevelTrack} level={Number(match[2])} size={size}/>
+    : identity
+      ? <AchievementCrest track={artworkKey} size={size}/>
+      : <Medal artworkKey={artworkKey} name={name} size={size}/>;
   return reveal ? <Reveal key={artworkKey} size={size}>{medal}</Reveal> : medal;
 });
 

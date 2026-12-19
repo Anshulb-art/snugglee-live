@@ -51,6 +51,8 @@ import { RoomReactionsProvider } from "./RoomReactions";
 import { RoomReactionLayer } from "./RoomReactionLayer";
 import { RoomHeartOverlay, RoomHeartOverlayHandle, RoomHeartOrigin } from "./RoomHeartOverlay";
 import { RoomJoinEvent } from "./RoomEvents";
+import { useMemberDecorations } from "../services/memberDecorations";
+import { useMyAppearance, HostThemeLayer, PrestigeRibbon, roomDecorationIds, StageAura } from "./RoomPrivileges";
 import { useRoomVisitStart } from "./useRoomVisitStart";
 import { useCreatedRoomBackground } from "./useCreatedRoomBackground";
 import { UserQuickProfile } from "./UserQuickProfile";
@@ -198,6 +200,13 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
   // Suppress effects at the queue boundary. Disabling playback clears pending
   // gifts without stopping social updates or changing anyone's entitlements.
   const social = useRoomSocial(route.params.roomId, uid, !!snapshot && live.session.admitted, giftPlayback, live.session.visitId);
+  const canShowStyles = !!uid && roomInFront && !quiet && !live.session.busy && live.session.admitted &&
+    live.active?.roomId === route.params.roomId && !createdBackground.preparing;
+  const appearance = useMyAppearance(canShowStyles ? uid : "", route.params.roomId, live.session.visitId);
+  const decorations = useMemberDecorations(
+    canShowStyles ? roomDecorationIds(snapshot, social.notices, visit.startedAt, effects.entrances) : [],
+    [uid, route.params.roomId, live.session.visitId].join(":"),
+  );
   const openActivity = (key: ActivityKey) => {
     if (snapshot?.room.games_enabled === false) return;
     Keyboard.dismiss();
@@ -311,6 +320,8 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
       </View>
     );
   const tone = getRoomTone(snapshot.room.theme_key, snapshot.room.background_url, quiet, snapshot.room.style_key);
+  const hostStyles = canShowStyles ? decorations.forUser(snapshot.room.created_by) : [];
+  const hostBanner = hostStyles.find(row => row.membership_decorations.category === "exclusive_banner");
   const tileWidth = fontScale >= 1.8 ? "100%" as const
     : fontScale > 1.15 || screenWidth < 345 ? "50%" as const : "33.33%" as const;
   const gamesAbove = !quiet && !keyboard && snapshot.room.games_enabled !== false;
@@ -406,6 +417,10 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
             roomId={snapshot.room.id}
           />
         )}
+        {!!hostStyles.length && (
+          <HostThemeLayer rows={hostStyles}
+            useImage={!snapshot.room.background_url && (!snapshot.room.theme_key || snapshot.room.theme_key === "midnight")} />
+        )}
         {motion && quality !== "standard" && !covered && !keyboard && (
           <RoomAmbience themeKey={snapshot.room.theme_key} backgroundUrl={snapshot.room.background_url} dense={quality === "ultra"} />
         )}
@@ -463,6 +478,12 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
               entrancesEnabled={effects.entrances}
               paused={!roomInFront || keyboard || covered}
               avatarFor={id=>snapshot.members.find(member=>member.user_id===id)?.profiles.avatar_url}
+              idleBanner={hostBanner && !keyboard && !covered
+                ? <PrestigeRibbon row={hostBanner} name={snapshot.room.name} /> : null}
+              arrivalRibbon={(id, name) => {
+                const row = decorations.forUser(id).find(r => r.membership_decorations.category === "entrance_banner");
+                return row ? <PrestigeRibbon row={row} name={name} arrival /> : null;
+              }}
               notices={social.notices}
               identities={social.identities}
               startedAt={visit.startedAt}
@@ -499,9 +520,11 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
                   showsVerticalScrollIndicator={manySeats}
                   indicatorStyle="white"
                 >
+                  {!!hostStyles.length && <StageAura rows={hostStyles} />}
                   <MicSeatGrid
                     visible={live.visible}
                     viewerId={uid}
+                    appearance={appearance}
                     quiet={quiet}
                     motionEnabled={motion && !covered && !keyboard}
                     animateIdleFrames={quality !== "standard"}
@@ -581,6 +604,7 @@ export function LiveRoomScreen({ route, navigation }: NativeStackScreenProps<Roo
               </View>
             ) : null}
             <RoomChat
+              appearance={appearance}
               key={`chat:${snapshot.room.id}:${uid}:${live.session.visitId ?? "joining"}`}
               visible={roomInFront}
               quiet={quiet}

@@ -40,6 +40,8 @@ import {
   ProfileGiftWall,
 } from "../components/ProfilePresentation";
 import { MembershipBadge } from "../components/TierEmblem";
+import { decorationImage, useMemberDecorations } from "../services/memberDecorations";
+import { IdentityRibbon, ProfileDecoration } from "../components/MemberDecorationArt";
 import { MediaPlayer, PhotoViewer } from "../components/MediaPlayer";
 import {
   ArrowLeft,
@@ -173,8 +175,16 @@ export function MemberProfileScreen({
   const knownPresence = isOnline || onlineUsers.offline?.has(userId);
   const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
   const [failedCover, setFailedCover] = useState<string | null>(null);
-  const coverKey = JSON.stringify([uid, userId, member?.cover_url, attempt]);
-  const canOpenCover = !!member?.cover_url && failedCover !== coverKey;
+  const visibleId = uid && member?.id === userId && !error ? userId : null;
+  const decorated = useMemberDecorations([visibleId], uid + ":" + userId + ":" + attempt);
+  const decor = visibleId ? decorated.forUser(visibleId) : [];
+  const alias = decor.find(row => row.membership_decorations.category === "custom_id")?.settings?.alias;
+  const banner = decor.find(row => row.membership_decorations.category === "exclusive_banner");
+  const theme = decor.find(row => row.membership_decorations.category === "custom_theme");
+  const masksCover = !!theme || decor.some(row => row.membership_decorations.category === "profile_cover");
+  const visibleCover = masksCover ? decorationImage(theme) : member?.cover_url;
+  const coverKey = JSON.stringify([uid, userId, visibleCover, attempt]);
+  const canOpenCover = !!visibleCover && failedCover !== coverKey;
   const photoKey = JSON.stringify([uid, userId, member?.avatar_url, attempt]);
   const canOpenAvatar = !!member?.avatar_url && failedPhoto !== photoKey;
   useEffect(() => {
@@ -601,7 +611,7 @@ export function MemberProfileScreen({
       : null;
   const photoIdentity = `${uid}:${userId}`;
   const visiblePhoto = photo?.identity === photoIdentity && member?.id === userId
-    ? photo.kind === "avatar" ? (canOpenAvatar ? member.avatar_url : null) : (canOpenCover ? member.cover_url : null)
+    ? photo.kind === "avatar" ? (canOpenAvatar ? member.avatar_url : null) : (canOpenCover ? visibleCover : null)
     : null;
   const visibleTracks = tracks.flatMap(({ key, track }) => {
     const level = levels?.[key];
@@ -697,14 +707,15 @@ export function MemberProfileScreen({
         <View style={[s.cover, { height: 236 + insets.top }]}>
           <Image
             key={coverKey}
-            source={canOpenCover && member?.cover_url
+            source={!masksCover && canOpenCover && member?.cover_url
               ? { uri: member.cover_url }
               : require("../../assets/room-previews/moon-garden.png")}
             accessible={false}
             resizeMode="cover"
             style={s.coverImage}
-            onError={canOpenCover ? () => setFailedCover(coverKey) : undefined}
+            onError={!masksCover && canOpenCover ? () => setFailedCover(coverKey) : undefined}
           />
+          {member && !!decor.length && <ProfileDecoration rows={decor} name={member.display_name} />}
           <LinearGradient
             pointerEvents="none"
             colors={["rgba(17,11,35,.54)", "transparent", "rgba(17,11,35,.16)"]}
@@ -822,6 +833,7 @@ export function MemberProfileScreen({
                   @{(member.username || "member").replace(/^@/, "")}
                 </Text>
                 <Text style={s.id}>ID {member.public_id}</Text>
+                {!!alias && <Text style={s.handle}>#{alias}</Text>}
                 {member.verified ? (
                   <VerificationBadge size={16} />
                 ) : null}
@@ -838,7 +850,7 @@ export function MemberProfileScreen({
                 </View>
               ) : null}
               {levelError ? <Text style={s.fieldError}>Levels could not load. Pull down to retry.</Text> : null}
-              {(member.avatar_url && !canOpenAvatar) || (member.cover_url && !canOpenCover) ? (
+              {(member.avatar_url && !canOpenAvatar) || (visibleCover && !canOpenCover) ? (
                 <Text style={s.fieldError}>Photo unavailable. Pull down to retry.</Text>
               ) : null}
               {memberships.vip || memberships.aristocracy ? (
@@ -855,6 +867,9 @@ export function MemberProfileScreen({
                 </View>
               ) : null}
             </View>
+            {banner && <View style={{ marginHorizontal:16, marginVertical:6 }}>
+              <IdentityRibbon item={banner.membership_decorations} name={member.display_name} />
+            </View>}
             {stats ? (
               <ProfileStats
                 items={[

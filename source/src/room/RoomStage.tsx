@@ -1,3 +1,4 @@
+import type { MyAppearance } from "./RoomPrivileges";
 import React, { memo, useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -274,6 +275,7 @@ const HostCrest = memo(function HostCrest({
 // Use a solid disc and a different silhouette for each state. Photos, busy
 // artwork and dark earned frames should never be the icon's background.
 const MicrophoneStatus = memo(function MicrophoneStatus({
+  royal,
   number,
   host,
   size,
@@ -282,6 +284,7 @@ const MicrophoneStatus = memo(function MicrophoneStatus({
   number: number;
   host: boolean;
   size: number;
+  royal?: boolean;
   state: "muted" | "restricted" | "on" | "speaking";
 }) {
   const tone = useRoomTone();
@@ -304,10 +307,14 @@ const MicrophoneStatus = memo(function MicrophoneStatus({
           height: diameter,
           borderRadius: tone.key === "slipstream" ? 5 : diameter / 2,
           backgroundColor,
-          borderColor: tone.base,
+          borderColor: royal ? "#FFDA73" : tone.base,
+          borderWidth: royal ? 2 : 1,
         },
       ]}
     >
+      {royal && <View testID="equipped-royal-mic" pointerEvents="none" style={{position:"absolute",top:-10,right:-2}}>
+        <Crown size={13} color="#FFDF80" />
+      </View>}
       <Icon color={ink} accent={ink} size={diameter - 6} strokeWidth={muted ? 2.85 : 2.5} />
     </View>
   );
@@ -321,6 +328,7 @@ const MicSeat = memo(function MicSeat({
   invited,
   requested,
   frame,
+  royalMic,
   volume,
   muted,
   restricted,
@@ -348,6 +356,7 @@ const MicSeat = memo(function MicSeat({
   invited?: boolean;
   requested?: boolean;
   frame?: string;
+  royalMic?: boolean;
   volume: number;
   muted: boolean;
   restricted: boolean;
@@ -460,7 +469,7 @@ const MicSeat = memo(function MicSeat({
                 />
               </View>
             )}
-            <MicrophoneStatus number={number} size={size} host={!!host} state={status} />
+            <MicrophoneStatus royal={royalMic} number={number} size={size} host={!!host} state={status} />
             {!quiet && <SeatReaction user={person.user_id} diameter={diameter} host={!!host} />}
           </>
         ) : (
@@ -656,6 +665,7 @@ function useEquippedFrames(room: string, ids: string) {
 export const MicSeatGrid = memo(function MicSeatGrid({
   snapshot,
   viewerId,
+  appearance,
   onPerson,
   onSeat,
   onInvite,
@@ -673,6 +683,7 @@ export const MicSeatGrid = memo(function MicSeatGrid({
   onInvite?: () => void;
   snapshot: RoomSnapshot;
   viewerId?: string;
+  appearance?: MyAppearance;
   onPerson: (p: RoomPerson) => void;
   onSeat: (n: number) => void;
 }) {
@@ -752,6 +763,7 @@ export const MicSeatGrid = memo(function MicSeatGrid({
     const ownSeat = !!viewerId && person?.user_id === viewerId;
     // The local microphone may already be silenced while a snapshot is
     // pending. An active speaker sample must never override a server mute.
+    const ownStyle = ownSeat && !minimal && appearance?.viewer === viewerId ? appearance : undefined;
     const muted = !!(
       person?.mic_muted ||
       (ownSeat && (!connected || voice.muted || voice.isPublisher === false || snapshot.me?.micMuted))
@@ -780,7 +792,8 @@ export const MicSeatGrid = memo(function MicSeatGrid({
         motionEnabled={visible && !minimal && motionEnabled}
         animateIdleFrames={animateIdleFrames}
         seatKind={seatKind}
-        frame={frame && frame.until > Date.now() ? frame.sku : undefined}
+        royalMic={ownStyle?.royalMic}
+        frame={frame && frame.until > Date.now() ? frame.sku : ownStyle?.frame}
         volume={active ? Math.max(12, voice.speakerVolumes[publicId] ?? 0) : 0}
         muted={muted}
         restricted={restricted}

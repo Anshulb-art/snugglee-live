@@ -37,7 +37,7 @@ function row(user, sku = "motorcycle", name = sku) {
     cosmetics: { active: true, type: "entrance", sku, name },
   };
 }
-function runtime({ reduced = false, preference, style, rpcError } = {}) {
+function runtime({ reduced = false, preference, style, rpcError, idleBanner, arrivalRibbon } = {}) {
   let renderer,
     timerId = 0,
     clock = 0,
@@ -150,7 +150,7 @@ function runtime({ reduced = false, preference, style, rpcError } = {}) {
   const element = (notices, startedAt, visitKey, identities, quiet, paused, key, entrancesEnabled) =>
     React.createElement(
       RoomJoinEvent,
-      { roomId: "room", notices, startedAt, visitKey, identities, quiet, paused, key, entrancesEnabled, avatarFor:id=>"portrait-"+id, onPerson: (id) => selected.push(id) },
+      { roomId: "room", idleBanner, arrivalRibbon, notices, startedAt, visitKey, identities, quiet, paused, key, entrancesEnabled, avatarFor:id=>"portrait-"+id, onPerson: (id) => selected.push(id) },
       React.createElement("Stage"),
     );
   return {
@@ -798,5 +798,25 @@ test("turning off entrances keeps plain notices and never revives a pending join
     await r.nextTimer();
     await r.update([...batch, notice("third")]);
     assert.equal(r.queries.length, 2, "fresh entrances can play again");
+  } finally { await r.unmount(); }
+});
+
+test("Arrival ribbons survive a missing legacy art function and yield back to the host banner", async () => {
+  const r = runtime({
+    idleBanner: React.createElement("HostBanner"),
+    arrivalRibbon: id => id === "user-a" ? React.createElement("ArrivalRibbon") : null,
+  });
+  await r.mount([notice("a")]);
+  try {
+    await r.resolve(0,null,{message:"No room_member_art"});
+    assert.equal(r.tree.root.findAllByType("ArrivalRibbon").length,1);
+    assert.equal(r.tree.root.findAllByType("HostBanner").length,0);
+    await act(async () => r.button.props.onPress());
+    assert.deepEqual(r.selected,["user-a"]);
+    await r.nextTimer();
+    assert.equal(r.tree.root.findAllByType("ArrivalRibbon").length,0);
+    assert.equal(r.tree.root.findAllByType("HostBanner").length,1);
+    await r.update([notice("b")],undefined,undefined,true);
+    assert.equal(r.tree.root.findAllByType("HostBanner").length,0);
   } finally { await r.unmount(); }
 });

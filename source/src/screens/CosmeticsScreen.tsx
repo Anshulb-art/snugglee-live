@@ -51,7 +51,11 @@ export function CosmeticsScreen({ navigation, route }: Props) {
   const showEntrances = route?.params?.showEntrances;
   const { profile, wallet, vip, aristocracy, refreshAccount } = useAuth();
   const insets = useSafeAreaInsets();
-  const columns = useWindowDimensions().width >= 700 ? 3 : 2;
+  const { width, fontScale = 1 } = useWindowDimensions();
+  const columnSpace = Math.min(760, width - (insets.left ?? 0) - (insets.right ?? 0)) - 24;
+  const minCard = Math.max(132, 112 * fontScale);
+  const columns = columnSpace >= minCard * 3 + 16 ? 3 : columnSpace >= minCard * 2 + 8 ? 2 : 1;
+  const cardWidth = Math.floor((columnSpace - (columns - 1) * 8) / columns);
   const pending = useRef(false), request = useRef(0);
   const [collection, setCollection] = useState<'owned' | 'shop'>(showEntrances ? 'shop' : 'owned');
   const [currency, setCurrency] = useState<'all' | 'coins' | 'crystals'>('all');
@@ -85,7 +89,9 @@ export function CosmeticsScreen({ navigation, route }: Props) {
   const [now, setNow] = useState(Date.now());
   const officialAccess = Boolean(profile?.unlimited_system_spend || ['owner', 'super_admin'].includes(String(profile?.role ?? '')));
   const freeAccess = (item: CatalogItem) => officialAccess || (item.type === 'frame' && ['admin', 'official'].includes(String(profile?.role ?? '')));
-  const vipTier = Number(vip?.tier ?? 0);
+  const availableTier = (status: typeof vip, time: number) =>
+    status?.expires_at != null && !(Date.parse(status.expires_at) > time) ? 0 : Number(status?.tier ?? 0);
+  const vipTier = availableTier(vip, now);
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 60000); return () => clearInterval(timer); }, []);
   const expired = (row?: Ownership) => row?.expires_at != null && !(Date.parse(row.expires_at) > now);
   const load = useCallback(async (showLoading = true) => {
@@ -145,7 +151,7 @@ export function CosmeticsScreen({ navigation, route }: Props) {
   }
   function confirmPurchase(item: CatalogItem) {
     if (pending.current) return;
-    if (freeAccess(item) || (item.vip_required && vipTier >= item.vip_required)) { void acquireAndEquip(item); return; }
+    if (freeAccess(item) || (item.vip_required && availableTier(vip, Date.now()) >= item.vip_required)) { void acquireAndEquip(item); return; }
     const crystal = Number(item.crystal_price) > 0;
     const cost = Number(crystal ? item.crystal_price : item.coin_price);
     const available = Number(crystal ? wallet?.crystals ?? 0 : wallet?.coins ?? 0), unit = crystal ? 'crystals' : 'coins';
@@ -163,13 +169,75 @@ export function CosmeticsScreen({ navigation, route }: Props) {
     const mine = owned[item.id], active = Boolean(mine && !expired(mine));
     return active ? mine.equipped ? 'Unequip' : 'Equip' : freeAccess(item) ? 'Claim & equip' : item.vip_required && vipTier >= item.vip_required ? 'Unlock & equip' : Number(item.crystal_price) > 0 || Number(item.coin_price) > 0 ? expired(mine) ? 'Renew' : 'Get item' : 'View eligibility';
   }
-  return <View style={s.root}>
-    <ScrollView contentContainerStyle={{ padding: 16, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 28, width:'100%',maxWidth:760,alignSelf:'center' }} showsVerticalScrollIndicator={false}>
-      <View style={s.header}><Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => navigation.goBack()} style={s.iconButton}><ArrowLeft size={22} color={t.text} /></Pressable><View style={{ flex: 1 }}><Text style={s.kicker}>YOUR SNUGGLEE IDENTITY</Text><Text style={s.title}>My Bag</Text></View><View style={s.count}><Text style={s.countText}>{ownedCount} owned</Text></View></View>
-      <View style={s.wallet}><View style={s.balance}><Coins size={17} color={t.gold} /><Text style={s.balanceValue}>{Number(wallet?.coins ?? 0).toLocaleString()}</Text><Text style={s.balanceUnit}>Coins</Text></View><View style={s.walletDivider} /><View style={s.balance}><Gem size={17} color={t.teal} /><Text style={s.balanceValue}>{Number(wallet?.crystals ?? 0).toLocaleString()}</Text><Text style={s.balanceUnit}>Crystals</Text></View></View>
-      <View style={s.segments}>{(['owned', 'shop'] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: collection === value }} onPress={() => setCollection(value)} style={[s.segment, collection === value && s.segmentOn]}><Text style={[s.segmentText, collection === value && s.segmentTextOn]}>{value === 'owned' ? 'My collection' : 'Style shop'}</Text></Pressable>)}</View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabs}>{tabs.map(value => <Pressable key={value.key} accessibilityRole="tab" accessibilityState={{ selected: tab === value.key }} onPress={() => setTab(value.key)} style={[s.tab, tab === value.key && s.tabOn]}><Text style={[s.tabText, tab === value.key && s.tabTextOn]}>{value.label}</Text></Pressable>)}</ScrollView>
-      {collection === 'owned' ? <View style={s.equippedSummary}><View style={s.equippedDot} /><Text style={s.equippedCopy}>{equipped ? `${equipped.name} equipped` : `No ${friendlyType(tab).toLowerCase()} equipped`}</Text></View> : <View style={s.filters}>{(['all', 'coins', 'crystals'] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: currency === value }} onPress={() => setCurrency(value)} style={[s.filter, currency === value && s.filterOn]}><Text style={[s.filterText, currency === value && { color: t.text }]}>{value === 'all' ? 'All items' : value === 'coins' ? 'Coins' : 'Crystals'}</Text></Pressable>)}</View>}
+  return <View style={[s.root, {
+    paddingTop: insets.top, paddingBottom: insets.bottom,
+    paddingLeft: insets.left, paddingRight: insets.right,
+  }]} testID="bag-viewport">
+    <View style={s.header}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => navigation.goBack()} style={s.iconButton}>
+        <ArrowLeft size={22} color={t.text} />
+      </Pressable>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text accessibilityRole="header" style={s.title}>My Bag</Text>
+        {!loading && !error ? <Text style={s.countText}>{ownedCount} owned</Text> : null}
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Badges and achievements"
+        onPress={() => navigation.navigate('Badges')} style={s.badgesLink}>
+        <ShieldCheck size={18} color={t.gold} />
+        <Text style={s.link}>Badges</Text>
+      </Pressable>
+    </View>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
+      {collection === 'shop' && (
+        <View style={s.wallet}>
+          <View style={s.balance}>
+            <Coins size={17} color={t.gold} />
+            <Text style={s.balanceValue}>{Number(wallet?.coins ?? 0).toLocaleString()}</Text>
+            <Text style={s.balanceUnit}>Coins</Text>
+          </View>
+          <View style={s.walletDivider} />
+          <View style={s.balance}>
+            <Gem size={17} color={t.teal} />
+            <Text style={s.balanceValue}>{Number(wallet?.crystals ?? 0).toLocaleString()}</Text>
+            <Text style={s.balanceUnit}>Crystals</Text>
+          </View>
+        </View>
+      )}
+      <View style={s.segments}>
+        {(['owned', 'shop'] as const).map(value =>
+          <Pressable key={value} accessibilityRole="tab" accessibilityState={{selected: collection === value}}
+            onPress={() => setCollection(value)} style={[s.segment, collection === value && s.segmentOn]}>
+            <Text style={[s.segmentText, collection === value && s.segmentTextOn]}>
+              {value === 'owned' ? 'My collection' : 'Style shop'}
+            </Text>
+          </Pressable>
+        )}
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabs}>
+        {tabs.map(value =>
+          <Pressable key={value.key} accessibilityRole="tab" accessibilityState={{selected: tab === value.key}}
+            onPress={() => setTab(value.key)} style={[s.tab, tab === value.key && s.tabOn]}>
+            <Text style={[s.tabText, tab === value.key && s.tabTextOn]}>{value.label}</Text>
+          </Pressable>
+        )}
+      </ScrollView>
+      {collection === 'owned' ? (
+        <View style={s.equippedSummary}>
+          {equipped ? <>
+            <Check size={14} color={t.teal} />
+            <Text style={s.equippedCopy}>{equipped.name} equipped</Text>
+          </> : !loading && !error ? <Text style={s.equippedCopy}>No {friendlyType(tab).toLowerCase()} equipped</Text> : null}
+        </View>
+      ) : <View style={s.filters}>
+        {(['all', 'coins', 'crystals'] as const).map(value =>
+          <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: currency === value }}
+            onPress={() => setCurrency(value)} style={[s.filter, currency === value && s.filterOn]}>
+            <Text style={[s.filterText, currency === value && { color: t.text }]}>
+              {value === 'all' ? 'All items' : value === 'coins' ? 'Coins' : 'Crystals'}
+            </Text>
+          </Pressable>
+        )}
+      </View>}
       {tab === 'frame' && profile?.id && inFront && !preview
         ? <FrameStudio key={profile.id} name={profile.display_name || 'You'} uri={profile.avatar_url} disabled={busyId !== null} /> : null}
       {tab === 'entrance' ? <EntranceStylePicker choice={presentation} /> : null}
@@ -182,14 +250,45 @@ export function CosmeticsScreen({ navigation, route }: Props) {
       {error ? <View style={s.error}><Text style={s.body}>{error}</Text><Pressable accessibilityRole="button" onPress={() => void load()} style={s.retry}><Text style={s.link}>Retry collection</Text></Pressable></View> : null}
       {loading ? <ActivityIndicator accessibilityLabel="Loading collection" color={t.teal} style={{ marginVertical: 38 }} /> : error && !catalog.length ? null : !visible.length ? <View style={s.empty}><ShieldCheck size={32} color={t.muted} /><Text style={s.emptyTitle}>{collection === 'owned' ? 'Your collection starts here' : 'No matching styles'}</Text><Text style={s.body}>{collection === 'owned' ? 'Frames and effects you receive or purchase will appear here.' : 'Choose another category or currency.'}</Text>{collection === 'owned' ? <Pressable accessibilityRole="button" onPress={() => setCollection('shop')} style={s.emptyAction}><Text style={s.link}>Explore the style shop</Text><ChevronRight size={16} color={t.teal} /></Pressable> : null}</View> : <View style={s.grid}>{visible.map(item => {
         const mine = owned[item.id], isExpired = expired(mine), active = Boolean(mine && !isExpired), isEquipped = active && mine.equipped;
-        return <View key={item.id} style={[s.card, {flexBasis:`${100/columns-3}%`,maxWidth:`${100/columns-1}%`},isEquipped && s.cardEquipped]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Preview ${listingName(item)}`} onPress={() => openPreview(item)} style={s.art}><CosmeticPreview item={item} name={profile?.display_name || 'You'} uri={profile?.avatar_url} thumbnail /><View style={s.previewIcon}><Play size={12} color={t.text} /></View>{isEquipped ? <View style={s.equippedLabel}><Check size={11} color={t.ink} /><Text style={s.equippedLabelText}>Equipped</Text></View> : null}</Pressable>
-          <View style={s.cardCopy}><Text style={s.rarity}>{item.rarity}</Text><Text numberOfLines={2} style={s.itemName}>{listingName(item)}</Text><Text numberOfLines={2} style={[s.itemMeta, isExpired && { color: '#DFA8A7' }]}>{isExpired ? 'Expired' : active ? mine.expires_at ? `Until ${new Date(mine.expires_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : 'Permanent · owned' : freeAccess(item) ? 'Included with your access' : item.vip_required && vipTier >= item.vip_required ? `VIP ${item.vip_required}+ included` : priceLabel(item)}</Text><Pressable accessibilityRole="button" accessibilityLabel={`${itemAction(item)} ${listingName(item)}`} disabled={busyId !== null} onPress={() => void (active ? toggle(item) : confirmPurchase(item))} style={[s.action, isEquipped && s.actionOff, busyId !== null && { opacity: .55 }]}>{busyId === item.id ? <ActivityIndicator color={t.teal} size="small" /> : <Text style={[s.actionText, isEquipped && { color: t.text }]}>{itemAction(item)}</Text>}</Pressable></View>
+        const eligibility = isExpired ? 'Expired'
+          : active ? mine.expires_at
+            ? `Until ${new Date(mine.expires_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
+            : 'Permanent'
+          : freeAccess(item) ? 'Included'
+          : item.vip_required && vipTier >= item.vip_required ? `VIP ${item.vip_required}+ included`
+          : priceLabel(item);
+        const label = listingName(item);
+        const action = itemAction(item);
+        const rarity = item.rarity?.toLowerCase();
+        const edge = rarity === 'mythic' || rarity === 'royal' ? t.gold
+          : rarity === 'epic' ? '#D8BCFF' : rarity === 'rare' ? '#93CDFF' : t.teal;
+        return <View key={item.id} testID="bag-card" style={[s.card, {width:cardWidth}, isEquipped && s.cardEquipped]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Preview ${label}`}
+            accessibilityHint={`${item.rarity}. ${eligibility}. Opens a preview.`}
+            onPress={() => openPreview(item)}
+            style={[s.art, item.type === 'entrance' && { minHeight: 150 }]}>
+            <CosmeticPreview item={item} name={profile?.display_name || 'You'} uri={profile?.avatar_url} thumbnail inBag />
+            <View style={s.previewIcon}><Play size={11} color={t.text} /></View>
+            {isEquipped && <View style={s.equippedLabel}><Check size={14} color={t.ink} strokeWidth={3} /></View>}
+          </Pressable>
+          <View style={s.cardCopy}>
+            <View style={s.cardInfo}>
+              <Text style={[s.rarity, {color: isEquipped ? t.teal : edge}]}>{isEquipped ? 'Equipped' : item.rarity}</Text>
+              <Text numberOfLines={2} style={s.itemName}>{label}</Text>
+              <Text style={[s.itemMeta, isExpired && {color: '#FFADBE'}]}>{eligibility}</Text>
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel={`${action} ${label}`}
+              accessibilityState={{ disabled: busyId !== null, busy: busyId === item.id }}
+              disabled={busyId !== null} onPress={() => void (active ? toggle(item) : confirmPurchase(item))}
+              style={[s.action, isEquipped && s.actionOff, busyId !== null && { opacity: .55 }]}>
+              {busyId === item.id ? <ActivityIndicator color={isEquipped ? t.teal : t.ink} size="small" />
+                : <Text style={[s.actionText, isEquipped && { color: t.text }]}>{action}</Text>}
+            </Pressable>
+          </View>
         </View>;
       })}</View>}
-      <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Badges')} style={s.badgesLink}><ShieldCheck size={23} color={t.gold} /><View style={{ flex: 1 }}><Text style={s.sectionTitle}>Badges & achievements</Text><Text style={s.body}>Choose the badge featured on your profile.</Text></View><ChevronRight size={19} color={t.muted} /></Pressable>
       <MembershipDecorations kind="vip" selected={8} current={vipTier} owner={officialAccess} bag />
-      <MembershipDecorations kind="aristocracy" selected={8} current={Number(aristocracy?.tier || 0)} owner={officialAccess} bag />
+      <MembershipDecorations kind="aristocracy" selected={8} current={availableTier(aristocracy, now)} owner={officialAccess} bag />
     </ScrollView>
     <Modal visible={Boolean(preview)} transparent animationType="fade" onRequestClose={closePreview}>
       <View style={s.modalBackdrop}><View style={[s.modalCard, { maxHeight: '90%', paddingBottom: Math.max(20, insets.bottom) }]}><View style={s.modalTop}><View style={{ flex: 1 }}><Text style={s.kicker}>{preview ? friendlyType(preview.type).toUpperCase() : ''}</Text><Text style={s.modalTitle}>{preview ? listingName(preview) : ''}</Text></View><Pressable accessibilityRole="button" accessibilityLabel="Close preview" onPress={closePreview} style={s.iconButton}><X size={22} color={t.text} /></Pressable></View><ScrollView contentContainerStyle={{ paddingHorizontal: 20 }}>{preview?.type==='entrance' && <EntranceStylePicker choice={presentation} preview/>}
@@ -206,19 +305,57 @@ export function CosmeticsScreen({ navigation, route }: Props) {
           })}
         </View>
         <Text style={s.previewNote}>Static and Motion are separate items. Switching previews is free.</Text>
-      </View>}<View style={s.largePreview}>{preview ? <CosmeticPreview key={selection?.run} mode={presentation.selected} frameSku={style.frame?.sku} item={preview} name={profile?.display_name || 'You'} uri={profile?.avatar_url} /> : null}</View><Text style={s.body}>{preview?.description || (preview ? `Your ${friendlyType(preview.type).toLowerCase()}, shown as it appears in Snugglee.` : '')}</Text><Text style={s.previewNote}>Previewing does not change your equipped style.</Text>{preview ? <Pressable accessibilityRole="button" disabled={busyId !== null} onPress={() => void (owned[preview.id] && !expired(owned[preview.id]) ? toggle(preview) : confirmPurchase(preview))} style={[s.action, { marginTop: 20 }]}>{busyId === preview.id ? <ActivityIndicator color={t.ink} /> : <Text style={s.actionText}>{itemAction(preview)}{(!owned[preview.id] || expired(owned[preview.id])) && !freeAccess(preview) && !(preview.vip_required && vipTier >= preview.vip_required) ? ` · ${priceLabel(preview)}` : ''}</Text>}</Pressable> : null}</ScrollView></View></View>
+      </View>}<View style={s.largePreview}>{preview ? <CosmeticPreview inBag key={selection?.run} mode={presentation.selected} frameSku={style.frame?.sku} item={preview} name={profile?.display_name || 'You'} uri={profile?.avatar_url} /> : null}</View><Text style={s.body}>{preview?.description || (preview ? `Your ${friendlyType(preview.type).toLowerCase()}, shown as it appears in Snugglee.` : '')}</Text><Text style={s.previewNote}>Previewing does not change your equipped style.</Text>{preview ? <Pressable accessibilityRole="button" disabled={busyId !== null} onPress={() => void (owned[preview.id] && !expired(owned[preview.id]) ? toggle(preview) : confirmPurchase(preview))} style={[s.action, { marginTop: 20 }]}>{busyId === preview.id ? <ActivityIndicator color={t.ink} /> : <Text style={s.actionText}>{itemAction(preview)}{(!owned[preview.id] || expired(owned[preview.id])) && !freeAccess(preview) && !(preview.vip_required && vipTier >= preview.vip_required) ? ` · ${priceLabel(preview)}` : ''}</Text>}</Pressable> : null}</ScrollView></View></View>
     </Modal>
   </View>;
 }
 function friendlyType(type: CosmeticType) { return type === 'frame' ? 'Avatar frame' : type === 'entrance' ? 'Entrance effect' : type === 'mic_skin' ? 'Mic skin' : type === 'chat_bubble' ? 'Chat bubble' : 'Profile theme'; }
-function priceLabel(item: CatalogItem) { return Number(item.crystal_price) > 0 ? `${Number(item.crystal_price).toLocaleString()} crystals` : Number(item.coin_price) > 0 ? `${Number(item.coin_price).toLocaleString()} coins` : 'Membership reward'; }
-const t = { ink: '#121B20', surface: '#1B282F', text: '#F0EEE9', muted: '#A8B6BC', teal: '#A5D0C2', gold: '#DCC48F', border: '#30424C' };
+function priceLabel(item: CatalogItem) { return Number(item.crystal_price) > 0 ? `${Number(item.crystal_price).toLocaleString()} crystals` : Number(item.coin_price) > 0 ? `${Number(item.coin_price).toLocaleString()} coins` : item.vip_required ? `VIP ${item.vip_required}+ reward` : 'Earned reward'; }
+const t = { ink: '#11111D', surface: '#1C1C2C', text: '#FAF6F1', muted: '#B9BCD0', teal: '#A8E3D0', gold: '#FFE09C', border: '#36364A' };
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: t.ink }, header: { flexDirection: 'row', alignItems: 'center', gap: 10 }, iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, kicker: { color: t.gold, fontSize: 9, fontWeight: '700', letterSpacing: 1.4 }, title: { color: t.text, fontSize: 26, fontWeight: '700', marginTop: 4 }, count: { padding: 8, borderRadius: 8, backgroundColor: t.surface }, countText: { color: t.muted, fontSize: 11 },
-  wallet: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: t.surface, borderRadius: 14, borderWidth: 1, borderColor: t.border, padding: 14, marginTop: 18 }, balance: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }, balanceValue: { color: t.text, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] }, balanceUnit: { color: t.muted, fontSize: 11 }, walletDivider: { width: 1, height: 22, backgroundColor: t.border },
-  segments: { flexDirection: 'row', backgroundColor: '#0D151A', padding: 4, borderRadius: 12, marginTop: 18 }, segment: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 9 }, segmentOn: { backgroundColor: '#2A3B44' }, segmentText: { color: t.muted, fontSize: 13, fontWeight: '600' }, segmentTextOn: { color: t.text }, tabs: { gap: 20, paddingTop: 10 }, tab: { minHeight: 48, justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' }, tabOn: { borderBottomColor: t.teal }, tabText: { color: t.muted, fontSize: 13, fontWeight: '600' }, tabTextOn: { color: t.text },
-  equippedSummary: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 48 }, equippedDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: t.teal }, equippedCopy: { color: t.muted, fontSize: 12, flex: 1 }, filters: { flexDirection: 'row', gap: 8, paddingVertical: 10 }, filter: { minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', borderRadius: 9 }, filterOn: { backgroundColor: '#2A3B44' }, filterText: { color: t.muted, fontSize: 12 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 }, card: { flexBasis: '47%', flexGrow: 1, maxWidth: '49%', backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, borderRadius: 16, overflow: 'hidden' }, cardEquipped: { borderColor: '#91B9AB' }, art: { height: 150, alignItems: 'center', justifyContent: 'center', backgroundColor: '#142128', overflow: 'hidden' }, previewIcon: { position: 'absolute', right: 8, top: 8, width: 25, height: 25, borderRadius: 13, backgroundColor: '#2B3D45', alignItems: 'center', justifyContent: 'center' }, equippedLabel: { position: 'absolute', left: 8, bottom: 8, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: t.teal, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 5 }, equippedLabelText: { color: t.ink, fontSize: 10, fontWeight: '700' }, cardCopy: { padding: 11 }, rarity: { color: t.gold, fontSize: 9, letterSpacing: .8, textTransform: 'uppercase', fontWeight: '700' }, itemName: { color: t.text, fontSize: 14, lineHeight: 19, fontWeight: '600', marginTop: 5, minHeight: 38 }, itemMeta: { color: t.muted, fontSize: 11, lineHeight: 16, minHeight: 32, marginTop: 5 }, action: { minHeight: 44, paddingHorizontal: 8, paddingVertical: 10, marginTop: 10, backgroundColor: t.teal, borderRadius: 10, alignItems: 'center', justifyContent: 'center' }, actionOff: { backgroundColor: '#2B3D45', borderWidth: 1, borderColor: '#455D68' }, actionText: { color: t.ink, fontSize: 12, fontWeight: '700', textAlign: 'center' },
-  badgesLink: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 20, borderBottomWidth: 1, borderBottomColor: t.border, marginTop: 12 }, sectionTitle: { color: t.text, fontSize: 14, fontWeight: '600', marginBottom: 4 }, body: { color: t.muted, fontSize: 12, lineHeight: 18 }, empty: { padding: 24, alignItems: 'center', gap: 10, backgroundColor: t.surface, borderRadius: 16 }, emptyTitle: { color: t.text, fontSize: 17, fontWeight: '600' }, emptyAction: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5 }, link: { color: t.teal, fontWeight: '600', fontSize: 13 }, error: { padding: 16, marginBottom: 12, backgroundColor: '#382A2D', borderRadius: 12 }, retry: { minHeight: 44, justifyContent: 'center' },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(3,8,12,.78)', justifyContent: 'flex-end' }, modalCard: { backgroundColor: t.surface, width:'100%',maxWidth:600,alignSelf:'center',borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 16 }, modalTop: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20 }, modalTitle: { color: t.text, fontSize: 20, lineHeight: 25, fontWeight: '700', marginTop: 5 }, largePreview: { minHeight: 230, alignItems: 'center', justifyContent: 'center', marginVertical: 12, backgroundColor: '#142128', borderRadius: 18, overflow: 'hidden' }, previewNote: { color: t.muted, fontSize: 11, lineHeight: 16, marginTop: 12 },
+  root: { flex: 1, backgroundColor: t.ink },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 12, paddingLeft: 4, minHeight: 55, width:'100%',maxWidth:760,alignSelf:'center' },
+  content: { paddingHorizontal: 12, paddingBottom: 22, width:'100%',maxWidth:760,alignSelf:'center' },
+  iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  kicker: { color: t.gold, fontSize: 10, fontWeight: '700', letterSpacing: 1.4 },
+  title: { color: t.text, fontSize: 22, fontWeight: '800' },
+  countText: { color: t.muted, fontSize: 11 },
+  badgesLink: { flexDirection: 'row', alignItems: 'center', justifyContent:'center', gap: 5, marginLeft:'auto', minHeight:44, paddingHorizontal:4 },
+  wallet: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: t.surface, borderRadius: 14, borderWidth: 1, borderColor: t.border, paddingVertical: 9, paddingHorizontal: 12, marginTop: 6 },
+  balance: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent:'center', gap: 5, flexWrap: 'wrap' },
+  balanceValue: { color: t.text, fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'], flexShrink:1 },
+  balanceUnit: { color: t.muted, fontSize: 11 },
+  walletDivider: { width: 1, height: 20, backgroundColor: t.border },
+  segments: { flexDirection: 'row', backgroundColor: '#191925', padding: 3, borderRadius: 14, marginTop: 10 },
+  segment: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 11 },
+  segmentOn: { backgroundColor: '#383147' },
+  segmentText: { color: t.muted, fontSize: 13, fontWeight: '600', textAlign:'center' },
+  segmentTextOn: { color: t.gold, fontWeight:'700' },
+  tabs: { gap: 18, paddingTop: 4 },
+  tab: { minHeight: 44, minWidth:44, justifyContent: 'center', alignItems:'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
+  tabOn: { borderBottomColor: t.gold },
+  tabText: { color: t.muted, fontSize: 13, fontWeight: '600' },
+  tabTextOn: { color: t.text },
+  equippedSummary: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 38 },
+  equippedCopy: { color: t.muted, fontSize: 12, flex: 1 },
+  filters: { flexDirection: 'row', flexWrap:'wrap', gap: 8, paddingVertical: 8 },
+  filter: { minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', borderRadius: 10 },
+  filterOn: { backgroundColor: '#302C43' },
+  filterText: { color: t.muted, fontSize: 12 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  card: { backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, borderRadius: 17, overflow: 'hidden' },
+  cardEquipped: { borderColor: t.teal },
+  art: { minHeight: 128, alignItems: 'center', justifyContent: 'center', backgroundColor: '#181827', overflow: 'hidden' },
+  previewIcon: { position: 'absolute', right: 6, top: 6, width: 22, height: 22, borderRadius: 11, backgroundColor: '#10101BC9', alignItems: 'center', justifyContent: 'center' },
+  equippedLabel: { position: 'absolute', left: 6, top: 6, alignItems: 'center', justifyContent: 'center', width:22, height:22, borderRadius:11, backgroundColor: t.teal },
+  cardCopy: { padding: 9, flexGrow:1 },
+  cardInfo: { flexGrow:1, gap:3 },
+  rarity: { fontSize: 9, letterSpacing: .9, textTransform: 'uppercase', fontWeight: '800' },
+  itemName: { color: t.text, fontSize: 14, lineHeight: 18, fontWeight: '700' },
+  itemMeta: { color: t.muted, fontSize: 12, lineHeight: 16 },
+  action: { minHeight: 44, paddingHorizontal: 6, paddingVertical: 9, marginTop: 9, backgroundColor: t.gold, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  actionOff: { backgroundColor: '#2A2A3F', borderWidth: 1, borderColor: '#4C4D66' },
+  actionText: { color: t.ink, fontSize: 13, fontWeight: '700', textAlign: 'center' },
+  body: { color: t.muted, fontSize: 12, lineHeight: 18 }, empty: { padding: 24, alignItems: 'center', gap: 10, backgroundColor: t.surface, borderRadius: 16 }, emptyTitle: { color: t.text, fontSize: 17, fontWeight: '600' }, emptyAction: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5 }, link: { color: t.gold, fontWeight: '600', fontSize: 13 }, error: { padding: 16, marginBottom: 12, backgroundColor: '#382A2D', borderRadius: 12 }, retry: { minHeight: 44, justifyContent: 'center' },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(3,8,12,.78)', justifyContent: 'flex-end' }, modalCard: { backgroundColor: t.surface, width:'100%',maxWidth:600,alignSelf:'center',borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 16 }, modalTop: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20 }, modalTitle: { color: t.text, fontSize: 20, lineHeight: 25, fontWeight: '700', marginTop: 5 }, largePreview: { minHeight: 230, alignItems: 'center', justifyContent: 'center', marginVertical: 12, backgroundColor: '#191825', borderRadius: 18, overflow: 'hidden' }, previewNote: { color: t.muted, fontSize: 11, lineHeight: 16, marginTop: 12 },
 });

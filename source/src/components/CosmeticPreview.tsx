@@ -14,14 +14,32 @@ import { SovereignCrest,sovereign } from './SovereignArtwork';
 import { isRoyalArrival, entranceDurationMs, atlasFrameAspectRatio, entranceContentRect, entranceContentAspectRatio, atlasCropLayout } from './entrancePlayback';
 
 export type CosmeticVisual = { sku: string; name: string; type: string };
-export function CosmeticPreview({ item, name = 'You', uri, mode='ride', frameSku, thumbnail = false, artworkOnly = false }: {
-  mode?: EntranceStyle; frameSku?: string; item: CosmeticVisual; name?: string; uri?: string | null; thumbnail?: boolean; artworkOnly?: boolean;
+export function CosmeticPreview({ item, name = 'You', uri, mode='ride', frameSku, thumbnail = false, artworkOnly = false, inBag = false }: {
+  mode?: EntranceStyle; frameSku?: string; item: CosmeticVisual; name?: string; uri?: string | null; thumbnail?: boolean; artworkOnly?: boolean; inBag?: boolean;
 }) {
-  if (item.type === 'frame') return <AnimatedSeatFrame motionEnabled={!thumbnail} variant={resolveFrameVariant(item.sku, item.name)} size={thumbnail ? 72 : 118}>
-    {artworkOnly ? null : <Avatar name={name} uri={uri} size={thumbnail ? 44 : 106}/>}
-  </AnimatedSeatFrame>;
-  if (item.type === 'chat_bubble') return thumbnail ? <SovereignCrest size={54}/> :
-    <View style={s.bubble}><RoomMessageBubble sku={item.sku} text="Make yourself at home ✨"/></View>;
+  if (item.type === 'frame') {
+    const variant = resolveFrameVariant(item.sku, item.name);
+    const frame = <AnimatedSeatFrame
+      motionEnabled={!thumbnail}
+      variant={variant}
+      size={inBag ? thumbnail ? 96 : 166 : thumbnail ? 72 : 118}
+      fitPortrait={inBag ? thumbnail ? 62 : 104 : undefined}
+    >
+      {artworkOnly ? null : <Avatar name={name} uri={uri} size={thumbnail ? 44 : 106}/>}
+    </AnimatedSeatFrame>;
+    if (!inBag) return frame;
+    const wash = /ruby|ember|sakura|velvet/.test(variant) ? '#552A45'
+      : /amethyst|moth/.test(variant) ? '#433260'
+      : /crystal|frost|jade|pearl|aurora/.test(variant) ? '#193F50' : '#4A3442';
+    return <LinearGradient colors={['#211D33', wash, '#191825']} style={s.jewelBox}>
+      {frame}
+    </LinearGradient>;
+  }
+  if (item.type === 'chat_bubble') {
+    if (inBag && thumbnail) return <View style={{ padding: 8 }}><RoomMessageBubble sku={item.sku} text="Hello!"/></View>;
+    return thumbnail ? <SovereignCrest size={54}/> :
+      <View style={s.bubble}><RoomMessageBubble sku={item.sku} text="Make yourself at home ✨"/></View>;
+  }
   if (item.type === 'entrance') {
     const variant = resolveEntrance(item.sku, item.name);
     if (thumbnail) return variant ? editionPoster(item, variant, true) : <DoorOpen size={30} color={sovereign.gold}/>;
@@ -85,6 +103,7 @@ function EntrancePreview({ variant, item, name, mode, uri, frameSku }: {
   </View>;
 }
 const s = StyleSheet.create({
+  jewelBox: { width: '100%', minHeight: 128, alignItems: 'center', justifyContent: 'center', flexGrow: 1 },
   bubble: { width: '100%', minHeight: 150, padding: 18, justifyContent: 'center', alignItems: 'center' },
   caption: { color: '#F4E6FC', fontSize: 14, lineHeight: 21, marginTop: 12 },
   mic: { width: 120, height: 144, borderRadius: 40, borderWidth: 1, borderColor: '#AD905B',

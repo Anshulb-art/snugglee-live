@@ -1,8 +1,7 @@
 import { NobilityCrest } from './NobilityArt';
 import { nobilityRank } from './nobilityRanks';
-import { JewelCrest } from './JewelCrest';
+import { RankJewel } from './RankJewels';
 import { StyleSheet,Text,View } from "react-native";
-import { SovereignCrest,sovereign } from "./SovereignArtwork";
 export type MembershipKind = "vip" | "aristocracy";
 export const TIER_COLORS = [
   "#9CE7DF",
@@ -34,14 +33,14 @@ export function TierEmblem({
   size?: number;
 }) {
   const level = Math.max(1, Math.min(8, Math.floor(tier) || 1));
-  if (kind === 'aristocracy' && nobilityRank(level)) return <NobilityCrest tier={level} size={size} />;
-  if (level === 8) return <View accessible accessibilityLabel={`${kind === 'vip' ? 'VIP' : 'Aristocracy'} tier 8`} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <SovereignCrest size={size}/>
-    {size >= 48 ? <View style={{ position: 'absolute', bottom: size * .035, borderRadius: 20, borderWidth: 1, borderColor: sovereign.gold, backgroundColor: sovereign.ink, paddingHorizontal: size * .11, paddingVertical: 2 }}>
-      <Text style={{ color: sovereign.ivory, fontSize: Math.max(11, size * .115), fontWeight: '800', letterSpacing: 1 }}>VIII</Text>
-    </View> : null}
-  </View>;
-  return <JewelCrest tier={level} size={size} prestige={kind==='aristocracy'}/>;
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel={membershipTitle(kind, level)}
+      style={{width: size, height: size}}>
+      {kind === 'aristocracy'
+        ? <NobilityCrest tier={level} size={size} />
+        : <RankJewel tier={level} size={size} />}
+    </View>
+  );
 }
 export function MembershipBadge({
   kind,

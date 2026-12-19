@@ -203,6 +203,8 @@ function harness(options = {}) {
       if (id.endsWith("/useFriendship")) return { useFriendship: () => ({ label: "Add friend" }) };
       if (id.endsWith("/LevelBadge")) return { LevelBadge: "LevelBadge" };
       if (id.endsWith("/BadgeCrest")) return { BadgeCrest: "BadgeCrest" };
+      if (id.endsWith("/memberDecorations")) return { useMemberDecorations: ids => ({ forUser: user => ids.includes(user) ? options.decorations ?? [] : [] }) };
+      if (id.endsWith("/RoomPrivileges")) return { ProfileCardTrim: "ProfileCardTrim" };
       if (id.endsWith("/TierEmblem")) return { MembershipBadge: "MembershipBadge" };
       if (id.endsWith("/mic")) return {};
       return id.startsWith(".") ? load(path.resolve(path.dirname(name), id)) : require(id);
@@ -967,5 +969,20 @@ test("Repeat follow taps write once and a late first read cannot overwrite the c
     assert.equal(h.root.findAllByProps({ accessibilityLabel: "20 Fans" }).length, 0);
   } finally {
     await h.close();
+  }
+});
+
+test("Only readable room cards add an equipped alias and profile trim", async () => {
+  for (const options of [{}, {blocked:true}, {failRead:true}]) {
+    const h = harness({...options,decorations:[
+      {membership_decorations:{category:"custom_id"},settings:{alias:"moonlight"}},
+      {membership_decorations:{category:"profile_border"}}
+    ]});
+    try {
+      await h.quick();
+      const visible = !options.blocked && !options.failRead;
+      assert.equal(h.text().includes("#moonlight"), visible);
+      assert.equal(h.root.findAllByType('ProfileCardTrim').length,visible ? 1 : 0);
+    } finally {await h.close();}
   }
 });

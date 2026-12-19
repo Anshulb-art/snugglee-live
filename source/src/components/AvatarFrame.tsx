@@ -138,12 +138,15 @@ export const AnimatedSeatFrame = memo(function AnimatedSeatFrame({
   variant = "aurora",
   speaking = false,
   motionEnabled = true,
+  fitPortrait,
 }: {
   children: React.ReactNode;
   size?: number;
   variant?: FrameVariant;
   speaking?: boolean;
   motionEnabled?: boolean;
+  /** Optional catalog portrait target. Size still caps the entire frame. */
+  fitPortrait?: number;
 }) {
   const jewel = jewelFrame(variant);
   const nobilityTier = variant.startsWith("nobility") ? Number(variant.slice(8)) : 0;
@@ -154,7 +157,15 @@ export const AnimatedSeatFrame = memo(function AnimatedSeatFrame({
       ? [rank.accent, rank.dark, rank.highlight]
       : (framePalettes[variant as Exclude<FrameVariant, NobilityFrameVariant | JewelVariant>] ??
         framePalettes.aurora);
-  const diameter = Math.max(36, (Number.isFinite(size) ? size : 68) + 24);
+  const outerLimit = Math.max(36, (Number.isFinite(size) ? size : 68) + 24);
+  const fraction = jewel
+    ? ("opening" in jewel.colors ? jewel.colors.opening : JEWEL_OPENING)
+    : variant === "sovereign" ? 0.645 : rank ? 0.738 : 0.755;
+  // The cutouts differ by design. Match face size in the shop without stretching
+  // a jewel or clipping a tall milestone. Worn artwork keeps its original size.
+  const diameter = fitPortrait && Number.isFinite(fitPortrait) && fitPortrait > 0 && !variant.startsWith("level")
+    ? Math.max(36, Math.min(outerLimit, fitPortrait / fraction))
+    : outerLimit;
   const milestone = variant.startsWith("level") ? milestoneFrameLayout(variant, diameter) : null;
   const sovereign = variant === "sovereign";
   // Frame artwork and portrait share one sizing contract; no double metal rings.
@@ -172,7 +183,7 @@ export const AnimatedSeatFrame = memo(function AnimatedSeatFrame({
   const phase = useFrameClock(duration);
   const opening =
     milestone?.portrait.diameter ??
-    diameter * (jewel ? ("opening" in jewel.colors ? jewel.colors.opening : JEWEL_OPENING) : sovereign ? 0.645 : rank ? 0.738 : 0.755);
+    diameter * fraction;
   const portraitLeft = milestone?.portrait.left ?? (diameter - opening) / 2;
   const portraitTop = milestone?.portrait.top ?? (diameter - opening) / 2;
   return (

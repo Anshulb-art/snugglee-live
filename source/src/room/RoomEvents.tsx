@@ -137,6 +137,8 @@ export function RoomJoinEvent({
   paused = false,
   onPerson,
   avatarFor,
+  arrivalRibbon,
+  idleBanner,
   children,
   startedAt,
   visitKey,
@@ -150,6 +152,8 @@ export function RoomJoinEvent({
   identities?: Record<string, RoomIdentity>;
   onPerson: (id: string) => void;
   avatarFor?: (id: string) => string | null | undefined;
+  arrivalRibbon?: (id: string, name: string) => React.ReactNode;
+  idleBanner?: React.ReactNode;
   children?: React.ReactNode;
   startedAt?: string | null;
   visitKey?: string;
@@ -395,6 +399,8 @@ export function RoomJoinEvent({
         </View>
       </View>
     ) : null;
+  const ribbon = current?.kind === "joined" && !current.plain && entrancesEnabled
+    ? arrivalRibbon?.(current.user_id, current.display_name) : null;
   const actions = (
     <>
       {current ? (
@@ -405,7 +411,7 @@ export function RoomJoinEvent({
           onPress={() => onPerson(current.user_id)}
           hitSlop={{ top: 8, bottom: 8 }}
         >
-          {active && (item || rank) ? (
+          {ribbon ?? (active && (item || rank) ? (
             <View
               style={{
                 backgroundColor: tone.panel,
@@ -424,7 +430,7 @@ export function RoomJoinEvent({
               <Text style={{ color: tone.accent }}>{current.display_name}</Text>{" "}
               {suffix[current.kind] ?? "updated their room status"}
             </Text>
-          )}
+          ))}
         </Pressable>
       ) : null}
       {current && item && showArt && children ? (
@@ -474,15 +480,15 @@ export function RoomJoinEvent({
       {banner && current ? (
         <View
           testID="room-banner-lane"
-          style={{ height: 76, flexShrink: 0, justifyContent: "center", paddingHorizontal: 6 }}
+          style={{ height: ribbon ? 102 : 76, flexShrink: 0, justifyContent: "center", paddingHorizontal: 6 }}
         >
-          <View style={{ position: "absolute", left: 4, right: 48, top: 0, bottom: 0 }}>{overlay}</View>
+          <View style={{ position: "absolute", left: 4, right: 48, top: 0, bottom: ribbon ? 26 : 0 }}>{overlay}</View>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={"View " + current.display_name}
             onPress={() => onPerson(current.user_id)}
-            style={{ position: "absolute", top: 0, left: 0, right: 52, bottom: 0 }}
-          />
+            style={{ position: "absolute", top: 0, left: 0, right: 52, bottom: 0, justifyContent: "flex-end", alignItems:"center" }}
+          >{ribbon}</Pressable>
           <Pressable
             testID="dismiss-entrance"
             accessibilityRole="button"
@@ -515,7 +521,7 @@ export function RoomJoinEvent({
           pointerEvents="box-none"
           style={{ height: 27, alignItems: "center", flexDirection: "row", paddingHorizontal: 16, zIndex: 8 }}
         >
-          {!cinema && actions}
+          {!cinema && (current ? actions : !hidden && idleBanner)}
         </View>
       )}
       {cinema && (

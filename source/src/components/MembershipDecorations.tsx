@@ -27,7 +27,18 @@ import {
 } from "../services/memberDecorations";
 import { DecorationPreview } from "./MemberDecorationArt";
 import { TIER_COLORS } from "./TierEmblem";
+export type DecorationPicker = {
+  catalog: Decoration[];
+  owned: DecorationOwnership[];
+  open: (item: Decoration) => void;
+  retry: () => void;
+  loading: boolean;
+  error: string;
+};
+
 export function MembershipDecorations({
+  children,
+  refreshToken = 0,
   kind,
   selected,
   current,
@@ -39,6 +50,8 @@ export function MembershipDecorations({
   current: number;
   owner: boolean;
   bag?: boolean;
+  refreshToken?: number;
+  children?: (picker: DecorationPicker) => React.ReactNode;
 }) {
   const { profile } = useAuth(),
     insets = useSafeAreaInsets();
@@ -77,7 +90,11 @@ export function MembershipDecorations({
       setError("");
     } catch {
       if (ticket === request.current)
-        setError("Your signature rewards could not load. Tap to retry.");
+        {
+          setCatalog([]);
+          setOwned([]);
+          setError("Decorations could not load. Tap to retry.");
+        }
     } finally {
       if (ticket === request.current) setLoading(false);
     }
@@ -88,7 +105,7 @@ export function MembershipDecorations({
       return () => {
         request.current++;
       };
-    }, [load]),
+    }, [load, refreshToken]),
   );
   const active = (id: string) =>
     owned.find(
@@ -99,6 +116,7 @@ export function MembershipDecorations({
     : catalog.filter((c) => c.tier === selected);
   function open(c: Decoration) {
     const o = active(c.id);
+    if (busy || loading || error || !catalog.some(d => d.id === c.id)) return;
     setPreview(c);
     setAlias(o?.settings?.alias || "");
     setAccent(o?.settings?.accent || TIER_COLORS[c.tier - 1]);
@@ -106,7 +124,7 @@ export function MembershipDecorations({
     setNotice("");
   }
   async function act(action: "claim" | "equip" | "unequip" | "customize") {
-    if (!preview || pending.current) return;
+    if (!preview || pending.current || error || (action === "claim" && !eligible)) return;
     pending.current = true;
     setBusy(true);
     setNotice("");
@@ -206,7 +224,9 @@ export function MembershipDecorations({
   const o = preview ? active(preview.id) : undefined,
     eligible = Boolean(preview && (owner || current >= preview.tier));
   return (
-    <View style={s.section}>
+    <View style={children ? undefined : s.section}>
+      {children ? children({ catalog, owned, open, loading, error, retry: () => void load() }) : (
+        <>
       <Text style={s.eyebrow}>MAKE EVERY DETAIL YOURS</Text>
       <Text style={s.title}>
         {bag
@@ -280,6 +300,8 @@ export function MembershipDecorations({
             : "More signature privileges unlock at the next tier."}
         </Text>
       )}
+        </>
+      )}
       <Modal
         visible={!!preview}
         transparent
@@ -310,8 +332,7 @@ export function MembershipDecorations({
               {preview ? (
                 <>
                   <Text style={s.tier}>
-                    {kind.toUpperCase()} · TIER {preview.tier} ·{" "}
-                    {preview.duration_days} DAYS
+                    {kind === "vip" ? "VIP" : "NOBILITY"} · TIER {preview.tier}
                   </Text>
                   <View style={{ marginVertical: 18 }}>
                     <DecorationPreview
@@ -390,14 +411,15 @@ export function MembershipDecorations({
                       ) : null}
                     </>
                   ) : null}
-                  {notice ? (
+                  {error ? <Pressable onPress={() => void load()} style={s.retry}><Text style={s.error}>{error}</Text></Pressable> : null}
+                  {notice && !error ? (
                     <Text accessibilityLiveRegion="polite" style={s.notice}>
                       {notice}
                     </Text>
                   ) : null}
                   <Pressable
                     accessibilityRole="button"
-                    disabled={busy || (!o && !eligible)}
+                    disabled={busy || !!error || (!o && !eligible)}
                     onPress={() =>
                       void act(
                         !o
@@ -412,7 +434,7 @@ export function MembershipDecorations({
                     }
                     style={[
                       s.button,
-                      (busy || (!o && !eligible)) && { opacity: 0.45 },
+                      (busy || !!error || (!o && !eligible)) && { opacity: 0.45 },
                     ]}
                   >
                     {busy ? (

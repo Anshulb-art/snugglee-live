@@ -7,6 +7,8 @@ import { Check, UserRoundCheck, UserRoundPlus } from "lucide-react-native";
 import { useEntranceMotionPreference } from "./RoomEntranceBanner";
 import { useNavigation } from "@react-navigation/native";
 import { MembershipBadge } from "../components/TierEmblem";
+import { useMemberDecorations } from "../services/memberDecorations";
+import { ProfileCardTrim } from "./RoomPrivileges";
 import { Avatar } from "../components/Avatar";
 import { AnimatedSeatFrame, resolveFrameVariant } from "../components/AvatarFrame";
 import { BadgeCrest } from "../components/BadgeCrest";
@@ -227,6 +229,10 @@ function PresentMember({
   const countVersion = useRef(0);
   const block = usePersonalBlock(uid, id);
   const readable = uid === id || (block.blocked === false && !block.loading);
+  const decorated = readable && tone.key !== "quiet" && !scope;
+  const decorationState = useMemberDecorations(decorated ? [id] : [], uid + ":" + snap.room.id);
+  const decor = decorated ? decorationState.forUser(id) : [];
+  const alias = decor.find(row => row.membership_decorations.category === "custom_id")?.settings?.alias;
   const canContact = readable && uid !== id && !block.saving;
   const friendship = useFriendship(uid, canContact ? id : undefined);
   const { frame, entrance } = useEquippedStyle(readable ? showcase?.cosmetics : null);
@@ -474,6 +480,7 @@ function PresentMember({
           : "Add friend";
   const followLabel = followFailed ? "Retry follow status" : following ? "Following" : "Follow";
   const publicInfo = [
+    alias && "#" + alias,
     target.profiles.username && target.profiles.username !== name && `@${target.profiles.username}`,
     target.profiles.public_id != null && `ID ${target.profiles.public_id}`,
     target.profiles.country_code,
@@ -509,6 +516,7 @@ function PresentMember({
             pointerEvents="none"
             style={[styles.surface, { backgroundColor: tone.base, borderColor: tone.edge }]}
           />
+          {!!decor.length && <ProfileCardTrim rows={decor} />}
           <View style={styles.top}>
             <View style={styles.side}>
               <Text numberOfLines={2} style={[styles.role, { color: tone.accent }]}>

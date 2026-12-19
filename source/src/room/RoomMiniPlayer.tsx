@@ -7,6 +7,7 @@ import { useLiveRoom, useRoomVoice } from "./LiveRoomProvider";
 import { RoomMicrophone } from "./RoomActionBar";
 import { getRoomTone, RoomToneProvider } from "./RoomTone";
 import { IconButton, roomStyles } from "./RoomSurface";
+
 export function RoomMiniPlayer() {
   const room = useLiveRoom(),
     voice = useRoomVoice(),
@@ -14,25 +15,31 @@ export function RoomMiniPlayer() {
     insets = useSafeAreaInsets();
   if (!room.active || room.visible) return null;
   const tone = getRoomTone(room.snapshot?.room.theme_key, room.snapshot?.room.background_url);
+  const title = room.snapshot?.room.name || "Live room";
+  const members = room.snapshot?.members ?? [];
+  const status = voice.network === "connecting"
+    ? "Reconnecting…"
+    : !voice.joined
+      ? "Audio disconnected"
+      : !room.snapshot
+        ? "Connected"
+        : `${members.filter((m) => m.seat_number != null).length} on mic · ${members.length} ${members.length === 1 ? "person" : "people"}`;
   return (
     <RoomToneProvider value={tone}>
       <View
+        testID="room-mini-player"
         style={[
           roomStyles.row,
           {
-            position: "absolute",
-            bottom: insets.bottom + 66,
-            left: 12,
-            right: 12,
+            flexShrink: 0,
             backgroundColor: tone.base,
-            borderRadius: 16,
-            padding: 7,
-            borderWidth: 1,
-            borderColor: tone.edge,
-            elevation: 10,
-            shadowOpacity: 0.25,
-            shadowRadius: 12,
-            gap: 1,
+            borderTopWidth: 1,
+            borderTopColor: tone.edge,
+            paddingTop: 6,
+            paddingBottom: insets.bottom + 6,
+            paddingLeft: (insets.left ?? 0) + 10,
+            paddingRight: (insets.right ?? 0) + 6,
+            gap: 2,
           },
         ]}
       >
@@ -40,25 +47,20 @@ export function RoomMiniPlayer() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Return to live room"
+          accessibilityValue={{ text: title + ". " + status }}
           onPress={() => nav.navigate("Room", room.active)}
-          style={{ flex: 1, minWidth: 0, padding: 6 }}
+          style={[roomStyles.row, { flex: 1, minWidth: 0, minHeight: 48, paddingHorizontal: 8, gap: 4 }]}
         >
-          <Text numberOfLines={1} style={{ color: tone.text, fontWeight: "700", fontSize: 13 }}>
-            {room.snapshot?.room.name ?? "Live room"}
-          </Text>
-          <Text numberOfLines={1} style={{ color: tone.muted, fontSize: 11, marginTop: 4 }}>
-            {voice.joined && voice.network !== "connecting"
-              ? `${room.snapshot?.members.filter((m) => m.seat_number !== null).length ?? 0} on mic · ${room.snapshot?.members.length ?? 0} people`
-              : voice.network === "connecting"
-                ? "Reconnecting…"
-                : "Audio disconnected"}
-          </Text>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text numberOfLines={1} style={{ color: tone.text, fontWeight: "700", fontSize: 14 }}>
+              {title}
+            </Text>
+            <Text numberOfLines={1} style={{ color: tone.muted, fontSize: 11, marginTop: 3 }}>
+              {status}
+            </Text>
+          </View>
+          <ChevronUp size={19} color={tone.muted} />
         </Pressable>
-        <IconButton
-          icon={ChevronUp}
-          label="Return to room"
-          onPress={() => nav.navigate("Room", room.active)}
-        />
         <IconButton icon={X} label="Leave room" onPress={room.leave} />
       </View>
     </RoomToneProvider>

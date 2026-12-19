@@ -63,37 +63,46 @@ export async function updateDecoration(
   });
   if (error) throw error;
 }
-export function useMemberDecorations(ids: (string | undefined | null)[]) {
+export function useMemberDecorations(ids: (string | undefined | null)[], scope = "") {
   const key = Array.from(new Set(ids.filter(Boolean)))
     .sort()
     .join(",");
-  const [rows, setRows] = useState<DecorationOwnership[]>([]),
+  const [result, setResult] = useState<{scope: string; rows: DecorationOwnership[]}>({scope, rows: []}),
     [clock, setClock] = useState(Date.now());
+  const rows = result.scope === scope ? result.rows : [];
   const [error, setError] = useState(false);
   useFocusEffect(
     useCallback(() => {
-      let live = true,
-        pending = false;
-      const controller = new AbortController();
+      if (!key) {
+        setResult({scope, rows: []});
+        return;
+      }
+      let live = true;
+      let pending: AbortController | null = null;
+      const users = key.split(",");
       const fetchRows = async () => {
-        if (pending || !key) return;
-        pending = true;
+        if (pending || !live || AppState.currentState !== "active") return;
+        const controller = new AbortController();
+        pending = controller;
+        const deadline = setTimeout(() => controller.abort(), 12000);
         try {
           const { data, error: failure } = await supabase
             .from("user_membership_decorations")
             .select(
               "user_id,decoration_id,equipped,expires_at,settings,membership_decorations(id,kind,tier,category,name,duration_days)",
             )
-            .in("user_id", key.split(","))
+            .in("user_id", users)
             .eq("equipped", true)
             .gt("expires_at", new Date().toISOString())
             .abortSignal(controller.signal);
-          if (!live) return;
+          if (!live || controller !== pending) return;
           if (failure) {
             setError(true);
+            setResult({scope, rows: []});
             return;
           }
-          setRows(
+          setClock(Date.now());
+          setResult({scope, rows:
             (data || [])
               .map((x: any) => ({
                 ...x,
@@ -101,16 +110,24 @@ export function useMemberDecorations(ids: (string | undefined | null)[]) {
                   ? x.membership_decorations[0]
                   : x.membership_decorations,
               }))
-              .filter((x) => x.membership_decorations),
-          );
+              .filter((x) => {
+                const d = x.membership_decorations;
+                return d && d.id === x.decoration_id && x.equipped === true &&
+                  users.includes(x.user_id) && (d.kind === "vip" || d.kind === "aristocracy") &&
+                  Number.isInteger(d.tier) && d.tier >= 1 && d.tier <= 8 && Date.parse(x.expires_at) > Date.now();
+              }),
+          });
           setError(false);
         } catch {
-          if (live) setError(true);
+          if (live && controller === pending) {
+            setError(true);
+            setResult({scope, rows: []});
+          }
         } finally {
-          pending = false;
+          clearTimeout(deadline);
+          if (controller === pending) pending = null;
         }
       };
-      setRows([]);
       void fetchRows();
       const refresh = setInterval(() => {
         if (AppState.currentState === "active") void fetchRows();
@@ -119,15 +136,18 @@ export function useMemberDecorations(ids: (string | undefined | null)[]) {
         if (state === "active") {
           setClock(Date.now());
           void fetchRows();
+        } else {
+          pending?.abort();
+          pending = null;
         }
       });
       return () => {
         live = false;
-        controller.abort();
+        pending?.abort();
         clearInterval(refresh);
         listener.remove();
       };
-    }, [key]),
+    }, [key, scope]),
   );
   useEffect(() => {
     const next = rows
@@ -146,7 +166,7 @@ export function useMemberDecorations(ids: (string | undefined | null)[]) {
       rows.filter(
         (r) =>
           key.split(",").includes(r.user_id) &&
-          Date.parse(r.expires_at) > clock,
+          Date.parse(r.expires_at) > Math.max(clock, Date.now()),
       ),
     [rows, clock, key],
   );
@@ -158,7 +178,10 @@ export function useMemberDecorations(ids: (string | undefined | null)[]) {
 }
 export function decorationImage(row?: DecorationOwnership) {
   const path = row?.settings?.image_path;
-  return path
+  // Only render this member's own uploaded cover, never an arbitrary URL or
+  // another member's storage path supplied as a decoration setting.
+  return row && typeof path === "string" && /^[a-z0-9-]+\/membership-[a-zA-Z0-9-]+\.(jpg|png|webp)$/.test(path) &&
+    path.split("/")[0] === row.user_id
     ? supabase.storage.from("covers").getPublicUrl(path).data.publicUrl
     : null;
 }

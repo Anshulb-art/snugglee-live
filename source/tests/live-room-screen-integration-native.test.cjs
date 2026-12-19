@@ -6,6 +6,7 @@ const React = require('react');
 const { act, create } = require('react-test-renderer');
 global.IS_REACT_ACT_ENVIRONMENT = true;
 function load(file, mocks) {
+  for (const control of ['games','gift','mic']) mocks['../../assets/room-controls/pavilion-'+control+'.png'] = 1;
   mocks['../components/PremiumArt'] = { BadgeArtwork: 'BadgeArtwork' };
   mocks['./useRoomBubbles'] = { useRoomBubbles: () => new Map() };
   mocks['../components/LevelBadge'] = { LevelBadge: 'LevelBadge' };
@@ -42,7 +43,7 @@ function runtime({ role = 'listener', initialGame, resetBackground = false, dime
     channel() { const builder = { on() { return builder; }, subscribe() { return builder; } }; return builder; }, removeChannel: async () => {},
   };
   const FlatList = React.forwardRef((props, ref) => { React.useImperativeHandle(ref, () => ({ scrollToEnd() {} })); return React.createElement('List', props); });
-  const rn = { AppState: { currentState: 'active', addEventListener: (_,fn) => {states.add(fn);return { remove() { states.delete(fn); } };} }, ActivityIndicator: 'ActivityIndicator', Alert: { alert: (...args) => alerts.push(args) }, ImageBackground: 'Background', Keyboard: { dismiss: () => calls.push(['keyboard-dismiss']) }, KeyboardAvoidingView: 'KeyboardAvoidingView', Platform: { OS: 'android' }, Pressable: 'Button', ScrollView: 'Scroll', Text: 'Text', View: 'View', TextInput: 'Input', FlatList, useWindowDimensions: () => dimensions };
+  const rn = { Image: 'Image', AppState: { currentState: 'active', addEventListener: (_,fn) => {states.add(fn);return { remove() { states.delete(fn); } };} }, ActivityIndicator: 'ActivityIndicator', Alert: { alert: (...args) => alerts.push(args) }, ImageBackground: 'Background', Keyboard: { dismiss: () => calls.push(['keyboard-dismiss']) }, KeyboardAvoidingView: 'KeyboardAvoidingView', Platform: { OS: 'android' }, Pressable: 'Button', ScrollView: 'Scroll', Text: 'Text', View: 'View', TextInput: 'Input', FlatList, useWindowDimensions: () => dimensions };
   const mocks = {
     "../components/Avatar": {Avatar:"Avatar"},
     "./RoomAmbience": { RoomAmbience: "RoomAmbience" },
@@ -76,6 +77,14 @@ function runtime({ role = 'listener', initialGame, resetBackground = false, dime
     './RoomActionBar': { RoomActionBar: 'ActionBar', RoomConnectionIndicator: 'ConnectionIndicator' },
     './RoomReactionLayer': { RoomReactionLayer: function Reaction({ enabled, ...props }) { const [queued, setQueued] = React.useState(0); React.useEffect(() => { heart.mounts++; return () => { heart.unmounts++; }; }, []); return React.createElement('Hearts', { ...props, enabled, queued, onPress: origin => { if (enabled) { setQueued(value => value + 1); props.onBurst?.(1, origin); } } }); } },
     './RoomHeartOverlay': { RoomHeartOverlay: React.forwardRef((props, ref) => { React.useImperativeHandle(ref, () => ({ burst: (amount, origin) => calls.push(['heart-burst', amount, origin]), clear() {} }), []); return React.createElement('HeartOverlay', props); }) },
+    '../services/memberDecorations': {
+      useMemberDecorations: ids => {
+        screen.decorationIds = ids;
+        return { forUser: id => ids.includes(id) ? screen.styles?.[id] ?? [] : [] };
+      },
+    },
+    '../components/MemberDecorationArt': { DecorationBorder: 'DecorationBorder' },
+    '../components/TierEmblem': { membershipTitle:()=> 'VIP', membershipTone:()=> '#FFE899', TierEmblem:'TierEmblem' },
     './RoomEvents': { RoomJoinEvent: props => React.createElement('JoinEvent', props) },
     './useRoomVisitStart': { useRoomVisitStart: () => ({ startedAt: '2026-10-18T00:00:00Z', error: '' }) },
     './useCreatedRoomBackground': { useCreatedRoomBackground: options => { creationOptions = options; return createdBackground; } },
@@ -90,6 +99,7 @@ function runtime({ role = 'listener', initialGame, resetBackground = false, dime
   mocks['./RoomActivityTiles'] = {RoomActivityTiles: props => React.createElement('ActivityTiles', props, React.createElement(tiles.RoomActivityTiles, props))};
   mocks['./RoomActionBar'] = load('src/room/RoomActionBar.tsx', mocks);
   mocks['./RoomChat'] = load('src/room/RoomChat.tsx', mocks);
+  mocks['./RoomPrivileges'] = load('src/room/RoomPrivileges.tsx', { ...mocks, 'react-native': { ...rn, Image:'Image', StyleSheet:{absoluteFill:{}} } });
   const { LiveRoomScreen } = load('src/room/LiveRoomScreen.tsx', mocks);
   const props = { route: { params: { roomId: room, ...(initialGame ? { game: initialGame } : {}), ...(resetBackground ? { resetBackground: true } : {}) } }, navigation: { canGoBack: () => true, goBack: () => calls.push(['back']), navigate: (...args) => calls.push(['navigate', ...args]), setParams: args => calls.push(['params', args]) } };
   let tree;
@@ -495,4 +505,32 @@ test('disabling games closes a pending selection and reenabling them cannot reop
     assert.equal(r.game.props.visible,true);
     assert.equal(r.game.props.initialPartyGame,undefined);
   } finally {await r.unmount();}
+});
+
+test('Equipped host aura and banner respect themed wallpapers, quiet view and hidden rooms', async () => {
+  const r = runtime();
+  r.screen.styles = { host: ['room_aura', 'exclusive_banner', 'custom_theme'].map(category => ({
+    membership_decorations: { category, tier:8, kind:'vip' }, settings:{accent:'#DDAA55'}
+  })) };
+  r.snapshot.room.theme_key = 'pavilion';
+  await r.mount();
+  try {
+    assert.deepEqual(r.screen.decorationIds, ['host']);
+    const visible = () => r.tree.root.findAllByProps({testID:'room-host-aura'}).length > 0;
+    assert.ok(visible());
+    assert.ok(r.tree.root.findByType('JoinEvent').props.idleBanner);
+    assert.ok(r.tree.root.findAllByProps({testID:'room-host-theme'}).length);
+    assert.equal(r.tree.root.findByType('RoomBackdrop').props.themeKey, 'pavilion');
+    await r.more(); await r.press('Turn on Quiet view');
+    assert.deepEqual(r.screen.decorationIds, []);
+    assert.equal(visible(),false);
+    assert.ok(!r.tree.root.findByType('JoinEvent').props.idleBanner);
+    await r.more(); await r.press('Turn off Quiet view');
+    assert.ok(visible());
+    r.screen.focused=false;
+    await r.update();
+    assert.deepEqual(r.screen.decorationIds, []);
+    assert.equal(visible(),false);
+    assert.ok(!r.calls.some(c=>c[0]==='live-action'&&c[2]==='settings'));
+  } finally { await r.unmount(); }
 });

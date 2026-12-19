@@ -178,6 +178,11 @@ function fixture(options = {}) {
     },
     "../hooks/useOnlineUsers": { useOnlineUsers: () => new Set(["member"]) },
     "../services/supabase": { supabase },
+    "../services/memberDecorations": {
+      useMemberDecorations: ids => ({forUser: id => ids.includes(id) ? options.decorations?.[id] ?? [] : []}),
+      decorationImage: row => row?.settings?.image_path ?? null,
+    },
+    "../components/MemberDecorationArt": { ProfileDecoration: "ProfileDecoration", IdentityRibbon: "IdentityRibbon" },
     "../components/OfficialTag": {
       isOfficialIdentity: () => false,
       OfficialTag: "OfficialTag",
@@ -628,4 +633,19 @@ test("failed media signing exposes no private path and the retry requests a fres
   assert.ok(root.findAllByType("Image").some(image => image.props.source.uri === "https://photos.invalid/signed/retry.jpg"));
   assert.equal(f.calls.filter(call => call.signedPath).length, 2);
   await Renderer.act(async () => tree.unmount());
+});
+
+test("A published custom ID, decorated cover and exclusive banner keep the numeric identity", async () => {
+  const f = fixture({decorations:{member:['profile_cover','custom_id','exclusive_banner'].map(category=>({
+    membership_decorations:{category, kind:'vip', tier:8}, settings:{alias:'lantern8'}
+  }))}});
+  let tree;
+  await Renderer.act(async () => {tree=Renderer.create(React.createElement(f.Screen,f.props));});
+  try {
+    assert.match(text(tree.root), /#lantern8/);
+    assert.match(text(tree.root), /ID /);
+    assert.equal(tree.root.findAllByType('IdentityRibbon').length,1);
+    assert.equal(tree.root.findAllByType('ProfileDecoration').length,1);
+    assert.equal(tree.root.findAllByProps({accessibilityLabel:'View cover photo'}).length,0);
+  } finally { await Renderer.act(async()=>tree.unmount()); }
 });

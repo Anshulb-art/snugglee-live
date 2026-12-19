@@ -50,6 +50,7 @@ function fixture(options={}) {
     const out={}; new Function('require','exports',code)(id=>modules[id]??require(id),out);
     return out;
   }
+  modules['./AchievementCrest']=load('components/AchievementCrest');
   const crest=modules['./BadgeCrest']=modules['../components/BadgeCrest']=load('components/BadgeCrest');
   modules['../components/ProfilePresentation']=modules['./ProfilePresentation'];
   return {starts,stops,storage,listeners,...crest,...load('components/ProfileBadgeShelf'),...load('screens/AchievementsScreen')};
@@ -121,5 +122,41 @@ test('achievement scores ignore inactive IDs, locked items use catalog descripti
   await press(tree,'gifter, locked, 100 points');
   assert.match(content(tree),/How to earn gifter Locked$/);
   assert.equal(f.starts.length,0);
+  await act(()=>tree.unmount());
+});
+
+test('all 30 level medals use distinct dies and track symbols, with a compass, microphone or faceted heart',async()=>{
+  const f=fixture(), arts=new Set(), marks=new Set();let tree;
+  const medal=(track,n,size)=>React.createElement(f.BadgeCrest,{artworkKey:'level_'+track+'_'+n,size});
+  for (const track of ['gifter','host','user']){
+    for (let n=10;n<=100;n+=10){
+      await act(()=>{ if(tree) tree.update(medal(track,n,82)); else tree=create(medal(track,n,82)); });
+      const paths=tree.root.findAllByType('Path').map(p=>p.props.d);
+      // A color or numeral swap cannot pass. Each silhouette and emblem must change geometry.
+      arts.add(paths.join(' '));
+      if(track==='gifter') marks.add(paths[0]);
+      assert.equal(content(tree), String(n));
+      assert.equal(tree.root.findAllByType('VerificationBadge').length,0);
+      assert.equal(tree.root.findAllByType('Image').length,0);
+      await act(()=>tree.update(medal(track,n,30)));
+      assert.equal(content(tree),'');
+      assert.ok(tree.root.findAllByType('Path').length < paths.length);
+    }
+  }
+  assert.equal(arts.size,30);
+  assert.equal(marks.size,10);
+  assert.equal(f.starts.length,0);
+  await act(()=>tree.unmount());
+});
+
+test('founder and verified artwork use independent paints and reserve the real identity mark for Verified',async()=>{
+  const f=fixture();let tree;
+  const props=[['founder','Founder'],['verified','Verified'],['verified','Rising Host'],['level_user_999','Unknown']];
+  await act(()=>{tree=create(React.createElement('Row',{},...props.map(([artworkKey,name])=>
+    React.createElement(f.BadgeCrest,{key:name,artworkKey,name,size:80}))))});
+  const ids=[...tree.root.findAllByType('LinearGradient'),...tree.root.findAllByType('RadialGradient')].map(n=>n.props.id);
+  assert.ok(ids.length>4);assert.equal(ids.length,new Set(ids).size);
+  assert.equal(tree.root.findAllByType('VerificationBadge').length,1);
+  assert.equal(content(tree),'');
   await act(()=>tree.unmount());
 });
