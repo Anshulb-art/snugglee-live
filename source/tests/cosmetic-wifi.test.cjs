@@ -49,3 +49,11 @@ test("Wi-Fi policy native sources and fallback previews are included in build up
     }
   }
 });
+test("the Android Wi-Fi library declares the version required by the Expo module plugin",()=>{
+  const gradle=fs.readFileSync("modules/snugglee-wifi/droid/build.gradle","utf8");
+  const version=gradle.match(/^version\s*=\s*['"]([^'"]+)['"]/m)?.[1];
+  const config=gradle.match(/defaultConfig\s*\{([^}]*)\}/)?.[1]??"";
+  assert.ok(version);
+  assert.equal(config.match(/versionName\s+['"]([^'"]+)['"]/)?.[1],version);
+  assert.match(config,/versionCode\s+[1-9]\d*/);
+});
