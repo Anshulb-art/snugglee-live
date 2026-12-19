@@ -47,7 +47,7 @@ void main() {
       if (scene != RoomScene.pavilion) {
         await t.tap(find.byTooltip('Change room theme'));
         await t.pumpAndSettle();
-        await t.tap(find.text(scene.label));
+        await t.tapAt(t.getCenter(find.widgetWithText(CheckedPopupMenuItem<RoomScene>, scene.label)));
         await t.pumpAndSettle();
       }
       final context = t.element(find.byType(RoomPreview));

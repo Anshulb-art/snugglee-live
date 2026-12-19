@@ -65,7 +65,7 @@ void main() {
     expect(find.text('Host · Luna'), findsOneWidget);
     await t.tap(find.byTooltip('Change room theme'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Peach FM'));
+    await t.tapAt(t.getCenter(find.widgetWithText(CheckedPopupMenuItem<RoomScene>, 'Peach FM')));
     await t.pumpAndSettle();
     expect(find.text('Peach FM'), findsOneWidget);
     await t.enterText(find.byType(TextField), 'Offline hello');
@@ -75,8 +75,9 @@ void main() {
     await t.tap(find.text('Host · Luna'));
     await t.pumpAndSettle();
     expect(find.text('Gifter  50'), findsOneWidget);
-    await t.tap(find.descendant(of: find.byType(ActionChip), matching: find.text('100')));
+    await t.tapAt(t.getCenter(find.widgetWithText(ActionChip, '100')));
     await t.pumpAndSettle();
+    expect(find.byType(ActionChip), findsNothing);
     expect(find.text('100'), findsWidgets);
     expect(t.takeException(), isNull);
   });

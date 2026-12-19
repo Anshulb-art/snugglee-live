@@ -46,8 +46,11 @@ android {
  content=content.replace('buildTypes {','buildTypes {\n        debug { applicationIdSuffix = ".flutterdev" }');
  fs.writeFileSync(gradle,content);
 }
-// Image picker requires Android API 24 or newer.
-content=fs.readFileSync(gradle,'utf8').replace(/minSdk = [^\n]+/, 'minSdk = 24');
+// permission_handler_android needs compile API 37. Image picker requires
+// min API 24. Leave the app target unchanged for this migration branch.
+content=fs.readFileSync(gradle,'utf8')
+ .replace(/compileSdk = [^\n]+/, 'compileSdk = 37')
+ .replace(/minSdk = [^\n]+/, 'minSdk = 24');
 fs.writeFileSync(gradle,content);
 const manifest=path.join(android,'app/src/main/AndroidManifest.xml');
 content=fs.readFileSync(manifest,'utf8');

@@ -9,7 +9,7 @@ try {
  fs.writeFileSync(path.join(fixture,'assets/brand/app-icon.png'),'fixture only');
  const rootGradle = path.join(fixture,'android/build.gradle.kts');
  fs.writeFileSync(rootGradle,'allprojects { }\nsubprojects { project.evaluationDependsOn(":app") }');
- fs.writeFileSync(path.join(app,'build.gradle.kts'),'android {\n namespace = "com.example.test"\n defaultConfig { applicationId = "com.example.test" }\n buildTypes { release { signingConfig = signingConfigs.getByName("debug") } }\n}');
+ fs.writeFileSync(path.join(app,'build.gradle.kts'),'android {\n compileSdk = flutter.compileSdkVersion\n namespace = "com.example.test"\n defaultConfig { applicationId = "com.example.test" }\n buildTypes { release { signingConfig = signingConfigs.getByName("debug") } }\n}');
  fs.writeFileSync(path.join(app,'src/main/AndroidManifest.xml'),'<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:label="test" android:icon="@mipmap/ic_launcher"><activity android:name=".MainActivity"/></application></manifest>');
  const run=()=>cp.execFileSync(process.execPath,[path.join(fixture,'tool/configure-android.cjs')],{stdio:'pipe'});
  run();
@@ -23,6 +23,7 @@ try {
  assert(rootScript.indexOf('snugglee-agora.gradle') < rootScript.indexOf('evaluationDependsOn'));
  const hook=fs.readFileSync(path.join(fixture,'android/snugglee-agora.gradle'),'utf8');
  assert(hook.includes('p.name == "agora_rtc_engine"') && hook.includes('dsl.compileSdk = 36'));
+ assert(gradle.includes('compileSdk = 37'));
  assert(!gradle.includes('signingConfigs.getByName("debug")'),'Release must not fall back to debug key');
  assert(gradle.includes('applicationId = "com.snugglee.app"'));
  assert(gradle.includes('applicationIdSuffix = ".flutterdev"'));

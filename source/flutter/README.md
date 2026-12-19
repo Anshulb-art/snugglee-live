@@ -8,7 +8,7 @@ Open the preview, tap the palette to switch scenes, tap a member to try another 
 
 ## Android build
 
-Use Flutter 3.47.4, Dart 3.13, Node.js 22 or later, JDK 17 and a compatible Android SDK. Run the following in `source/flutter` from the checked-out branch.
+Use Flutter 3.47.4, Dart 3.13, Node.js 22 or later, JDK 17 and Android SDK platform 37. Run the following in `source/flutter` from the checked-out branch.
 
 ```sh
 node tool/contract-check.cjs
